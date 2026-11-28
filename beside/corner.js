@@ -34,7 +34,13 @@ G.part({
     base.listen(doc, 'pointermove', event => { const win = doc.defaultView; nearNow(event.clientX >= win.innerWidth - 64 && event.clientY >= win.innerHeight - 64); }, { passive: true });
     base.listen(doc.documentElement, 'pointerleave', () => nearNow(false));
     const run = name => () => G.touch.commands().find(one => one.name === name)?.run();
-    const make = words => G.write.newPage(words).then(uuid => G.touch.open(uuid)).catch(error => G.say(`The page could not be made: ${error?.message || 'Logseq refused'}`, 'warning'));
+    // A page of that name lying in Logseq's Recycle still holds the name: nothing is made, and the notice says where it is.
+    const make = async words => {
+      try {
+        if ((await G.read.pageNamed(words))?.gone) return G.say(`“${words.trim()}” was not made: a page of that name is in the Recycle. Restore it there (Recycle, in this list) to have it back.`, 'warning');
+        G.touch.open(await G.write.newPage(words));
+      } catch (error) { G.say(`The page could not be made: ${error?.message || 'Logseq refused'}`, 'warning'); }
+    };
     // The words typed in the list, as a new bullet at the end of today's journal; you stay where you were, and Cmd-Z takes it back.
     const jot = async words => {
       try {
