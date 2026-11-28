@@ -863,6 +863,83 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await box.frame().evaluate(async () => { for (const title of ['Zzmany', 'Zzkeep']) for (const [u] of await logseq.DB.datascriptQuery(`[:find ?u :where [?b :block/title "${title}"] [?b :db/ident _] [?b :block/uuid ?u]]`)) await logseq.Editor.deletePage(String(u)).catch(() => {}); await logseq.Editor.deletePage('Zzmany page').catch(() => {}); }).catch(() => {});
       return is([before, merged, back, seconds < 30], [[250, 1], [0, 251], [250, 1], true]);
     });
+    /* F264 of the rundown, 28 November 2026: a merge stripped 250 nodes of their tag and gave them none. They stood on a page in
+       Logseq's Recycle: the merge did not count them, and deleting the merged tag took it off them. */
+    await step('a tag merged into another: nodes on a page in Logseq\'s Recycle get the kept tag too, and one Undo puts them back', async () => {
+      if (!(await page.locator('.lk-map').count())) { await page.keyboard.press('Escape'); await page.locator('.lk-corner > button').click({ force: true }); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: /^Ontology$/ }).click(); await wait(3000); }
+      const made = await box.frame().evaluate(async () => {
+        const G = window.PluginDoor, pause = ms => new Promise(done => setTimeout(done, ms));
+        const rec = await G.write.newTag('Zzrecycled'), keep = await G.write.newTag('Zzkept'), pg = await logseq.Editor.createPage('Zzrecycled page', {}, { redirect: false }), other = await logseq.Editor.createPage('Zzkept page', {}, { redirect: false });
+        for (let i = 0; i < 3; i++) { const b = await logseq.Editor.appendBlockInPage(pg.uuid, `Zzrecycled node ${i}`); await G.write.tag(b.uuid, rec); }
+        const one = await logseq.Editor.appendBlockInPage(other.uuid, 'Zzkept node'); await G.write.tag(one.uuid, keep);
+        const live = await logseq.Editor.appendBlockInPage(other.uuid, 'Zzrecycled live node'); await G.write.tag(live.uuid, rec);
+        await pause(800); await logseq.Editor.deletePage(pg.uuid); await pause(1500);   // the page goes to Logseq's Recycle with its three nodes
+        return [rec, keep, pg.uuid, other.uuid];
+      });
+      // How many of the four nodes that held Zzrecycled hold each tag, the three in the Recycle among them.
+      const held = () => box.frame().evaluate(async ([rec, keep]) => { const q = s => logseq.DB.datascriptQuery(s), n = async (u, like) => (await q(`[:find ?b :where [?t :block/uuid #uuid "${u}"] [?b :block/tags ?t] [?b :block/title ?w] [(clojure.string/starts-with? ?w "${like}")]]`)).length; return [await n(rec, 'Zzrecycled'), await n(keep, 'Zzrecycled')]; }, made);
+      await page.locator('.lk-map .lk-onto-tabs [data-tab="props"]').click(); await wait(1200); await page.locator('.lk-map .lk-onto-tabs [data-tab="tags"]').click(); await wait(2500);
+      const row = name => page.locator('.lk-map .lk-row').filter({ has: page.locator('.lk-words', { hasText: new RegExp(`^${name}$`) }) }).first();
+      for (const name of ['Zzrecycled', 'Zzkept']) { await row(name).scrollIntoViewIfNeeded(); await row(name).locator('.lk-tick').click(); await wait(200); }
+      await page.locator('.lk-map .lk-onto-acts [data-act="merge"]').click(); await wait(1500);
+      if (/into Zzrecycled/.test(await page.locator('.lk-map .lk-merge .lk-ask-head').innerText())) { await page.locator('.lk-map .lk-merge [data-do="other"]').click(); await wait(800); }
+      await page.locator('.lk-map .lk-merge [data-do="yes"]').click(); await wait(6000);
+      const merged = await held();
+      await row('Zzkept').scrollIntoViewIfNeeded().catch(() => {}); await row('Zzkept').locator('.lk-undo').click({ timeout: 5000 }).catch(() => {}); await wait(6000);
+      const back = await held();
+      await box.frame().evaluate(async ([, , pg, other]) => { for (const title of ['Zzrecycled', 'Zzkept']) for (const [u] of await logseq.DB.datascriptQuery(`[:find ?u :where [?b :block/title "${title}"] [?b :db/ident _] [?b :block/uuid ?u]]`)) await logseq.Editor.deletePage(String(u)).catch(() => {}); await logseq.Editor.deletePage(other).catch(() => {}); await logseq.Editor.deleteRecycledPagePermanently(pg).catch(() => {}); }, made).catch(() => {});
+      return is([merged, back], [[0, 4], [4, 0]]);
+    });
+    await step('a merge whose tag was deleted elsewhere after its box opened writes nothing and says so', async () => {   // F264 of the rundown
+      if (!(await page.locator('.lk-map').count())) { await page.keyboard.press('Escape'); await page.locator('.lk-corner > button').click({ force: true }); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: /^Ontology$/ }).click(); await wait(3000); }
+      const made = await box.frame().evaluate(async () => {
+        const G = window.PluginDoor, pause = ms => new Promise(done => setTimeout(done, ms));
+        const a = await G.write.newTag('Zzgoes'), k = await G.write.newTag('Zzstays'), pg = await logseq.Editor.createPage('Zzgoes page', {}, { redirect: false });
+        for (const [t, words] of [[a, 'Zzgoes node one'], [a, 'Zzgoes node two'], [k, 'Zzstays node']]) { const b = await logseq.Editor.appendBlockInPage(pg.uuid, words); await G.write.tag(b.uuid, t); }
+        await pause(1200); return [a, k, pg.uuid];
+      });
+      await page.locator('.lk-map .lk-onto-tabs [data-tab="props"]').click(); await wait(1200); await page.locator('.lk-map .lk-onto-tabs [data-tab="tags"]').click(); await wait(2500);
+      const row = name => page.locator('.lk-map .lk-row').filter({ has: page.locator('.lk-words', { hasText: new RegExp(`^${name}$`) }) }).first();
+      for (const name of ['Zzgoes', 'Zzstays']) { await row(name).scrollIntoViewIfNeeded(); await row(name).locator('.lk-tick').click(); await wait(200); }
+      await page.locator('.lk-map .lk-onto-acts [data-act="merge"]').click(); await wait(1500);
+      await box.frame().evaluate(async ([a]) => { await logseq.Editor.deletePage(a); }, made); await wait(800);   // the tag to be kept (it has more nodes) deleted elsewhere, the box still open
+      await page.locator('.lk-map .lk-merge [data-do="yes"]').click({ timeout: 5000 }).catch(() => {});
+      let said = ''; for (let i = 0; i < 20 && !said; i++) { await wait(150); said = await page.evaluate(() => [...document.querySelectorAll('.ui__toast-description')].map(el => el.innerText).join(' | ')); }
+      await wait(1500);
+      const held = await box.frame().evaluate(async ([, k]) => (await logseq.DB.datascriptQuery(`[:find ?b :where [?t :block/uuid #uuid "${k}"] [?b :block/tags ?t]]`)).length, made);   // the other tag keeps its node
+      await box.frame().evaluate(async ([, k, pg]) => { await logseq.Editor.deletePage(k).catch(() => {}); await logseq.Editor.deletePage(pg).catch(() => {}); }, made).catch(() => {});
+      return is([held, /not in the graph any more/.test(said)], [1, true]);
+    });
+    /* F54's Seen also, 28 November 2026: a merge of properties was up to three steps of Logseq's Undo a node, past the about 230
+       Logseq keeps, so one Undo could not take back a merge of a few hundred holders. */
+    await step('a property held by 250 nodes merged into another: one press of the Undo arrow puts every value back where it was', async () => {
+      if (!(await page.locator('.lk-map').count())) { await page.keyboard.press('Escape'); await page.locator('.lk-corner > button').click({ force: true }); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: /^Ontology$/ }).click(); await wait(3000); }
+      const made = await box.frame().evaluate(async () => {
+        const G = window.PluginDoor, pause = ms => new Promise(done => setTimeout(done, ms));
+        const many = await G.write.newProperty('Zzpmany', 'default', false), keep = await G.write.newProperty('Zzpkeep', 'default', false), pg = await logseq.Editor.createPage('Zzpmany page', {}, { redirect: false });
+        await pause(800); G.read.forget();
+        const one = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zzpkeep node'); await G.write.setText(one.uuid, keep.ident, 'kept words');
+        for (let i = 0; i < 250; i++) { const b = await logseq.Editor.appendBlockInPage(pg.uuid, `Zzpmany node ${i}`); await G.write.setText(b.uuid, many.ident, `words ${i}`); }
+        await pause(1500); return [many.ident, keep.ident, pg.uuid];
+      });
+      // How many nodes hold each property, and the words node 7 holds under each.
+      const held = () => box.frame().evaluate(async ([many, keep]) => { const G = window.PluginDoor; G.read.forget(); const a = await G.read.holders(many), b = await G.read.holders(keep), w = (list, i) => list.find(n => n.words === `Zzpmany node ${i}`)?.values.map(v => v.text).join(', ') || ''; return [a.length, b.length, w(a, 7), w(b, 7)]; }, made);
+      const before = await held();
+      await page.locator('.lk-map .lk-onto-tabs [data-tab="tags"]').click(); await wait(1200); await page.locator('.lk-map .lk-onto-tabs [data-tab="props"]').click(); await wait(2500);
+      const row = name => page.locator('.lk-map .lk-trow', { has: page.locator('a.lk-prop', { hasText: new RegExp(`^${name}$`) }) }).first();
+      for (const name of ['Zzpmany', 'Zzpkeep']) { await row(name).scrollIntoViewIfNeeded(); await row(name).locator('.lk-tick').click(); await wait(200); }
+      await page.locator('.lk-map .lk-onto-acts [data-act="merge"]').click(); await wait(2000);
+      if (/into Zzpmany/.test(await page.locator('.lk-map .lk-merge .lk-ask-head').innerText())) { await page.locator('.lk-map .lk-merge [data-do="other"]').click(); await wait(1200); }
+      await page.locator('.lk-map .lk-merge [data-do="yes"]').click();
+      for (let i = 0; i < 120 && (await held())[0] > 0; i++) await wait(1000);
+      await wait(3000);
+      const merged = await held();
+      await row('Zzpkeep').scrollIntoViewIfNeeded(); await row('Zzpkeep').locator('.lk-undo').click({ timeout: 5000 }); const from = Date.now();
+      let back = await held(); for (let i = 0; i < 120 && back[0] < 250; i++) { await wait(1000); back = await held(); }
+      const seconds = (Date.now() - from) / 1000; await wait(2000); back = await held();
+      await box.frame().evaluate(async ([, , pg]) => { for (const title of ['Zzpmany', 'Zzpkeep']) for (const [u] of await logseq.DB.datascriptQuery(`[:find ?u :where [?b :block/title "${title}"] [?b :db/ident _] [?b :block/uuid ?u]]`)) await window.PluginDoor.write.remove(String(u), true).catch(() => {}); await logseq.Editor.deletePage(pg).catch(() => {}); }, made).catch(() => {});
+      return is([before, merged, back, seconds < 60], [[250, 1, 'words 7', ''], [0, 251, '', 'words 7'], [250, 1, 'words 7', ''], true]);
+    });
     await step('a tag\'s values are moved into a new property: shown first, written on the yes, and one Undo puts all of it back', async () => {
       const held = title => box.frame().evaluate(async t => { const G = window.PluginDoor; G.read.forget(); const prop = [...(await G.read.properties()).values()].find(p => p.title === t); return prop ? (await G.read.holders(prop.ident)).length : -1; }, title);
       const before = await held('Provider');
