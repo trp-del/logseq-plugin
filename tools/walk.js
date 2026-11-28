@@ -102,9 +102,12 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
           const wrap = [...document.querySelectorAll('#main-content-container .cp__page-inner-wrap')].find(w => w.querySelector(`.ls-page-title .ls-block[blockid="${u}"]`));
           const first = wrap && [...wrap.querySelectorAll('.ls-page-blocks .ls-block')].find(b => !b.closest('.lk-open'));
           if (first && first.getBoundingClientRect().height && getComputedStyle(first).visibility === 'visible') seen.push(Math.round(first.getBoundingClientRect().top));
-          if (on) requestAnimationFrame(look);
+          if (on) requestAnimationFrame(painted);
         };
-        requestAnimationFrame(look);
+        /* Read once each frame has been drawn: a task sent from the frame runs after it is painted. Read inside the frame itself,
+           the probe could run before the plugin's own pass of that frame and see the bullets as no frame shows them. */
+        const painted = () => { const after = new MessageChannel(); after.port1.onmessage = look; after.port2.postMessage(0); };
+        requestAnimationFrame(painted);
         window.logseq.api.push_state('page', { name: u });
         await new Promise(r => setTimeout(r, 2500)); on = false;
         return [...new Set(seen)];
