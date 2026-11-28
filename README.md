@@ -201,7 +201,8 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
 - The pointer on a page's title brings up no **Add icon** or **Set property**; a tag's and a property's page keep Logseq's.
 - Logseq's own menus, pop-ups and lists to choose from stand on the plugin's glass, their lines the menu's size and their keys
   faint marks; the question before a page is deleted is small and in the middle, as the Mac asks; Logseq's windows and its
-  settings are on the page's paper with a hairline.
+  settings are on the page's paper with a hairline. A list that sets a tag, a property or a value fills its pop-up to the right edge. The list
+  of tags or values shows about eight lines, the rest by scrolling, so it opens under the press where there is room and stays there as you type.
 - A folded bullet says after its words, small and grey, what waits under it (a part of its own, `beside/folded.js`): a ↳, an
   open circle with the number of unfinished tasks at any depth (done of all, "1/3", once some are done, the circle ticked when
   all are), the pictures, PDFs and files right under it, each an icon with its number, and the nearest day a task is due ("due

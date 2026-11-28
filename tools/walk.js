@@ -2015,6 +2015,18 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       const said = is([seen.rows > 0, [...new Set(seen.broken)], seen.indented.slice(0, 6)], [true, [], []]);
       return said === true ? true : `${said} (main view ${seen.width} wide)`;
     });
+    /* The owner, 28 November 2026, of Set Tags on a table's ticked rows: "there is a big jump from setting a tag from up high to
+       down low", and the list "doesn't expand all the way to right edge". */
+    await step('the list that sets a tag on a table\'s ticked rows fills its pop-up and shows about eight lines', async () => {
+      const tag = await page.evaluate(async () => String((await window.logseq.api.datascript_query('[:find ?u :where [?t :block/title "Symptom Log"] [?t :block/uuid ?u]]'))[0][0]));
+      await goto(tag);
+      await page.locator('#main-content-container #header-checkbox').first().click(); await wait(700);
+      await page.locator('#main-content-container .ls-table-actions button:not(.lk-table-word)').first().click(); await wait(900);
+      const got = await page.evaluate(() => { const pop = document.querySelector('.ui__popover-content'), wide = el => el?.getBoundingClientRect().width || 0; return { short: wide(pop) - wide(pop?.querySelector('.property-select .cp__select-main')), tall: pop?.querySelector('.property-select .item-results-wrap')?.getBoundingClientRect().height || 0 }; });
+      await page.keyboard.press('Escape'); await wait(400);
+      await page.locator('#main-content-container #header-checkbox').first().click(); await wait(500);
+      return is([got.short < 3, got.tall > 0 && got.tall <= 272.5], [true, true]) === true || `the list stops ${Math.round(got.short)} short of the edge and is ${Math.round(got.tall)} tall`;
+    });
     await step('nothing the plugin did was said as an error', async () => is(errors, []));
   } finally {
     if (!keep) { await sandbox.stop(box); fs.rmSync(DIR, { recursive: true, force: true }); }

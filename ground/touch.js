@@ -2342,7 +2342,10 @@ ${TOAST} .ui__toast-close svg { width: 14px; height: 14px; }`,
 .cp__settings-inner .panel-wrap :is(select, [role=combobox], input:not([type=checkbox]):not([type=radio])) { background: transparent !important; border-color: var(--lk-hair) !important; box-shadow: none !important; }
 .ui__popover-content .cp__select .menu-link { box-sizing: border-box !important; min-height: var(--lk-line-h) !important; align-items: center !important; }
 .ui__popover-content .cp__select .menu-link .pt-1 { padding-top: 0 !important; display: inline-flex !important; align-items: center !important; }
-.ui__popover-content .cp__select #ui__ac-inner > .menu-link-wrap { padding-left: calc(5px + var(--st-pad, 0px)) !important; }`,
+.ui__popover-content .cp__select #ui__ac-inner > .menu-link-wrap { padding-left: calc(5px + var(--st-pad, 0px)) !important; }
+.ui__popover-content .ls-property-dialog :is(.ls-property-add, .ls-property-add > *, .property-select) { flex: 1 1 auto !important; min-width: 0 !important; }
+.ui__popover-content .ls-property-dialog .cp__select-main { width: 100% !important; }
+.ui__popover-content .property-select .item-results-wrap { max-height: min(272px, 40vh) !important; }`,
   /* The top bar: Ontology, Todo, Logseq's own menu and the sidebar button. Home, back, forward and the plugins button go
      (Journals heads the left sidebar, Cmd [ and Cmd ] go back and forward, Plugins is in the menu). Icons a little finer. */
   bar: `
