@@ -17,7 +17,7 @@
    opts.alt { word, icon, key, take(words) }: with opts.find, what Option-Enter does with the words typed, whichever line is lit;
    the list closes. While words are typed a last line, kept in view, says it and its key, and does it when taken.
    opts.rank: with opts.find, the lines closest to the words typed come first (a list of commands).
-   opts.search(words) -> items: with opts.find, what the words find elsewhere, listed under the lines under "In your notes".
+   opts.search(words) -> items: with opts.find, what the words find elsewhere, listed under the lines, under no heading.
    opts.searchName '': what is found is more of the same list (a list too long to hold whole): its lines come under the
    others as lines like them, word and value, under no name.
    A line found may carry item.under { tag, page }, each { name, to }: its tag at the right end of its words, as tags are
@@ -291,7 +291,6 @@ function make(at, items, opts, parent) {
         if (!found.length) { if (entered) press(); return; }
         for (const el of menu.querySelectorAll('.lk-found-line, .lk-item-found')) el.remove();
         const same = opts.searchName === '';   // more of the same list: lines like the others, under no name
-        if (!same) { const head = doc.createElement('div'); head.className = 'lk-group lk-found-line'; head.textContent = 'In your notes'; list.insertBefore(head, extra); }
         for (const item of found) {
           const row = doc.createElement('button'); row.type = 'button'; row.className = same ? 'lk-item lk-item-found' : 'lk-item lk-found-line'; row.setAttribute('role', 'menuitem'); row.dataset.i = items.length; items.push(item);
           const want = words.toLowerCase().split(/\s+/).filter(Boolean);
