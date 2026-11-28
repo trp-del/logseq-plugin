@@ -87,16 +87,29 @@ G.part({
    own outline has. */
 .lk-ontology .lk-list > .lk-rows > .lk-row .lk-words { font-size: ${G.outline.SIZE}; font-weight: 400; }
 .lk-ontology .lk-list > .lk-rows > .lk-row > .lk-line { padding-block: ${G.outline.PAD}px; line-height: ${G.outline.LEAD}px; }   /* a line of the one outline of tags (G.outline), as a menu of tags draws it */
-.lk-ontology .lk-line > .lk-num { margin-left: auto; padding-left: 12px; }
+.lk-ontology .lk-line > .lk-num { margin-left: auto; padding-left: 12px; color: var(--lk-quiet); }   /* the counts are read here (the number is the point, grammar.md): the quiet grey, never the grey of what is off or empty */
 .lk-ontology .lk-list[data-face="tag"] > .lk-rows > .lk-row { padding-left: calc(var(--lk-depth, 0) * ${G.outline.STEP}px); }   /* the one outline of tags (G.outline): Logseq's own step between levels, so a fold arrow stands clear of the guide line of the tag above (the owner, 26 November 2026) */
 .lk-ontology .lk-list[data-face="tag"] > .lk-rows > .lk-row:not([style*="--lk-depth: 0;"]) { background: ${G.outline.guides(25.5)} 0 0 / calc(var(--lk-depth, 0) * ${G.outline.STEP}px - 3px) 100% no-repeat; }   /* one hairline under each tag the row sits under, through its bullet's middle (25.5 in, a step) */
 .lk-ontology .lk-line .lk-words { cursor: pointer; }
+/* Where the outline is narrow (the right sidebar, as every list there, node/line.js), it steps in less: G.outline.NARROW, so a
+   tag's name keeps its words whole beside its count (F194, F182, F249 of the rundown). The bullet and the words stand on the
+   edge the arrow's gutter ends on, as every narrow list's bullet does, the words as near their bullet as on the page, and the
+   hairline under each tag above runs through that tag's bullet (18 in, a narrow step apart). A name gives way only between its
+   words. The page and its areas keep Logseq's own step, as do a menu of tags and Search's kinds. */
+@container lk-list (max-width: 300px) {
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row { padding-left: calc(var(--lk-depth, 0) * ${G.outline.NARROW}px); }
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row:not([style*="--lk-depth: 0;"]) { background: ${G.outline.guides(6, G.outline.NARROW)} ${G.outline.NARROW}px 0 / calc(var(--lk-depth, 0) * ${G.outline.NARROW}px - 5px) 100% no-repeat; }
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line { margin-left: -8px; }
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line > .lk-bul { left: 0; }
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] .lk-words { overflow-wrap: break-word; word-break: normal; }
+}
 .lk-page { padding: 0 0 48px; }
 .lk-page-title { font-size: var(--ls-page-title-size, 2rem); font-weight: 600; line-height: 1.25; margin: 0 0 18px; color: var(--lk-text); }
 .lk-map { --lk-ground: var(--lk-paper); padding-left: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
 .lk-map > .lk-add { order: 1; flex: 1 1 180px; max-width: 362px; position: static; margin-left: 0; padding-left: 0; background: none; }   /* one line, no box: the same width as its underline */   /* on its own page the line that adds scrolls with the page */
 .lk-map > .lk-values { order: 2; margin: 0 0 12px auto; }   /* the two presses stand beside the line where there is room, under it where there is not: never over it (found by hand) */
 .lk-map > .lk-side { order: 3; margin-bottom: 12px; }
+.lk-map > :is(.lk-values, .lk-side) { font-size: var(--lk-line-size); }   /* the presses of one screen at one size: the row of actions' */
 .lk-map > .lk-ask { flex: 0 0 100%; min-width: 0; }
 .lk-map > .lk-rel { order: 6; flex: 0 0 100%; min-width: 0; }
 .lk-map > .lk-rel { display: grid; grid-template-columns: repeat(2, minmax(232px, 340px)); justify-content: space-between; gap: 56px 44px; align-items: start; padding: 26px 26px 0 20px; container-type: normal; }   /* one left edge: the title, the line that adds and the top tags' dots (the owner's marked page, 26 Nov) */   /* the columns are counted as the areas are drawn */
@@ -111,13 +124,14 @@ G.part({
 .lk-onto-tabs > .lk-tab svg, .lk-onto-acts .lk-btn svg { width: var(--lk-mark-box); height: var(--lk-mark-box); flex: none; }   /* a mark before a word: the library's box for one */
 .lk-map > .lk-onto-tabs { order: 0; flex: 0 0 100%; }
 .lk-ontology[data-tab="history"] > .lk-add { display: none; }   /* the one line to type in: New tag on Tags, Find a property on Properties */
-.lk-ontology .lk-trow > .lk-ask-gone { grid-column: 1 / -1; }   /* the question before a delete, under the whole of a table's row */
+.lk-ontology .lk-trow > .lk-ask-gone { grid-column: 1 / -1; box-sizing: border-box; max-width: min(420px, 100cqi); position: sticky; left: 0; }
+.lk-ontology .lk-table { container-type: inline-size; }   /* what the question measures itself by: the room the table's box shows, past its tick boxes */   /* the question before a delete, under the whole of a table's row, and never wider than the room the table's box shows, nor carried out of it when the table scrolls sideways (F242 of the rundown) */
 .lk-ontology[data-tab="history"] > :is(.lk-values, .lk-side, .lk-rel, .lk-onto-acts, .lk-ask) { display: none; }
 .lk-ontology:not([data-tab="history"]) > .lk-history { display: none; }
 /* The row of actions: what the ticked rows can take, each press waiting faintly until it can be pressed (disabled). */
 .lk-onto-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 2px 0 10px; font-size: var(--lk-line-size); }
 .lk-map > .lk-onto-acts { order: 4; flex: 0 0 100%; margin-left: -8px; }
-.lk-onto-acts > .lk-said { margin: 0 8px; white-space: nowrap; }
+.lk-onto-acts > .lk-said { margin: 0 8px; white-space: nowrap; font-weight: 400; }   /* no heavier than the tags it is about */
 .lk-onto-acts > .lk-btn { gap: 8px; }
 /* A tick box on every row, in one column at the area's left edge whatever the row's depth, on show at rest (the owner, 17 November
    2026, found nothing on the map looked tickable when the boxes were hidden); drawn as the library's tick box (lk-tick). */
@@ -414,10 +428,12 @@ G.part({
             ? set(row.range.filter(id => id !== tag.id), [['', 'Let '], ['prop', row.title], ['', ' hold nodes of '], ...(row.range.length > 1 ? names(row.range.filter(id => id !== tag.id).map(id => tagIndex.get(id)?.title || ''), 'tag') : [['', 'any tag']])])
             : set([...row.range, tag.id], [['', 'Let '], ['prop', row.title], ['', ' hold nodes of '], ...names([...row.range, tag.id].map(id => tagIndex.get(id)?.title || ''), 'tag')]) }))], { find: 'A tag' });
       };
+      // The least widths add up to what the page leaves the table at the owner's window (700 wide, the left sidebar open: 340
+      // past the tick boxes), so every column is in view there and a long name in a cell ends in "…" (F204 of the rundown).
       const COLUMNS = [
-        { key: 'name', word: 'Property', width: 'minmax(120px, 1fr)', min: 120, by: row => row.title.toLowerCase(), cell: row => `<span class="lk-words"><a class="lk-prop" data-to="${row.uuid}">${G.esc(row.title)}</a></span>` },
-        { key: 'on', word: 'On tags', width: 'minmax(130px, 1.5fr)', min: 130, by: row => row.on.length ? (tagIndex.get(row.on[0])?.title || '').toLowerCase() : '￿', cell: row => `<span class="lk-words">${row.on.length ? tagList(row.on) : '<span class="lk-off">No tag</span>'}</span><button type="button" class="lk-change" data-cell="on" aria-label="Tags that give ${G.esc(row.title)}" title="Put ${G.esc(row.title)} on a tag…"></button>` },
-        { key: 'holds', word: 'Holds', width: 'minmax(110px, 1.5fr)', min: 110, by: row => holdsWords(row).toLowerCase(), cell: row => `<span class="lk-words">${holds(row)}</span>${row.type === 'node' ? `<button type="button" class="lk-change" data-cell="holds" aria-label="What ${G.esc(row.title)} holds" title="Node tags of ${G.esc(row.title)}…"></button>` : ''}` },
+        { key: 'name', word: 'Property', width: 'minmax(90px, 1fr)', min: 90, by: row => row.title.toLowerCase(), cell: row => `<span class="lk-words"><a class="lk-prop" data-to="${row.uuid}">${G.esc(row.title)}</a></span>` },
+        { key: 'on', word: 'On tags', width: 'minmax(90px, 1.5fr)', min: 90, by: row => row.on.length ? (tagIndex.get(row.on[0])?.title || '').toLowerCase() : '￿', cell: row => `<span class="lk-words">${row.on.length ? tagList(row.on) : '<span class="lk-off">No tag</span>'}</span><button type="button" class="lk-change" data-cell="on" aria-label="Tags that give ${G.esc(row.title)}" title="Put ${G.esc(row.title)} on a tag…"></button>` },
+        { key: 'holds', word: 'Holds', width: 'minmax(76px, 1.5fr)', min: 76, by: row => holdsWords(row).toLowerCase(), cell: row => `<span class="lk-words">${holds(row)}</span>${row.type === 'node' ? `<button type="button" class="lk-change" data-cell="holds" aria-label="What ${G.esc(row.title)} holds" title="Node tags of ${G.esc(row.title)}…"></button>` : ''}` },
         { key: 'filled', word: 'Filled', width: 'minmax(84px, 100px)', min: 84, end: true, by: row => row.of ? row.filled / row.of : 0, cell: row => row.of ? `${row.filled} of ${row.of}` : plural(row.held, 'node') },
       ];
       const tableOpts = { columns: COLUMNS, read: readProps, face: 'prop', none: NONE.props, sort: sortOf[place], sorted: sort => { sortOf[place] = tableOpts.sort = sort; }, tie: row => row.title,   // none: what the table says with no rows, set at each reading
