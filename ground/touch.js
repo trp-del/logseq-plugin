@@ -1866,8 +1866,8 @@ const OPENED = `
 /* A value that is words is a bullet of Logseq's: its words stand in the values' column, without the bullet. */
 .lk-editor .property-pair .property-block-container { margin: 2px 0 0 !important; font-size: var(--lk-line-size) !important; }
 .lk-editor .property-pair .property-block-container > .ls-block { padding-bottom: 0 !important; }   /* its words on the other values' baseline, and its row as high as theirs (28; 56 where the name stands over the value) */
-.lk-editor .property-pair .property-block-container .block-control-wrap { display: none !important; }
-.lk-editor .property-pair .property-block-container .block-main-container { gap: 0 !important; }
+.lk-editor .property-pair .property-block-container > .ls-block > .block-main-container > .block-control-wrap { display: none !important; }   /* the value's own bullet only: a line indented under it keeps its bullet (the owner, 28 November 2026) */
+.lk-editor .property-pair .property-block-container > .ls-block > .block-main-container { gap: 0 !important; }
 .lk-editor .property-pair .property-block-container .ls-block-content-indent { display: none !important; }
 /* The arrow before a value that is a node: a press on it digs. The arrow stands in the gutter between the two columns, so the
    words of every value start on one line. */
@@ -2014,6 +2014,8 @@ ${IN} a.page-ref:hover { text-decoration-color: currentColor !important; }
 ${IN} .page-reference > .bracket { display: none !important; }
 ${IN} a.tag { font-family: var(--lk-tag-face) !important; font-size: var(--lk-tag-size); color: var(--lk-quiet) !important; text-decoration: none !important; opacity: 1; }   /* the quiet grey whole, as a tag in a list's line: Logseq lays .7 over it (2.57 : 1) */
 ${IN} a.tag:hover { color: var(--lk-text) !important; }
+${IN} .ls-page-title-container .block-tags a.tag { font-size: var(--lk-words-size); }
+${IN} .ls-page-title-container .ls-block-right > .block-tags { margin-top: 0 !important; align-self: center !important; }   /* its middle on the title's, as a page's place, not Logseq's drop that went with the larger size */   /* a tag at a title ("Tag", "Property") the words' size, as a page's place there, not the title's (the owner, 28 November 2026: "the tag in the title of a page is too big") */
 ${IN} .block-tag a.hash-symbol { opacity: 0; }
 /* Three tags or more: Logseq folds them to two and a count, and writes each of the two with its # among its letters; a table's cell writes its tags so too. The name
    alone is noted on the tag (tagNames, below) and drawn in place of Logseq's words, cut short as Logseq cuts them; the two
@@ -2027,8 +2029,9 @@ a.external-link:hover { text-decoration-color: currentColor !important; }
 a.external-link:not(:has(img))::after { content: "\\2197"; display: inline-block; margin-left: .2em; color: var(--lk-quiet); text-decoration: none; }   /* the small arrow after it, as in the plugin's own lists */
 .property-value-inner a.external-link::after { content: none !important; }   /* none in a property: its name says it is an address (the owner, 27 November 2026) */
 ${OWN} .ls-page-properties:not(.lk-editor *) { margin-left: 10px; }   /* a page's property names and Add property on the edge its title and its bullets stand on */
-${OWN} .property-pair .property-panel-bullet:not(.lk-editor *), ${OWN} .property-pair .property-block-container .block-control-wrap:not(.lk-editor *) { display: none !important; }   /* no bullet before a value: the row says it is one */
+${OWN} .property-pair .property-panel-bullet:not(.lk-editor *), ${OWN} .property-pair .property-block-container > .ls-block > .block-main-container > .block-control-wrap:not(.lk-editor *) { display: none !important; }   /* no bullet before a value: the row says it is one; a line indented under the value is an outline's and keeps its bullet (the owner, 28 November 2026: "should have bullets for indndted bullets") */
 ${OWN} .property-pair .property-block-container:not(.lk-editor *) { margin-left: 0 !important; }   /* and none of the 20 Logseq pulls a value in words back by, to make room for that bullet */
+${IN} .property-pair .property-block-container > .ls-block > .block-children-container { margin-left: 0 !important; }   /* the lines under a value stand from the value's words as a child from its parent's: Logseq's room for the parent's bullet, which a value has not, taken back */
 /* In a narrow main page (both sidebars open in a small window) a page's own property has its name on one line and its value
    under it, as in a narrow sidebar and in a node opened in a narrow place: Logseq keeps a name 150 wide, which left a value
    no room at all, and it was not on screen. Narrow is told by the page title's own bullet, which Logseq already measures
@@ -2260,10 +2263,12 @@ ${AREA} .ls-page-title-container${OUT} :is(.block-title-wrap, .editor-inner text
 /* The plugin's own pages (Ontology, Todo, the Recycle list) title the same way as Logseq's. */
 .lk-page > .lk-page-title { font-size: 30px; line-height: 1.3; letter-spacing: -.015em; }
 #journals .journal-item { border-bottom-color: transparent !important; }`,
-  /* A page's title without the two presses Logseq shows over it under the pointer, "Add icon" and "Set property" (the owner,
-     27 November 2026: "hide add property and set icon on a page"). A tag's and a property's page keep theirs. */
+  /* A page's title without the presses Logseq shows over it under the pointer, "Add icon" and "Set property" ("Add tag
+     property" on a tag's page) (the owner, 27 November 2026: "hide add property and set icon on a page"; 28 November: "get rid
+     of add property and set icon on top of page", of a tag's and a property's page; then "remove configure", a property's
+     page's last press). */
   actions: `
-${AREA} .cp__page-inner-wrap:not([data-page-tags*='"Tag"'], [data-page-tags*='"Property"']) .ls-page-title-actions${OUT} { display: none !important; }`,
+${AREA} .ls-page-title-actions${OUT} { display: none !important; }`,
   /* "Add property" under a page's properties: quiet words, a little apart from the rows, not a filled press. */
   add: `
 ${AREA} .ls-new-property${OUT} { margin-top: 10px !important; }
