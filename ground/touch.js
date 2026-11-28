@@ -957,7 +957,7 @@ function tableBar(word, run) {
 const stored = () => { try { return host().defaultView.localStorage; } catch (error) { return null; } };
 function kept(name, fallback = null) {
   return {
-    get() { try { const raw = stored()?.getItem(name); return raw == null ? fallback : JSON.parse(raw); } catch (error) { return fallback; } },
+    get() { let raw; try { raw = stored()?.getItem(name); return raw == null ? fallback : JSON.parse(raw); } catch (error) { return typeof raw === 'string' && raw ? raw : fallback; } },   // a value kept as plain words before the keeper (Search's 'start') is answered as those words
     set(value) { try { stored()?.setItem(name, JSON.stringify(value)); } catch (error) { /* not remembered */ } },
     drop() { try { stored()?.removeItem(name); } catch (error) { /* nothing to take away */ } },
   };
