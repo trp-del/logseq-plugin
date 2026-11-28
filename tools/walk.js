@@ -955,8 +955,9 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await page.locator('.lk-ask .lk-tick').click(); await wait(500);
       const yes = await page.locator('.lk-ask .lk-accent').innerText(), n = parseInt(yes.replace(/\D+/g, ''), 10), shown = [await count('.lk-ask-row .lk-going') > 0, await count('.lk-ask-row .lk-coming') > 0];
       await page.locator('.lk-ask .lk-accent').click(); await wait(2500 + n * 400);
-      const said = await page.locator('.lk-ask-said').innerText().catch(() => ''), after = [await held('Provider'), await held('Zzseen by')];
-      await page.locator('.lk-ask [data-do="undo"]').click(); await wait(2500 + n * 500);
+      // The move's line stands in every place that shows Ontology (F229): on the page and in the sidebar section alike, so the first is read and pressed.
+      const said = await page.locator('.lk-ask-said').first().innerText().catch(() => ''), after = [await held('Provider'), await held('Zzseen by')];
+      await page.locator('.lk-ask [data-do="undo"]').first().click(); await wait(2500 + n * 500);
       return is([/^Move \d+ values?$/.test(yes), shown, said.startsWith(`Moved ${n} value`), after, await held('Provider'), await held('Zzseen by'), await count('.lk-ask')], [true, [true, true], true, [before - n, n], before, -1, 0]);
     });
     /* F229 of the rundown, 28 November 2026: after Undo on a Move values line on Ontology's page, the same line with its Undo stayed
