@@ -859,6 +859,7 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
     /* F229 of the rundown, 28 November 2026: after Undo on a Move values line on Ontology's page, the same line with its Undo stayed
        in the sidebar section. */
     await step('a Move values line taken back on Ontology\'s page goes from its sidebar section too', async () => {
+      if (!(await page.locator('.lk-map').count())) { await page.keyboard.press('Escape'); await page.locator('.lk-corner > button').click({ force: true }); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: /^Ontology$/ }).click(); await wait(3000); }   // Ontology's page
       if (!(await page.locator('#right-sidebar .lk-ontology').count())) { await page.locator('.lk-map > .lk-side').click(); await wait(2500); }
       await page.locator('.lk-map .lk-onto-tabs [data-tab="tags"]').click(); await wait(1500);
       const row = page.locator('.lk-map .lk-row', { hasText: /^Consultation/ }).first(); await row.scrollIntoViewIfNeeded(); await row.locator('.lk-line').click({ button: 'right' }); await wait(500);
