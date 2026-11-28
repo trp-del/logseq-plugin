@@ -400,8 +400,11 @@ than a page's. A task's day stands at the right end of its line, red once it has
 todo**, narrows the list to the tasks holding every word typed, and Return adds what is typed as a task on today's journal. A task set Done or Canceled shows its circle ticked, waits a
 moment, then leaves the list, the lines under it closing up; Undo rolls it back.
 
-Under that line, from five tasks with a day, stands a strip of time: a hairline from the first task's month to today, a dot for
-each listed task that has a day, a late one in red, today a short upright line. A press on a dot goes to its task. At the end
+Under that line, from five tasks with a day among those listed, stands a strip of time: a hairline from the first task's month to
+today (or to the last task's day), a dot for each listed task that has a day, a late one in red, today a short upright line, and
+under it one row of words: the months, the first with its year, and today. Where the months' names would run into each other
+only every second, third or more is named (a later year's first one with its year); each month keeps its tick. The dot under
+the pointer is named at once: its day, then its words, cut where the line ends. A press on a dot goes to its task. At the end
 of the line on top, two quiet words: **All open** lists the open statuses, each ticked or left out (the last one listed cannot be left out; Show
 all brings them back), and **By day** groups the tasks by day, page, parent (the node a task is written under), tag, priority
 or status, and sorts each group by day or by name. All of it is kept for the next time, on this Mac. A second level of
