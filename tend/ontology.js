@@ -678,7 +678,7 @@ G.part({
         el.scrollIntoView({ block: 'nearest' });
         return close;
       };
-      const answers = (yes, can, other) => `<div class="lk-answers"><button type="button" class="lk-accent" data-do="yes"${can ? '' : ' disabled'}>${G.esc(yes)}</button><button type="button" class="lk-btn" data-do="leave">Cancel</button>${other ? `<button type="button" class="lk-btn lk-low" data-do="other">${G.esc(other)}</button>` : ''}</div>`;
+      const answers = (yes, can, other) => `<div class="lk-answers"><button type="button" class="lk-accent" data-do="yes"${can ? '' : ' disabled'}>${G.esc(yes)}</button><button type="button" class="lk-btn lk-low" data-do="leave">Cancel</button>${other ? `<button type="button" class="lk-btn lk-low" data-do="other">${G.esc(other)}</button>` : ''}</div>`;
       const wordsOf = async nodes => { const named = await G.read.names(nodes.flatMap(node => G.words.named(G.words.firstLine(node.words).line))); return node => G.words.plain(G.words.firstLine(node.words).line, named) || 'Untitled'; };
       // Tags: the one with the most nodes is kept unless another is chosen; the others' nodes, child tags, properties, the
       // values and links that point at them and the bullets on their pages go to it, and then they are deleted.

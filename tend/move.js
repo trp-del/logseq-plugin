@@ -139,7 +139,7 @@ async function ask(place, { from = '', tag = null, only = null } = {}) {
 ${state.into && fromProp && !made.refused && changed.length ? `<div class="lk-ask-rows">${changed.slice(0, 4).map(row => `<div class="lk-ask-row"><div class="lk-ask-words">${esc(row.words || 'Untitled')}</div><div><span class="lk-prop">${esc(fromProp.title)}</span> ${row.goes.length ? few(row.goes, 'lk-going') : few(state.nodes.find(node => node.uuid === row.uuid)?.from || [], '')}</div><div><span class="lk-prop">${esc(state.into.title)}</span> ${[few(row.stays, ''), few(row.comes, 'lk-coming')].filter(Boolean).join(', ') || '—'}</div></div>`).join('')}${changed.length > 4 ? `<div class="lk-ask-more">and ${changed.length - 4} more</div>` : ''}</div>` : ''}
 ${made.refused && (state.into || !fromProp) ? `<div class="lk-ask-note">${esc(made.refused)}</div>` : ''}
 ${!made.refused && state.into ? G.move.left(made).map(words => `<div class="lk-ask-note">${esc(words)}</div>`).join('') : ''}
-<div class="lk-answers"><button type="button" class="lk-accent lk-i-move" data-do="yes"${yes && state.into && !state.busy ? '' : ' disabled'}>${esc(yes || 'Move values')}</button><button type="button" class="lk-btn" data-do="leave">Cancel</button></div>`;
+<div class="lk-answers"><button type="button" class="lk-accent lk-i-move" data-do="yes"${yes && state.into && !state.busy ? '' : ' disabled'}>${esc(yes || 'Move values')}</button><button type="button" class="lk-btn lk-low" data-do="leave">Cancel</button></div>`;
     if (state.naming) box.querySelector('.lk-ask-name')?.focus();
   };
   const again = async () => { await read(); draw(); };
@@ -215,7 +215,7 @@ G.part({
   key: 'moving', title: 'Move values', about: 'The values of one property put into another, for a tag’s nodes or for every node, with a look at the result first and one Undo.',
   start(base) {
     base.style('moving', `
-.lk-table-pop { position: fixed; z-index: 9990; width: min(420px, calc(100vw - 16px)); max-height: calc(100vh - 120px); overflow-y: auto; border-radius: 12px; background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); }
+.lk-table-pop { position: fixed; z-index: 9990; width: min(420px, calc(100vw - 16px)); max-height: calc(100vh - 120px); overflow-y: auto; border-radius: var(--lk-corner-float); background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); }
 .lk-table-pop > .lk-ask { margin: 0; box-shadow: none; }
 .lk-ask-name { flex: 1; min-width: 8em; border: 0; border-bottom: 1px solid var(--lk-line); outline: 0; background: none; color: inherit; font: inherit; padding: 2px 0; box-shadow: none; border-radius: 0; }
 .lk-moving > .lk-answers + .lk-ask-said { margin-top: 8px; }   /* a second move's line, set apart from the first one's presses */`);
