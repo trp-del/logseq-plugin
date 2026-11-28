@@ -724,7 +724,7 @@ ${nodes.length ? `<div class="lk-ask-rows">${nodes.map(node => `<div class="lk-a
         G.read.forget();
         const tags = await G.read.tags(), keptTag = tags.get(kept.id), goneTag = tags.get(gone.id);
         for (const kid of [...tags.values()].filter(one => one.parents.includes(gone.id))) {
-          if (kid.id === kept.id) made.steps += await G.write.moveTag(kept.uuid, goneTag.parents[0] && goneTag.parents[0] !== kept.id ? tags.get(goneTag.parents[0])?.uuid || '' : '', [gone.uuid]);   // the kept tag stood under the other: it takes its place
+          if (kid.id === kept.id) { const up = G.tags.parent(goneTag, tags); made.steps += await G.write.moveTag(kept.uuid, up && up.id !== kept.id ? up.uuid : '', [gone.uuid]); }   // the kept tag stood under the other: it takes its place, under the tag the other is shown under (G.tags.parent, F95)
           else made.steps += await G.write.moveTag(kid.uuid, kid.parents.includes(kept.id) || G.tags.under(kid.id, tags).has(kept.id) ? '' : keptTag.uuid, [gone.uuid]);
         }
         for (const uuid of now.bullets) { await G.write.toPage(uuid, kept.uuid); made.steps++; }

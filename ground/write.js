@@ -3,7 +3,7 @@
    Cmd-Z and the same result as on the node's own page (tried in Logseq 2.0.2, 25 November 2026: a status and a value written
    from the plugin each went back with one Undo, the Task tag Logseq had added going with the status).
      write.setStatus(uuid, title)   a task's status, by the name Logseq shows it under
-     write.remove(uuid, isPage)     a bullet deleted; a page sent to Logseq's Recycle
+     write.remove(uuid, isPage)     a bullet deleted; a page sent to Logseq's Recycle; a property's page through dropProperty
      (the five that add a bullet, addTask, addNode, addBullet, addLine and addFile, set down the bullet being written for the moment)
      write.addTask(words, day)      a new bullet at the end of today's journal, its status Todo, its Deadline the day when one is given; answers its uuid
      write.setPriority(uuid, title) a task's priority by its name, or taken off with none
@@ -19,7 +19,8 @@
                                     where the node already held exactly these. A value in words that stays keeps its own
                                     bullet and what is written under it; one that would go with bullets under it is refused
                                     before anything is written
-     write.dropProperty(uuid)       a property removed, by its page
+     write.dropProperty(uuid)       a property deleted, by its page, with every value held under it and its place on every tag
+                                    that gave it; answers the steps of Undo, which bring all of it back
      write.moveTag(uuid, to, from)  a tag put under another (to) or at the top (''), and taken from under the tags in from;
                                     answers how many steps it took. Refused halfway, its first steps are taken back
      write.addNode(tag, ident, id, { words, page })  a new bullet (on today's journal, or at a page's end), tagged, pointing at
@@ -124,7 +125,12 @@ async function whole(run, mend) {
 const few = words => { const text = String(words ?? '').trim(); return text.length > 40 ? text.slice(0, 39) + '…' : text; };
 G.write = {
   setStatus: (uuid, title) => logseq.Editor.upsertBlockProperty(sure(uuid), 'logseq.property/status', String(title)),
-  remove: (uuid, isPage) => isPage ? logseq.Editor.deletePage(sure(uuid)) : logseq.Editor.removeBlock(sure(uuid)),
+  // A property of the person's own is deleted through dropProperty, with what it holds, whichever way the delete was started.
+  async remove(uuid, isPage) {
+    if (!isPage) return logseq.Editor.removeBlock(sure(uuid));
+    const [[ident] = []] = await G.read.q(`[:find ?i :where [?p :block/uuid #uuid "${sure(uuid)}"] [?p :db/ident ?i]]`);
+    return MINE.test(String(ident || '').replace(/^:/, '')) ? G.write.dropProperty(uuid) : logseq.Editor.deletePage(sure(uuid));
+  },
   // A day as Logseq's own date picker writes it: that day's start, in this Mac's time.
   setPriority: (uuid, title) => title ? logseq.Editor.upsertBlockProperty(sure(uuid), 'logseq.property/priority', String(title)) : logseq.Editor.removeBlockProperty(sure(uuid), 'logseq.property/priority'),
   setDeadline(uuid, day) {
@@ -185,7 +191,31 @@ G.write = {
     await logseq.Editor.upsertBlockProperty(at, ident, (prop ? prop.many : many) ? list : list[0], { reset: true, ...(ids ? { entityId: true } : {}) });
     return 1;
   },
-  dropProperty: uuid => logseq.Editor.deletePage(sure(uuid)),   // Logseq lets a plugin remove only its own properties by name; a property's page it deletes like any page
+  /* A property of the person's own deleted, with what it holds (F220 of the rundown, 28 November 2026). Logseq deletes a
+     property's page and takes the property off every node in one write, but a value in words or a web address is a bullet of
+     its own under the node that held it, and stays there as a bullet nobody wrote; and its Undo brings the property back
+     without the values, and without the tags that gave it (read in Logseq 2.0.2's own code, logseq.outliner.page/delete!, and
+     tried, 28 November 2026). So the property is first taken off each node that holds it, one write each, which deletes the
+     value with what is written under it as Logseq's own removal does; then off each tag that gives it; then its page is
+     deleted, as Logseq lets a plugin delete any page by its uuid. Answers the steps it took: that many steps of Logseq's Undo
+     bring back the property, every value and every tag that gave it (tried, 28 November 2026). Refused halfway, its first
+     steps are taken back. A property of Logseq's own is left to Logseq, which refuses it. */
+  async dropProperty(uuid) {
+    const at = sure(uuid), [[id, ident] = []] = await G.read.q(`[:find ?p ?i :where [?p :block/uuid #uuid "${at}"] [?p :db/ident ?i]]`), own = String(ident || '').replace(/^:/, '');
+    if (!MINE.test(own)) { await logseq.Editor.deletePage(at); return 1; }
+    // Every node holding it, one in Logseq's Recycle too, but for what stands on its own page, which goes with the page.
+    const [holders, tags] = await Promise.all([G.read.q(`[:find ?u :where [?b :${own} _] [?b :block/uuid ?u] [(not= ?b ${id})] (not [?b :block/page ${id}])]`),
+      G.read.q(`[:find ?t ?u :where [?t :logseq.property.class/properties ${id}] [?t :block/uuid ?u]]`)]);
+    const gives = tags.length ? await G.read.q(`[:find ?t ?o :where [?t :logseq.property.class/properties ?o] [(contains? #{${tags.map(([t]) => t).join(' ')}} ?t)]]`) : [];
+    let steps = 0;
+    return whole(async did => {
+      for (const [u] of holders) { await did(logseq.Editor.removeBlockProperty(String(u), own)); steps++; }
+      // A tag that will not let it go (one of Logseq's own) loses it with the page all the same, and Undo does not put it back there.
+      for (const [t, u] of tags) { try { await G.write.tagProperties(String(u), gives.filter(([one, o]) => one === t && o !== id).map(([, o]) => o)); } catch (error) { console.warn('Logseq Plugin: a tag kept a property being deleted', error); continue; } await did(Promise.resolve()); steps++; }
+      await did(logseq.Editor.deletePage(at)); steps++;
+      return steps;
+    });
+  },
   /* A tag moved: put under another tag (to), or to the top (to: ''), and taken from under the ones it sat under (from).
      Answers how many writes it took: that many steps of Logseq's Undo put the tag back. Only what changes something is
      written (the tag is not put under a tag it is under already, nor taken from under one it is not under), so each write

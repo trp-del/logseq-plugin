@@ -153,8 +153,8 @@ a node it points at is opened under it, is under "An opened node, and digging" b
   the page goes, as Logseq deals with it: a page goes to Logseq's Recycle with its bullets and can be restored from there;
   today's journal keeps its page and loses every bullet on it, which only Undo brings back. A tag or a property is deleted one way from every
   place (Ontology, Search, a page's Relations): the question counts what truly goes (the nodes that hold the tag itself, its
-  child tags, the bullets on its page; for a property the nodes that hold a value under it), and the Undo arrow follows only a
-  tag that took nothing with it. A bullet is deleted at the press, with the Undo arrow.
+  child tags, the bullets on its page; for a property the nodes that hold a value under it, which go with it), and the Undo
+  arrow follows a property, bringing back its values and the tags that gave it, and a tag that took nothing with it. A bullet is deleted at the press, with the Undo arrow.
 - The presses are drawn as before the rebuild: the yes that decides filled in the ink, a plain press a quiet capsule, a
   third-level press with no ground, Delete in red on no ground with its bin; a small picture before a press's word where its job has one (Open in sidebar, Set tag, Set property,
   Undo, Restore, Move values).
@@ -620,7 +620,9 @@ the notice says so:
 - Delete asks under the row first, with a red yes and Cancel, and counts what goes: the nodes that hold the tag itself (it is
   taken off them), its child tags (they stay, without it as their parent) and the bullets written on its page (deleted with
   it, for good). Logseq deletes a tag's page for good and its Undo does not bring those back, so the question then says "This
-  cannot be undone." and no Undo arrow is offered afterwards; only a tag that took nothing with it gets the arrow. The
+  cannot be undone." and no Undo arrow is offered afterwards; only a tag that took nothing with it gets the arrow. A property
+  deleted takes every value held under it with it, leaving no bullet behind, and gets the arrow: its Undo brings back the
+  property, its values and its place on the tags that gave it. The
   right-click Delete… on a tag or a property asks the same question as the row of actions, in every place that shows one
   (Ontology's rows, Search, a list of Relations), and a tag or a property deleted from any of them is said in History.
 - Merge… opens a box under the row of actions that says the change once: "Merge test into Hospital", the tags as tags, then up
@@ -820,9 +822,8 @@ Only what you do, where you do it. Into the graph:
   a task added to today), and a page named as the place for a note or files from Alfred, made if there is none.
 
 Each is made through Logseq's own calls, so **Undo is Logseq's own Undo** (Cmd-Z), the same as on the node's own page, with
-these exceptions: Delete for good and Delete all in the Recycle list cannot be taken back; a property deleted, and a tag deleted
-with nodes, child tags or bullets that go with it, cannot be taken back either, and the question before it says so ("This cannot
-be undone."); and Move values is taken back with the Undo on the line of the move, the plugin's own, which lasts until Done,
+these exceptions: Delete for good and Delete all in the Recycle list cannot be taken back; a tag deleted with nodes, child tags
+or bullets that go with it cannot be taken back either, and the question before it says so ("This cannot be undone."); and Move values is taken back with the Undo on the line of the move, the plugin's own, which lasts until Done,
 Logseq closed and opened again. Export writes nothing to the graph; the only file it writes is the one you save.
 
 Outside the graph, the plugin keeps:
