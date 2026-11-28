@@ -17,14 +17,17 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
 (async () => {
   if (stopOnly) {
     const was = !!(await sandbox.up(PORT));
-    await sandbox.stop({ port: PORT, home: path.join(DIR, 'home') });   // ends only a Logseq started with this port and a profile folder of its own
+    // Its graph workers are ended whether a window still answers or not (F160).
+    const workers = await sandbox.stop({ port: PORT, home: path.join(DIR, 'home') });   // ends only a Logseq started with this port and a profile folder of its own
     const still = !!(await sandbox.up(PORT));
     if (!still) fs.rmSync(DIR, { recursive: true, force: true });
-    console.log(still ? `Something still answers on port ${PORT} and it is not a walk's Logseq: it was left alone.` : was ? `The walk's Logseq on port ${PORT} is closed and its copy removed.` : `No walk's Logseq was open on port ${PORT}.`);
+    console.log(still ? `Something still answers on port ${PORT} and it is not a walk's Logseq: it was left alone.` : was ? `The walk's Logseq on port ${PORT} is closed and its copy removed.` : workers ? `No walk's Logseq was open on port ${PORT}; ${workers} graph worker${workers > 1 ? 's' : ''} it left on its copy ended, and the copy removed.` : `No walk's Logseq was open on port ${PORT}.`);
     process.exit(still ? 1 : 0);
   }
   // Asked before the folder is emptied: a Logseq still running there would lose its graph under it.
   if (await sandbox.up(PORT)) throw new Error(`something already answers on port ${PORT}. If it is a Logseq a walk left open (--keep, or a walk that was cut short), close it with: node tools/walk.js --stop`);
+  // A graph worker an earlier walk's Logseq left on this folder would hold the copy under the new Logseq (F160): it is ended first.
+  if (sandbox.endWorkers(path.join(DIR, 'home'))) await sandbox.sleep(500);
   fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
   const box = await sandbox.start({ dir: DIR, graph: 'Illness Test Graph', plugin: ROOT, port: PORT });
   const page = box.page, faults = [], errors = [];
@@ -163,6 +166,36 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
     await step('a reload of the plugin leaves nothing doubled and nothing behind', async () => {
       await page.evaluate(() => window.LSPluginCore.reload('logseq-plugin')); await wait(5000);
       return is([(await lists()).map(l => l.lists.length), await page.evaluate(() => { const ids = [...document.querySelectorAll('style[id^="lk-style"]')].map(el => el.id); return ids.length - new Set(ids).size; }), await count('.lk-place')], [[1, 0], 0, 1]);
+    });
+    await step('a journal day says no tag at its date in the journals feed, the pointer on the date or not', async () => {   // F142, the owner's screenshot of 27 November 2026
+      await page.evaluate(() => window.logseq.api.push_state('all-journals')); await wait(1800);
+      await page.locator('.journal-item .ls-page-title .block-title-wrap').first().hover(); await wait(400);
+      const shown = await page.evaluate(() => { const tag = document.querySelector('.journal-item .ls-page-title a.tag[data-ref="journal"]'); return !!tag && tag.getClientRects().length > 0 && getComputedStyle(tag.closest('.block-tags')).opacity !== '0'; });
+      await page.mouse.move(5, 300);
+      return is(shown, false);
+    });
+    await goto(CHEN);
+    await step('at rest the plugin changes nothing on the page, and loaded again it draws the page in one step', async () => {   // F140
+      /* Before: the page's place was made under the title and taken away again at every frame, and as the plugin was loaded
+         again the page was redrawn seven times in its first second (24 jumps with nothing pressed). Now the old look goes in one
+         frame and the new one comes in one: the page's shape (the title block's height, the first bullet's top, the page's
+         height) changes at most twice. */
+      const still = await page.evaluate(async () => {
+        let n = 0; const ours = node => node.nodeType === 1 && /(^| )lk-/.test(node.className || '');
+        const mo = new MutationObserver(all => { for (const one of all) if ([...one.addedNodes, ...one.removedNodes].some(ours)) n++; });
+        mo.observe(document.body, { childList: true, subtree: true }); await new Promise(done => setTimeout(done, 2000)); mo.disconnect(); return n;
+      });
+      await page.evaluate(() => {
+        const shapes = window.__lkShapes = []; let last = '', end = performance.now() + 4000;
+        const tick = () => { const el = document.querySelector('#main-content-container .page'), title = el?.querySelector('.ls-page-title'), first = el?.querySelector('.ls-page-blocks .ls-block');
+          const shape = [title?.getBoundingClientRect().height, first?.getBoundingClientRect().top, el?.getBoundingClientRect().height].map(v => Math.round(v ?? -1)).join(' ');
+          if (shape !== last) { if (last) shapes.push(shape); last = shape; } if (performance.now() < end) requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      });
+      await page.evaluate(() => window.LSPluginCore.reload('logseq-plugin')); await wait(4500);
+      const shapes = await page.evaluate(() => window.__lkShapes);
+      const said = is([still, shapes.length <= 2, (await lists())[0]?.lists.length > 0], [0, true, true]);
+      return said === true || `${said} (the plugin's own pieces changed ${still} times in 2 s at rest; the page's shapes after the reload: ${shapes.join(', ')})`;
     });
     await step('the dark theme carries the same greys', async () => {
       await page.evaluate(() => window.logseq.api.set_theme_mode('dark')); await wait(600);

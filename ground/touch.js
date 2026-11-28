@@ -24,6 +24,8 @@
                               a day in the journals feed (feed: true)
      touch.hold(el, uuid, what) a page on the main view held still as it opens: its own bullets unseen until each piece above
                               them (what) is in, at most half a second; gives back done(). touch.HELD the stylesheet for it
+     touch.starting()         the plugin's start drawn once: its pieces kept out of sight as they come, until { settle() } has
+                              waited for every piece asked for by hold() (at most 1.5 s) and { show(then) } shows them all at once
      touch.pageFoot(el, name) where, in one of those pages, something of the plugin's may stand under the page's bullets
      touch.pageHead(el, name) and where something may stand right under the page's title
      touch.editor             Logseq's own editor for a node, placed in an element of the plugin's:
@@ -109,7 +111,8 @@
                               screen put back after. Answers what taken() answers once Logseq has made the node, or null when
                               it has not within patience; refuses, with nothing pasted, where the bullet could not be opened.
                               ground/write.js addFile is what a part calls
-     touch.HIDES              the stylesheet that takes away Logseq's own lists where the plugin's stand */
+     touch.HIDES              the stylesheet that takes away Logseq's own lists where the plugin's stand, and Logseq's Unlinked
+                              references under every page */
 (function () {
 const G = window.PluginDoor;
 const host = () => G.host();
@@ -306,6 +309,10 @@ function pageFoot(el, name) {
    hides them. */
 const HOLD_MS = 500, holding = new WeakMap(), shownAs = new WeakMap();
 function hold(el, uuid, what) {
+  const late = begun ? begun.wait() : null, done = holdPage(el, uuid, what);
+  return late ? () => { done(); late(); } : done;
+}
+function holdPage(el, uuid, what) {
   const none = () => {};
   if (!el?.isConnected || !el.closest('#main-content-container') || el.closest(FEED) || el.closest(OURS) || el.classList.contains('is-journals')) return none;
   if (shownAs.get(el) === uuid) return none;
@@ -322,6 +329,34 @@ function free(el) {
   host().defaultView.clearTimeout(one.timer); holding.delete(el); shownAs.set(el, one.uuid); el.removeAttribute('data-lk-hold');
 }
 const HELD = `${PAGE}[data-lk-hold] > .page-inner > * > .ls-page-blocks, ${PAGE}[data-lk-hold] > .page-inner > .ls-page-blocks { visibility: hidden !important; }`;
+/* The plugin's start, drawn once (F140, 27 November 2026: as the plugin was loaded again the page was redrawn seven times in its
+   first second, 24 jumps with nothing pressed, because each part's sheet and each piece came in a frame of its own). While the
+   plugin starts, each piece it puts into Logseq's window stays out of sight and takes no room (marked as it comes, before it is
+   painted), and a part that reads the graph before its piece is whole says so through hold(), as when a page opens. settle()
+   waits until every piece asked for is in, at most START_MS after the parts began; show(then) runs then() (the frame's sheets
+   put in, plugin.js) and shows every piece, all in one task, so the page changes once. */
+const START_MS = 1500;
+let begun = null;
+function starting() {
+  const doc = host(), win = doc.defaultView, marked = new Set(), waiting = new Set();
+  const ours = el => [...el.classList].some(name => name.startsWith('lk-')) || !!el.querySelector('[class*="lk-"]');
+  const mark = el => { if (el.nodeType === 1 && el.parentElement !== doc.head && ours(el)) { el.setAttribute('data-lk-start', ''); marked.add(el); } };
+// The three ids that are never there put the rule over any sheet's own rule for the piece.
+  const sheet = doc.createElement('style'); sheet.id = 'lk-starting'; sheet.textContent = '[data-lk-start]:not(#lk-a):not(#lk-b):not(#lk-c) { display: none !important; }'; doc.head.append(sheet);
+  const observer = new win.MutationObserver(changes => { for (const change of changes) for (const el of change.addedNodes) mark(el); });
+  observer.observe(doc.body, { childList: true, subtree: true });
+  const one = begun = {
+    wait() { const token = {}; waiting.add(token); return () => { waiting.delete(token); }; },
+    // Two frames are left for the parts' first passes over the page, which say what they wait for; time is counted too, since a hidden window draws no frames.
+    settle() { const end = Date.now() + START_MS; return new Promise(resolve => { const look = () => (!waiting.size || Date.now() >= end ? resolve() : setTimeout(look, 16)); setTimeout(look, 50); }); },
+    show(then) {
+      if (begun === one) begun = null;
+      observer.disconnect();
+      try { then?.(); } finally { for (const el of marked) el.removeAttribute('data-lk-start'); marked.clear(); sheet.remove(); }
+    },
+  };
+  return one;
+}
 
 // Under the title and the page's properties, above the page's own bullets: the last thing inside the title's block. null where
 // the page has no title of its own (a bullet shown as a page).
@@ -344,7 +379,9 @@ function pageHead(el, name, above = false) {
     if (!line) { line = host().createElement('div'); line.className = name; if (above) props.parentElement.prepend(line); else props.before(line); }
     return line;
   }
-  let head = [...row.parentElement.children].find(child => child.classList.contains(name));
+  // One piece of a name in a title's block: one already standing at the title's end (titleEnd) is the one answered, never a
+  // second made under the title (page/place.js made one and took it away again at every frame, F140).
+  let head = [...row.parentElement.children].find(child => child.classList.contains(name)) || [...(row.querySelector('.ls-block-right')?.children || [])].find(child => child.classList.contains(name));
   if (!head) { head = host().createElement('div'); head.className = name; if (above) row.before(head); else row.after(head); }
   return head;
 }
@@ -1554,6 +1591,11 @@ function addresses(base) {
 /* Where the plugin's lists stand, Logseq's own for the same thing are taken away: its Linked references and its two-way
    property tabs. Only where the plugin's stand (:has), so a plugin that failed to draw leaves Logseq's in place. */
 const HIDES_TAGS = `.ls-page-title .ls-block:has(> .lk-place:not(:empty)) > .is-page-title-row .block-tags, .ls-block-right:has(> .lk-place:not(:empty)) > .block-tags { display: none !important; }
+/* A journal day's title says no tag, as a page whose place is drawn says none at its title (the owner's screenshot, 27 November
+   2026: Logseq's own "Journal" at the date's right end, under the pointer, lower than the date and nearly its size). The journals
+   feed draws no place, so the tag Journal is left out there and on a day's own page in every state; a tag the person gave the
+   day stays. */
+${PAGE}.is-journals .ls-page-title .ls-block-right :is(.block-tag:has(a.tag[data-ref="journal"]), .block-tags:has(> .block-tag:only-child a.tag[data-ref="journal"])) { display: none !important; }
 .ls-block-right > .lk-place { align-self: flex-start; }
 /* The title and the path at its right end stand on one level, the path's middle on the title's, for as long as both fit (the
    owner, 27 November 2026); where they do not, the path drops under the title and starts on its edge. Logseq stacks the row by
@@ -1563,6 +1605,7 @@ const HIDES_TAGS = `.ls-page-title .ls-block:has(> .lk-place:not(:empty)) > .is-
 .block-row > .ls-block-right:has(> .lk-place-end) { align-self: center !important; max-width: 100%; margin-left: 0 !important; gap: 0 !important; }`;
 const HIDES = `
 ${PAGE}:has(.lk-relpage) .references, ${PAGE}:has(.lk-relpage) .ls-bidirectional-properties { display: none !important; }
+${PAGE} :is(.unlinked-references, .fade-in:has(> .unlinked-references)) { display: none !important; }   /* Logseq's Unlinked references, under every page (the owner, 27 November 2026: "Remoe unlinked references") */
 .lk-open ${PAGE} .references, .lk-open ${PAGE} .unlinked-references, .lk-open ${PAGE} .ls-bidirectional-properties { display: none !important; }`;
 
 /* Logseq's editor draws a node as a whole page: a wide margin under it, the path to it above, a large title. Opened in a row it
@@ -1595,6 +1638,11 @@ const OPENED = `
 .lk-editor .bottom-properties-pills-strip { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 0 !important; overflow: visible !important; width: 100% !important; }
 .lk-editor :is(.bottom-property-pill, .property-pair.property-panel-row) { display: grid !important; grid-template-columns: calc(var(--lk-keycol) + var(--lk-gutter)) minmax(0, 1fr) !important; gap: 0 !important; align-items: start !important; min-height: var(--lk-line-h); height: auto !important; width: 100% !important; max-width: none !important; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; outline: 0 !important; overflow: visible !important; font-size: var(--lk-line-size) !important; line-height: 20px !important; transition: margin-bottom .14s ease; }
 .lk-editor .bottom-property-pill::after { content: none !important; }
+/* The room under a value's row eases open as a node dug into it comes in. While a node dug further in rolls up, every room
+   round it follows it frame by frame instead: eased, each room started its move again at every frame and fell behind, so the
+   page's title block, which holds them all, stood still and then shrank by hundreds of px in three frames as the room caught up
+   (closing a third dug level with Escape: 455 and 530 px). */
+.lk-open:has(.lk-dugopen[style*="height"]) .lk-editor :is(.bottom-property-pill, .property-pair.property-panel-row) { transition: none !important; }
 /* Logseq's own "Show hidden properties" is a capsule too: here one quiet line under the rows, not a row. */
 .lk-editor button.bottom-property-pill.bottom-property-hidden-toggle-btn { display: inline-flex !important; align-self: flex-start; align-items: center !important; gap: 4px !important; width: auto !important; min-height: 24px; font-size: var(--lk-small) !important; color: var(--lk-off) !important; cursor: pointer; text-align: left; justify-content: flex-start; }
 .lk-editor button.bottom-property-pill.bottom-property-hidden-toggle-btn:is(:hover, :focus-visible) { color: var(--lk-text) !important; }
@@ -1802,7 +1850,10 @@ ${valueMark('.lk-editor .bottom-property-pill', DAY, 'calendar', 'last')}
    the choice (the owner, 26 November 2026: "this doesn't seem to work or actually change things when you use it"). */
 const MENDS = `
 .ls-property-ui-position-sub-pane [data-value] * { pointer-events: none !important; }
-`;
+${PAGE} .ls-page-title .is-page-title-row :is(.flex-col, .block-main-content, .block-content-or-editor-wrap, .block-content-or-editor-inner, .block-row, .block-content-wrapper, .block-content) { min-width: 0 !important; }
+`;   /* and a page's title stays inside its pane however narrow: Logseq's title row holds its words in boxes as wide as their longest
+        word, which ran 11 px past the title's own edge and, with the right sidebar open and the main page 174 px wide, across the
+        sidebar's edge line; let shrink, the words wrap inside, as Logseq already breaks a word too long for a line */
 /* A node's empty properties where they are kept out of sight: a bullet's quiet line of properties, and the rows of a node
    opened in place. The rows stay Logseq's own; nothing is put among them.
      touch.emptiesAt(target)  the node under the pointer, when it keeps empty properties hidden: { uuid, x, y, rows: [{ name,
@@ -2168,12 +2219,9 @@ function titleEnd(el, name) {
   if (!end) { end = host().createElement('div'); end.className = name; for (const type of ['mousedown', 'pointerdown']) end.addEventListener(type, event => event.stopPropagation()); spot.append(end); }
   return end;
 }
-/* A page in the sidebar as before 0.9: its properties stand open, and its name in the section's head opens the page. Logseq
-   draws the properties shut behind "Open properties", and shut again after the section is folded, opened or redrawn, so the
-   press is made for the person whenever they are shut: never while one of Logseq's own lists or menus is open (a press would
-   close the list under a bullet being written), and at most twice a minute for one section. Gives back what stops it. */
 /* Each notice is timed as it comes: after stay ms its own x is pressed, Logseq's way out, an error too. It is held while the
-   pointer or the keys are on the notices, and while it waits behind the ones Logseq shows. -> off() */
+   pointer or the keys are on the notices, and while it waits behind the ones Logseq shows. A notice the plugin asked to keep
+   until it is closed (G.say with stays, its words in G.say.kept) is never timed: it waits for the person. -> off() */
 function notices({ stay }) {
   const doc = host(), win = doc.defaultView, timed = new WeakSet(), timers = new Set();
   const time = toast => {
@@ -2185,9 +2233,14 @@ function notices({ stay }) {
     }, stay);
     timers.add(id);
   };
-  const off = watch(() => { for (const toast of doc.querySelectorAll(TOAST)) if (!timed.has(toast)) { timed.add(toast); time(toast); } });
+  const kept = toast => { const words = toast.textContent; return [...G.say.kept].some(one => words.includes(one)); };
+  const off = watch(() => { for (const toast of doc.querySelectorAll(TOAST)) if (!timed.has(toast)) { timed.add(toast); if (!kept(toast)) time(toast); } });
   return () => { off(); for (const id of timers) win.clearTimeout(id); timers.clear(); };
 }
+/* A page in the sidebar: its properties stand open, and its name in the section's head opens the page. Logseq draws the
+   properties shut behind "Open properties", and shut again after the section is folded, opened or redrawn, so the press is
+   made for the person whenever they are shut: never while one of Logseq's own lists or menus is open (a press would close the
+   list under a bullet being written), and at most twice a minute for one section. Gives back what stops it. */
 function sidePages(within = SIDE_PAGE) {
   const doc = host(), pressed = new WeakMap();
   const shut = box => box.children.length === 1 ? box.querySelector(':scope > div:first-child > button:only-child') : null;
@@ -2409,5 +2462,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, pageFoot, pageUnder, pageHead, editor, open, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED };
+G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED };
 })();

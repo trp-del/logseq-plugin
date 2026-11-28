@@ -5,7 +5,9 @@
    3. The deciding pieces (core/) know nothing of Logseq or of a screen.
    4. Only the ground and the frame call Logseq's plugin API.
    5. Only ground/touch.js names Logseq's own markup.
-   6. The one list of writes (G.write in ground/write.js) gives each name once: a name given twice is not an error to
+   6. A name of G is given by one file only: a second file giving the same name takes its place unseen (G.sheets stood in
+      beside/sheets.js, and the frame's sheets were first given that name too, 27 November 2026).
+   7. The one list of writes (G.write in ground/write.js) gives each name once: a name given twice is not an error to
       JavaScript, the second silently takes the place of the first (newPage stood there twice, 27 November 2026). */
 const fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '..');
@@ -22,12 +24,13 @@ for (const file of listed.filter(one => onDisk.includes(one))) { try { new Funct
 let high = -1;
 for (const file of listed) { const l = layerOf(file); if (l < 0) faults.push(`${file} stands in no layer`); if (l < high) faults.push(`${file} loads after a file of a higher layer`); high = Math.max(high, l); }
 const strip = text => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
-const gives = new Map();   // name -> lowest layer giving it
+const gives = new Map(), givers = new Map();   // name -> lowest layer giving it; name -> the files giving it
 const sources = new Map(listed.filter(f => fs.existsSync(path.join(root, f))).map(f => [f, strip(fs.readFileSync(path.join(root, f), 'utf8'))]));
 for (const [file, text] of sources) {
-  for (const m of text.matchAll(/\bG\.(\w+)\s*=[^=]/g)) gives.set(m[1], Math.min(gives.get(m[1]) ?? 99, layerOf(file)));
+  for (const m of text.matchAll(/\bG\.(\w+)\s*=[^=]/g)) { gives.set(m[1], Math.min(gives.get(m[1]) ?? 99, layerOf(file))); givers.set(m[1], new Set([...(givers.get(m[1]) || []), file])); }
   for (const m of text.matchAll(/PluginDoor \|\|= \{\}\)\.(\w+) =/g)) gives.set(m[1], Math.min(gives.get(m[1]) ?? 99, layerOf(file)));
 }
+for (const [name, files] of givers) if (files.size > 1) faults.push(`G.${name} is given by ${[...files].join(' and ')}: the one loaded last silently takes the place of the other`);
 for (const [file, text] of sources) {
   const mine = layerOf(file);
   for (const m of text.matchAll(/\bG\.(\w+)/g)) { const from = gives.get(m[1]); if (from == null) faults.push(`${file} uses G.${m[1]}, which nothing gives`); else if (from > mine) faults.push(`${file} uses G.${m[1]}, which comes from a layer above it`); }

@@ -7,7 +7,8 @@ A plugin for Logseq DB graphs (Logseq 2.0 and later, a DB graph open).
 press Install). The plugin draws on Logseq's own page, and Logseq lets an installed plugin do that only when that box was
 ticked, whatever the plugin itself asks for: installed without it, the plugin starts nothing and says so in one notice that
 stays until you close it. Each part can be switched off in the plugin's settings, and a change there takes effect when the
-plugin is reloaded.
+plugin is reloaded. As the plugin starts, the page you are on changes once: its look and everything it adds to the page come
+in together, once what it reads for them is in (at most a second and a half), never piece by piece.
 
 **A note is a node. The plugin shows any node whole, and lets it be changed wherever it appears.**
 Whole means four things: what the node is (its tags), what it says (its words and bullets), its facts (its properties), and
@@ -68,7 +69,8 @@ On every page Logseq shows (the main page, a page in the right sidebar):
 - what a list's head says of its nodes ("4 Transfers", the kinds with their counts) is a size under the lines it heads; the
   chosen kind is underlined across its word and count, and the span of the list's days ("Jul 8 to Aug 20") stands at the head's
   right end, as before the rebuild;
-- Logseq's own Linked references and two-way tabs are taken away where these lists stand;
+- Logseq's own Linked references and two-way tabs are taken away where these lists stand, and its Unlinked references under
+  every page;
 - as a page opens in the main view, its own bullets wait, unseen, until the page's place and its Relations above them are in
   (at most half a second), and then show where they stay, so nothing pushes them down (a journal day, whose lists stand at its
   foot, does not wait).
