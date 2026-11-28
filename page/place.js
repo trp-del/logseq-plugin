@@ -107,7 +107,8 @@ G.part({
       }
     };
     base.onStop(G.touch.watch(pass));
-    base.onStop(G.touch.changed(() => { for (const head of heads) if (head.isConnected) (head.classList.contains('lk-parent') ? parentOf : draw)(head, head.dataset.uuid); }));
+    // Drawn again when the page itself or the tags may have changed: a change of bullets' words alone changes neither (F88).
+    base.onStop(G.touch.changed(what => { for (const head of heads) if (head.isConnected && G.touch.mayShow(what, [head.dataset.uuid])) (head.classList.contains('lk-parent') ? parentOf : draw)(head, head.dataset.uuid); }));
     base.onStop(() => { for (const head of heads) head.remove(); heads.clear(); });
   },
 });

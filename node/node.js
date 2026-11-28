@@ -18,7 +18,9 @@
                                                  more counts them, and pressed with every given row shown it calls next, which
                                                  brings more. Gives back { off(), again() }
      G.node.follow(fn)                           fn runs a moment after the graph changed, as the lists read again: not while a
-                                                 bullet is being written in, but once, when that bullet is left; gives back what stops it
+                                                 bullet is being written in, but once, when that bullet is left; gives back what stops it.
+                                                 fn(what): what those changes can have changed (touch.changed); a list is read again
+                                                 only when it shows a node whose words changed, or anything else changed
      G.node.adder(holder, name, add, failed)     a line at the head of holder that adds (a task, a tag); gives back what removes it.
                                                  add(words) answers the uuid of what it made, or { uuid, steps } with the steps of
                                                  Undo it made: 0 where the thing was there already, and then no Undo arrow is set
@@ -323,15 +325,18 @@ function follow(fn) {
   const view = G.host().defaultView;
   let held = null, timer = 0;
   const same = () => { const box = G.touch.writing(); return !!box && box === held.box && box.id === held.id; };
-  const look = () => { timer = 0; if (!held) return; if (same()) { timer = view.setTimeout(look, 400); return; } held = null; fn(); };
-  const off = G.touch.changed(() => {
+  // fn(what) is told what the changes can have changed (touch.changed), every change held while a bullet was written in as one.
+  const look = () => { timer = 0; if (!held) return; if (same()) { timer = view.setTimeout(look, 400); return; } const what = held.what; held = null; fn(what); };
+  const off = G.touch.changed(what => {
     const box = G.touch.writing();
-    if (!box) { held = null; view.clearTimeout(timer); timer = 0; fn(); return; }
-    held = { box, id: box.id };
+    if (!box) { const all = G.touch.joined(held?.what, what); held = null; view.clearTimeout(timer); timer = 0; fn(all); return; }
+    held = { box, id: box.id, what: G.touch.joined(held?.what, what) };
     if (!timer) timer = view.setTimeout(look, 400);
   });
   return () => { off(); view.clearTimeout(timer); timer = 0; held = null; };
 }
+// The nodes a list shows words of: its rows, and the bullets its mentions sit under (read again only when one of them may have changed, F88).
+const shownIn = state => (state.last?.[0] || []).flatMap(list => list.rows.flatMap(row => [row.uuid, ...(row.where || []).map(step => step.uuid)])).filter(Boolean);
 function listing(el, read, opts = {}) {
   const state = { el, read, next: opts.next || null, all: new Set(), turn: 0, hits: 0, draft: null, ticks: opts.ticks || null, press: opts.press || null, leaves: opts.leaves || null, left: new Set(), rolls: false, dayStart: opts.dayStart || null, few: opts.few || 10, none: opts.none || '', add: !!opts.add, key: opts.key || null, more: opts.more || null, view: opts.view || null, last: null };
   state.redraw = () => { if (state.last && el.isConnected) draw(state, ...state.last); };
@@ -348,7 +353,7 @@ function listing(el, read, opts = {}) {
   el.addEventListener('lk-hold', onHold); el.addEventListener('pointerdown', letGo, true);
   watchKeys(el.ownerDocument);
   offDigs ||= G.touch.digs((editor, uuid) => { const holder = editor.parentElement; if (!holder?.lkDig) return false; holder.lkDig(uuid); return true; });
-  offChanged ||= follow(() => { for (const [one, s] of mounted) { if (!one.isConnected) mounted.delete(one); else load(s); } });
+  offChanged ||= follow(what => { for (const [one, s] of mounted) { if (!one.isConnected) mounted.delete(one); else if (!s.last || G.touch.mayShow(what, shownIn(s))) load(s); } });
   load(state);
   return {
     again: () => load(state),
@@ -372,21 +377,25 @@ function related(el, uuid, from = '') {
   const view = G.listview.state(uuid);
   let total = 0;
   const handle = listing(el, async () => {
-    const node = await G.read.node(uuid);
+    /* As few rounds of reads as can be, each read asked as soon as what it needs is known (F244: Relations in before the page's
+       bullets show): the schema beside the node; what the nodes found hold and where they sit beside their own reading. */
+    const schema = G.read.schema(), node = await G.read.node(uuid);
     if (!node) return [];
     view.own = node.day || 0;
-    const [pointing, dues] = await Promise.all([G.read.pointingAt(node.id), node.day ? G.read.dues(node.day) : []]);
+    const besides = ids => Promise.all([G.read.held(ids), G.read.where(ids), G.read.withLines(ids)]);
+    const [pointing, dues] = await Promise.all([G.read.pointingAt(node.id, besides), node.day ? G.read.dues(node.day) : []]);
     const hidden = new Set(G.listview.hidden()), named = G.listview.named();
     const made = L.lists({ ...pointing, dues, own: node.day || 0 }).filter(list => !(list.kind === 'property' && hidden.has(list.prop.ident)));
-    const said = made.filter(list => list.kind === 'mentions').flatMap(list => list.rows.map(row => row.id));
-    const [held, sits] = await Promise.all([G.read.held(made.flatMap(list => list.rows.map(row => row.id))), G.read.where(said)]);
-    const props = [...(await G.read.schema()).props.values()], types = Object.fromEntries(props.map(prop => [prop.title, prop.type]));
+    let [held, sits, lined] = pointing.also || [new Map(), new Map(), null];
+    const late = made.flatMap(list => list.rows.map(row => row.id)).filter(id => !held.has(id));   // what Logseq's dates put on a day
+    if (late.length) held = new Map([...held, ...await G.read.held(late)]);
+    const props = [...(await schema).props.values()], types = Object.fromEntries(props.map(prop => [prop.title, prop.type]));
     const quiet = props.filter(prop => prop.hidden).map(prop => prop.title);   // set to "Hide by default": not said after a line
     for (const list of made) {
       list.types = types; list.hidden = quiet; list.own_name = list.prop?.title || '';
       if (list.kind === 'property') list.name = G.reads.back(list.prop.title, named);   // read from this end: "Prescribed by" is "Prescribed" here
       if (from) list.rows = list.rows.filter(row => row.uuid !== from);   // never back to the node it was opened from (the owner's marked page, 26 Nov)
-      list.rows = list.rows.map(row => ({ ...row, held: held.get(row.id) || {}, where: list.kind === 'mentions' && !row.isPage ? (sits.get(row.id) || []) : [] }));
+      list.rows = list.rows.map(row => ({ ...row, held: held.get(row.id) || {}, where: list.kind === 'mentions' && !row.isPage ? (sits.get(row.id) || []) : [], ...(lined && !late.includes(row.id) ? { holds: lined.has(row.id), linesRead: true } : {}) }));
     }
     total = made.reduce((n, list) => n + list.rows.length, 0);
     return G.view.ordered(from ? made.filter(list => list.rows.length) : made, G.listview.order(uuid));   // a list that held only the way back is left out
@@ -401,11 +410,12 @@ async function load(state) {
   try {
     const [made, statuses] = await Promise.all([state.read(), G.read.statuses()]);
     // The names linked in a row's own words, and in the words of what it sits under (the line that says where a row sits reads a linked name as its name).
-    const names = await G.read.names(made.flatMap(list => list.rows.flatMap(row => [...W.named(W.firstLine(row.words).line), ...(row.where || []).flatMap(step => W.named(String(step.words || '')))])));
+    // The names linked in a row's words and which rows have lines under them, asked together; a place that read the second
+    // with its rows (Relations) is not asked it again.
+    const unknown = made.flatMap(list => list.rows.filter(row => !row.linesRead).map(row => row.id));
+    const [names, holds] = await Promise.all([G.read.names(made.flatMap(list => list.rows.flatMap(row => [...W.named(W.firstLine(row.words).line), ...(row.where || []).flatMap(step => W.named(String(step.words || '')))]))), G.read.withLines(unknown)]);
     if (turn !== state.turn || !state.el.isConnected) return;
-    const holds = await G.read.withLines(made.flatMap(list => list.rows.map(row => row.id)));
-    if (turn !== state.turn || !state.el.isConnected) return;
-    for (const list of made) for (const row of list.rows) row.holds = holds.has(row.id);
+    for (const list of made) for (const row of list.rows) if (!row.linesRead) row.holds = holds.has(row.id);
     if (state.leaves && state.last && !(await finished(state, made, statuses, turn))) return;
     /* A row the person has open whose node no longer belongs to its list (they changed that in it) stays where it is; the list
        around it takes the row that comes in its place with its own roll, not in one frame (F189: the row after the tenth came in
@@ -703,7 +713,7 @@ function once(base) {
   let placed = new Set();   // the names of the person's own properties that stand at a line's start or end
   const load = async () => { placed = new Set([...(await G.read.schema()).props.values()].filter(prop => /^block-(left|right)$/.test(prop.at)).map(prop => prop.title)); G.touch.once(placed); };
   load().catch(() => {});   // before the graph is up there is none; the next change brings them
-  base.onStop(G.touch.changed(() => load().catch(() => {})));
+  base.onStop(G.touch.changed(what => { if (!what?.words) load().catch(() => {}); }));   // the properties' places change with the schema only
   base.onStop(G.touch.watch(() => G.touch.once(placed)));
   base.onStop(() => G.undo.clear());   // the Undo arrow goes with the plugin: this is the node's one piece main.js starts with a base
 }
