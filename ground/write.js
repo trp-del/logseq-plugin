@@ -48,6 +48,7 @@
                                     { uuid, steps }: the file's node, and the steps of Undo that take it away again. A file
                                     the graph already holds, one with no ending and one over 100 MB are refused before
                                     anything is made; refused later, the empty bullet made for it is taken away again
+     write.addLine(uuid, isPage)    a new, empty bullet at the end of what a page or a bullet keeps under it; answers its uuid
      write.moveIn(uuid)             a bullet set in under the bullet before it; write.moveOut(uuid) sets it out, after the one it
                                     sat under. Each answers how many writes it took (0: there was nowhere to move it)
      write.restore(uuid), write.deleteForGood(uuid)   Logseq's Recycle: a page brought back; deleted for good

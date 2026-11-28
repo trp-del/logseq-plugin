@@ -75,6 +75,8 @@
                               held: [{ uuid, ident, raws }] nodes holding it under one of the person's properties,
                               bullets: [uuid] the bullets on its own page, outermost only, props: [id] the properties it gives
                               its nodes, ranges: [{ uuid, ids }] the node properties whose values must hold it }
+     read.forget()            lets go of what was asked once and kept (the ground calls it at every change of the graph)
+     read.isId(v)             whether v is an id of the graph;  read.UUID  the shape of a uuid, to test words against
    Deleted nodes, and nodes on deleted pages, are never answered. (Logseq 2.0.2 keeps only a deleted page, with its bullets, in
    its Recycle: a deleted bullet is gone from the graph with what was under it. Tried 27 November 2026.) */
 (function () {
@@ -117,8 +119,6 @@ const tags = () => once('tags', async () => {
 });
 // The ids of the person's tags, asked afresh each time (never kept): how a tag made a moment ago is noticed.
 const tagIds = async () => new Set((await q('[:find ?t ?i :where [?t :block/tags :logseq.class/Tag] [?t :db/ident ?i]]')).filter(([, ident]) => /^user\.class\//.test(bare(ident))).map(([id]) => id));
-// The plain pages made since a moment (a time in milliseconds), asked afresh each time: no journal day, no tag, no property,
-// and none that already holds one of the person's tags.
 // The nodes that hold something under each of the person's properties: ident -> [node id], kept until the graph changes.
 const holding = () => once('holding', async () => {
   const out = new Map();
@@ -190,6 +190,8 @@ async function heldUnder(node, value) {
   return rows.length ? String(rows.map(([t]) => t).sort()[0]) : '';
 }
 const graph = async () => String((await logseq.App.getCurrentGraph())?.name || '');
+// The plain pages made since a moment (a time in milliseconds), asked afresh each time: no journal day, no tag, no property,
+// and none that already holds one of the person's tags.
 async function newPages(since) {
   const rows = await q(`[:find ?p ?u ?t :where [?p :block/tags :logseq.class/Page] [?p :block/created-at ?c] [(> ?c ${Number(since) || 0})] [?p :block/uuid ?u] [?p :block/title ?t] (not [?p :logseq.property/deleted-at])]`);
   if (!rows.length) return [];

@@ -112,7 +112,25 @@
                               it has not within patience; refuses, with nothing pasted, where the bullet could not be opened.
                               ground/write.js addFile is what a part calls
      touch.HIDES              the stylesheet that takes away Logseq's own lists where the plugin's stand, and Logseq's Unlinked
-                              references under every page */
+                              references under every page; touch.HIDES_TAGS the same for a page's own tags where its place
+                              stands at its title
+     touch.pageUnder(el, name) the last thing inside a page's title block, under its properties, above its own bullets: where
+                              something of the plugin's may stand there (null where the page has no title of its own)
+     touch.titleEnd(el, name)  where a page's path of tags stands: the right end of its title's line on the main page, else
+                              under the title
+     touch.lessColumn(el, title)  a column of the tables on a page left out by its name (CALM.table hides it)
+     touch.tagCells(open)     a press on a node's Tags cell in one of Logseq's tables calls open(cell, uuid) in place of
+                              Logseq's flat list of tags; gives back what hands the cell back
+     touch.tableBar(word, run) one more word in the bar Logseq shows over ticked table rows; a press hands run({ ids, bar })
+                              the ticked nodes' ids. Gives back what takes the word away
+     touch.valued(editor), touch.valueTags(said)  the nodes an opened node's values name; the sheet that says after each
+                              what that node is (said: uuid -> tag)
+     touch.sidePages(within)  a page in the right sidebar with its properties standing open and its name opening the page;
+                              gives back what stops it
+     touch.OPENED, touch.MARKS, touch.MENDS, touch.FILL   the stylesheets of a node opened in place (Logseq's own editor in the
+                              plugin's look), of the marks on Logseq's own pages (a link, a tag, a property's name, a value's
+                              mark), of Logseq's own controls set right, and of a row being filled kept in sight
+     touch.PAGE               the selector of a page's inner frame in Logseq's markup */
 (function () {
 const G = window.PluginDoor;
 const host = () => G.host();
