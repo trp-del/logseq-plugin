@@ -127,7 +127,7 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await page.locator('.lk-row .lk-line').nth(1).click({ button: 'right' }); await wait(400);
       const items = await page.locator('.lk-menu .lk-item').allInnerTexts();
       await page.keyboard.press('Escape'); await wait(300);
-      return is([items, await count('.lk-menu'), await count('.lk-row[data-open]')], [['Open', 'Open in sidebar', 'Tags…', 'Delete…'], 0, 0]);   // the line is a page's: its Delete… asks first (F153)
+      return is([items, await count('.lk-menu'), await count('.lk-row[data-open]')], [['Open', 'Open in sidebar', 'Tags…', 'Set property…', 'Delete…'], 0, 0]);   // the line is a page's: its Delete… asks first (F153); a property is set from the row itself (F170)
     });
     /* F153 of the rundown, 27 November 2026: a page was deleted from a row at one press. Delete… asks first, as Logseq asks
        before it deletes a page; the red yes sends the page to Logseq's Recycle, and Logseq's own Undo brings it back. */
