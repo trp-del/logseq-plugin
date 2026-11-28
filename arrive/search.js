@@ -50,11 +50,7 @@ G.part({
 .lk-choice-vals.lk-choice-tree { flex-direction: column; }
 .lk-choice-tree > * { align-self: flex-start; }
 .lk-choice-tree > .lk-choice[hidden] { display: none; }
-.lk-choice-fold { display: inline-flex; width: 16px; vertical-align: -2px; color: var(--lk-off); visibility: hidden; }
-.lk-choice-fold svg { transform: rotate(90deg); }
-.lk-choice.lk-kids > .lk-choice-fold { visibility: visible; opacity: 0; }
-.lk-choice.lk-kids:is(:hover, :focus-visible, .lk-shut) > .lk-choice-fold { opacity: 1; }
-.lk-choice.lk-shut > .lk-choice-fold svg { transform: none; }
+.lk-choice > .lk-outline-fold { vertical-align: -2px; }   /* the outline's own arrow (G.outline), on the line of a choice's words */
 .lk-choice { padding: 1px 4px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-text); font: inherit; text-align: left; cursor: pointer; }
 .lk-choice[data-face="tag"] { font-family: var(--lk-tag-face); font-size: var(--lk-tag-size); }
 .lk-choice small { margin-left: 4px; color: var(--lk-quiet); font-family: var(--lk-words-face, inherit); font-size: var(--lk-small); font-variant-numeric: tabular-nums; }
@@ -111,7 +107,7 @@ G.part({
           const vals = doc.createElement('div'); vals.className = 'lk-choice-vals' + (all && line.tree ? ' lk-choice-tree' : '');
           for (const item of items) {
             const b = doc.createElement('button'); b.type = 'button'; b.className = 'lk-choice' + (item === box.lit ? ' lit' : ''); b.dataset.face = line.face === 'tag' ? 'tag' : '';
-            if (all && line.tree) { b.style.paddingLeft = `${(item.depth || 0) * 14}px`; const arrow = doc.createElement('span'); arrow.className = 'lk-choice-fold'; arrow.setAttribute('aria-hidden', 'true'); arrow.innerHTML = G.touch.icon('chevron-right', 14); b.append(arrow); }
+            if (all && line.tree) { b.style.paddingLeft = `${(item.depth || 0) * G.outline.STEP}px`; b.insertAdjacentHTML('beforeend', G.outline.ARROW); }   // the one outline of tags: a level steps in as in Ontology and a menu of tags
             b.append(item.label); if (item.count != null) { const n = doc.createElement('small'); n.textContent = item.count; b.append(n); }
             b.lkTake = item.take; vals.append(b);
           }
@@ -120,11 +116,8 @@ G.part({
           el.append(name, vals); return el;
         }));
       };
-      // All the kinds are an outline, folded as every list of tags is (G.folds); what is folded stays folded.
-      const foldUp = vals => {
-        const state = G.tags.folds(vals.lkNames.map(item => ({ depth: item.depth, name: item.label })), G.folds.shut);
-        [...vals.querySelectorAll('.lk-choice')].forEach((button, i) => { button.hidden = state[i].hidden; button.classList.toggle('lk-kids', state[i].kids); button.classList.toggle('lk-shut', state[i].shut); if (state[i].kids) button.setAttribute('aria-expanded', String(!state[i].shut)); });
-      };
+      // All the kinds are an outline, folded as every list of tags is (G.outline, G.folds); what is folded stays folded.
+      const foldUp = vals => G.outline.fold([...vals.querySelectorAll('.lk-choice')], vals.lkNames.map(item => ({ depth: item.depth, name: item.label })));
       const fold = (button, on = !button.classList.contains('lk-shut')) => {
         const vals = button.closest('.lk-choice-tree');
         if (!vals || !button.classList.contains('lk-kids')) return false;
@@ -327,7 +320,7 @@ G.part({
       const onChoice = event => {
         const choice = event.target.closest('.lk-choice'), more = event.target.closest('.lk-choice-more');
         if (event.type === 'click') {
-          if (choice) { if (event.target.closest('.lk-choice-fold') && fold(choice)) return; choice.lkTake(); return; }
+          if (choice) { if (event.target.closest('.lk-outline-fold') && fold(choice)) return; choice.lkTake(); return; }
           if (more) { if (box.more.has(more.lkMore)) box.more.delete(more.lkMore); else box.more.add(more.lkMore); again(); }
           return;
         }

@@ -86,11 +86,11 @@ G.part({
    all of these.. there should also be line with bullets like normal"): the name at the small size and in no tag bold, the count in
    a column at the area's right edge, the rows close; a hairline from each tag's bullet down along the tags under it, as Logseq's
    own outline has. */
-.lk-ontology .lk-list > .lk-rows > .lk-row .lk-words { font-size: var(--lk-small); font-weight: 400; }
-.lk-ontology .lk-list > .lk-rows > .lk-row > .lk-line { padding-block: 1px; line-height: 24px; }
+.lk-ontology .lk-list > .lk-rows > .lk-row .lk-words { font-size: ${G.outline.SIZE}; font-weight: 400; }
+.lk-ontology .lk-list > .lk-rows > .lk-row > .lk-line { padding-block: ${G.outline.PAD}px; line-height: ${G.outline.LEAD}px; }   /* a line of the one outline of tags (G.outline), as a menu of tags draws it */
 .lk-ontology .lk-line > .lk-num { margin-left: auto; padding-left: 12px; }
-.lk-ontology .lk-list[data-face="tag"] > .lk-rows > .lk-row { padding-left: calc(var(--lk-depth, 0) * 29px); }   /* Logseq's own step between levels, so a fold arrow stands clear of the guide line of the tag above (the owner, 26 November 2026) */
-.lk-ontology .lk-list[data-face="tag"] > .lk-rows > .lk-row:not([style*="--lk-depth: 0;"]) { background: repeating-linear-gradient(90deg, transparent 0 25px, var(--lk-line) 25px 26px, transparent 26px 29px) 0 0 / calc(var(--lk-depth, 0) * 29px - 3px) 100% no-repeat; }   /* one hairline under each tag the row sits under, through its bullet's middle (25.5 in, 29 a step) */
+.lk-ontology .lk-list[data-face="tag"] > .lk-rows > .lk-row { padding-left: calc(var(--lk-depth, 0) * ${G.outline.STEP}px); }   /* the one outline of tags (G.outline): Logseq's own step between levels, so a fold arrow stands clear of the guide line of the tag above (the owner, 26 November 2026) */
+.lk-ontology .lk-list[data-face="tag"] > .lk-rows > .lk-row:not([style*="--lk-depth: 0;"]) { background: ${G.outline.guides(25.5)} 0 0 / calc(var(--lk-depth, 0) * ${G.outline.STEP}px - 3px) 100% no-repeat; }   /* one hairline under each tag the row sits under, through its bullet's middle (25.5 in, a step) */
 .lk-ontology .lk-line .lk-words { cursor: pointer; }
 .lk-page { padding: 0 0 48px; }
 .lk-page-title { font-size: var(--ls-page-title-size, 2rem); font-weight: 600; line-height: 1.25; margin: 0 0 18px; color: var(--lk-text); }
@@ -340,9 +340,9 @@ G.part({
         joins = await G.read.relations();
         const kidsOf = new Set([...tags.values()].flatMap(one => one.parents));   // the tags that have tags under them, worked out once
         if (folds) { const was = folds.get(); if (Array.isArray(was)) for (const row of tree) if (was.includes(row.tag.uuid)) G.folds.set(row.tag.title, true); folds.drop(); folds = null; }
-        let cut = Infinity;   // a folded tag hides the tags under it, as a folded bullet hides its children
-        const tagRows = tagNodes.map(node => { const tag = tags.get(ids.get(node.uuid)); return { ...plain(node), depth: depth.get(node.uuid) || 0, count: counts.get(tag?.id) || 0, shutHere: !!tag && kidsOf.has(tag.id) && G.folds.shut(tag.title) }; })
-          .filter(row => { if (row.depth <= cut) cut = Infinity; if (row.depth > cut) return false; if (row.shutHere) cut = row.depth; return true; });
+        // A folded tag hides the tags under it, as a folded bullet hides its children: the one outline of tags (G.outline) decides.
+        const allRows = tagNodes.map(node => { const tag = tags.get(ids.get(node.uuid)); return { ...plain(node), depth: depth.get(node.uuid) || 0, count: counts.get(tag?.id) || 0 }; });
+        const shown = G.outline.state(tagNodes.map((node, i) => ({ depth: allRows[i].depth, name: tags.get(ids.get(node.uuid))?.title || '' }))), tagRows = allRows.filter((row, i) => !shown[i].hidden);
         info = new Map(tree.map(({ tag, depth: d }) => [tag.uuid, { title: tag.title, id: tag.id, count: counts.get(tag.id) || 0, depth: d, parents: tag.parents, kids: kidsOf.has(tag.id) }]));
         for (const uuid of [...picked.tags]) if (!info.has(uuid)) picked.tags.delete(uuid);
         if (!wide) return tagRows.length ? [{ key: 'ontology:tags', kind: 'group', name: '', tag: '', face: 'tag', rows: tagRows }] : [];

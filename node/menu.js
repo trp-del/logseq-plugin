@@ -28,6 +28,16 @@
    item.also: other words a line is found by.
    opts.height: the most the menu stands tall, its lines scrolling under the line to type in.
    opts.dock: the menu stands in the window's bottom right corner at one size, which the words narrowing it do not change.
+   G.outline: your tags as an outline, one piece wherever they stand as one (a menu of tags here, Ontology, Search's kinds):
+     G.outline.STEP              how far a level steps in, Logseq's own step between levels (29)
+     G.outline.SIZE, LEAD, PAD   a line's words (the small size), its lead (24) and the room over and under it (1): a line of the
+                                 outline stands 26 high wherever it is drawn, in a menu as in Ontology (the owner, 27 November 2026)
+     G.outline.state(items)      items [{ depth, name }]: for each { hidden, kids, shut } as G.folds has the tags folded
+     G.outline.fold(els, items)  the same put on the elements drawn for the items: hidden, lk-kids (tags under it), lk-shut, aria-expanded
+     G.outline.guides(at)        the hairlines down from each level's bullet, a background whose bullet stands at px at in its step
+     G.outline.ARROW             the fold arrow's markup (lk-outline-fold): down while the tag is open, shown under the pointer and
+                                 always once folded, as Logseq's own
+   A line keeps what it shows; what is folded is folded in every place, by the tag's name (G.folds).
    opts.quiet: a list offered while a bullet is being written, as Logseq offers its own: the keys stay in the bullet, nothing is
    lit until an arrow is pressed, Enter takes only a lit line, Escape lets go, and any other key lets go and goes on into the
    bullet, so carrying on writing is the answer no. opts.lit: the line of a quiet list that is lit from the start. */
@@ -43,6 +53,18 @@ G.folds = {
   shut: name => kept().has(name),
   set(name, on) { if (on) kept().add(name); else kept().delete(name); keep.set([...kept()]); },
 };
+const STEP = 29;
+G.outline = {
+  STEP, SIZE: 'var(--lk-small)', LEAD: 24, PAD: 1,
+  state: items => G.tags.folds(items, G.folds.shut),
+  fold(els, items) {
+    const state = G.outline.state(items);
+    els.forEach((el, i) => { const one = state[i]; if (!one) return; el.hidden = one.hidden; el.classList.toggle('lk-kids', one.kids); el.classList.toggle('lk-shut', one.shut); if (one.kids) el.setAttribute('aria-expanded', String(!one.shut)); else el.removeAttribute('aria-expanded'); });
+    return state;
+  },
+  guides: at => `repeating-linear-gradient(90deg, transparent 0 ${at - .5}px, var(--lk-line) ${at - .5}px ${at + .5}px, transparent ${at + .5}px ${STEP}px)`,
+  get ARROW() { return `<span class="lk-outline-fold" aria-hidden="true">${G.touch.icon('chevron-right', 14)}</span>`; },
+};
 G.menu = (at, items, opts = {}) => { close?.(); return make(at, items, opts, null); };
 function make(at, items, opts, parent) {
   const from = at.from || at, doc = from.ownerDocument, win = doc.defaultView;
@@ -50,13 +72,10 @@ function make(at, items, opts, parent) {
   const tree = items.some(item => item.depth != null);   // tags as an outline: each a bullet, a line down from it along the tags under it
   if (tree) menu.classList.add('lk-menu-tree');
   menu.innerHTML = (opts.find ? `<input class="lk-menu-find" type="text" placeholder="${G.esc(opts.find === true ? 'Find' : opts.find)}" aria-label="${G.esc(opts.find === true ? 'Find' : opts.find)}" spellcheck="false" autocomplete="off">` : '') + items.map((item, i) => item.gap ? '<div class="lk-gap"></div>' : item.group ? `<div class="lk-group">${G.esc(item.group)}</div>`
-    : `<button type="button" class="lk-item${item.sub ? ' lk-has-sub' : ''}${item.on ? ' on' : ''}${item.goes ? ' lk-goes' : ''}" role="menuitem" data-i="${i}" data-also="${G.esc(item.also || '')}" data-face="${item.face || ''}" style="${tree ? `padding-left: ${4 + (item.depth || 0) * 29}px; ` : ''}--lk-d: ${item.depth || 0}"${opts.quiet ? ' tabindex="-1"' : ''}><span class="lk-item-icon">${item.icon || ''}</span>${tree ? `<span class="lk-item-fold" aria-hidden="true">${G.touch.icon('chevron-right', 14)}</span><span class="lk-item-bul" aria-hidden="true"></span>` : ''}<span class="lk-item-word">${G.esc(item.word)}</span>${item.value && !item.sub ? `<span class="lk-item-value">${G.esc(item.value)}</span>` : ''}${item.on ? `<span class="lk-item-on">${G.touch.icon('check', 14)}</span>` : ''}${item.sub ? `<span class="lk-item-sub">${G.touch.icon('chevron-right', 14)}</span>` : ''}</button>`).join('');
+    : `<button type="button" class="lk-item${item.sub ? ' lk-has-sub' : ''}${item.on ? ' on' : ''}${item.goes ? ' lk-goes' : ''}" role="menuitem" data-i="${i}" data-also="${G.esc(item.also || '')}" data-face="${item.face || ''}" style="${tree ? `padding-left: ${(item.depth || 0) * STEP}px; ` : ''}--lk-d: ${item.depth || 0}"${opts.quiet ? ' tabindex="-1"' : ''}><span class="lk-item-icon">${item.icon || ''}</span>${tree ? `${G.outline.ARROW}<span class="lk-item-bul" aria-hidden="true"></span>` : ''}<span class="lk-item-word">${G.esc(item.word)}</span>${item.value && !item.sub ? `<span class="lk-item-value">${G.esc(item.value)}</span>` : ''}${item.on ? `<span class="lk-item-on">${G.touch.icon('check', 14)}</span>` : ''}${item.sub ? `<span class="lk-item-sub">${G.touch.icon('chevron-right', 14)}</span>` : ''}</button>`).join('');
   doc.body.appendChild(menu);
   const outline = tree ? [...menu.querySelectorAll('.lk-item')] : [], nameOf = row => items[Number(row.dataset.i)].word;
-  const foldUp = () => {
-    const state = G.tags.folds(outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: nameOf(row) })), G.folds.shut);
-    outline.forEach((row, i) => { row.hidden = state[i].hidden; row.classList.toggle('lk-kids', state[i].kids); row.classList.toggle('lk-shut', state[i].shut); if (state[i].kids) row.setAttribute('aria-expanded', String(!state[i].shut)); });
-  };
+  const foldUp = () => G.outline.fold(outline, outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: nameOf(row) })));
   const fold = (row, on = !row.classList.contains('lk-shut')) => { if (!row?.classList.contains('lk-kids')) return false; G.folds.set(nameOf(row), on); foldUp(); lightUnder(row); return true; };
   // A key that folds: Cmd-Up and Cmd-Down as in Logseq's outline; Left and Right where the keys are not typing.
   const foldKey = (event, row, plain) => {
@@ -95,7 +114,7 @@ function make(at, items, opts, parent) {
     if (!row || row.hidden || !row.isConnected) return void glow.classList.remove('on');
     const fresh = !glow.classList.contains('on'), depth = items[Number(row.dataset.i)]?.depth || 0;
     if (fresh) glow.style.transition = 'none';
-    Object.assign(glow.style, { left: row.offsetLeft + depth * 29 + 'px', top: row.offsetTop + 'px', height: row.offsetHeight + 'px' });
+    Object.assign(glow.style, { left: row.offsetLeft + depth * STEP + 'px', top: row.offsetTop + 'px', height: row.offsetHeight + 'px' });
     glow.classList.add('on');
     if (fresh) { void glow.offsetWidth; glow.style.transition = ''; }
   };
@@ -168,7 +187,7 @@ function make(at, items, opts, parent) {
     else { if (!/^(Shift|Control|Alt|Meta|CapsLock)$/.test(event.key)) done(false); return; }   // writing on: let go, and the key goes on into the bullet
     event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.();
   };
-  const offs = [opts.quiet ? on(doc, 'keydown', onQuietKey, true) : on(menu, 'keydown', onKey), on(menu, 'click', event => { const row = event.target.closest('.lk-item'); if (!row) return; const link = event.target.closest('a[data-to]'); if (link) { event.preventDefault(); all(); G.touch.open(link.dataset.to, event.shiftKey); return; } if (event.target.closest('.lk-item-fold') && fold(row)) return; take(row); }), on(menu, 'pointerover', hover),
+  const offs = [opts.quiet ? on(doc, 'keydown', onQuietKey, true) : on(menu, 'keydown', onKey), on(menu, 'click', event => { const row = event.target.closest('.lk-item'); if (!row) return; const link = event.target.closest('a[data-to]'); if (link) { event.preventDefault(); all(); G.touch.open(link.dataset.to, event.shiftKey); return; } if (event.target.closest('.lk-outline-fold') && fold(row)) return; take(row); }), on(menu, 'pointerover', hover),
     ...(opts.quiet ? [on(menu, 'mousedown', event => event.preventDefault())] : []),
     ...(parent ? [] : [on(doc, 'pointerdown', outside, true), on(doc, 'wheel', event => { if (!inside(event.target)) done(false); }, { capture: true, passive: true }), on(win, 'blur', () => done(false)), on(win, 'resize', () => done(false))])];
   if (!parent) close = done;
@@ -332,20 +351,26 @@ G.menu.CSS = `
 .lk-menu .lk-item-alt .lk-item-value { margin-left: auto; }
 .lk-menu-find { display: block; width: 100%; box-sizing: border-box; margin: 0 0 4px; padding: 4px 8px; border: 0; border-bottom: 1px solid var(--lk-hair); outline: 0; background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); box-shadow: none; border-radius: 0; }
 .lk-menu-find { position: sticky; top: -4px; z-index: 1; background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); }
-.lk-menu-tree .lk-item { position: relative; gap: 0; }
-.lk-menu .lk-item-fold { flex: none; width: 16px; display: inline-flex; align-items: center; justify-content: center; align-self: stretch; color: var(--lk-off); opacity: 0; visibility: hidden; position: relative; z-index: 1; }
-.lk-menu .lk-item-fold > * { transform: rotate(90deg); transition: transform var(--lk-fade); }   /* down while the tag is open, as Logseq's own arrow; the arrow is a letter of Logseq's icon face or a picture, and both turn (the rule named a picture only, so the arrow never turned) */
-.lk-menu .lk-item.lk-kids > .lk-item-fold { visibility: visible; cursor: pointer; }
-.lk-menu .lk-item.lk-kids:is(:hover, :focus-visible, .lit, .lk-shut) > .lk-item-fold { opacity: 1; }
-.lk-menu .lk-item.lk-shut > .lk-item-fold > * { transform: none; }
+/* A menu of tags as an outline: its lines as Ontology's (the owner, 27 November 2026: "the tag selector should copy the width of
+   highligh selector, remove the small header so it can move closer to edge of left edge and be wider overall if necessary"):
+   the small size on a lead of 24 with 1 over and under, the fold arrow at the menu's edge, and room for a long name deep down. */
+.lk-menu.lk-menu-tree { min-width: 16rem; max-width: min(30rem, calc(100vw - 16px)); }
+.lk-menu-tree .lk-item { position: relative; gap: 0; min-height: 0; padding-top: ${G.outline.PAD}px; padding-bottom: ${G.outline.PAD}px; font-size: ${G.outline.SIZE}; line-height: ${G.outline.LEAD}px; }
+.lk-menu-tree .lk-item[data-face] { font-size: ${G.outline.SIZE}; }
+/* The outline's fold arrow, wherever tags stand as an outline (G.outline.ARROW). */
+.lk-outline-fold { flex: none; width: 16px; display: inline-flex; align-items: center; justify-content: center; align-self: stretch; color: var(--lk-off); opacity: 0; visibility: hidden; position: relative; z-index: 1; }
+.lk-outline-fold > * { transform: rotate(90deg); transition: transform var(--lk-fade); }   /* down while the tag is open, as Logseq's own arrow; the arrow is a letter of Logseq's icon face or a picture, and both turn (the rule named a picture only, so the arrow never turned) */
+.lk-kids > .lk-outline-fold { visibility: visible; cursor: pointer; }
+.lk-kids:is(:hover, :focus-visible, .lit, .lk-shut) > .lk-outline-fold { opacity: 1; }
+.lk-shut > .lk-outline-fold > * { transform: none; }
 .lk-menu .lk-item.lk-shut > .lk-item-bul::before { box-shadow: 0 0 0 4.8px var(--lk-bullet-ring); }   /* folded: the ring Logseq puts round a folded bullet */
-.lk-menu-tree.lk-narrowed .lk-item-fold { visibility: hidden !important; }
+.lk-menu-tree.lk-narrowed .lk-outline-fold { visibility: hidden !important; }
 .lk-menu-tree.lk-narrowed .lk-item.lk-shut > .lk-item-bul::before { box-shadow: none; }
 .lk-menu .lk-item-bul { flex: none; width: 16px; margin-right: 4px; display: inline-flex; align-items: center; justify-content: center; align-self: stretch; }
 .lk-menu .lk-item-bul::before { content: ""; width: 6.4px; height: 6.4px; border-radius: 50%; background: var(--lk-bullet); opacity: .8; }
 /* One hairline down from each tag through the tags under it, through the middle of its bullet, as Logseq's outline draws it
    (the owner, 26 November 2026: "menus that have you select tags should probably have bullet outline too"). */
-.lk-menu-tree .lk-item::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--lk-d, 0) * 29px); pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 27.5px, var(--lk-line) 27.5px 28.5px, transparent 28.5px 29px); }   /* Logseq's step between levels, so a fold arrow stands clear of the line */
+.lk-menu-tree .lk-item::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--lk-d, 0) * ${STEP}px); pointer-events: none; background: ${G.outline.guides(24)}; }   /* Logseq's step between levels, so a fold arrow stands clear of the line */
 .lk-menu-tree .lk-item:is(:hover, :focus, .lit) { background: none; }   /* the outline's one highlight is drawn under the line instead */
 .lk-menu .lk-glow { position: absolute; right: 4px; border-radius: var(--lk-corner); background: var(--lk-lit); pointer-events: none; opacity: 0; transition: left .14s ease-out, top .14s ease-out, height .14s ease-out, opacity .1s ease-out; }
 .lk-menu .lk-glow.on { opacity: 1; }

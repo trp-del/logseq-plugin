@@ -422,10 +422,10 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       const tags = () => box.frame().evaluate(async u => (await logseq.DB.datascriptQuery(`[:find ?tt :where [?b :block/uuid #uuid "${u}"] [?b :block/tags ?t] [?t :block/title ?tt]]`)).flat().sort(), uuid);
       const before = await tags();
       const pick = async () => { await page.locator(`.lk-todo .lk-row[data-uuid="${uuid}"] > .lk-line`).click({ button: 'right' }); await wait(500); await page.locator('.lk-menu .lk-item', { hasText: 'Tags…' }).click(); await wait(700); };
-      await pick(); const head = await page.locator('.lk-menu .lk-group').innerText(); await page.locator('.lk-menu .lk-item', { hasText: /^Hospital$/ }).click(); await wait(1800);
+      await pick(); const head = await page.locator('.lk-menu .lk-group').count(); await page.locator('.lk-menu .lk-item', { hasText: /^Hospital$/ }).click(); await wait(1800);   // no small header over the outline (the owner, 27 November 2026)
       const set = await tags();
       await pick(); const on = await page.locator('.lk-menu .lk-item.on', { hasText: /^Hospital$/ }).count(); await page.locator('.lk-menu .lk-item', { hasText: /^Hospital$/ }).click(); await wait(1800);
-      return is([head, set.includes('Hospital') && !before.includes('Hospital'), on, await tags()], ['Tags', true, 1, before]);
+      return is([head, set.includes('Hospital') && !before.includes('Hospital'), on, await tags()], [0, true, 1, before]);
     });
     // ---- Writing: sure values
     await goto(OCT7);
@@ -474,9 +474,9 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
     await step('a list of tags folds: its arrow hides the tags under a tag, and the next list keeps it folded', async () => {   // the owner, 26 November 2026
       const row = () => page.locator('.lk-menu .lk-item', { hasText: /^Organization$/ }), seen = () => page.locator('.lk-menu .lk-item:visible', { hasText: /^Hospital$/ }).count();
       const open = async () => { await box.frame().evaluate(async u => window.PluginDoor.line.pickTags({ x: 200, y: 120, from: window.PluginDoor.host().body }, u, true), typed); await wait(700); };
-      await open(); const before = await seen(); await row().hover(); await row().locator('.lk-item-fold').click(); await wait(300);
+      await open(); const before = await seen(); await row().hover(); await row().locator('.lk-outline-fold').click(); await wait(300);
       const folded = [await seen(), await row().getAttribute('aria-expanded')]; await page.keyboard.press('Escape'); await wait(300);
-      await open(); const again = await seen(); await row().locator('.lk-item-fold').click(); await wait(300); const back = await seen(); await page.keyboard.press('Escape'); await wait(300);
+      await open(); const again = await seen(); await row().locator('.lk-outline-fold').click(); await wait(300); const back = await seen(); await page.keyboard.press('Escape'); await wait(300);
       return is([before, folded, again, back], [1, [0, 'false'], 0, 1]);
     });
     await step('a node named exactly the words typed is found even when Logseq\'s own search misses it', async () => {   // the owner, 27 November 2026: "quick search could not even find a page with exact same name"

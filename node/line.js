@@ -75,7 +75,7 @@ async function pickTags(at, uuid, typing = false) {
   const node = await G.read.node(uuid), failed = error => G.write.refused('The tag could not be changed', error);
   if (!node) return;
   const [tags, own] = await Promise.all([G.read.tags(), G.read.tagsOf(node.id)]), has = new Set(own);
-  G.menu(at, [{ group: 'Tags' }, ...G.tags.tree(tags).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag', on: has.has(tag.id),
+  G.menu(at, [...G.tags.tree(tags).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag', on: has.has(tag.id),
     take: () => G.undo.after(uuid, has.has(tag.id) ? G.write.untag(uuid, tag.uuid) : G.write.tag(uuid, tag.uuid)).catch(failed) }))],
   typing ? { find: 'Set Tags', make: words => ({ word: `New tag: ${words}`, take: () => G.undo.after(uuid, fresh(uuid, words)).catch(failed) }) } : {});
 }
