@@ -56,7 +56,9 @@ On every page Logseq shows (the main page, a page in the right sidebar):
   hold after the kinds. A tag only some rows hold is said after those rows' words, and a list of one node, whose head names
   no kind, says its node's tags on the row. A node's kind is the tag it was given first: a tag put on it later stands after
   its kind, the further tags by name, the same order on every row. A row that shows a status circle never also says Task;
-- while a bullet is being written in, the lists do not read the graph at each pause: they read once, when the bullet is left;
+- while a bullet is being written in, the lists do not read the graph at each pause: they read once, when the bullet is left,
+  and then only a list that shows that bullet; a change of a bullet's words alone (its tags and links as they were) reads
+  nothing else again: not the tags, the properties, a page's place, Ontology's tables or what a folded bullet holds;
 - a row you have open stays open, where it is, until you close it, also when its node no longer belongs to the list (you
   changed in it the very value that pointed here): it leaves when it is closed;
 - the lists stand under the quiet word **Relations** and a hairline, each list's name on that word's edge, its fold arrow

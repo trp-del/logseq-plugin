@@ -1,5 +1,6 @@
 /* GROUND: the one way the plugin reads the graph. Nothing here draws.
      read.q(query)            a question in, rows out
+     read.forget(what)        let go of what is kept; what (from touch.changed) a change of bullets' words alone keeps it all
      read.node(uuid)          { id, uuid, day } of a node by its uuid (day: the journal day, when it is one), or null; kept
                               until the graph changes
      read.opened(to)          the node a link leads to, by its uuid or a page's name: { id, uuid, title, isPage, kind }
@@ -96,8 +97,12 @@ const MINE = /^user\.property\/[\w.-]+$/;
 // A time as it reads: its day, then the hour and minute.
 const timeText = ms => { const at = new Date(ms), two = n => String(n).padStart(2, '0'); return `${D.short(dayOfTime(ms))}, ${two(at.getHours())}:${two(at.getMinutes())}`; };
 
-// What is asked once and kept until the graph changes (G.read.forget, called by the ground on every change).
+// What is asked once and kept until the graph changes (G.read.forget, called by the ground on every change that can change it).
 const kept = new Map();
+/* Let go of what is kept. Told by the ground what a change can have changed (touch.changed, F88): a change of bullets' words
+   alone, their tags, links, parent and page as they were, changes nothing kept here (the schema, the tags, which node holds
+   what, the pages' names, a node's id), so nothing is let go; any other change, or none told, lets go of everything. */
+function forget(what) { if (what?.words) return; kept.clear(); }
 const once = (name, ask) => { if (!kept.has(name)) { const asked = ask(); kept.set(name, asked); asked.catch(() => kept.delete(name)); } return kept.get(name); };
 
 const properties = () => once('properties', async () => {
@@ -821,5 +826,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { recentKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, forget: () => kept.clear(), isId, UUID, reach, folded, holding };
+G.read = { recentKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, forget, isId, UUID, reach, folded, holding };
 })();

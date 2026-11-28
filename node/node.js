@@ -18,7 +18,9 @@
                                                  more counts them, and pressed with every given row shown it calls next, which
                                                  brings more. Gives back { off(), again() }
      G.node.follow(fn)                           fn runs a moment after the graph changed, as the lists read again: not while a
-                                                 bullet is being written in, but once, when that bullet is left; gives back what stops it
+                                                 bullet is being written in, but once, when that bullet is left; gives back what stops it.
+                                                 fn(what): what those changes can have changed (touch.changed); a list is read again
+                                                 only when it shows a node whose words changed, or anything else changed
      G.node.adder(holder, name, add, failed)     a line at the head of holder that adds (a task, a tag); gives back what removes it.
                                                  add(words) answers the uuid of what it made, or { uuid, steps } with the steps of
                                                  Undo it made: 0 where the thing was there already, and then no Undo arrow is set
@@ -297,15 +299,18 @@ function follow(fn) {
   const view = G.host().defaultView;
   let held = null, timer = 0;
   const same = () => { const box = G.touch.writing(); return !!box && box === held.box && box.id === held.id; };
-  const look = () => { timer = 0; if (!held) return; if (same()) { timer = view.setTimeout(look, 400); return; } held = null; fn(); };
-  const off = G.touch.changed(() => {
+  // fn(what) is told what the changes can have changed (touch.changed), every change held while a bullet was written in as one.
+  const look = () => { timer = 0; if (!held) return; if (same()) { timer = view.setTimeout(look, 400); return; } const what = held.what; held = null; fn(what); };
+  const off = G.touch.changed(what => {
     const box = G.touch.writing();
-    if (!box) { held = null; view.clearTimeout(timer); timer = 0; fn(); return; }
-    held = { box, id: box.id };
+    if (!box) { const all = G.touch.joined(held?.what, what); held = null; view.clearTimeout(timer); timer = 0; fn(all); return; }
+    held = { box, id: box.id, what: G.touch.joined(held?.what, what) };
     if (!timer) timer = view.setTimeout(look, 400);
   });
   return () => { off(); view.clearTimeout(timer); timer = 0; held = null; };
 }
+// The nodes a list shows words of: its rows, and the bullets its mentions sit under (read again only when one of them may have changed, F88).
+const shownIn = state => (state.last?.[0] || []).flatMap(list => list.rows.flatMap(row => [row.uuid, ...(row.where || []).map(step => step.uuid)])).filter(Boolean);
 function listing(el, read, opts = {}) {
   const state = { el, read, next: opts.next || null, all: new Set(), turn: 0, hits: 0, draft: null, ticks: opts.ticks || null, press: opts.press || null, leaves: opts.leaves || null, left: new Set(), rolls: false, dayStart: opts.dayStart || null, few: opts.few || 10, none: opts.none || '', add: !!opts.add, key: opts.key || null, more: opts.more || null, view: opts.view || null, last: null };
   state.redraw = () => { if (state.last && el.isConnected) draw(state, ...state.last); };
@@ -317,7 +322,7 @@ function listing(el, read, opts = {}) {
   el.addEventListener('lk-closed', onClosed);
   watchKeys(el.ownerDocument);
   offDigs ||= G.touch.digs((editor, uuid) => { const holder = editor.parentElement; if (!holder?.lkDig) return false; holder.lkDig(uuid); return true; });
-  offChanged ||= follow(() => { for (const [one, s] of mounted) { if (!one.isConnected) mounted.delete(one); else load(s); } });
+  offChanged ||= follow(what => { for (const [one, s] of mounted) { if (!one.isConnected) mounted.delete(one); else if (!s.last || G.touch.mayShow(what, shownIn(s))) load(s); } });
   load(state);
   return {
     again: () => load(state),
@@ -656,7 +661,7 @@ function once(base) {
   let placed = new Set();   // the names of the person's own properties that stand at a line's start or end
   const load = async () => { placed = new Set([...(await G.read.schema()).props.values()].filter(prop => /^block-(left|right)$/.test(prop.at)).map(prop => prop.title)); G.touch.once(placed); };
   load().catch(() => {});   // before the graph is up there is none; the next change brings them
-  base.onStop(G.touch.changed(() => load().catch(() => {})));
+  base.onStop(G.touch.changed(what => { if (!what?.words) load().catch(() => {}); }));   // the properties' places change with the schema only
   base.onStop(G.touch.watch(() => G.touch.once(placed)));
   base.onStop(() => G.undo.clear());   // the Undo arrow goes with the plugin: this is the node's one piece main.js starts with a base
 }

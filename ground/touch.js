@@ -5,7 +5,12 @@
                               selector): fn runs at once instead, before the page is painted, and only when the change lies
                               in, or brings in, such an element. words: fn also runs when only letters changed
      touch.changed(fn, atOnce) fn runs a moment after the graph changed (atOnce: at every change, so it must be light); gives
-                              back what stops it
+                              back what stops it. fn(what) is told what the change can have changed (F88): { all, schema,
+                              words, nodes }; all: anything; schema: the person's tags or properties (as all, for now); words:
+                              only the words of bullets, their tags, links, parent and page as they were; nodes: the uuids of
+                              the nodes touched.
+                              touch.mayShow(what, uuids) says whether a place showing those nodes may need reading again;
+                              touch.joined(a, b) is two changes as one
      touch.writing()          the text box of the bullet being written in, or null
      touch.writingIn()        the id of the bullet being written in, wherever it is shown (the main view, the sidebar, a node
                               opened in place), or null: read from the box on screen, and where no box has the keys asked of
@@ -150,13 +155,46 @@ function watch(fn, { at = '', words = false } = {}) {
 }
 
 // The graph changed: said once, a moment after the last change of a burst (typing saves every few letters).
-const heard = new Set(), heardAtOnce = new Set(), heardGraph = new Set(); let offChanged = null, timer = 0, offGraph = null;
-const tell = all => { for (const one of [...all]) { try { one(); } catch (error) { console.error('Logseq Plugin: a part could not follow a change', error); } } };
+const heard = new Set(), heardAtOnce = new Set(), heardGraph = new Set(); let offChanged = null, timer = 0, offGraph = null, burst = null;
+const tell = (all, what) => { for (const one of [...all]) { try { one(what); } catch (error) { console.error('Logseq Plugin: a part could not follow a change', error); } } };
+/* What a change can have changed (F88, the owner's recheck of 28 November 2026: at each pause while writing, the whole schema and
+   the page's tags were read again though only words were typed). Logseq tells a plugin each change with the nodes it touched
+   (blocks, deletedBlockUuids) and the kind of change (txMeta.outlinerOp); the datoms themselves (txData) come empty in Logseq
+   2.0.2. A change is "words" when every part of it saved bullets (save-block) whose tags, links, parent and page are as they were
+   when last seen: then only those bullets' words changed, and nothing else need be read again. Anything else Logseq does is
+   "all", as before. A bullet seen for the first time is never words: what it held before is not known. */
+const EVERYTHING = { all: true, schema: true, words: false, nodes: new Set() };
+const seenAs = new Map();   // a bullet's uuid -> its tags, links, parent and page as last told
+const shape = block => JSON.stringify([(block.tags || []).map(one => one?.id ?? one).sort(), (block.refs || []).map(one => one?.id ?? one).sort(), block.parent?.id ?? block.parent ?? null, block.page?.id ?? block.page ?? null]);
+function told(change) {
+  const blocks = Array.isArray(change?.blocks) ? change.blocks : [], gone = Array.isArray(change?.deletedBlockUuids) ? change.deletedBlockUuids : [], op = change?.txMeta?.outlinerOp || '';
+  if (!blocks.length && !gone.length) return EVERYTHING;
+  const nodes = new Set([...blocks.map(block => String(block.uuid || '').toLowerCase()), ...gone.map(uuid => String(uuid).toLowerCase())].filter(Boolean));
+  let words = op === 'save-block' && !gone.length;
+  for (const block of blocks) {
+    const uuid = String(block.uuid || '').toLowerCase(), now = shape(block);
+    if (block.name || block.ident || !block.page || seenAs.get(uuid) !== now) words = false;
+    seenAs.set(uuid, now);
+  }
+  if (seenAs.size > 500) seenAs.delete(seenAs.keys().next().value);
+  return { all: !words, schema: !words, words, nodes };
+}
+function joined(a, b) {
+  if (!a) return b; if (!b) return a;
+  return { all: a.all || b.all, schema: a.schema || b.schema, words: a.words && b.words, nodes: new Set([...a.nodes, ...b.nodes]) };
+}
+// Whether a place that shows these nodes (uuids) may show something else after the change: anything but words changed, or the
+// words of one of them.
+const mayShow = (what, uuids) => !what || !what.words || [...uuids].some(uuid => what.nodes.has(String(uuid).toLowerCase()));
 function changed(fn, atOnce = false) {
   graphEar();
   (atOnce ? heardAtOnce : heard).add(fn);
-  if (!offChanged) offChanged = logseq.DB.onChanged(() => { tell(heardAtOnce); clearTimeout(timer); timer = setTimeout(() => { G.read.forget(); tell(heard); }, 500); });
-  return () => { heard.delete(fn); heardAtOnce.delete(fn); if (!heard.size && !heardAtOnce.size && typeof offChanged === 'function') { offChanged(); offChanged = null; clearTimeout(timer); } };
+  if (!offChanged) offChanged = logseq.DB.onChanged(change => {
+    let one = EVERYTHING; try { one = told(change); } catch (error) { /* read as anything */ }
+    tell(heardAtOnce, one); burst = joined(burst, one);
+    clearTimeout(timer); timer = setTimeout(() => { const what = burst || EVERYTHING; burst = null; G.read.forget(what); tell(heard, what); }, 500);
+  });
+  return () => { heard.delete(fn); heardAtOnce.delete(fn); if (!heard.size && !heardAtOnce.size && typeof offChanged === 'function') { offChanged(); offChanged = null; clearTimeout(timer); burst = null; } };
 }
 /* Another graph opened. Logseq does not load a plugin again then; it only says so. Everything the ground remembers of the graph
    before is let go at once (what the reads keep, the sidebar's pages by their number in that graph, the pictures read for an
@@ -166,9 +204,9 @@ function graphEar() {
   if (offGraph) return;
   try {
     offGraph = logseq.App.onCurrentGraphChanged(() => {
-      G.read.forget(); sideUuids.clear(); read.clear(); changedKeys = {}; keysRead();
-      clearTimeout(timer);
-      tell(heardAtOnce); tell(heard); tell(heardGraph);
+      G.read.forget(); sideUuids.clear(); read.clear(); changedKeys = {}; keysRead(); seenAs.clear();
+      clearTimeout(timer); burst = null;
+      tell(heardAtOnce, EVERYTHING); tell(heard, EVERYTHING); tell(heardGraph, EVERYTHING);
     }) || true;
   } catch (error) { console.warn('Logseq Plugin: a change of graph cannot be heard', error); }
 }
@@ -2498,5 +2536,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, handOver, leave, pageFoot, pageUnder, pageHead, editor, open, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED };
+G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, handOver, leave, mayShow, joined, pageFoot, pageUnder, pageHead, editor, open, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED };
 })();
