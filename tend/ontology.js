@@ -78,6 +78,7 @@ G.part({
     base.style('ontology', `
 .lk-ontology { padding: 4px 4px 16px 22px; }
 .lk-ontology > .lk-rel { position: relative; }
+.lk-ontology .lk-rows > .lk-row[style*="overflow"] { overflow: visible !important; clip-path: inset(0 0 0 -40px); }   /* a row rolling shut or out keeps its tick box, which hangs left of it, as the table's rows do */
 .lk-ontology .lk-row:not([data-kids="1"]) > .lk-fold { visibility: hidden; }   /* nothing opens under a tag or a property here; a tag with tags under it folds, as a bullet does */
 .lk-ontology .lk-row[data-kids="1"]:not([data-shut="1"]) > .lk-fold svg { transform: rotate(90deg); }
 .lk-ontology .lk-row[data-shut="1"] > .lk-fold svg { transform: none; }
@@ -320,7 +321,7 @@ G.part({
         rel.querySelector(':scope > .lk-joins')?.remove();
         const me = ids.get(lit);
         if (!me) return;
-        const near = G.tags.under(me, tagIndex), rowOf = new Map([...rel.querySelectorAll('.lk-list[data-face="tag"] > .lk-rows > .lk-row')].map(row => [ids.get(row.dataset.uuid), row]));
+        const near = G.tags.under(me, tagIndex), rowOf = new Map([...rel.querySelectorAll('.lk-list[data-face="tag"] > .lk-rows > .lk-row:not(.lk-gone)')].map(row => [ids.get(row.dataset.uuid), row]));
         const at = rel.getBoundingClientRect(), areas = [...rel.querySelectorAll('.lk-list[data-face="tag"] > .lk-rows')];
         const tops = [...new Set(areas.map(area => Math.round(area.getBoundingClientRect().top - at.top)))].sort((x, y) => x - y);
         const seat = row => { const r = (row.querySelector(':scope > .lk-line') || row).getBoundingClientRect(), area = row.parentElement, ar = area.getBoundingClientRect(); return { y: r.top - at.top + 14, l: ar.left - at.left - TICKS, r: ar.right - at.left, area: areas.indexOf(area), line: tops.indexOf(Math.round(ar.top - at.top)) }; };
@@ -347,8 +348,9 @@ G.part({
         }
         rel.appendChild(svg);
       };
-      // The lines follow the width: the sidebar opened, the window narrowed.
-      const RO = doc.defaultView.ResizeObserver, sized = RO ? new RO(() => { if (rel.isConnected && rel.clientWidth !== sized.was) { sized.was = rel.clientWidth; lines(); } }) : null;
+      // The lines follow the rows: a question opening under one, a tag rolling shut, the sidebar opened, the window narrowed.
+      const shape = () => [rel.clientWidth, ...[...rel.querySelectorAll(':scope > .lk-list')].map(list => list.offsetHeight)].join();
+      const RO = doc.defaultView.ResizeObserver, sized = RO ? new RO(() => { if (!rel.isConnected) return; const now = shape(); if (now !== sized.was) { sized.was = now; lines(); } }) : null;
       sized?.observe(rel);
       const light = uuid => { if (uuid === lit) return; lit = uuid; lines(); };
       /* A row is selected by a press beside its name or by the arrow keys: its lines show, and stay until another row is
@@ -361,7 +363,7 @@ G.part({
       };
       const onFocus = event => { const row = event.target.closest?.('.lk-rows > .lk-row'); if (row && row.closest('.lk-rel') === rel) select(row); };
       rel.addEventListener('focusin', onFocus);
-      rel.addEventListener('lk-drawn', () => { const row = lit && rel.querySelector(`.lk-row[data-uuid="${lit}"]`); if (row) row.classList.add('lk-chosen'); lines(); });
+      rel.addEventListener('lk-drawn', () => { const row = lit && rel.querySelector(`.lk-row[data-uuid="${lit}"]`); if (row) row.classList.add('lk-chosen'); for (const list of rel.querySelectorAll(':scope > .lk-list')) sized?.observe(list); lines(); });
       /* One step in or out for a tag, worked out from the tags as last read (core/tags.js), never from the rows drawn: on the
          page a top tag is the first row of an area of its own, and Tab still puts it under the top tag before it, as in the
          sidebar. */
@@ -588,7 +590,7 @@ G.part({
         const title = info.get(uuid)?.title;
         if (!title) return;
         G.folds.set(title, on ?? !G.folds.shut(title));
-        list.again();
+        list.again(true);   // what is under the tag rolls shut or out, as a bullet's does
         doc.defaultView.setTimeout(() => rel.querySelector(`.lk-row[data-uuid="${uuid}"] > .lk-line`)?.focus({ preventScroll: true }), 120);
       };
       const marks = () => { for (const row of rel.querySelectorAll('.lk-list[data-face="tag"] > .lk-rows > .lk-row')) { const one = info.get(row.dataset.uuid); row.dataset.kids = one?.kids ? '1' : ''; row.dataset.shut = one && G.folds.shut(one.title) ? '1' : ''; } };
@@ -731,15 +733,16 @@ G.part({
       });
 
       // ---- a merge, said once before it is made (the owner, 24 November 2026, of the box before: "Confusing")
-      const box = () => { let el = holder.querySelector(':scope > .lk-merge'); if (!el) { el = doc.createElement('div'); el.className = 'lk-ask lk-merge'; acts.after(el); } return el; };
+      const box = () => { let el = holder.querySelector(':scope > .lk-merge:not(.lk-gone)'); if (!el) { el = doc.createElement('div'); el.className = 'lk-ask lk-merge'; acts.after(el); } return el; };
       const ask = (html, keys) => {
-        const el = box(); el.dataset.asking = 'merge'; el.innerHTML = html;
-        const close = () => { el.removeEventListener('keydown', onKey); el.onclick = null; delete el.dataset.asking; el.remove(); };
+        const el = box(), fresh = !el.dataset.asking; el.dataset.asking = 'merge'; el.innerHTML = html;
+        const rolled = fresh ? G.node.comes(el) : Promise.resolve();
+        const close = () => { el.removeEventListener('keydown', onKey); el.onclick = null; delete el.dataset.asking; G.node.goes(el); };
         const onKey = event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } else if (event.key === 'Enter' && !event.target.matches('button')) { event.preventDefault(); keys.yes?.(); } };
         el.addEventListener('keydown', onKey);
         el.onclick = event => { const does = event.target.closest('[data-do]')?.dataset.do; if (does === 'leave') close(); else if (does && keys[does]) keys[does](event.target.closest('[data-do]')); };
         el.querySelector('[data-do="yes"]:not([disabled])')?.focus({ preventScroll: true });
-        el.scrollIntoView({ block: 'nearest' });
+        rolled.then(() => { if (el.isConnected && el.dataset.asking) el.scrollIntoView({ block: 'nearest' }); });
         return close;
       };
       const answers = (yes, can, other) => `<div class="lk-answers"><button type="button" class="lk-accent" data-do="yes"${can ? '' : ' disabled'}>${G.esc(yes)}</button><button type="button" class="lk-btn lk-low" data-do="leave">Cancel</button>${other ? `<button type="button" class="lk-btn lk-low" data-do="other">${G.esc(other)}</button>` : ''}</div>`;

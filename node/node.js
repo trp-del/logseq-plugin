@@ -170,7 +170,7 @@ function moved(root, change) {
   const view = root.ownerDocument.defaultView;
   const had = [root, ...root.querySelectorAll(':scope > .lk-list > .lk-rows')].map(holder => [holder, [...holder.children]]);
   change();
-  if (still(root)) return;
+  if (still(root)) return Promise.resolve();
   const runs = [];
   for (const [holder, before] of had) {
     if (!holder.isConnected) continue;
@@ -188,7 +188,8 @@ function moved(root, change) {
       run.els.push(el);
     }
   }
-  if (!runs.length) return;
+  if (!runs.length) return Promise.resolve();
+  let over; const done = new Promise(resolve => { over = resolve; });
   for (const run of runs) run.full = run.els.map(el => { const look = view.getComputedStyle(el); return { height: el.offsetHeight, edges: ['margin-top', 'margin-bottom', 'padding-top', 'padding-bottom'].map(name => [name, parseFloat(look.getPropertyValue(name)) || 0]) }; });
   const ms = G.look.MOTION.roll, from = view.performance.now();
   const at = part => {
@@ -205,11 +206,38 @@ function moved(root, change) {
   const end = () => {
     root.lkSettle = null; view.cancelAnimationFrame(frame); view.clearTimeout(cap);
     for (const run of runs) for (const el of run.els) { if (run.kind === 'goes') el.remove(); else for (const name of SIZES) el.style.removeProperty(name); }
+    over();
   };
   const step = time => { const t = Math.min(1, Math.max(0, (time - from) / ms)); if (t >= 1) return end(); at(1 - (1 - t) * (1 - t)); frame = view.requestAnimationFrame(step); };
   at(0);
   let frame = view.requestAnimationFrame(step); const cap = view.setTimeout(end, ms + 300);
   root.lkSettle = end;
+  return done;
+}
+/* One piece that comes (a question's box, put in its place just before) rolls out where it stands, and one that goes rolls up
+   and is then taken away: what is under it moves with it, as under a list's lines. Each answers once the move is over. */
+function comes(el) { const parent = el.parentElement, next = el.nextSibling; if (!parent) return Promise.resolve(); el.remove(); return moved(parent, () => parent.insertBefore(el, next)); }
+function goes(el) { const parent = el.parentElement; return parent ? moved(parent, () => el.remove()) : Promise.resolve(); }
+/* A piece drawn anew at another height (was: the height it stood at before) rolls from that height to its own, and what is
+   under it moves with it. One that was not there rolls out from nothing; one that has gone rolls up and is then hidden. */
+function resize(el, was) {
+  const now = el.offsetHeight;
+  if (Math.abs(now - was) < 4 || still(el)) return;
+  if (!was) return roll(el, 0);
+  const free = () => { for (const name of ['height', 'overflow', 'transition']) el.style.removeProperty(name); };
+  if (!now) { el.hidden = false; el.style.height = '0px'; }   // one that goes is shown while it rolls up
+  rollUp(el, now, was).then(() => { free(); if (!now) el.hidden = true; });
+}
+/* A section whose content is read from the graph keeps the height of what it opened with until the first reading is drawn, then
+   rolls out to its own in one move: nothing under it moves in a jump. rel: its list, which says 'lk-drawn'. */
+function arrive(holder, rel) {
+  const view = holder.ownerDocument.defaultView, from = holder.offsetHeight;
+  if (!from || still(holder)) return;
+  const free = () => { holder.style.removeProperty('height'); holder.style.removeProperty('overflow'); };
+  holder.style.height = `${from}px`; holder.style.overflow = 'hidden';
+  const drawn = () => { view.clearTimeout(cap); rel.removeEventListener('lk-drawn', drawn); free(); roll(holder, from); };
+  const cap = view.setTimeout(drawn, 2000);   // a reading that never comes leaves nothing held
+  rel.addEventListener('lk-drawn', drawn);
 }
 /* keys: the row was opened by a key or a press on its own line. Its line goes out of sight once the node is shown, and the keys
    would fall to the page; they are put on the opened node instead, so the key that closes it (Left, node handle below) still
@@ -350,7 +378,7 @@ function listing(el, read, opts = {}) {
   offChanged ||= follow(what => { for (const [one, s] of mounted) { if (!one.isConnected) mounted.delete(one); else if (!s.last || G.touch.mayShow(what, shownIn(s))) load(s); } });
   load(state);
   return {
-    again: () => load(state),
+    again: rolls => { if (rolls) state.rolls = true; return load(state); },
     off() {
       state.gone = true; state.turn++;   // a reading on its way is stopped: nothing of this list is drawn into what stands here next
       mounted.delete(el);
@@ -715,7 +743,7 @@ function once(base) {
   base.onStop(G.touch.endPresses());   // a press beside an opened node's words opens them at their end (F264)
   base.onStop(() => G.undo.clear());   // the Undo arrow goes with the plugin: this is the node's one piece main.js starts with a base
 }
-G.node = { peek, toggle, open, close, roll, rollUp, moved, scroller, back, listing, lists, related, adder, follow, folded, hit, once, ARROW, CHEV };
+G.node = { peek, toggle, open, close, roll, rollUp, moved, comes, goes, resize, arrive, scroller, back, listing, lists, related, adder, follow, folded, hit, once, ARROW, CHEV };
 G.node.CSS = `
 /* The letters typed, where they are found: semibold in the words' own ink, no colour behind them, no line under them and no
    room of their own, so a word never comes apart. The one look of a match, in every list, menu and sheet (the grammar:

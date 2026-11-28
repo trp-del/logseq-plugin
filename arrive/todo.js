@@ -112,6 +112,7 @@ G.part({
             G.menu(at, [...[['Today', today], ['Tomorrow', G.days.shift(today, 1)], ['Next week', G.todo.nextWeek(today)]].map(([word, to]) => ({ word, value: G.days.short(to, today) || '', on: has === to, take: () => change(G.write.setDeadline(uuid, to)).catch(refused('The deadline could not be set')) })),
               ...(has ? [{ gap: true }, { word: 'Remove deadline', take: () => change(G.write.setDeadline(uuid, 0)).catch(refused('The deadline could not be taken off')) }] : [])]); } }];
       };
+      if (!holder.closest('.lk-page')) G.node.arrive(holder, holder.lastElementChild);   // in the sidebar, what is under Todo does not jump when the tasks come in
       const list = G.node.listing(holder.lastElementChild, read, { few: 30, none: 'No open tasks', dayStart: () => dayAt === 'start', more, leaves: uuid => !held.has(uuid) });
       const narrow = anew => {   // anew: the graph was written to (a task added), so it is read again
         const now = field.value.trim().toLowerCase(), said = G.todo.dayIn(field.value, G.days.number(new Date()));

@@ -34,8 +34,8 @@ function gone(row, { words, note = '', yes = 'Delete', take }) {
   shut?.();
   const doc = row.ownerDocument, box = doc.createElement('div'); box.className = 'lk-ask lk-ask-gone'; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-label', words);
   box.innerHTML = html({ words, note, yes });
-  row.appendChild(box);
-  const close = (refocus = true) => { if (shut !== close) return; shut = null; box.remove(); doc.removeEventListener('pointerdown', outside, true); if (refocus) row.querySelector(':scope > .lk-line')?.focus({ preventScroll: true }); };
+  const rolled = G.node.moved(row, () => row.appendChild(box));
+  const close = (refocus = true) => { if (shut !== close) return; shut = null; G.node.goes(box); doc.removeEventListener('pointerdown', outside, true); if (refocus) row.querySelector(':scope > .lk-line')?.focus({ preventScroll: true }); };
   const outside = event => { if (!box.contains(event.target)) close(false); };
   box.addEventListener('click', async event => {
     const does = event.target.closest('[data-do]')?.dataset.do;
@@ -53,7 +53,7 @@ function gone(row, { words, note = '', yes = 'Delete', take }) {
   doc.addEventListener('pointerdown', outside, true);
   shut = close;
   box.querySelector('[data-do="no"]').focus({ preventScroll: true });
-  box.scrollIntoView({ block: 'nearest' });
+  rolled.then(() => { if (box.isConnected && shut === close) box.scrollIntoView({ block: 'nearest' }); });
   return close;
 }
 const closed = row => row.dispatchEvent(new (row.ownerDocument.defaultView.CustomEvent)('lk-closed', { bubbles: true }));   // Logseq does not always tell of a page that went: the list is asked to read again

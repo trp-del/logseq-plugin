@@ -527,6 +527,23 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       return is(await page.evaluate(() => { const lists = [...document.querySelectorAll('.lk-ontology > .lk-rel > .lk-list')]; const first = lists[0]?.querySelectorAll('.lk-row'); return [[...document.querySelectorAll('.lk-ontology > .lk-onto-tabs > .lk-tab')].map(t => t.innerText.trim()), lists.length, [...(first || [])].slice(0, 3).map(r => [r.querySelector('.lk-line').innerText, r.style.getPropertyValue('--lk-depth')]), /New York|serif/.test(getComputedStyle(first[0].querySelector('.lk-words')).fontFamily)]; }),
         [['Tags', 'Properties', 'History'], 1, [['Entity\n24', '0'], ['Organization\n5', '1'], ['Hospital\n3', '2']], true]);
     });
+    // What comes or goes under a press moves what is below it in steps, never in one frame (the owner, 28 November 2026).
+    const inSteps = async (below, act) => {
+      await page.evaluate(sel => { const seen = window.__tops = []; const until = performance.now() + 1500; const look = () => { const el = document.querySelector(sel); if (el) seen.push(Math.round(el.getBoundingClientRect().top)); if (performance.now() < until) requestAnimationFrame(look); }; look(); }, below);
+      await act(); await wait(1700);
+      return page.evaluate(() => new Set(window.__tops).size);
+    };
+    await step('folding a tag in Ontology, and a question under a row, move what is below in steps', async () => {
+      const entity = page.locator('.lk-ontology .lk-row', { hasText: /^Entity/ }).first(), below = '.lk-ontology .lk-row:nth-child(1) ~ .lk-row:last-child';
+      const shut = await inSteps(below, () => entity.locator('> .lk-fold').click()), opened = await inSteps(below, () => entity.locator('> .lk-fold').click());
+      const asked = await inSteps(below, async () => { await page.locator('.lk-ontology .lk-row', { hasText: /^Hospital/ }).first().locator('.lk-line').click({ button: 'right' }); await wait(300); await page.locator('.lk-menu .lk-item', { hasText: 'Delete' }).click(); });
+      // With the question open, every end of every line between tags stands level with a tag's line.
+      const astray = await page.evaluate(() => { const rel = document.querySelector('.lk-ontology > .lk-rel'), top = rel.getBoundingClientRect().top;
+        const seats = [...rel.querySelectorAll('.lk-list > .lk-rows > .lk-row > .lk-line')].map(line => line.getBoundingClientRect().top - top + 14);
+        return [...rel.querySelectorAll('.lk-joins path')].flatMap(p => [p.getPointAtLength(0).y, p.getPointAtLength(p.getTotalLength()).y]).filter(y => !seats.some(seat => Math.abs(seat - y) < 2)).length; });
+      const left = await inSteps(below, () => page.keyboard.press('Escape'));
+      return is([...[shut, opened, asked, left].map(n => n >= 4), astray], [true, true, true, true, 0]);
+    });
     await step('nothing opens under a tag in Ontology: a press beside its name selects it, a press on the name goes to its page', async () => {   // the owner, 25 November 2026
       const row = page.locator('.lk-ontology .lk-row', { hasText: /^Hospital/ }).first();
       await row.locator('.lk-num').click(); await wait(600);

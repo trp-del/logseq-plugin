@@ -35,7 +35,7 @@ const few = (values, cls) => values.map(value => `<span class="${cls}">${esc(val
 const named = rows => rows.slice(0, 3).map(row => `“${String(row.words || 'Untitled').slice(0, 40)}”`).join(', ') + (rows.length > 3 ? ` and ${rows.length - 3} more` : '');
 
 function boxAt(place) {
-  let box = place.querySelector(':scope > .lk-ask.lk-moving');
+  let box = place.querySelector(':scope > .lk-ask.lk-moving:not(.lk-gone)');
   if (!box) { box = place.ownerDocument.createElement('div'); box.className = 'lk-ask lk-moving'; const head = place.querySelector(':scope > .lk-add'); if (head) head.after(box); else place.prepend(box); }   // under the line that adds, above the lists
   return box;
 }
@@ -66,14 +66,16 @@ async function last(place) {
   let graph = '';
   try { graph = await G.read.graph(); } catch (error) { return; }
   const mine = store.all().filter(record => record.graph === graph);
-  if (!mine.length) { const box = place.querySelector(':scope > .lk-ask.lk-moving'); if (box && !box.dataset.asking) box.remove(); return; }
-  const box = boxAt(place);
+  if (!mine.length) { const box = place.querySelector(':scope > .lk-ask.lk-moving:not(.lk-gone)'); if (box && !box.dataset.asking) G.node.goes(box); return; }
+  const box = boxAt(place), fresh = !box.innerHTML;
   if (box.dataset.asking) return;
   box.innerHTML = mine.map(record => {
     const n = record.rows.reduce((sum, row) => sum + (row.comes?.length || 0), 0) || record.rows.reduce((sum, row) => sum + (row.goes ? row.was.from.length : 0), 0);
     return `<div class="lk-ask-said" data-id="${esc(record.id)}">${record.remove ? 'Moved' : 'Copied'} ${n} ${n === 1 ? 'value' : 'values'} from <span class="lk-prop">${esc(record.from.title)}</span> into <span class="lk-prop">${esc(record.into.title)}</span>${record.into.made ? ', a new property' : ''}.</div>
 <div class="lk-answers" data-id="${esc(record.id)}"><button type="button" class="lk-btn lk-i-undo" data-do="undo"${going.has(record.id) ? ' disabled' : ''}>Undo</button><button type="button" class="lk-btn lk-low" data-do="done"${going.has(record.id) ? ' disabled' : ''}>Done</button></div>`;
   }).join('');
+  if (box.lkWas) { G.node.resize(box, box.lkWas); box.lkWas = 0; }   // the question gives way to the line of what was done
+  else if (fresh && !place.querySelector(':scope > .lk-ask.lk-gone')) G.node.comes(box);
   box.onclick = async event => {
     const button = event.target.closest('[data-do]'), act = button?.dataset.do, id = button?.closest('[data-id]')?.dataset.id;
     const record = store.all().find(one => one.id === id);
@@ -125,7 +127,8 @@ async function ask(place, { from = '', tag = null, only = null } = {}) {
     const most = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0]; state.from = [...schema.props.values()].find(prop => prop.title === most)?.ident || ''; }
   const props = [...schema.props.values()].sort((a, b) => a.title.localeCompare(b.title));
   const whose = only ? `the ${within.size} ticked ${within.size === 1 ? 'node' : 'nodes'}` : tag ? `the nodes tagged ${tag.title}` : 'every node that holds it';
-  const close = () => { delete box.dataset.asking; box.remove(); doc.removeEventListener('keydown', onKey, true); places.add(place); everywhere(); };
+  // With a line of a move to show, the box becomes it where it stands; with none, it rolls up.
+  const close = () => { delete box.dataset.asking; box.onclick = null; if (store.all().length) box.lkWas = box.offsetHeight; else G.node.goes(box); doc.removeEventListener('keydown', onKey, true); places.add(place); everywhere(); };
   const read = async () => {
     const prop = schema.props.get(state.from);
     if (!prop) { state.nodes = []; return; }
@@ -137,6 +140,7 @@ async function ask(place, { from = '', tag = null, only = null } = {}) {
   const draw = () => {
     const fromProp = schema.props.get(state.from), made = plan(), yes = made.refused ? '' : G.move.yes(made, state.remove), changed = made.rows.filter(row => !row.skip && (row.comes.length || row.goes.length));
     state.made = made;
+    const was = state.shown ? box.offsetHeight : 0;
     const into = state.naming ? `<input class="lk-field lk-ask-name" type="text" placeholder="Name of the new property" aria-label="Name of the new property" spellcheck="false" autocomplete="off">`
       : `<button type="button" class="lk-btn lk-low lk-prop" data-do="into">${state.into ? esc(state.into.title) + (state.into.isNew ? ' (new)' : '') : 'choose…'}</button>`;
     box.innerHTML = `<div class="lk-ask-head">Move values</div>
@@ -147,6 +151,7 @@ ${state.into && fromProp && !made.refused && changed.length ? `<div class="lk-as
 ${made.refused && (state.into || !fromProp) ? `<div class="lk-ask-note">${esc(made.refused)}</div>` : ''}
 ${!made.refused && state.into ? G.move.left(made).map(words => `<div class="lk-ask-note">${esc(words)}</div>`).join('') : ''}
 <div class="lk-answers"><button type="button" class="lk-accent lk-i-move" data-do="yes"${yes && state.into && !state.busy ? '' : ' disabled'}>${esc(yes || 'Move values')}</button><button type="button" class="lk-btn lk-low" data-do="leave">Cancel</button></div>`;
+    if (was) G.node.resize(box, was);   // what a choice adds to the box, or takes from it, rolls
     if (state.naming) box.querySelector('.lk-ask-name')?.focus();
   };
   const again = async () => { await read(); draw(); };
@@ -213,8 +218,10 @@ ${!made.refused && state.into ? G.move.left(made).map(words => `<div class="lk-a
     const act = button.dataset.do;
     if (act === 'from' || act === 'into') pick(button, act); else if (act === 'leave') close(); else if (act === 'yes') apply();
   };
+  const empty = !box.offsetHeight;
   await again();
-  box.scrollIntoView({ block: 'nearest' });
+  state.shown = true;   // from here a choice changes the box where it stands
+  (empty ? G.node.comes(box) : Promise.resolve()).then(() => { if (box.isConnected && box.dataset.asking) box.scrollIntoView({ block: 'nearest' }); });
   box.querySelector('[data-do="into"]')?.focus({ preventScroll: true });
 }
 

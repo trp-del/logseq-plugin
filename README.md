@@ -240,6 +240,12 @@ same. A press on the day in the line of steps still opens the day's page.
 A bullet folded or opened rolls: what is under it rolls shut or out, and the page below moves with it (a press on its fold
 arrow, Cmd-Up and Cmd-Down, t o).
 
+So does what comes and goes under a press elsewhere: a tag folded or unfolded in Ontology, the question before a delete,
+the box of a merge and of Move values (and that box as a choice makes it longer or shorter). Search and Todo, opened in the sidebar, roll out to their length once their lines are
+read, and a piece taken or taken off in Search rolls what stands over the lines to its new height. (Typing in either line
+still changes the list at once.) None of it moves where less motion is asked for. Ontology's lines
+between tags follow the rows as they move, a question open under one included.
+
 | Do | Result |
 |---|---|
 | Press a bullet's dot, a step of the line above a focused bullet, Back or Forward, or Logseq's keys for focusing | The glide |

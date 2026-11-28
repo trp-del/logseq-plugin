@@ -154,7 +154,7 @@ G.part({
           box.picks.push(pick); if (pick.kind === 'tag') box.picks.sort((a, b) => (b.kind === 'tag') - (a.kind === 'tag'));
           field.value = '';
         }
-        box.text = field.value; box.more.clear(); again(); field.focus();
+        box.text = field.value; box.more.clear(); box.rolls = true; again(); field.focus();
       };
       const kindLine = (key, list, counts, tree) => ({ key, kind: 'kind', name: 'Kind', face: 'tag', tree, items: list.map(one => ({ label: one.tag.title, count: counts.get(one.tag.id) ?? one.count, depth: one.depth, take: takeAs({ kind: 'tag', tag: one.tag }, one.tag.title) })) });
       const valueLines = (nodes, taken) => {
@@ -277,7 +277,10 @@ G.part({
         let got = sentence ? await readSentence() : await readPieces();
         if (sentence && !got.rows.length && !got.near?.length && turn === box.turn) { mine.length = 0; box.sentence = false; got = await readPieces(); }   // a sentence that finds nothing is plain words
         if (turn !== box.turn) return [];   // a later letter has overtaken this answer: the list drops it too
+        const over = box.rolls ? [readEl, timeEl, choicesEl].map(el => [el, el.offsetHeight]) : [];
+        box.rolls = false;
         for (const job of mine) job();
+        for (const [el, was] of over) G.node.resize(el, was);
         noneEl.hidden = !!(got.rows.length || got.near?.length) || got.recent || !(box.text.trim() || box.picks.length);
         if (got.recent) return got.rows.length ? [{ key: 'search:recent', kind: 'group', name: 'Recently opened', tag: '', rows: got.rows }] : [];
         return groupsOf(got.rows, got.near || []);
@@ -286,6 +289,7 @@ G.part({
       const at = G.touch.kept('lk.search-date-at', 'end');   // through the one keeper (ground/touch.js)
       const dayStart = () => at.get() === 'start';
       const more = () => [{ gap: true }, ...G.listview.dayPlaces(dayStart(), start => { at.set(start ? 'start' : 'end'); for (const one of boxes) if (one.holder.isConnected) one.again(); })];
+      G.node.arrive(holder, rel);   // what is under Search does not jump when its choices and lines come in
       const list = G.node.listing(rel, read, { few: 8, dayStart, more, next: group => { box.upTo.set(group.key, (box.upTo.get(group.key) || STEP) + STEP); again(); }, press: (row, event) => { G.touch.open(row.dataset.uuid, event.shiftKey); return true; },
         key: (row, event) => { if (event.key !== 'Enter') return false; G.touch.open(row.dataset.uuid, event.shiftKey); return true; } });
       // Every typed word found in a row is marked, by the list's own marker (G.node.hit), in the one look of every list.
@@ -309,7 +313,7 @@ G.part({
         if (event.key === 'ArrowDown') { const line = first(); if (line) { event.preventDefault(); line.focus(); } return; }
         if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); make(); return; }
         if (event.key === 'Enter') { const row = first()?.parentElement; if (row) { event.preventDefault(); G.touch.open(row.dataset.uuid, event.shiftKey); } return; }
-        if (event.key === 'Backspace' && !field.value && box.picks.length) { event.preventDefault(); box.picks.pop(); box.more.clear(); again(); return; }
+        if (event.key === 'Backspace' && !field.value && box.picks.length) { event.preventDefault(); box.picks.pop(); box.more.clear(); box.rolls = true; again(); return; }
         if (event.key === 'Escape') {
           event.preventDefault(); event.stopPropagation();
           if (field.value) { field.value = ''; box.text = ''; again(); } else if (box.picks.length) { box.picks = []; box.more.clear(); again(); } else field.blur();
@@ -335,7 +339,7 @@ G.part({
         else if (event.key === 'Tab') { event.preventDefault(); choice.lkTake(); return; }
         if (to) { event.preventDefault(); event.stopPropagation(); to.focus(); }
       };
-      const onPiece = event => { const piece = event.target.closest('.lk-search-piece'); if (!piece) return; box.picks.splice(Number(piece.dataset.i), 1); box.more.clear(); again(); field.focus(); };
+      const onPiece = event => { const piece = event.target.closest('.lk-search-piece'); if (!piece) return; box.picks.splice(Number(piece.dataset.i), 1); box.more.clear(); box.rolls = true; again(); field.focus(); };
       field.addEventListener('input', onInput); field.addEventListener('keydown', onKey);
       choicesEl.addEventListener('click', onChoice); choicesEl.addEventListener('keydown', onChoice);
       piecesEl.addEventListener('click', onPiece);

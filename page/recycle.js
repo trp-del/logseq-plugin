@@ -58,7 +58,7 @@ G.part({
       const ask = (holder, press, what) => {
         G.ask.gone(holder, what);
         const box = holder.querySelector(':scope > .lk-ask-gone'), view = el.ownerDocument.defaultView;
-        const left = event => { if (event.type === 'keydown' ? event.key === 'Escape' : !!event.target.closest('[data-do="no"]')) view.setTimeout(() => { if (!box.isConnected && press.isConnected) press.focus({ preventScroll: true }); }, 0); };
+        const left = event => { if (event.type === 'keydown' ? event.key === 'Escape' : !!event.target.closest('[data-do="no"]')) view.setTimeout(() => { if ((!box.isConnected || box.classList.contains('lk-gone')) && press.isConnected) press.focus({ preventScroll: true }); }, 0); };
         box?.addEventListener('keydown', left, true); box?.addEventListener('click', left, true);
       };
       // Enter on a press under the keys does what a press does, as Space does (F241: Logseq's own ears took Enter, and nothing happened).
