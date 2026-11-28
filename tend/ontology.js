@@ -745,7 +745,18 @@ G.part({
       const wordsOf = async nodes => { const named = await G.read.names(nodes.flatMap(node => G.words.named(G.words.firstLine(node.words).line))); return node => G.words.plain(G.words.firstLine(node.words).line, named) || 'Untitled'; };
       // Tags: the one with the most nodes is kept unless another is chosen; the others' nodes, child tags, properties, the
       // values and links that point at them and the bullets on their pages go to it, and then they are deleted.
+      /* Tags that are not there any more (deleted or made again elsewhere since the list was drawn) are never merged: the person is
+         told, nothing is written, and the list is read again (F264 of the rundown). Answers whether all are there. */
+      const stillThere = async (uuids, titles) => {
+        const { byUuid } = await fresh(), gone = uuids.filter(uuid => !byUuid.has(uuid));
+        if (!gone.length) return true;
+        const named = gone.map(uuid => titles.get(uuid) || rel.querySelector(`.lk-row[data-uuid="${uuid}"] .lk-words`)?.textContent.trim() || 'A tag');
+        G.write.refused('Nothing was merged', Object.assign(new Error(`${named.map(one => `“${one}”`).join(' and ')} ${named.length === 1 ? 'is' : 'are'} not in the graph any more: deleted or made again elsewhere since the list was drawn`), { plain: true }), 'The list is read again: tick the tags once more.');
+        clear(); G.read.forget(); list.again();
+        return false;
+      };
       const mergeTags = async uuids => {
+        if (!(await stillThere(uuids, new Map()))) return;
         const { tags, byUuid } = await fresh(), chosen = uuids.map(uuid => byUuid.get(uuid)).filter(Boolean);
         if (chosen.length < 2) return;
         const reach = new Map(await Promise.all(chosen.map(async tag => [tag.uuid, await G.read.reach(tag.id)])));
@@ -758,7 +769,7 @@ G.part({
 ${nodes.length ? `<div class="lk-ask-rows">${nodes.map(node => `<div class="lk-ask-line"><span class="lk-merge-node">${G.esc(say(node))}</span> <span class="lk-tag lk-going">${G.esc(goneOf(node.uuid)?.title || '')}</span> <span class="lk-tag lk-coming">${G.esc(kept.title)}</span></div>`).join('')}</div>` : ''}
 <div class="lk-ask-note">${plural(n, 'node')} · links to the ${gone.length === 1 ? 'tag follow' : 'tags follow'}</div>${answers('Merge', true, chosen.length === 2 ? 'Keep the other name' : 'Keep another name…')}`, {
             other: at => { if (chosen.length === 2) { kept = chosen.find(tag => tag !== kept); draw_(); } else G.menu(at, chosen.map(tag => ({ word: tag.title, face: 'tag', on: tag === kept, take: () => { kept = tag; draw_(); } }))); },
-            yes: () => { close(); once_('The tags could not all be merged', async made => {
+            yes: async () => { close(); if (!(await stillThere(chosen.map(tag => tag.uuid), new Map(chosen.map(tag => [tag.uuid, tag.title]))))) return; once_('The tags could not all be merged', async made => {
               const done = []; let part = '';
               made.at = kept.uuid; made.why = LAST; made.said = () => partly('Merged', done, part, 'tag', [['', ' into '], ['tag', kept.title]]);
               made.back = [];
@@ -820,6 +831,8 @@ ${nodes.length ? `<div class="lk-ask-rows">${nodes.map(node => `<div class="lk-a
       const mergeTag = async (gone, kept, made) => {
         G.read.forget();
         const now = await G.read.reach(gone.id);
+        // Never deleted while a node still holds it: Logseq would take it off that node, and the kept tag would not be on it.
+        if (now.tagged.length) throw Object.assign(new Error(`${now.tagged.length} ${now.tagged.length === 1 ? 'node still holds' : 'nodes still hold'} “${gone.title}”, so it was not deleted`), { plain: true });
         const keptProps = (await G.read.reach(kept.id)).props, more_ = now.props.filter(id => !keptProps.includes(id));
         if (more_.length) { await G.write.tagProperties(kept.uuid, [...keptProps, ...more_]); made.steps++; }
         G.read.forget();

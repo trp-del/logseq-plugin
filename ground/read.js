@@ -76,7 +76,9 @@
      read.holds(id)           what one node holds under each of the person's properties: ident -> [{ raw, text, uuid }]
                               (a date and time reads whole, "Nov 27, 09:00", as in read.holders)
      read.choices()           the set choices of the person's properties: ident -> [{ raw, text }], in Logseq's order
-     read.reach(id)           what a tag or a property reaches, for a merge: { tagged: [uuid] the nodes holding it as a tag,
+     read.reach(id)           what a tag or a property reaches, for a merge, every one of it, on a page in Logseq's Recycle too
+                              (a merge deletes the tag, and Logseq takes it off every node; F264 of the rundown: 250 nodes on
+                              a recycled page lost their tag): { tagged: [uuid] the nodes holding it as a tag,
                               named: [{ uuid, words }] bullets whose words link it, words raw as Logseq keeps them,
                               held: [{ uuid, ident, raws }] nodes holding it under one of the person's properties,
                               bullets: [uuid] the bullets on its own page, outermost only, props: [id] the properties it gives
@@ -190,12 +192,12 @@ async function under(uuid, ident) {
 /* Who holds a node under one of the person's properties: [[holder id, property ident, holder uuid]]. Each property is asked
    by its name, so Logseq looks the node up under it and does not go through everything the graph holds; should Logseq not
    take the question in that form, the plain one is asked. more: further clauses about ?b. */
-async function holdersOf(id, more = '') {
+async function holdersOf(id, more = '', all = false) {   // all: those on a page in Logseq's Recycle too
   if (!isId(id)) return [];
   const idents = [...(await properties()).keys()].filter(ident => MINE.test(ident));
   if (!idents.length) return [];
-  try { return await q(`[:find ?b ?attr ?u :where (or-join [?b ?attr] ${idents.map(ident => `(and [?b :${ident} ${id}] [(ground :${ident}) ?attr])`).join(' ')}) [?b :block/uuid ?u] ${more} ${LIVE}]`); }
-  catch (error) { return q(`[:find ?b ?attr ?u :where [?b ?attr ${id}] [?prop :db/ident ?attr] [(namespace ?attr) ?ns] [(= ?ns "user.property")] [?b :block/uuid ?u] ${more} ${LIVE}]`); }
+  try { return await q(`[:find ?b ?attr ?u :where (or-join [?b ?attr] ${idents.map(ident => `(and [?b :${ident} ${id}] [(ground :${ident}) ?attr])`).join(' ')}) [?b :block/uuid ?u] ${more} ${all ? '' : LIVE}]`); }
+  catch (error) { return q(`[:find ?b ?attr ?u :where [?b ?attr ${id}] [?prop :db/ident ?attr] [(namespace ?attr) ?ns] [(= ?ns "user.property")] [?b :block/uuid ?u] ${more} ${all ? '' : LIVE}]`); }
 }
 // The name of the property under which one node holds another, '' when it holds it under none (a link in its words).
 async function heldUnder(node, value) {
@@ -833,10 +835,10 @@ async function sheet(what = {}, shown = () => null) {
 async function reach(id) {
   if (!isId(id)) return { tagged: [], named: [], held: [], bullets: [], props: [], ranges: [] };
   const [tagged, named, held, bullets, props, ranges] = await Promise.all([
-    q(`[:find ?u :where [?b :block/tags ${id}] [?b :block/uuid ?u] ${LIVE}]`),
-    q(`[:find ?u ?t :where [?b :block/refs ${id}] [?b :block/page _] [?b :block/title ?t] [?b :block/uuid ?u] ${LIVE}]`),
-    holdersOf(id).then(rows => rows.map(([, attr, u]) => [u, attr])),
-    q(`[:find ?u ?o :where [?b :block/page ${id}] [?b :block/parent ${id}] [?b :block/uuid ?u] [(get-else $ ?b :block/order "") ?o] ${LIVE}]`),
+    q(`[:find ?u :where [?b :block/tags ${id}] [?b :block/uuid ?u]]`),
+    q(`[:find ?u ?t :where [?b :block/refs ${id}] [?b :block/page _] [?b :block/title ?t] [?b :block/uuid ?u]]`),
+    holdersOf(id, '', true).then(rows => rows.map(([, attr, u]) => [u, attr])),
+    q(`[:find ?u ?o :where [?b :block/page ${id}] [?b :block/parent ${id}] [?b :block/uuid ?u] [(get-else $ ?b :block/order "") ?o]]`),
     q(`[:find ?p :where [${id} :logseq.property.class/properties ?p]]`),
     q(`[:find ?pu :where [?p :logseq.property/classes ${id}] [?p :block/uuid ?pu]]`),
   ]);
