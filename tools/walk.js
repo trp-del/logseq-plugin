@@ -910,6 +910,36 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await box.frame().evaluate(async ([, k, pg]) => { await logseq.Editor.deletePage(k).catch(() => {}); await logseq.Editor.deletePage(pg).catch(() => {}); }, made).catch(() => {});
       return is([held, /not in the graph any more/.test(said)], [1, true]);
     });
+    /* F54's Seen also, 28 November 2026: a merge of properties was up to three steps of Logseq's Undo a node, past the about 230
+       Logseq keeps, so one Undo could not take back a merge of a few hundred holders. */
+    await step('a property held by 250 nodes merged into another: one press of the Undo arrow puts every value back where it was', async () => {
+      if (!(await page.locator('.lk-map').count())) { await page.keyboard.press('Escape'); await page.locator('.lk-corner > button').click({ force: true }); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: /^Ontology$/ }).click(); await wait(3000); }
+      const made = await box.frame().evaluate(async () => {
+        const G = window.PluginDoor, pause = ms => new Promise(done => setTimeout(done, ms));
+        const many = await G.write.newProperty('Zzpmany', 'default', false), keep = await G.write.newProperty('Zzpkeep', 'default', false), pg = await logseq.Editor.createPage('Zzpmany page', {}, { redirect: false });
+        await pause(800); G.read.forget();
+        const one = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zzpkeep node'); await G.write.setText(one.uuid, keep.ident, 'kept words');
+        for (let i = 0; i < 250; i++) { const b = await logseq.Editor.appendBlockInPage(pg.uuid, `Zzpmany node ${i}`); await G.write.setText(b.uuid, many.ident, `words ${i}`); }
+        await pause(1500); return [many.ident, keep.ident, pg.uuid];
+      });
+      // How many nodes hold each property, and the words node 7 holds under each.
+      const held = () => box.frame().evaluate(async ([many, keep]) => { const G = window.PluginDoor; G.read.forget(); const a = await G.read.holders(many), b = await G.read.holders(keep), w = (list, i) => list.find(n => n.words === `Zzpmany node ${i}`)?.values.map(v => v.text).join(', ') || ''; return [a.length, b.length, w(a, 7), w(b, 7)]; }, made);
+      const before = await held();
+      await page.locator('.lk-map .lk-onto-tabs [data-tab="tags"]').click(); await wait(1200); await page.locator('.lk-map .lk-onto-tabs [data-tab="props"]').click(); await wait(2500);
+      const row = name => page.locator('.lk-map .lk-trow', { has: page.locator('a.lk-prop', { hasText: new RegExp(`^${name}$`) }) }).first();
+      for (const name of ['Zzpmany', 'Zzpkeep']) { await row(name).scrollIntoViewIfNeeded(); await row(name).locator('.lk-tick').click(); await wait(200); }
+      await page.locator('.lk-map .lk-onto-acts [data-act="merge"]').click(); await wait(2000);
+      if (/into Zzpmany/.test(await page.locator('.lk-map .lk-merge .lk-ask-head').innerText())) { await page.locator('.lk-map .lk-merge [data-do="other"]').click(); await wait(1200); }
+      await page.locator('.lk-map .lk-merge [data-do="yes"]').click();
+      for (let i = 0; i < 120 && (await held())[0] > 0; i++) await wait(1000);
+      await wait(3000);
+      const merged = await held();
+      await row('Zzpkeep').scrollIntoViewIfNeeded(); await row('Zzpkeep').locator('.lk-undo').click({ timeout: 5000 }); const from = Date.now();
+      let back = await held(); for (let i = 0; i < 120 && back[0] < 250; i++) { await wait(1000); back = await held(); }
+      const seconds = (Date.now() - from) / 1000; await wait(2000); back = await held();
+      await box.frame().evaluate(async ([, , pg]) => { for (const title of ['Zzpmany', 'Zzpkeep']) for (const [u] of await logseq.DB.datascriptQuery(`[:find ?u :where [?b :block/title "${title}"] [?b :db/ident _] [?b :block/uuid ?u]]`)) await window.PluginDoor.write.remove(String(u), true).catch(() => {}); await logseq.Editor.deletePage(pg).catch(() => {}); }, made).catch(() => {});
+      return is([before, merged, back, seconds < 60], [[250, 1, 'words 7', ''], [0, 251, '', 'words 7'], [250, 1, 'words 7', ''], true]);
+    });
     await step('a tag\'s values are moved into a new property: shown first, written on the yes, and one Undo puts all of it back', async () => {
       const held = title => box.frame().evaluate(async t => { const G = window.PluginDoor; G.read.forget(); const prop = [...(await G.read.properties()).values()].find(p => p.title === t); return prop ? (await G.read.holders(prop.ident)).length : -1; }, title);
       const before = await held('Provider');

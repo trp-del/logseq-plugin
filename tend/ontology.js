@@ -812,7 +812,7 @@ ${nodes.length ? `<div class="lk-ask-rows">${nodes.map(node => `<div class="lk-a
         }
         G.read.forget();
         const number = new Map();
-        for (const uuid of new Set(made.back.map(one => one.gone))) {
+        for (const uuid of new Set(made.back.map(one => one.gone).filter(Boolean))) {
           const id = await G.write.tagBack(uuid);
           if (!id) throw Object.assign(new Error('the merged tag did not come back, so its nodes stay under the tag they were merged into'), { plain: true });
           number.set(uuid, id);
@@ -822,7 +822,8 @@ ${nodes.length ? `<div class="lk-ask-rows">${nodes.map(node => `<div class="lk-a
           if (one.node) { await G.write.tag(one.node, one.gone); if (one.added) await G.write.untag(one.node, one.kept); }
           else if (one.bullet) await G.write.toPage(one.bullet, one.gone);
           else if (one.range) await G.write.range(one.range, one.was.map(now(one)));
-          else if (one.values) await G.write.setValues(one.values, one.ident, one.was.map(now(one)), { ref: true, many: one.many });
+          else if (one.values) await G.write.setValues(one.values, one.ident, one.was.map(now(one)), { ref: one.ref ?? true, many: one.many });
+          else if (one.tagProps) await G.write.tagProperties(one.tagProps, one.was);
           else if (one.words) await G.write.setWords(one.words, one.was);
         }
       };
@@ -871,20 +872,28 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
               const done = []; let part = '';
               made.at = kept.uuid; made.why = LAST; made.said = () => partly('Merged', done, part, 'prop', [['', ' into '], ['prop', kept.title]]);
               const REF = ['node', 'date', 'asset'].includes(kept.type);
+              /* Each write is kept as it was before (made.back), and the Undo arrow writes it back: a merge of a few hundred holders
+                 was up to three steps of Logseq's Undo a node, past the about 230 Logseq keeps (F54 of the rundown). */
+              made.back = [];
+              const raws = list => new Map(list.map(node => [node.uuid, node.values.map(value => value.raw)]));
+              const keptNow = raws(holders.get(kept.ident));
               for (const { prop, made: planned } of plans) {
-                const before = made.steps;
+                const before = made.back.length, goneWas = raws(holders.get(prop.ident));
                 try {
                   for (const row of planned.rows.filter(one => !one.skip)) {
-                    if (row.comes.length) made.steps += await G.write.setValues(row.uuid, kept.ident, [...row.stays, ...row.comes].map(value => value.raw), { ref: REF, many: kept.many });
-                    made.steps += await G.write.setValues(row.uuid, prop.ident, [], {});
+                    if (row.comes.length) {
+                      const next = [...row.stays, ...row.comes].map(value => value.raw), was = keptNow.get(row.uuid) || [];
+                      if (await G.write.setValues(row.uuid, kept.ident, next, { ref: REF, many: kept.many })) { made.back.push({ values: row.uuid, ident: kept.ident, was, ref: REF, many: kept.many }); keptNow.set(row.uuid, next); }
+                    }
+                    if (await G.write.setValues(row.uuid, prop.ident, [], {})) made.back.push({ values: row.uuid, ident: prop.ident, was: goneWas.get(row.uuid) || [], ref: REF, many: prop.many });
                   }
                   // The tags that gave the merged property give the kept one.
                   for (const [tagId, idents] of byTag) if (idents.includes(prop.ident)) {
                     const tag = tagIndex.get(tagId), now = (await G.read.reach(tagId)).props, keptId = (await G.read.node(kept.uuid))?.id, propId = (await G.read.node(prop.uuid))?.id;
                     if (!tag || !keptId) continue;
-                    await G.write.tagProperties(tag.uuid, [...new Set(now.filter(id => id !== propId).concat(keptId))]); made.steps++;
+                    await G.write.tagProperties(tag.uuid, [...new Set(now.filter(id => id !== propId).concat(keptId))]); made.back.push({ tagProps: tag.uuid, was: now });
                   }
-                } catch (error) { if (made.steps > before) part = prop.title; throw error; }
+                } catch (error) { if (made.back.length > before) part = prop.title; throw error; }
                 done.push(prop.title);
               }
               clear();
