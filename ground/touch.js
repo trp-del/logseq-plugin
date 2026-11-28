@@ -1829,12 +1829,12 @@ ${IN} .page-reference > .bracket { display: none !important; }
 ${IN} a.tag { font-family: var(--lk-tag-face) !important; font-size: var(--lk-tag-size); color: var(--lk-quiet) !important; text-decoration: none !important; opacity: 1; }   /* the quiet grey whole, as a tag in a list's line: Logseq lays .7 over it (2.57 : 1) */
 ${IN} a.tag:hover { color: var(--lk-text) !important; }
 ${IN} .block-tag a.hash-symbol { opacity: 0; }
-/* Three tags or more: Logseq folds them to two and a count, and writes each of the two with its # among its letters. The name
+/* Three tags or more: Logseq folds them to two and a count, and writes each of the two with its # among its letters; a table's cell writes its tags so too. The name
    alone is noted on the tag (tagNames, below) and drawn in place of Logseq's words, cut short as Logseq cuts them; the two
    stand as far apart as two tags do. */
 ${IN} .block-tags.cursor-pointer { gap: calc(var(--spacing, .25rem) * 1); }
-${IN} .block-tag a.tag[data-lk-name] > * { display: none !important; }
-${IN} .block-tag a.tag[data-lk-name]::after { content: attr(data-lk-name); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+${IN} a.tag[data-lk-name] > * { display: none !important; }
+${IN} a.tag[data-lk-name]::after { content: attr(data-lk-name); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 ${IN} .block-tag:hover a.hash-symbol { opacity: .6; }
 a.external-link { color: var(--lk-text) !important; text-decoration: underline !important; text-decoration-color: var(--lk-link) !important; text-decoration-thickness: var(--lk-link-width) !important; text-underline-offset: 3px; border-bottom: none !important; }   /* a web link is a link: the ink, underlined, never Logseq's blue, wherever Logseq draws it (a card over a link too); one line under it, not Logseq's second */
 a.external-link:hover { text-decoration-color: currentColor !important; }
@@ -1936,9 +1936,10 @@ const FILL = `
 :is(#lk-none, html) .bottom-property-pill${FILLING} { display: flex !important; }
 :is(#lk-none, html) .lk-editor :is(.bottom-property-pill, .property-pair)${FILLING} { display: grid !important; }
 `;
-// The name of each tag Logseq wrote with its # (a bullet's tags folded to two and a count), noted on it for the stylesheet.
+// The name of each tag Logseq wrote with its # (a bullet's tags folded to two and a count, and a tag in a table's cell), noted on
+// it for the stylesheet.
 function tagNames() {
-  const doc = host(), FOLDED = '.block-tags.cursor-pointer > .block-tag a.tag';
+  const doc = host(), FOLDED = '.block-tags.cursor-pointer > .block-tag a.tag, .ls-table-row .property-value-inner a.tag';
   const mark = () => {
     for (const tag of doc.querySelectorAll(FOLDED)) { const said = (tag.textContent || '').trim(), name = said.startsWith('#') ? said.slice(1) : ''; if (name) { if (tag.dataset.lkName !== name) tag.dataset.lkName = name; } else if (tag.dataset.lkName != null) delete tag.dataset.lkName; }
     for (const tag of doc.querySelectorAll('a.tag[data-lk-name]')) if (!tag.matches(FOLDED)) delete tag.dataset.lkName;
