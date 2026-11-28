@@ -208,7 +208,7 @@ G.table.CSS = `
 .lk-trow > input.lk-tick[type=checkbox] { position: absolute; left: -34px; top: 50%; margin: 0; transform: translateY(-50%); }
 .lk-td { display: flex; align-items: center; gap: 6px; }
 .lk-td > .lk-words { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lk-td > .lk-undo { flex: none; margin: 0; }   /* the Undo arrow after a row's name stands beside the words, not inside them: inside, the words' cut-off end hid it from the pointer (found in round rundown-070: no table row's arrow could be pressed); a long name is cut before it */
+.lk-td > .lk-undo { flex: none; position: relative; z-index: 1; margin: 0 -24px 0 -2px; }   /* the Undo arrow after a row's name stands beside the words, not inside them: inside, the words' cut-off end hid it from the pointer (found in round rundown-070: no table row's arrow could be pressed). It takes no room from the name, as after a list's line: 4 after the words (the cell's gap of 6, less 2), its 20 and the gap given back by the margin, so the name keeps the whole cell and a name cut short is cut at the cell's edge; the arrow then stands in the cell's padding and the next cell's, short of the next cell's words, above them for the pointer */
 .lk-td.lk-end { justify-content: flex-end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lk-td .lk-change { flex: none; padding: 0 2px; font-size: var(--lk-line-size); }
 .lk-td .lk-change::after { width: 1.05em; height: 1.05em; margin-left: 0; }   /* the ▾ at the size of the cell's words, as 0.5.17 drew it */
