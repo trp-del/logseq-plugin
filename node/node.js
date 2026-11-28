@@ -23,7 +23,8 @@
                                                  add(words) answers the uuid of what it made, or { uuid, steps } with the steps of
                                                  Undo it made: 0 where the thing was there already, and then no Undo arrow is set
      G.node.lists(el, uuid)                      the listing of what points at a node; gives back what takes it away
-     G.node.once(base)                           keeps every opened node saying each property once (touch.once) */
+     G.node.once(base)                           keeps every opened node saying each property once (touch.once)
+     G.node.scroller(el)                         the place that scrolls el: the nearest above it that does, else the window's own */
 (function () {
 const G = window.PluginDoor, L = G.lists, D = G.days, W = G.words;
 const ARROW = '<svg viewBox="0 0 192 512" fill="currentColor" aria-hidden="true"><path d="M0 384.662V127.338c0-17.818 21.543-26.741 34.142-14.142l128.662 128.662c7.81 7.81 7.81 20.474 0 28.284L34.142 398.804C21.543 411.404 0 402.48 0 384.662z"/></svg>';
@@ -655,7 +656,7 @@ function once(base) {
   base.onStop(G.touch.watch(() => G.touch.once(placed)));
   base.onStop(() => G.undo.clear());   // the Undo arrow goes with the plugin: this is the node's one piece main.js starts with a base
 }
-G.node = { peek, toggle, open, close, roll, rollUp, moved, back, listing, lists, related, adder, follow, folded, hit, once, ARROW, CHEV };
+G.node = { peek, toggle, open, close, roll, rollUp, moved, scroller, back, listing, lists, related, adder, follow, folded, hit, once, ARROW, CHEV };
 G.node.CSS = `
 /* The letters typed, where they are found: semibold in the words' own ink, no colour behind them, no line under them and no
    room of their own, so a word never comes apart. The one look of a match, in every list, menu and sheet (the grammar:
