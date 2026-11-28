@@ -40,7 +40,8 @@ async function run(state, box, uuids, words, each, before = 0, whole = true) {  
   view.did = said;
   state.again();
 }
-/* A node asked for, among the nodes a property takes: the ones under its tags (every tagged node where it names none). The list
+/* A node asked for, among the nodes a property takes, as Logseq's own list of values offers them: a property limited to tags takes
+   the nodes under those tags; one that is not takes every page, a page with no tag too, and every tagged node. The list
    opens with the first of them by name; what is typed narrows it and looks through all the others too, so every node is found
    by its name, however many there are. A name none of them has is offered as a new option: a page of that name, with the
    property's tag when it takes exactly one. take(id, node, before): before, the steps of Undo making that page took. */
@@ -48,7 +49,9 @@ const FIRST = 400;
 async function askNode(at, prop, take) {
   const W = G.words, tags = await G.read.tags(), range = (prop.range || []).filter(id => tags.has(id));
   const under = range.length ? [...new Set(range.flatMap(id => [...G.tags.under(id, tags)]))] : [...tags.keys()];
-  const found = await G.read.tagged(under), names = await G.read.names(found.flatMap(node => W.named(W.firstLine(node.words).line)));
+  const tagged = await G.read.tagged(under), seen = new Set(tagged.map(node => node.id));
+  const pages = range.length ? [] : (await G.read.pageNames()).filter(page => !seen.has(page.id)).map(page => ({ id: page.id, uuid: page.uuid, words: page.title, tag: '' }));
+  const found = [...tagged, ...pages], names = await G.read.names(tagged.flatMap(node => W.named(W.firstLine(node.words).line)));
   const all = found.map(node => { const word = W.plain(W.firstLine(node.words).line, names); return { node, word, low: `${word} ${node.tag || ''}`.toLowerCase() }; }).sort((a, b) => a.word.localeCompare(b.word));
   const line = one => ({ word: one.word, value: one.node.tag, take: () => take(one.node.id, one.node, 0) }), rest = all.slice(FIRST);
   const has = words => { const low = words.trim().toLowerCase(); return all.some(one => one.word.trim().toLowerCase() === low); };
