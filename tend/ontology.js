@@ -82,6 +82,7 @@ G.part({
 .lk-ontology .lk-row[data-kids="1"]:not([data-shut="1"]) > .lk-fold svg { transform: rotate(90deg); }
 .lk-ontology .lk-row[data-shut="1"] > .lk-fold svg { transform: none; }
 .lk-ontology .lk-row[data-shut="1"] > .lk-line > .lk-bul::before { box-shadow: 0 0 0 4.8px var(--lk-bullet-ring); }   /* folded: the ring Logseq puts round a folded bullet */
+.lk-ontology .lk-row:not([data-shut="1"]) > .lk-line > .lk-bul.lk-folded:not(:hover)::before { box-shadow: none; }   /* the ring says only that tags are folded away here, never that the tag's page has lines (the owner, 28 November 2026) */
 .lk-ontology .lk-row.lk-chosen > .lk-line:is(:focus-visible, :hover) { background: var(--lk-wash); }   /* lit only where the keys or the pointer are: a row left chosen keeps its lines, not a wash (the owner's marked page, 26 Nov) */
 /* A row as Ontology drew it before the rebuild (the owner, 26 November 2026: "I prefer this line style of before and non bold for
    all of these.. there should also be line with bullets like normal"): the name at the small size and in no tag bold, the count in
