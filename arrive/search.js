@@ -50,11 +50,7 @@ G.part({
 .lk-choice-vals.lk-choice-tree { flex-direction: column; }
 .lk-choice-tree > * { align-self: flex-start; }
 .lk-choice-tree > .lk-choice[hidden] { display: none; }
-.lk-choice-fold { display: inline-flex; width: 16px; vertical-align: -2px; color: var(--lk-off); visibility: hidden; }
-.lk-choice-fold svg { transform: rotate(90deg); }
-.lk-choice.lk-kids > .lk-choice-fold { visibility: visible; opacity: 0; }
-.lk-choice.lk-kids:is(:hover, :focus-visible, .lk-shut) > .lk-choice-fold { opacity: 1; }
-.lk-choice.lk-shut > .lk-choice-fold svg { transform: none; }
+.lk-choice > .lk-outline-fold { vertical-align: -2px; }   /* the outline's own arrow (G.outline), on the line of a choice's words */
 .lk-choice { padding: 1px 4px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-text); font: inherit; text-align: left; cursor: pointer; }
 .lk-choice[data-face="tag"] { font-family: var(--lk-tag-face); font-size: var(--lk-tag-size); }
 .lk-choice small { margin-left: 4px; color: var(--lk-quiet); font-family: var(--lk-words-face, inherit); font-size: var(--lk-small); font-variant-numeric: tabular-nums; }
@@ -64,7 +60,6 @@ G.part({
 .lk-search .lk-list { margin-top: 0; }
 .lk-search .lk-row > .lk-open { --lk-open-shift: 0px; }   /* an opened row's words exactly where its line's stood */
 .lk-search .lk-rows { margin-left: -12px; }   /* the dots out near the edge of the line and the group's name */
-.lk-search .lk-list-name { font-size: var(--lk-small); font-weight: 600; }
 .lk-search-choices + .lk-search-none, .lk-search-choices:not([hidden]) ~ .lk-rel { margin-top: 8px; }
 .lk-search .lk-search-none { color: var(--lk-quiet); padding: 8px 0 0; }`);
     const boxes = new Set();   // every drawn Search (the sidebar's section; one at a time in practice)
@@ -88,7 +83,7 @@ G.part({
     const draw = holder => {
       const doc = holder.ownerDocument, win = doc.defaultView;
       holder.classList.add('lk-search');
-      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="Search" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words</div><div class="lk-rel"></div>';
+      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words</div><div class="lk-rel"></div>';
       const field = holder.querySelector('.lk-field'), piecesEl = holder.querySelector('.lk-search-pieces'), readEl = holder.querySelector('.lk-search-read'),
         timeEl = holder.querySelector('.lk-time'), choicesEl = holder.querySelector('.lk-search-choices'), noneEl = holder.querySelector('.lk-search-none'), rel = holder.querySelector('.lk-rel');
       const box = { holder, field, sentence: false, picks: [], text: '', more: new Set(), lit: null, choices: [], timer: 0, turn: 0, asked: '', upTo: new Map() };
@@ -111,7 +106,7 @@ G.part({
           const vals = doc.createElement('div'); vals.className = 'lk-choice-vals' + (all && line.tree ? ' lk-choice-tree' : '');
           for (const item of items) {
             const b = doc.createElement('button'); b.type = 'button'; b.className = 'lk-choice' + (item === box.lit ? ' lit' : ''); b.dataset.face = line.face === 'tag' ? 'tag' : '';
-            if (all && line.tree) { b.style.paddingLeft = `${(item.depth || 0) * 14}px`; const arrow = doc.createElement('span'); arrow.className = 'lk-choice-fold'; arrow.setAttribute('aria-hidden', 'true'); arrow.innerHTML = G.touch.icon('chevron-right', 14); b.append(arrow); }
+            if (all && line.tree) { b.classList.add('lk-outline-line'); b.style.paddingLeft = `${(item.depth || 0) * G.outline.STEP}px`; b.style.setProperty('--lk-d', item.depth || 0); b.insertAdjacentHTML('beforeend', G.outline.ARROW + G.outline.BULLET); }   // the one outline of tags: a level steps in as in Ontology and a menu of tags, with its bullet and hairlines (F81)
             b.append(item.label); if (item.count != null) { const n = doc.createElement('small'); n.textContent = item.count; b.append(n); }
             b.lkTake = item.take; vals.append(b);
           }
@@ -120,11 +115,8 @@ G.part({
           el.append(name, vals); return el;
         }));
       };
-      // All the kinds are an outline, folded as every list of tags is (G.folds); what is folded stays folded.
-      const foldUp = vals => {
-        const state = G.tags.folds(vals.lkNames.map(item => ({ depth: item.depth, name: item.label })), G.folds.shut);
-        [...vals.querySelectorAll('.lk-choice')].forEach((button, i) => { button.hidden = state[i].hidden; button.classList.toggle('lk-kids', state[i].kids); button.classList.toggle('lk-shut', state[i].shut); if (state[i].kids) button.setAttribute('aria-expanded', String(!state[i].shut)); });
-      };
+      // All the kinds are an outline, folded as every list of tags is (G.outline, G.folds); what is folded stays folded.
+      const foldUp = vals => G.outline.fold([...vals.querySelectorAll('.lk-choice')], vals.lkNames.map(item => ({ depth: item.depth, name: item.label })));
       const fold = (button, on = !button.classList.contains('lk-shut')) => {
         const vals = button.closest('.lk-choice-tree');
         if (!vals || !button.classList.contains('lk-kids')) return false;
@@ -138,7 +130,7 @@ G.part({
           else b.append(pick.label);
           return b;
         }));
-        field.placeholder = tagOf() ? 'Words, a value, a month' : box.picks.length ? 'Words' : 'Search';
+        field.placeholder = tagOf() ? 'Words, a value, a month' : box.picks.length ? 'Words' : '';   // the section's head says Search, as Logseq's own heads say what a section is: the empty line does not say it again
       };
       // What a sentence read, said over what it read (kind, the property's name, page, when).
       const drawRead = picks => paint.push(() => drawReadNow(picks));
@@ -291,9 +283,9 @@ G.part({
         return groupsOf(got.rows, got.near || []);
       };
       // Where a result's day stands, chosen from a result's right-click and kept on this Mac.
-      const AT = 'lk.search-date-at';
-      const dayStart = () => { try { return win.localStorage.getItem(AT) === 'start'; } catch (error) { return false; } };
-      const more = () => [{ gap: true }, ...G.listview.dayPlaces(dayStart(), start => { try { win.localStorage.setItem(AT, start ? 'start' : 'end'); } catch (error) { /* this sitting only */ } for (const one of boxes) if (one.holder.isConnected) one.again(); })];
+      const at = G.touch.kept('lk.search-date-at', 'end');   // through the one keeper (ground/touch.js)
+      const dayStart = () => at.get() === 'start';
+      const more = () => [{ gap: true }, ...G.listview.dayPlaces(dayStart(), start => { at.set(start ? 'start' : 'end'); for (const one of boxes) if (one.holder.isConnected) one.again(); })];
       const list = G.node.listing(rel, read, { few: 8, dayStart, more, next: group => { box.upTo.set(group.key, (box.upTo.get(group.key) || STEP) + STEP); again(); }, press: (row, event) => { G.touch.open(row.dataset.uuid, event.shiftKey); return true; },
         key: (row, event) => { if (event.key !== 'Enter') return false; G.touch.open(row.dataset.uuid, event.shiftKey); return true; } });
       // Every typed word found in a row is marked, by the list's own marker (G.node.hit), in the one look of every list.
@@ -305,7 +297,7 @@ G.part({
       const onInput = () => { box.text = field.value; win.clearTimeout(box.timer); box.timer = win.setTimeout(again, tagOf() ? 0 : 140); };
       const make = async () => {
         const name = field.value.trim(); if (!name || tagOf()) return;
-        try { G.touch.open(await G.write.newPage(name)); } catch (error) { G.say(`The page could not be made: ${error?.message || 'Logseq refused'}`, 'warning'); }
+        try { G.touch.open(await G.write.newPage(name)); } catch (error) { G.write.refused(`“${name}” could not be made`, error, 'Try again, or choose another name.'); }
       };
       const onKey = event => {
         const first = () => rel.querySelector('.lk-row > .lk-line');
@@ -327,7 +319,7 @@ G.part({
       const onChoice = event => {
         const choice = event.target.closest('.lk-choice'), more = event.target.closest('.lk-choice-more');
         if (event.type === 'click') {
-          if (choice) { if (event.target.closest('.lk-choice-fold') && fold(choice)) return; choice.lkTake(); return; }
+          if (choice) { if (event.target.closest('.lk-outline-fold') && fold(choice)) return; choice.lkTake(); return; }
           if (more) { if (box.more.has(more.lkMore)) box.more.delete(more.lkMore); else box.more.add(more.lkMore); again(); }
           return;
         }

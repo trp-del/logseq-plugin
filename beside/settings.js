@@ -13,15 +13,14 @@ G.part({
 .lk-set-line { display: flex; align-items: center; gap: 10px; min-height: var(--lk-line-h); border-top: 1px solid var(--lk-hair); }
 .lk-set-line > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lk-set-line small { color: var(--lk-quiet); font-size: var(--lk-small); white-space: nowrap; }
-.lk-set-line input.lk-tick { margin: 0; opacity: 1; }
 label.lk-set-line { cursor: pointer; }
 .lk-set-note { color: var(--lk-quiet); padding: 4px 0; }`);
     let changed = false;
     const draw = el => {
       const hidden = H.list(G.setting('hiddenItems'));
-      const tick = (key, title) => `<label class="lk-set-line"><input type="checkbox" class="lk-tick" data-key="${G.esc(key)}"${G.setting(key) !== false ? ' checked' : ''}><span>${G.esc(title)}</span></label>`;
+      const tick = (key, title, off = false) => `<label class="lk-set-line"><input type="checkbox" class="lk-tick" data-key="${G.esc(key)}"${(off ? G.setting(key) === true : G.setting(key) !== false) ? ' checked' : ''}><span>${G.esc(title)}</span></label>`;
       el.innerHTML = `<div class="lk-set-page"><h2>Hidden menu items</h2>${hidden.length ? hidden.map(one => `<div class="lk-set-line"><span>${G.esc(one.name)}</span><small>${G.esc(one.where)}</small><button type="button" class="lk-btn lk-low lk-i-undo" data-back="${G.esc(one.word)}">Bring back</button></div>`).join('') : '<div class="lk-set-note">Right-click a line in one of Logseq’s menus and choose Hide.</div>'}
-<h2>Keys</h2>${tick('searchTakesSearchKey', 'Search opens on ⌘K')}${tick('cornerTakesCommandKey', 'The corner’s commands open on ⌘⇧P')}
+<h2>Keys</h2>${tick('searchTakesSearchKey', 'Search opens on ⌘K')}${tick('cornerOpensOnCommandShiftP', 'The corner’s commands open on ⌘⇧P', true)}
 <h2>Parts</h2>${G.parts.filter(part => part.key !== 'settings').map(part => tick(part.key + 'On', part.title)).join('')}
 ${changed ? '<div class="lk-set-note">A part switched on or off changes the next time the plugin is loaded.</div>' : ''}</div>`;
       el.onclick = async event => {

@@ -9,7 +9,8 @@
    Used by the walk (tools/walk.js, port 9480) and by the hand test's opener, which asks for it as tools/guard/sandbox.js.
    A start that fails ends the Logseq it started, so nothing is left answering on the port.
    stop({ port, home }) also ends a test Logseq nothing is joined to any more: only one started with that debugging port and a
-   profile folder of its own, never the owner's.
+   profile folder of its own, never the owner's, and the graph workers of its home folder, whether a window answers or not.
+   start ends the graph workers its folder still has from an earlier Logseq before it copies the graph there.
    The graph's copy comes from ~/logseq-test-graphs/graphs or ~/logseq/graphs, the newest backup first, which Logseq writes whole
    and never holds locked. LOGSEQ_APP names another copy of Logseq to start (the hand test's own app). */
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), http = require('node:http');
@@ -40,6 +41,8 @@ async function start({ dir, graph, plugin, settings = {}, port }) {
   if (!port) throw new Error('a test Logseq needs a debugging port of its own');
   if (await up(port)) throw new Error(`something already answers on port ${port}: close that Logseq first`);
   const home = path.join(dir, 'home'), profile = path.join(dir, 'profile');
+  // A graph worker of an earlier Logseq on this very folder, whose window has gone, would keep the copy locked (F160).
+  if (endWorkers(home)) await sleep(500);
   fs.mkdirSync(path.join(home, '.logseq', 'settings'), { recursive: true }); fs.mkdirSync(profile, { recursive: true });
   const to = path.join(home, 'logseq', 'graphs', graph); fs.mkdirSync(to, { recursive: true });
   fs.copyFileSync(graphFile(graph), path.join(to, 'db.sqlite'));
@@ -92,19 +95,25 @@ async function stop(box) {
   if (await up(port)) { try { execFileSync('pkill', ['-9', '-f', `remote-debugging-port=${port} --user-data-dir=`]); } catch (e) { /* none */ } await sleep(1000); }
   if (!asked && box.pid) { try { process.kill(box.pid, 'SIGKILL'); } catch (e) { /* gone */ } }   // one that never came to answer on its port
   // Logseq's graph workers outlive the window and keep the copy locked: end only the ones whose folder is this run's home.
-  if (box && box.home) endWorkers(box.home);
+  return box && box.home ? endWorkers(box.home) : 0;   // how many graph workers it ended
 }
 /* Logseq's graph worker (db-worker-node.js) is a process of its own, named by the folder of the graph it holds (--root-dir). It
    outlives its window and keeps the graph's copy locked, so the next Logseq started on that folder opens no graph (three checks
-   in a row on 22 November 2026, each time until the worker was ended by hand). Ended here are only workers whose folder lies
-   under `under`, the home folder of the test Logseq being stopped: never the owner's Logseq's. Gives back how many it ended. */
+   in a row on 22 November 2026, and twice more on 27 November, F160). Ended here are only workers whose folder lies under
+   `under`, the folder of the test Logseq being stopped or started: never the owner's Logseq's. The worker names the folder as
+   the Mac resolves it (/private/var/folders/… for the temporary folder's /var/folders/…), so both spellings are compared; F160
+   came from comparing one alone, which ended no worker at all. Gives back how many it ended. */
 function endWorkers(under) {
   let ended = 0;
   if (!under) return ended;
+  const spellings = [path.resolve(under)];
+  try { spellings.push(fs.realpathSync(under)); } catch (e) { /* the folder is gone: its first spelling stands */ }
+  try { spellings.push(fs.realpathSync(path.dirname(under)) + path.sep + path.basename(under)); } catch (e) { /* none */ }
+  const inside = dir => spellings.some(one => dir === one || dir.startsWith(one + path.sep));
   try {
     for (const line of execFileSync('ps', ['-axo', 'pid=,command='], { encoding: 'utf8' }).split('\n')) {
       const m = line.match(/^\s*(\d+) .*db-worker-node\.js .*--root-dir (\S+)/);
-      if (m && m[2].startsWith(under)) { try { process.kill(Number(m[1]), 'SIGKILL'); ended += 1; } catch (e) { /* gone */ } }
+      if (m && inside(m[2])) { try { process.kill(Number(m[1]), 'SIGKILL'); ended += 1; } catch (e) { /* gone */ } }
     }
   } catch (e) { /* no ps */ }
   return ended;

@@ -18,7 +18,7 @@ G.part({
       paths = next;
     };
     read().catch(error => console.error('Logseq Plugin: the tags could not be read', error));
-    base.onStop(G.touch.changed(() => read().catch(() => {})));
+    base.onStop(G.touch.changed(what => { if (!what?.words) read().catch(() => {}); }));   // the tags change with the schema only (F88)
     base.style('where', '.lk-where { margin-left: .7em; font-family: var(--lk-tag-face); font-size: var(--lk-small); color: var(--lk-quiet); white-space: nowrap; }');
     base.onStop(G.touch.tagList(name => paths.get(name.toLowerCase()) || ''));
     // Under "Tags" in a table, the tags as an outline in place of Logseq's flat list (26 November 2026).

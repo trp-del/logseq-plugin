@@ -1,6 +1,8 @@
 /* GROUND: the one way the plugin reads the graph. Nothing here draws.
      read.q(query)            a question in, rows out
-     read.node(uuid)          { id, uuid, day } of a node by its uuid (day: the journal day, when it is one), or null
+     read.forget(what)        let go of what is kept; what (from touch.changed) a change of bullets' words alone keeps it all
+     read.node(uuid)          { id, uuid, day } of a node by its uuid (day: the journal day, when it is one), or null; kept
+                              until the graph changes
      read.opened(to)          the node a link leads to, by its uuid or a page's name: { id, uuid, title, isPage, kind }
                               (kind: 'tag' or 'property' for the page of one, else ''), or null
      read.describe(ids)       id -> the node as a line shows it: { id, uuid, words, tag, tags, day, dayFrom, status, isPage, written, dates, made, changed }
@@ -9,10 +11,12 @@
                               at once); tags: every one of them, [{ id, title }],
                               by name; day: its Date property (the one named
                               Date first, else the earliest), else the journal day it is written on; status: the id of its Status
-     read.pointingAt(id)      { links: [{ prop, node }], mentions: [node] }   what holds this node as a value, what names it
-                              (in its own words, or in the words of a value it holds under one of the person's properties)
+     read.pointingAt(id, also) { links: [{ prop, node }], mentions: [node] }   what holds this node as a value, what names it
+                              (in its own words, or in the words of a value it holds under one of the person's properties).
+                              also(ids), when given, is asked with the ids of every node found, beside their own reading, and
+                              its answer comes back as also
      read.dues(day)           [{ which, node }]   what Logseq's Scheduled and Deadline put on a journal day
-     read.names(uuids)        uuid -> the node's name as plain words
+     read.names(uuids)        uuid -> the node's name as plain words (kept until the graph changes)
      read.properties()        ident -> { ident, title, uuid, type }   the person's own properties
      read.statuses()          Logseq's statuses in its order: [{ id, name, title, icon }]
      read.tags()              id -> { id, title, uuid, parents: [id] }   the person's own tags and what each sits under
@@ -21,6 +25,7 @@
      read.tagPairs()          [[tag id, node id]]   which node holds which of the person's tags
      read.holding()           property ident -> [node id]   the nodes that hold something under each of the person's properties
      read.relations()         [[tag id, property ident, tag id, n]]   n nodes of the first tag hold, under the property, a node of the second
+     read.gives(uuid), read.rangeOf(uuid)   the ids of the properties a tag gives; of the tags a property's values must have
      read.holders(ident)      the nodes holding a value under a property: [{ id, uuid, words, tag, values: [{ raw, text }] }]
                               raw: a node's, a day's or a file's id; a time in milliseconds; a number; words; true or false.
                               A value in words that has bullets written under it says how many (under)
@@ -38,10 +43,11 @@
                               (gone: it lies on a page in Logseq's Recycle), or null. Found as Logseq itself finds it before
                               it takes a file: by the checksum it keeps of every file (never kept)
      read.tagged(tagIds)      the nodes holding any of these tags: [node]
-     read.values(ids)         id -> [words]   what each node holds under the person's properties
-     read.held(ids)           id -> { name: [words] }   the same, told apart by the property's name
+     read.values(ids)         id -> [words]   what each node holds under the person's properties, a link read by its name
+     read.linksNamed(texts)   the texts with each link to a node, kept by its id, written as [[its name]]
+     read.held(ids)           id -> { name: [words] }   the same, told apart by the property's name, a link read by its name
      read.where(ids)          id -> [{ uuid, words, day }]   where a bullet sits: its page (day: a journal's, else 0), then the bullet it is under
-     read.withLines(ids)      which of these nodes keep lines under them
+     read.withLines(ids)      which of these nodes keep lines under them (kept until the graph changes)
      read.recycled()          Logseq's Recycle, newest first: [{ uuid, words, isPage, from, at }]
      read.tasks()             the open tasks, each a node whose day is the day it is due (Deadline, else Scheduled), with its priority's name
      read.journal(day)        the uuid of a day's journal page, or '' when the graph has none
@@ -70,11 +76,15 @@
      read.holds(id)           what one node holds under each of the person's properties: ident -> [{ raw, text, uuid }]
                               (a date and time reads whole, "Nov 27, 09:00", as in read.holders)
      read.choices()           the set choices of the person's properties: ident -> [{ raw, text }], in Logseq's order
-     read.reach(id)           what a tag or a property reaches, for a merge: { tagged: [uuid] the nodes holding it as a tag,
+     read.reach(id)           what a tag or a property reaches, for a merge, every one of it, on a page in Logseq's Recycle too
+                              (a merge deletes the tag, and Logseq takes it off every node; F264 of the rundown: 250 nodes on
+                              a recycled page lost their tag): { tagged: [uuid] the nodes holding it as a tag,
                               named: [{ uuid, words }] bullets whose words link it, words raw as Logseq keeps them,
                               held: [{ uuid, ident, raws }] nodes holding it under one of the person's properties,
                               bullets: [uuid] the bullets on its own page, outermost only, props: [id] the properties it gives
                               its nodes, ranges: [{ uuid, ids }] the node properties whose values must hold it }
+     read.forget()            lets go of what was asked once and kept (the ground calls it at every change of the graph)
+     read.isId(v)             whether v is an id of the graph;  read.UUID  the shape of a uuid, to test words against
    Deleted nodes, and nodes on deleted pages, are never answered. (Logseq 2.0.2 keeps only a deleted page, with its bullets, in
    its Recycle: a deleted bullet is gone from the graph with what was under it. Tried 27 November 2026.) */
 (function () {
@@ -93,8 +103,16 @@ const MINE = /^user\.property\/[\w.-]+$/;
 // A time as it reads: its day, then the hour and minute.
 const timeText = ms => { const at = new Date(ms), two = n => String(n).padStart(2, '0'); return `${D.short(dayOfTime(ms))}, ${two(at.getHours())}:${two(at.getMinutes())}`; };
 
-// What is asked once and kept until the graph changes (G.read.forget, called by the ground on every change).
+// What is asked once and kept until the graph changes (G.read.forget, called by the ground on every change that can change it).
 const kept = new Map();
+/* Let go of what is kept. Told by the ground what a change can have changed (touch.changed, F88): a change of bullets' words
+   alone, their tags, links, parent and page as they were, changes nothing kept here (the schema, the tags, which node holds
+   what, the pages' names, a node's id, which nodes have lines under them), so nothing is let go but the names read of those
+   bullets; any other change, or none told, lets go of everything. */
+function forget(what) {
+  if (what?.words) { const named = kept.get('names by uuid'); if (named) for (const uuid of what.nodes) named.delete(uuid); return; }   // a name is a node's words
+  kept.clear();
+}
 const once = (name, ask) => { if (!kept.has(name)) { const asked = ask(); kept.set(name, asked); asked.catch(() => kept.delete(name)); } return kept.get(name); };
 
 const properties = () => once('properties', async () => {
@@ -117,8 +135,6 @@ const tags = () => once('tags', async () => {
 });
 // The ids of the person's tags, asked afresh each time (never kept): how a tag made a moment ago is noticed.
 const tagIds = async () => new Set((await q('[:find ?t ?i :where [?t :block/tags :logseq.class/Tag] [?t :db/ident ?i]]')).filter(([, ident]) => /^user\.class\//.test(bare(ident))).map(([id]) => id));
-// The plain pages made since a moment (a time in milliseconds), asked afresh each time: no journal day, no tag, no property,
-// and none that already holds one of the person's tags.
 // The nodes that hold something under each of the person's properties: ident -> [node id], kept until the graph changes.
 const holding = () => once('holding', async () => {
   const out = new Map();
@@ -176,12 +192,12 @@ async function under(uuid, ident) {
 /* Who holds a node under one of the person's properties: [[holder id, property ident, holder uuid]]. Each property is asked
    by its name, so Logseq looks the node up under it and does not go through everything the graph holds; should Logseq not
    take the question in that form, the plain one is asked. more: further clauses about ?b. */
-async function holdersOf(id, more = '') {
+async function holdersOf(id, more = '', all = false) {   // all: those on a page in Logseq's Recycle too
   if (!isId(id)) return [];
   const idents = [...(await properties()).keys()].filter(ident => MINE.test(ident));
   if (!idents.length) return [];
-  try { return await q(`[:find ?b ?attr ?u :where (or-join [?b ?attr] ${idents.map(ident => `(and [?b :${ident} ${id}] [(ground :${ident}) ?attr])`).join(' ')}) [?b :block/uuid ?u] ${more} ${LIVE}]`); }
-  catch (error) { return q(`[:find ?b ?attr ?u :where [?b ?attr ${id}] [?prop :db/ident ?attr] [(namespace ?attr) ?ns] [(= ?ns "user.property")] [?b :block/uuid ?u] ${more} ${LIVE}]`); }
+  try { return await q(`[:find ?b ?attr ?u :where (or-join [?b ?attr] ${idents.map(ident => `(and [?b :${ident} ${id}] [(ground :${ident}) ?attr])`).join(' ')}) [?b :block/uuid ?u] ${more} ${all ? '' : LIVE}]`); }
+  catch (error) { return q(`[:find ?b ?attr ?u :where [?b ?attr ${id}] [?prop :db/ident ?attr] [(namespace ?attr) ?ns] [(= ?ns "user.property")] [?b :block/uuid ?u] ${more} ${all ? '' : LIVE}]`); }
 }
 // The name of the property under which one node holds another, '' when it holds it under none (a link in its words).
 async function heldUnder(node, value) {
@@ -190,6 +206,8 @@ async function heldUnder(node, value) {
   return rows.length ? String(rows.map(([t]) => t).sort()[0]) : '';
 }
 const graph = async () => String((await logseq.App.getCurrentGraph())?.name || '');
+// The plain pages made since a moment (a time in milliseconds), asked afresh each time: no journal day, no tag, no property,
+// and none that already holds one of the person's tags.
 async function newPages(since) {
   const rows = await q(`[:find ?p ?u ?t :where [?p :block/tags :logseq.class/Page] [?p :block/created-at ?c] [(> ?c ${Number(since) || 0})] [?p :block/uuid ?u] [?p :block/title ?t] (not [?p :logseq.property/deleted-at])]`);
   if (!rows.length) return [];
@@ -197,6 +215,9 @@ async function newPages(since) {
   const has = new Set(tagged.filter(([, t]) => mine.has(t)).map(([p]) => p));
   return rows.filter(([p]) => !has.has(p)).map(([id, uuid, title]) => ({ id, uuid: String(uuid).toLowerCase(), title: String(title) }));
 }
+// The ids of the properties a tag gives its nodes, and of the tags a property's values must have, asked afresh (by uuid).
+const gives = async uuid => UUID.test(String(uuid || '')) ? (await q(`[:find ?p :where [?t :block/uuid #uuid "${uuid}"] [?t :logseq.property.class/properties ?p]]`)).map(([p]) => p) : [];
+const rangeOf = async uuid => UUID.test(String(uuid || '')) ? (await q(`[:find ?c :where [?p :block/uuid #uuid "${uuid}"] [?p :logseq.property/classes ?c]]`)).map(([c]) => c) : [];
 const tagsOf = async id => isId(id) ? (await q(`[:find ?t :where [${id} :block/tags ?t]]`)).map(([t]) => t) : [];
 const statuses = () => once('statuses', async () => {
   const rows = await q('[:find ?v ?ident ?t ?o ?icon :where [?v :block/closed-value-property ?p] [?p :db/ident :logseq.property/status] [?v :block/title ?t] [(get-else $ ?v :db/ident "") ?ident] [(get-else $ ?v :block/order "") ?o] [(get-else $ ?v :logseq.property/icon "") ?icon]]');
@@ -204,10 +225,14 @@ const statuses = () => once('statuses', async () => {
     .sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : a.id - b.id));
 });
 
-async function node(uuid) {
-  if (!UUID.test(String(uuid || ''))) return null;
-  const [[id, day] = []] = await q(`[:find ?b ?d :where [?b :block/uuid #uuid "${uuid}"] [(get-else $ ?b :block/journal-day 0) ?d] ${LIVE}]`);
-  return isId(id) ? { id, uuid: String(uuid).toLowerCase(), day: Number(day) || 0 } : null;
+// Kept until the graph changes, so that the page's place and its Relations, which both ask it as a page opens, ask it once.
+function node(uuid) {
+  if (!UUID.test(String(uuid || ''))) return Promise.resolve(null);
+  const key = String(uuid).toLowerCase();
+  return once(`node ${key}`, async () => {
+    const [[id, day] = []] = await q(`[:find ?b ?d :where [?b :block/uuid #uuid "${key}"] [(get-else $ ?b :block/journal-day 0) ?d] ${LIVE}]`);
+    return isId(id) ? { id, uuid: key, day: Number(day) || 0 } : null;
+  });
 }
 
 async function opened(to) {
@@ -261,20 +286,23 @@ async function describe(ids) {
   return out;
 }
 
-async function pointingAt(id) {
+async function pointingAt(id, also = null) {
   if (!isId(id)) return { links: [], mentions: [] };
-  const [props, aliases, [[mine] = []]] = await Promise.all([properties(), q(`[:find ?a :where [${id} :block/alias ?a]]`), q(`[:find ?u :where [${id} :block/uuid ?u]]`)]);
-  const targets = [id, ...aliases.map(([a]) => a).filter(isId)];
   // A node's own bullets do not point at it, and it does not point at itself.
   const outside = `[(not= ?b ${id})] (not [?b :block/page ${id}])`;
-  const [held, named, uuids, valued] = await Promise.all([
+  /* The node and every name it also goes by (its aliases), in the same question (F244: a round of reads less as a page opens). */
+  const targets = `(or-join [?t] [(ground ${id}) ?t] [${id} :block/alias ?t])`;
+  const ask = () => Promise.all([
     holdersOf(id, outside),
-    q(`[:find ?b :where ${among('?t', targets)} [?b :block/refs ?t] [?b :block/page _] ${outside} (not [?b :logseq.property/created-from-property _]) ${LIVE}]`),   // a property's words-value is a block of its own to Logseq: it is no note
-    q(`[:find ?u ?n :where ${among('?t', targets)} [?t :block/uuid ?u] [(get-else $ ?t :block/title "") ?n]]`),
+    q(`[:find ?b :where ${targets} [?b :block/refs ?t] [?b :block/page _] ${outside} (not [?b :logseq.property/created-from-property _]) ${LIVE}]`),   // a property's words-value is a block of its own to Logseq: it is no note
+    q(`[:find ?u ?n :where ${targets} [?t :block/uuid ?u] [(get-else $ ?t :block/title "") ?n]]`),
     // ... and what such a value names is named by the node that holds the value (Logseq keeps a value under its node)
-    q(`[:find ?b ?w :where ${among('?t', targets)} [?v :block/refs ?t] [?v :logseq.property/created-from-property ?p] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")] [?v :block/parent ?b] [?v :block/title ?w] ${outside} ${LIVE}]`),
+    q(`[:find ?b ?w :where ${targets} [?v :block/refs ?t] [?v :logseq.property/created-from-property ?p] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")] [?v :block/parent ?b] [?v :block/title ?w] ${outside} ${LIVE}]`),
   ]);
-  const nodes = await describe([...held.map(([b]) => b), ...named.map(([b]) => b), ...valued.map(([b]) => b)]);
+  const [props, [[mine] = []], [held, named, uuids, valued]] = await Promise.all([properties(), q(`[:find ?u :where [${id} :block/uuid ?u]]`), ask()]);
+  // What the caller reads of the nodes found (also) is asked beside their own reading, not after it.
+  const found = [...new Set([...held.map(([b]) => b), ...named.map(([b]) => b), ...valued.map(([b]) => b)])];
+  const [nodes, alongside] = await Promise.all([describe(found), also ? also(found) : null]);
   const links = [];
   for (const [b, attr] of held) { const prop = props.get(bare(attr)), n = nodes.get(b); if (prop && n) links.push({ prop, node: n }); }
   // Named in the words, and not only as a tag: a link to this node (or to a name it also goes by) with no # before it.
@@ -286,7 +314,7 @@ async function pointingAt(id) {
   const more = words => marks.reduce((text, mark) => text.split(mark).join(''), words.toLowerCase()).replace(/[\s.,;:!?()\[\]–—-]+/g, '') !== '';
   const mentions = named.map(([b]) => nodes.get(b)).filter(n => n && says(n.words) && more(n.words));
   for (const [b, words] of valued) { const n = nodes.get(b); if (n && says(String(words ?? '')) && !mentions.includes(n)) mentions.push(n); }
-  return { links, mentions };
+  return also ? { links, mentions, also: alongside } : { links, mentions };
 }
 
 async function dues(day) {
@@ -306,12 +334,18 @@ async function dues(day) {
 }
 
 // Names as plain words. A name that itself links other nodes reads with their names (one level in; deeper links read as "…").
+// A name or a node's lines, once read, kept until the graph changes (F75: a list narrowed letter by letter asks nothing again).
+const keptBy = name => { if (!kept.has(name)) kept.set(name, new Map()); return kept.get(name); };
 async function names(uuids) {
-  const ask = async list => new Map((list.length ? await q(`[:find ?u ?t :where ${amongUuids('?u', list)} [?b :block/uuid ?u] [?b :block/title ?t]]`) : []).map(([u, t]) => [String(u).toLowerCase(), String(t ?? '')]));
-  const first = await ask([...uuids]);
-  const inner = await ask([...new Set([...first.values()].flatMap(W.named))].filter(u => !first.has(u)));
-  const known = new Map([...inner, ...first]);
-  return new Map([...first].map(([u, t]) => [u, W.plain(W.firstLine(t).line, new Map([...known].map(([k, v]) => [k, W.named(v).length ? '…' : v])))]));
+  const seen = keptBy('names by uuid'), want = [...new Set([...uuids].map(u => String(u).toLowerCase()))], missing = want.filter(u => !seen.has(u));
+  if (missing.length) {
+    const ask = async list => new Map((list.length ? await q(`[:find ?u ?t :where ${amongUuids('?u', list)} [?b :block/uuid ?u] [?b :block/title ?t]]`) : []).map(([u, t]) => [String(u).toLowerCase(), String(t ?? '')]));
+    const first = await ask(missing);
+    const inner = await ask([...new Set([...first.values()].flatMap(W.named))].filter(u => !first.has(u)));
+    const known = new Map([...inner, ...first]);
+    for (const u of missing) seen.set(u, first.has(u) ? W.plain(W.firstLine(first.get(u)).line, new Map([...known].map(([k, v]) => [k, W.named(v).length ? '…' : v]))) : null);
+  }
+  return new Map(want.filter(u => seen.get(u) != null).map(u => [u, seen.get(u)]));
 }
 
 async function search(words, limit = 40) {
@@ -366,7 +400,9 @@ async function values(ids) {
   const held = [...new Set(raw.map(([, v]) => v).filter(v => isId(v) && v < STAMP))];
   const [titles, kept] = held.length ? await Promise.all([q(`[:find ?v ?t :where ${among('?v', held)} [?v :block/title ?t]]`), q(`[:find ?v ?n :where ${among('?v', held)} [?v :logseq.property/value ?n]]`)]) : [[], []];
   const said = new Map([...kept.map(([v, n]) => [v, String(n)]), ...titles.map(([v, t]) => [v, String(t)])]);
-  for (const [b, v] of raw) { const word = said.get(v) ?? (typeof v === 'string' ? v : ''); if (word) { if (!out.has(b)) out.set(b, []); out.get(b).push(word); } }
+  const pairs = raw.map(([b, v]) => [b, said.get(v) ?? (typeof v === 'string' ? v : '')]).filter(([, word]) => word);
+  const words = await plainNamed(pairs.map(([, word]) => word));   // a link in a value reads by its name (F230)
+  pairs.forEach(([b], i) => { if (!out.has(b)) out.set(b, []); out.get(b).push(words[i]); });
   return out;
 }
 // What each node holds under each of the person's properties, by the property's name, as words: id -> { name: [words] }.
@@ -376,7 +412,8 @@ async function held(ids) {
   const [props, raw] = await Promise.all([properties(), q(`[:find ?b ?attr ?v :where ${among('?b', list)} [?b ?attr ?v] [?prop :db/ident ?attr] [(namespace ?attr) ?ns] [(= ?ns "user.property")]]`)]);
   const refs = [...new Set(raw.map(([, , v]) => v).filter(v => isId(v) && v < STAMP))];
   const [titles, kept, days] = refs.length ? await Promise.all([q(`[:find ?v ?t :where ${among('?v', refs)} [?v :block/title ?t]]`), q(`[:find ?v ?n :where ${among('?v', refs)} [?v :logseq.property/value ?n]]`), q(`[:find ?v ?d :where ${among('?v', refs)} [?v :block/journal-day ?d]]`)]) : [[], [], []];
-  const said = new Map([...kept.map(([v, n]) => [v, String(n)]), ...titles.map(([v, t]) => [v, W.plain(W.firstLine(String(t)).line, new Map())]), ...days.map(([v, d]) => [v, D.short(Number(d))])]);
+  const named = await plainNamed(titles.map(([, t]) => W.firstLine(String(t)).line));   // a link in a value reads by its name (F255)
+  const said = new Map([...kept.map(([v, n]) => [v, String(n)]), ...titles.map(([v], i) => [v, named[i]]), ...days.map(([v, d]) => [v, D.short(Number(d))])]);
   for (const [b, attr, v] of raw) {
     const prop = props.get(bare(attr)), word = said.get(v) ?? (typeof v === 'string' ? v : typeof v === 'number' && !isId(v) ? String(v) : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : '');
     if (!prop || !word) continue;
@@ -398,10 +435,12 @@ async function where(ids) {
 }
 // Which of these nodes keep lines under them (their own bullets, never the values of their properties): a set of ids.
 async function withLines(ids) {
-  const list = [...new Set(ids)].filter(isId);
-  if (!list.length) return new Set();
-  const kids = await q(`[:find ?b ?c :where ${among('?b', list)} [?c :block/parent ?b] (not [?c :logseq.property/created-from-property]) (not [?c :logseq.property/deleted-at])]`);
-  return new Set(kids.map(([b]) => b));
+  const list = [...new Set(ids)].filter(isId), seen = keptBy('lines by id'), missing = list.filter(id => !seen.has(id));
+  if (missing.length) {
+    const kids = new Set((await q(`[:find ?b ?c :where ${among('?b', missing)} [?c :block/parent ?b] (not [?c :logseq.property/created-from-property]) (not [?c :logseq.property/deleted-at])]`)).map(([b]) => b));
+    for (const id of missing) seen.set(id, kids.has(id));
+  }
+  return new Set(list.filter(id => seen.get(id)));
 }
 // Logseq's Recycle: what was deleted and can still be brought back, newest first. [{ uuid, words, isPage, from, at }]
 async function recycled() {
@@ -493,8 +532,15 @@ async function pageNamed(name) {
 /* A node's bullets as an outline, in the order they stand: [{ id, uuid, depth, words, raw }]. words are as a person reads them: a
    link as [[the node's name]]. Written back as they are, Logseq would look each name up again (a name that is a bullet's words
    became a new page, tried in Logseq 2.0.2, 27 November 2026): raw is the words as Logseq keeps them, each link by its id, and
-   asKept, below, makes words a person changed ready to be written back. */
+   asKept, below, makes words a person changed ready to be written back. A page's bullets come from getPageBlocksTree, whose
+   words name a link to a page but leave a link to a bullet as its id (Logseq 2.0.2, 28 November 2026): those are named here, as
+   asKept names them, so the two read the same. */
 async function outline(uuid, isPage) {
+  const lines = await bullets(uuid, isPage), words = await linksNamed(lines.map(line => line.words));
+  lines.forEach((line, i) => { line.words = words[i]; });
+  return lines;
+}
+async function bullets(uuid, isPage) {
   if (!UUID.test(String(uuid || ''))) return [];
   let top = [];
   try { top = isPage ? await logseq.Editor.getPageBlocksTree(uuid) : (await logseq.Editor.getBlock(uuid, { includeChildren: true }))?.children; } catch (error) { top = []; }
@@ -514,19 +560,38 @@ async function outline(uuid, isPage) {
   return kept;
 }
 const NAMED = /\[\[([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\]\]/gi;
+// Each linked node's name as Logseq writes it out: its words, the links inside them written out in turn. Answers uuid -> name.
+async function namesOf(uuids) {
+  const title = new Map();
+  for (let ask = [...new Set(uuids)], depth = 0; ask.length && depth < 5; depth++) {
+    for (const [u, t] of await q(`[:find ?u ?t :where ${amongUuids('?u', ask)} [?n :block/uuid ?u] [?n :block/title ?t]]`)) title.set(String(u).toLowerCase(), String(t ?? ''));
+    ask = [...new Set([...title.values()].flatMap(t => [...t.matchAll(NAMED)].map(m => m[1].toLowerCase())))].filter(u => !title.has(u));
+  }
+  const nameOf = (u, depth = 0) => (title.get(u) ?? '').replace(NAMED, (all, inner) => (depth < 5 && title.has(inner.toLowerCase()) ? `[[${nameOf(inner.toLowerCase(), depth + 1)}]]` : all));
+  return nameOf;
+}
+/* Words kept by Logseq, each link to a node ([[uuid]], #[[uuid]]) written as [[its name]], as a person reads it: the name is the
+   node's own words with the links inside them written out the same way. The one reading of a link by its name where words are
+   kept by id (Logseq 2.0.2 leaves a link to a bullet as its id in getPageBlocksTree's words and in a value's words): read.outline
+   and read.values read through it, and asKept writes the same names back by id. Answers the texts in their order. */
+async function linksNamed(texts) {
+  const list = texts.map(text => String(text ?? '')), ids = [...new Set(list.flatMap(text => [...text.matchAll(NAMED)].map(m => m[1].toLowerCase())))];
+  if (!ids.length) return list;
+  const nameOf = await namesOf(ids);
+  return list.map(text => text.replace(NAMED, (all, inner) => { const name = nameOf(inner.toLowerCase()); return name ? `[[${name}]]` : all; }));
+}
+// The same words as one plain line: a link's brackets taken away, from the inside out, a tag left as #Name.
+const unbracketed = text => { let out = String(text ?? ''), was; do { was = out; out = out.replace(/#\[\[([^\[\]]+)\]\]/g, '#$1').replace(/\[\[([^\[\]]+)\]\]/g, '$1'); } while (out !== was); return out; };
+/* A value's words as plain words, each link read by its name through linksNamed (F230, F255): a link with words of its own,
+   [words]([[uuid]]), by those words; marks (bold, struck…) taken off as core/words.js plain does. read.values and read.held. */
+const plainNamed = async texts => (await linksNamed(texts.map(text => String(text ?? '').replace(/\[([^\]\n]+)\]\(\[\[[0-9a-f-]{36}\]\]\)/gi, '$1')))).map(text => W.plain(unbracketed(text), new Map()));
 async function asKept(uuid, words) {
   const text = String(words ?? '');
   if (!UUID.test(String(uuid || ''))) return text;
   const [[kept] = []] = await q(`[:find ?t :where [?b :block/uuid #uuid "${uuid}"] [?b :block/title ?t]]`);
   const held = [...String(kept ?? '').matchAll(NAMED)].map(m => m[1].toLowerCase());   // the bullet's links, in the order they stand
   if (!held.length) return text;
-  // Each one's name as Logseq writes it out: its words, the links inside them written out in turn.
-  const title = new Map();
-  for (let ask = [...new Set(held)], depth = 0; ask.length && depth < 5; depth++) {
-    for (const [u, t] of await q(`[:find ?u ?t :where ${amongUuids('?u', ask)} [?n :block/uuid ?u] [?n :block/title ?t]]`)) title.set(String(u).toLowerCase(), String(t ?? ''));
-    ask = [...new Set([...title.values()].flatMap(t => [...t.matchAll(NAMED)].map(m => m[1].toLowerCase())))].filter(u => !title.has(u));
-  }
-  const nameOf = (u, depth = 0) => (title.get(u) ?? '').replace(NAMED, (all, inner) => (depth < 5 && title.has(inner.toLowerCase()) ? `[[${nameOf(inner.toLowerCase(), depth + 1)}]]` : all));
+  const nameOf = await namesOf(held);
   // The same name may stand for two nodes: the first time it is met it is the first of them, the second time the second.
   const byName = new Map();
   for (const u of held) { const name = nameOf(u); if (name) { if (!byName.has(name)) byName.set(name, []); byName.get(name).push(u); } }
@@ -770,10 +835,10 @@ async function sheet(what = {}, shown = () => null) {
 async function reach(id) {
   if (!isId(id)) return { tagged: [], named: [], held: [], bullets: [], props: [], ranges: [] };
   const [tagged, named, held, bullets, props, ranges] = await Promise.all([
-    q(`[:find ?u :where [?b :block/tags ${id}] [?b :block/uuid ?u] ${LIVE}]`),
-    q(`[:find ?u ?t :where [?b :block/refs ${id}] [?b :block/page _] [?b :block/title ?t] [?b :block/uuid ?u] ${LIVE}]`),
-    holdersOf(id).then(rows => rows.map(([, attr, u]) => [u, attr])),
-    q(`[:find ?u ?o :where [?b :block/page ${id}] [?b :block/parent ${id}] [?b :block/uuid ?u] [(get-else $ ?b :block/order "") ?o] ${LIVE}]`),
+    q(`[:find ?u :where [?b :block/tags ${id}] [?b :block/uuid ?u]]`),
+    q(`[:find ?u ?t :where [?b :block/refs ${id}] [?b :block/page _] [?b :block/title ?t] [?b :block/uuid ?u]]`),
+    holdersOf(id, '', true).then(rows => rows.map(([, attr, u]) => [u, attr])),
+    q(`[:find ?u ?o :where [?b :block/page ${id}] [?b :block/parent ${id}] [?b :block/uuid ?u] [(get-else $ ?b :block/order "") ?o]]`),
     q(`[:find ?p :where [${id} :logseq.property.class/properties ?p]]`),
     q(`[:find ?pu :where [?p :logseq.property/classes ${id}] [?p :block/uuid ?pu]]`),
   ]);
@@ -811,5 +876,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { recentKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, forget: () => kept.clear(), isId, UUID, reach, folded, holding };
+G.read = { gives, rangeOf, linksNamed, recentKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

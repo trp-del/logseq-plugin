@@ -14,8 +14,7 @@
                                           take only that tag's nodes and those of the tags below it; only, the ids of the nodes to
                                           take (the rows ticked in one of Logseq's tables). One of the three at least
      G.moving.last(place)                 the lines of the moves made in this graph and not let go
-     G.changeBox.CSS                      the look of the box a change of many nodes is shown in before it is made, which
-                                          Ontology's merge is drawn in too, whether or not this part runs */
+   The box is the library's question (lk-ask, node/ask.js), as Ontology's merge and the red question are. */
 (function () {
 const G = window.PluginDoor;
 const KEY = 'lk.moved', REF = type => type === 'node' || type === 'date' || type === 'asset';
@@ -58,8 +57,12 @@ async function putBack(record, say) {
   return { back: can.back.length - refused.length, changed: can.left, refused };
 }
 
-// The lines of what was done, each with its Undo.
+// The lines of what was done, each with its Undo, in every place that shows them (Ontology's page and its sidebar section): a
+// line taken back or let go in one is gone from all of them, and a new move's line shows in all (F229 of the rundown).
+const places = new Set(), going = new Set();   // going: the moves being put back
+function everywhere() { for (const place of [...places]) { if (place.isConnected) last(place); else places.delete(place); } }
 async function last(place) {
+  places.add(place);
   let graph = '';
   try { graph = await G.read.graph(); } catch (error) { return; }
   const mine = store.all().filter(record => record.graph === graph);
@@ -69,16 +72,18 @@ async function last(place) {
   box.innerHTML = mine.map(record => {
     const n = record.rows.reduce((sum, row) => sum + (row.comes?.length || 0), 0) || record.rows.reduce((sum, row) => sum + (row.goes ? row.was.from.length : 0), 0);
     return `<div class="lk-ask-said" data-id="${esc(record.id)}">${record.remove ? 'Moved' : 'Copied'} ${n} ${n === 1 ? 'value' : 'values'} from <span class="lk-prop">${esc(record.from.title)}</span> into <span class="lk-prop">${esc(record.into.title)}</span>${record.into.made ? ', a new property' : ''}.</div>
-<div class="lk-answers" data-id="${esc(record.id)}"><button type="button" class="lk-btn lk-i-undo" data-do="undo">Undo</button><button type="button" class="lk-btn lk-low" data-do="done">Done</button></div>`;
+<div class="lk-answers" data-id="${esc(record.id)}"><button type="button" class="lk-btn lk-i-undo" data-do="undo"${going.has(record.id) ? ' disabled' : ''}>Undo</button><button type="button" class="lk-btn lk-low" data-do="done"${going.has(record.id) ? ' disabled' : ''}>Done</button></div>`;
   }).join('');
   box.onclick = async event => {
     const button = event.target.closest('[data-do]'), act = button?.dataset.do, id = button?.closest('[data-id]')?.dataset.id;
     const record = store.all().find(one => one.id === id);
     if (!act) return;
-    if (!record) { last(place); return; }   // let go from another place meanwhile
-    if (act === 'done') { store.drop(record); last(place); }
+    if (!record) { everywhere(); return; }   // let go from another place meanwhile
+    if (act === 'done') { store.drop(record); everywhere(); }
     if (act === 'undo') {
-      box.querySelectorAll('button').forEach(one => { one.disabled = true; });
+      if (going.has(record.id)) return;   // already being put back, from the other place
+      going.add(record.id);
+      for (const one of places) one.querySelectorAll(`:scope > .lk-ask.lk-moving .lk-answers[data-id="${CSS.escape(record.id)}"] button`).forEach(press => { press.disabled = true; });
       const said = [...box.querySelectorAll('.lk-ask-said')].find(one => one.dataset.id === id);
       let done = null;
       try { done = await putBack(record, words => { if (said) said.textContent = words; }); }
@@ -102,7 +107,8 @@ async function last(place) {
           else G.say(words, 'warning', true);
         }
       }
-      last(place);
+      going.delete(record.id);
+      everywhere();
     }
   };
 }
@@ -119,7 +125,7 @@ async function ask(place, { from = '', tag = null, only = null } = {}) {
     const most = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0]; state.from = [...schema.props.values()].find(prop => prop.title === most)?.ident || ''; }
   const props = [...schema.props.values()].sort((a, b) => a.title.localeCompare(b.title));
   const whose = only ? `the ${within.size} ticked ${within.size === 1 ? 'node' : 'nodes'}` : tag ? `the nodes tagged ${tag.title}` : 'every node that holds it';
-  const close = () => { delete box.dataset.asking; box.remove(); doc.removeEventListener('keydown', onKey, true); last(place); };
+  const close = () => { delete box.dataset.asking; box.remove(); doc.removeEventListener('keydown', onKey, true); places.add(place); everywhere(); };
   const read = async () => {
     const prop = schema.props.get(state.from);
     if (!prop) { state.nodes = []; return; }
@@ -140,7 +146,7 @@ async function ask(place, { from = '', tag = null, only = null } = {}) {
 ${state.into && fromProp && !made.refused && changed.length ? `<div class="lk-ask-rows">${changed.slice(0, 4).map(row => `<div class="lk-ask-row"><div class="lk-ask-words">${esc(row.words || 'Untitled')}</div><div><span class="lk-prop">${esc(fromProp.title)}</span> ${row.goes.length ? few(row.goes, 'lk-going') : few(state.nodes.find(node => node.uuid === row.uuid)?.from || [], '')}</div><div><span class="lk-prop">${esc(state.into.title)}</span> ${[few(row.stays, ''), few(row.comes, 'lk-coming')].filter(Boolean).join(', ') || '—'}</div></div>`).join('')}${changed.length > 4 ? `<div class="lk-ask-more">and ${changed.length - 4} more</div>` : ''}</div>` : ''}
 ${made.refused && (state.into || !fromProp) ? `<div class="lk-ask-note">${esc(made.refused)}</div>` : ''}
 ${!made.refused && state.into ? G.move.left(made).map(words => `<div class="lk-ask-note">${esc(words)}</div>`).join('') : ''}
-<div class="lk-answers"><button type="button" class="lk-accent lk-i-move" data-do="yes"${yes && state.into && !state.busy ? '' : ' disabled'}>${esc(yes || 'Move values')}</button><button type="button" class="lk-btn" data-do="leave">Cancel</button></div>`;
+<div class="lk-answers"><button type="button" class="lk-accent lk-i-move" data-do="yes"${yes && state.into && !state.busy ? '' : ' disabled'}>${esc(yes || 'Move values')}</button><button type="button" class="lk-btn lk-low" data-do="leave">Cancel</button></div>`;
     if (state.naming) box.querySelector('.lk-ask-name')?.focus();
   };
   const again = async () => { await read(); draw(); };
@@ -212,25 +218,11 @@ ${!made.refused && state.into ? G.move.left(made).map(words => `<div class="lk-a
   box.querySelector('[data-do="into"]')?.focus({ preventScroll: true });
 }
 
-// The box a change of many nodes is shown in before it is made: Move values' own, and the merge of Ontology.
-G.changeBox = { CSS: `
-.lk-ask { max-width: 420px; margin: 0 0 14px; padding: 12px; border-radius: var(--lk-corner-float); box-shadow: 0 0 0 1px var(--lk-line); display: flex; flex-direction: column; gap: 6px; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
-.lk-ask:empty { display: none; }
-.lk-ask-head { font-weight: 600; }
-.lk-ask-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-.lk-ask .lk-prop { color: var(--lk-text); }
-.lk-ask .lk-btn.lk-low { box-shadow: 0 0 0 1px var(--lk-hair); }
-.lk-ask-rows { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 2px; padding: 8px 0 0; border-top: 1px solid var(--lk-hair); }
-.lk-ask-row { display: flex; flex-direction: column; }
-.lk-ask-row .lk-prop { color: var(--lk-quiet); margin-right: .3em; }
-.lk-ask-more, .lk-ask-note { color: var(--lk-quiet); font-size: var(--lk-small); }
-.lk-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; align-items: center; }` };
-
 G.part({
   key: 'moving', title: 'Move values', about: 'The values of one property put into another, for a tag’s nodes or for every node, with a look at the result first and one Undo.',
   start(base) {
-    base.style('moving', G.changeBox.CSS + `
-.lk-table-pop { position: fixed; z-index: 9990; width: min(420px, calc(100vw - 16px)); max-height: calc(100vh - 120px); overflow-y: auto; border-radius: 12px; background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); }
+    base.style('moving', `
+.lk-table-pop { position: fixed; z-index: 9990; width: min(420px, calc(100vw - 16px)); max-height: calc(100vh - 120px); overflow-y: auto; border-radius: var(--lk-corner-float); background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); }
 .lk-table-pop > .lk-ask { margin: 0; box-shadow: none; }
 .lk-ask-name { flex: 1; min-width: 8em; border: 0; border-bottom: 1px solid var(--lk-line); outline: 0; background: none; color: inherit; font: inherit; padding: 2px 0; box-shadow: none; border-radius: 0; }
 .lk-moving > .lk-answers + .lk-ask-said { margin-top: 8px; }   /* a second move's line, set apart from the first one's presses */`);

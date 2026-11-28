@@ -7,7 +7,9 @@
      G.esc(text)     words made safe to put into markup
      G.say(text, status, stays, key)   a notice, Logseq's own; stays: it waits to be closed instead of going after a moment;
                      key: a name for the notice, so that the next one said with the same key takes its place instead of
-                     standing beside it ("Updating plugins…", then what came of it)
+                     standing beside it ("Updating plugins…", then what came of it). G.say.kept: the words of those asked to stay
+     G.styles        the frame's sheets as the plugin starts (F140): wait() keeps each new sheet unapplied until show() puts
+                     them all in at once
    A file may use only what the layers under it gave G (tools/layers.js checks this): ground, then node, then page. */
 (function () {
 const G = (window.PluginDoor ||= {});
@@ -21,8 +23,19 @@ G.esc = text => String(text ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<
    alone leaves the time a notice shows as it is without one, and a notice whose status is 'error' stays whatever is handed;
    only timeout 0 makes another one stay. So a key is handed alone, and timeout 0 only where the caller asks it to stay. */
 G.say = (text, status = 'info', stays = false, key = '') => {
+  if (stays) G.say.kept.add(String(text)); else G.say.kept.delete(String(text));
   const opts = stays || key ? { key: `logseq-plugin-${key || 'stays'}`, ...(stays ? { timeout: 0 } : {}) } : undefined;
   try { logseq.UI.showMsg(text, status, opts); } catch (error) { console.log('Logseq Plugin: ' + text); }
+};
+G.say.kept = new Set();   // the words of each notice asked to stay, so that nothing closes it for the person (Calm's notices)
+const sheets = { waiting: null };
+G.styles = {
+  wait() { sheets.waiting = []; },
+  show() {
+    const doc = G.host(), waiting = sheets.waiting || [];
+    sheets.waiting = null;
+    for (const [el, name] of waiting) { if (!el.isConnected) continue; doc.getElementById(name)?.remove(); el.id = name; el.removeAttribute('media'); }
+  },
 };
 G.base = key => {
   const offs = [];
@@ -35,9 +48,10 @@ G.base = key => {
       return base.onStop(() => { for (const type of list) target.removeEventListener(type, fn, opts); });
     },
     style(id, css) {
-      const doc = G.host(), name = `lk-style-${key}-${id}`;
-      doc.getElementById(name)?.remove();
-      const el = doc.createElement('style'); el.id = name; el.textContent = css; doc.head.appendChild(el);
+      const doc = G.host(), name = `lk-style-${key}-${id}`, el = doc.createElement('style');
+      el.textContent = css;
+      if (sheets.waiting) { el.media = 'not all'; sheets.waiting.push([el, name]); } else { doc.getElementById(name)?.remove(); el.id = name; }
+      doc.head.appendChild(el);
       return base.onStop(() => el.remove());
     },
     async stop() { for (const off of offs.splice(0).reverse()) { try { await off(); } catch (error) { console.error(`Logseq Plugin: ${key} left something behind`, error); } } },

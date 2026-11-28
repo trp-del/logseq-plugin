@@ -13,7 +13,8 @@
    property, and offers no Undo where Undo would not bring all of it back: the one shared delete (node/ask.js), the same
    from the row of actions as from a row's menu in any place. History lists what was changed here, newest first, kept on this computer for 30 days; its newest line carries
    the Undo arrow while that change is still the last change to the graph (the library's arrow, which goes at the next change
-   as every arrow does). No older line has an Undo: that would be a second set of writes of the plugin's own. A change taken
+   as every arrow does). Every other line has an Undo of its own where its change still stands whole, and else says why (ways,
+   below; F84 of the rundown). A change taken
    back whole with its arrow, wherever the arrow stands, loses its line: History says what was changed and still stands.
    Properties are the table they were before the rebuild (the owner, 26 November 2026, "I like before version"; node/table.js):
    Property, On tags (▾ puts it on a tag or takes it off), Holds (▾ changes the tags a node value must have), Filled ("2 of 6"),
@@ -34,12 +35,13 @@ const tabOf = { page: 'tags', side: 'tags' };   // the tab each place was left o
 const sortOf = { page: { key: 'filled', dir: 1 }, side: { key: 'filled', dir: 1 } };   // how each place's table of properties was last sorted
 // What a property holds, in words, as the table of 0.5.17 said it.
 const KIND = { date: 'a date', datetime: 'a date', number: 'a number', checkbox: 'yes or no', url: 'a link' };
-// What was changed here, by graph, newest first; each line its words as parts: [kind, text], kind '' (words), 'tag' or 'prop'.
+// What was changed here, by graph, newest first; each line its words as parts: [kind, text], kind '' (words), 'tag' or 'prop',
+// and its way back (back): { puts: [what each thing was and is now] }, or { why: the words that say why it has none }.
 const history = {
   all() { const all = G.touch.kept(HISTORY, {}).get(); return all && typeof all === 'object' ? all : {}; },
   read(graph) { const now = Date.now(); return (this.all()[graph] || []).filter(one => now - one.when < DAYS30); },
-  add(graph, said, when = Date.now()) {
-    const all = this.all(); all[graph] = [{ when, said }, ...this.read(graph)].slice(0, 300);
+  add(graph, said, when = Date.now(), back = null) {
+    const all = this.all(); all[graph] = [{ when, said, ...(back ? { back } : {}) }, ...this.read(graph)].slice(0, 300);
     G.touch.kept(HISTORY, {}).set(all);
     for (const heard of listeners) heard();
   },
@@ -73,7 +75,6 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 G.part({
   key: 'ontology', title: 'Ontology', about: 'Your tags and properties, on a page of their own and as an outline in the right sidebar. A press on a name goes to its page; a press beside it shows the tag’s lines; a line at the top makes a new tag.',
   start(base) {
-    base.style('box', G.changeBox.CSS);   // the box a merge is shown in, which is Move values' too: here whether or not that part runs
     base.style('ontology', `
 .lk-ontology { padding: 4px 4px 16px 22px; }
 .lk-ontology > .lk-rel { position: relative; }
@@ -86,18 +87,35 @@ G.part({
    all of these.. there should also be line with bullets like normal"): the name at the small size and in no tag bold, the count in
    a column at the area's right edge, the rows close; a hairline from each tag's bullet down along the tags under it, as Logseq's
    own outline has. */
-.lk-ontology .lk-list > .lk-rows > .lk-row .lk-words { font-size: var(--lk-small); font-weight: 400; }
-.lk-ontology .lk-list > .lk-rows > .lk-row > .lk-line { padding-block: 1px; line-height: 24px; }
-.lk-ontology .lk-line > .lk-num { margin-left: auto; padding-left: 12px; }
-.lk-ontology .lk-list[data-face="tag"] > .lk-rows > .lk-row { padding-left: calc(var(--lk-depth, 0) * 29px); }   /* Logseq's own step between levels, so a fold arrow stands clear of the guide line of the tag above (the owner, 26 November 2026) */
-.lk-ontology .lk-list[data-face="tag"] > .lk-rows > .lk-row:not([style*="--lk-depth: 0;"]) { background: repeating-linear-gradient(90deg, transparent 0 25px, var(--lk-line) 25px 26px, transparent 26px 29px) 0 0 / calc(var(--lk-depth, 0) * 29px - 3px) 100% no-repeat; }   /* one hairline under each tag the row sits under, through its bullet's middle (25.5 in, 29 a step) */
+.lk-ontology .lk-list > .lk-rows > .lk-row .lk-words { font-size: ${G.outline.SIZE}; font-weight: 400; }
+.lk-ontology .lk-list > .lk-rows > .lk-row > .lk-line { padding-block: ${G.outline.PAD}px; line-height: ${G.outline.LEAD}px; }   /* a line of the one outline of tags (G.outline), as a menu of tags draws it */
+.lk-ontology .lk-line > .lk-num { margin-left: auto; padding-left: 12px; color: var(--lk-quiet); }   /* the counts are read here (the number is the point, grammar.md): the quiet grey, never the grey of what is off or empty */
+.lk-ontology .lk-list[data-face="tag"] > .lk-rows > .lk-row { padding-left: calc(var(--lk-depth, 0) * ${G.outline.STEP}px); }   /* the one outline of tags (G.outline): Logseq's own step between levels, so a fold arrow stands clear of the guide line of the tag above (the owner, 26 November 2026) */
+.lk-ontology .lk-list[data-face="tag"] > .lk-rows > .lk-row:not([style*="--lk-depth: 0;"]) { background: ${G.outline.guides(25.5)} 0 0 / calc(var(--lk-depth, 0) * ${G.outline.STEP}px - 3px) 100% no-repeat; }   /* one hairline under each tag the row sits under, through its bullet's middle (25.5 in, a step) */
 .lk-ontology .lk-line .lk-words { cursor: pointer; }
+/* Where the outline is narrow (the right sidebar, as every list there, node/line.js), it steps in less: G.outline.NARROW, the
+   least step at which a fold arrow still stands clear of the hairline of the tag above (the owner, 26 November 2026), so a tag's
+   name has more room beside its count (F194, F182, F249 of the rundown). The arrow, the bullet and the words keep the page's
+   distances to each other, the three standing on the edge the arrow's gutter ends on, as every narrow list's bullet does, and the
+   hairline under each tag above runs through that tag's bullet (18 in from its row's edge). A name gives way between its words
+   and is never cut: where a word of it cannot stand beside its count, the count goes after it on the next line, at the count's
+   edge, as a wrapped tag goes to the next line. The page and its areas keep Logseq's own step, as do a menu of tags and
+   Search's kinds. */
+@container lk-list (max-width: 300px) {
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row { padding-left: calc(var(--lk-depth, 0) * ${G.outline.NARROW}px); }
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row:not([style*="--lk-depth: 0;"]) { background: ${G.outline.guides(18, G.outline.NARROW)} 0 0 / calc(var(--lk-depth, 0) * ${G.outline.NARROW}px - ${G.outline.NARROW - 19}px) 100% no-repeat; }
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line { margin-left: -8px; }
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line > .lk-bul { left: 0; }
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line { flex-wrap: wrap; row-gap: 0; }
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line > .lk-words { flex: 1 1 min-content; overflow-wrap: normal; word-break: normal; }   /* a name is never cut nor broken inside a word: where its longest word cannot stand beside the count, the count goes to the next line (F249) */
+}
 .lk-page { padding: 0 0 48px; }
 .lk-page-title { font-size: var(--ls-page-title-size, 2rem); font-weight: 600; line-height: 1.25; margin: 0 0 18px; color: var(--lk-text); }
 .lk-map { --lk-ground: var(--lk-paper); padding-left: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
 .lk-map > .lk-add { order: 1; flex: 1 1 180px; max-width: 362px; position: static; margin-left: 0; padding-left: 0; background: none; }   /* one line, no box: the same width as its underline */   /* on its own page the line that adds scrolls with the page */
 .lk-map > .lk-values { order: 2; margin: 0 0 12px auto; }   /* the two presses stand beside the line where there is room, under it where there is not: never over it (found by hand) */
 .lk-map > .lk-side { order: 3; margin-bottom: 12px; }
+.lk-map > :is(.lk-values, .lk-side) { font-size: var(--lk-line-size); }   /* the presses of one screen at one size: the row of actions' */
 .lk-map > .lk-ask { flex: 0 0 100%; min-width: 0; }
 .lk-map > .lk-rel { order: 6; flex: 0 0 100%; min-width: 0; }
 .lk-map > .lk-rel { display: grid; grid-template-columns: repeat(2, minmax(232px, 340px)); justify-content: space-between; gap: 56px 44px; align-items: start; padding: 26px 26px 0 20px; container-type: normal; }   /* one left edge: the title, the line that adds and the top tags' dots (the owner's marked page, 26 Nov) */   /* the columns are counted as the areas are drawn */
@@ -112,19 +130,19 @@ G.part({
 .lk-onto-tabs > .lk-tab svg, .lk-onto-acts .lk-btn svg { width: var(--lk-mark-box); height: var(--lk-mark-box); flex: none; }   /* a mark before a word: the library's box for one */
 .lk-map > .lk-onto-tabs { order: 0; flex: 0 0 100%; }
 .lk-ontology[data-tab="history"] > .lk-add { display: none; }   /* the one line to type in: New tag on Tags, Find a property on Properties */
-.lk-ontology .lk-trow > .lk-ask-gone { grid-column: 1 / -1; }   /* the question before a delete, under the whole of a table's row */
+.lk-ontology .lk-trow > .lk-ask-gone { grid-column: 1 / -1; box-sizing: border-box; max-width: min(420px, 100cqi); position: sticky; left: 0; }
+.lk-ontology .lk-table { container-type: inline-size; }   /* what the question measures itself by: the room the table's box shows, past its tick boxes */   /* the question before a delete, under the whole of a table's row, and never wider than the room the table's box shows, nor carried out of it when the table scrolls sideways (F242 of the rundown) */
 .lk-ontology[data-tab="history"] > :is(.lk-values, .lk-side, .lk-rel, .lk-onto-acts, .lk-ask) { display: none; }
 .lk-ontology:not([data-tab="history"]) > .lk-history { display: none; }
 /* The row of actions: what the ticked rows can take, each press waiting faintly until it can be pressed (disabled). */
 .lk-onto-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 2px 0 10px; font-size: var(--lk-line-size); }
 .lk-map > .lk-onto-acts { order: 4; flex: 0 0 100%; margin-left: -8px; }
-.lk-onto-acts > .lk-said { margin: 0 8px; white-space: nowrap; }
+.lk-onto-acts > .lk-said { margin: 0 8px; white-space: nowrap; font-weight: 400; }   /* no heavier than the tags it is about */
 .lk-onto-acts > .lk-btn { gap: 8px; }
-/* A tick box on every row, in one column at the area's left edge whatever the row's depth, faint until ticked or pointed at
-   (as before the rebuild: the owner, 17 November 2026, found nothing on the map looked tickable when the boxes were hidden). */
+/* A tick box on every row, in one column at the area's left edge whatever the row's depth, on show at rest (the owner, 17 November
+   2026, found nothing on the map looked tickable when the boxes were hidden); drawn as the library's tick box (lk-tick). */
 .lk-ontology .lk-rows > .lk-row { position: relative; }
-.lk-ontology .lk-rows > .lk-row > input.lk-tick[type=checkbox] { position: absolute; grid-area: auto; left: -20px; top: 0; margin: 7px 0 0; opacity: .55; }   /* grid-area auto: placed against the row's own edge, not its indented column */
-.lk-ontology .lk-rows > .lk-row > input.lk-tick[type=checkbox]:is(:checked, :hover, :focus-visible) { opacity: 1; }
+.lk-ontology .lk-rows > .lk-row > input.lk-tick[type=checkbox] { position: absolute; grid-area: auto; left: -20px; top: ${G.outline.PAD + G.outline.LEAD / 2}px; margin: 0; transform: translateY(-50%); }   /* grid-area auto: placed against the row's own edge, not its indented column; its middle on the middle of the row's first line, whatever the tick box's size */
 .lk-ontology .lk-rel { padding-left: 20px; }
 /* A name renamed in place: the line gives way to a field with the name in it. */
 .lk-row.lk-renaming > .lk-line { display: none; }
@@ -145,6 +163,7 @@ G.part({
 .lk-history-when { flex: none; min-width: 7.5em; color: var(--lk-quiet); font-variant-numeric: tabular-nums; }
 .lk-history .lk-tag { font-family: var(--lk-tag-face); }
 .lk-history .lk-prop { color: var(--lk-text); }
+.lk-history-why { margin-left: 8px; color: var(--lk-quiet); font-size: var(--lk-small); }   /* why a line has no Undo */
 /* The table of properties: across the page's whole width, its tick boxes on the same left edge as the tags' (node/table.js). */
 .lk-ontology[data-tab="props"] > .lk-rel { display: block; padding-left: 0; }
 .lk-ontology:not(.lk-map)[data-tab="props"] > .lk-rel { padding-right: 0; }
@@ -164,21 +183,58 @@ G.part({
        hearing, and another part may since have set one for the same node). */
     const graph = () => G.read.graph().catch(() => '');
     let standing = null;   // { uuid, when, set, graph }: the line of History the arrow that stands belongs to
-    const did = async (said, uuid = '') => {
+    const did = async (said, uuid = '', back = null) => {
       const when = Date.now(), mine = uuid ? { uuid: String(uuid).toLowerCase(), when, set: when, graph: '' } : null;
       if (mine) standing = mine;
       const name = await graph();
       if (mine) mine.graph = name;
-      history.add(name, said, when);
+      history.add(name, said, when, back);
+    };
+    /* Each line of History keeps its way back (F84 of the rundown, 28 November 2026): a move, a rename, a property put on a tag or
+       taken off, the tags a property's values must have. Its Undo writes back what was, and only where everything the change
+       touched still stands as the change left it; where something was changed again since, the line says so. A change that
+       Logseq's Undo alone can bring back (a merge, a property deleted) is taken back only while it is the last change, by the
+       arrow; a tag deleted with what it held cannot be brought back; values moved are taken back from Move values' own line. */
+    const LAST = 'taken back only while it is the last change';
+    const ways = {
+      async ctx() { G.read.forget(); const tags = await G.read.tags(); return { tags, byUuid: new Map([...tags.values()].map(tag => [String(tag.uuid).toLowerCase(), tag])), props: await G.read.properties() }; },
+      async read(puts, ctx) {   // what each thing the change touched is now; ctx: the tags and properties read once for many lines
+        const { tags, byUuid, props } = ctx || await ways.ctx();
+        const title = uuid => { const low = String(uuid).toLowerCase(); return byUuid.get(low)?.title ?? [...props.values()].find(prop => String(prop.uuid).toLowerCase() === low)?.title; };
+        const now = [];
+        for (const put of puts) {
+          if (put.tag) { const tag = byUuid.get(String(put.tag).toLowerCase()); now.push(tag ? tag.parents.map(id => tags.get(id)?.uuid).filter(Boolean) : null); }
+          else if (put.rename) now.push(title(put.rename) ?? null);
+          else if (put.gives) now.push(await G.read.gives(put.gives));
+          else if (put.range) now.push(await G.read.rangeOf(put.range));
+          else now.push(null);
+        }
+        return now;
+      },
+      same: (a, b) => { const low = one => typeof one === 'string' ? one.toLowerCase() : one; if (!Array.isArray(a) || !Array.isArray(b)) return low(a) === low(b); const bb = b.map(low); return a.length === b.length && a.every(one => bb.includes(low(one))); },
+      // Whether the change still stands whole: each thing as the change left it.
+      async stands(puts, ctx) {
+        const now = await ways.read(puts, ctx);
+        return puts.every((put, i) => now[i] != null && (put.gives ? now[i].includes(put.prop) === put.on : ways.same(now[i], put.now)));
+      },
+      async take(puts) {
+        if (!(await ways.stands(puts))) throw Object.assign(new Error('it was changed again since, so it was not taken back'), { plain: true });
+        for (const put of [...puts].reverse()) {
+          if (put.tag) { const [first, ...more] = put.was; await G.write.moveTag(put.tag, first || '', put.now); for (const other of more) await G.write.moveTag(put.tag, other, []); }
+          else if (put.rename) await G.write.rename(put.rename, put.was);
+          else if (put.gives) { const [now] = await ways.read([put]); await G.write.tagProperties(put.gives, put.on ? now.filter(id => id !== put.prop) : [...now, put.prop]); }
+          else if (put.range) await G.write.range(put.range, put.was);
+        }
+      },
     };
     base.onStop(G.touch.changed(() => { if (standing && Date.now() - standing.set > 2000) standing = null; }));
     /* A change taken back whole with its arrow, wherever the arrow stood (the row, History's line, the bottom right), loses its
        line in History: the library tells of the press once it has finished (G.undo.taken). Where the Undo stopped part of
        the way, the line stays. */
     base.onStop(G.undo.taken((uuid, whole) => { const mine = standing; if (!mine || mine.uuid !== uuid) return; standing = null; if (whole) history.drop(mine.graph, mine.when); }));
-    G.tending = { did: said => did(said) };
+    G.tending = { did: said => did(said, '', { why: 'taken back from Move values’ own line' }) };
     // A tag or a property deleted, from Ontology or from any other row that shows one: its line in History.
-    base.onStop(G.ask.removed(({ kind, gone, arrow }) => did([['', 'Deleted '], ...names(gone, kind === 'tag' ? 'tag' : 'prop')], arrow)));
+    base.onStop(G.ask.removed(({ kind, gone, arrow }) => did([['', 'Deleted '], ...names(gone, kind === 'tag' ? 'tag' : 'prop')], arrow, { why: arrow ? LAST : 'what it held cannot be brought back' })));
     /* One drawing for both places. In the sidebar: one outline. On the page: every top tag an area of its own, side by side,
        so the lines between tags run in the gaps and over the band above the areas. A drawing that fails is said in the console
        and left empty: the ground would otherwise try it again at every change of the page. */
@@ -231,11 +287,12 @@ G.part({
           const tags = await G.read.tags(), tag = [...tags.values()].find(one => one.uuid === uuid);
           if (!tag || to === uuid) { done(); return; }
           rel.addEventListener('lk-drawn', shown);
-          const steps = await G.write.moveTag(uuid, to, tag.parents.map(id => tags.get(id)?.uuid).filter(Boolean));
+          const was = tag.parents.map(id => tags.get(id)?.uuid).filter(Boolean);
+          const steps = await G.write.moveTag(uuid, to, was);
           if (!steps) { done(); return; }   // it stood there already: nothing was written, so no arrow and no line in History
           G.undo.mark(uuid, steps);   // the faded arrow beside the tag takes the whole move back
           const under = [...tags.values()].find(one => one.uuid === to);
-          did(under ? [['', 'Moved '], ['tag', tag.title], ['', ' under '], ['tag', under.title]] : [['', 'Moved '], ['tag', tag.title], ['', ' to the top']], uuid);
+          did(under ? [['', 'Moved '], ['tag', tag.title], ['', ' under '], ['tag', under.title]] : [['', 'Moved '], ['tag', tag.title], ['', ' to the top']], uuid, { puts: [{ tag: uuid, was, now: to ? [to] : [] }] });
           writing = false;
         } catch (error) { done(); if (error?.steps) G.undo.mark(uuid, error.steps); G.write.refused('The tag could not be moved', error); }
       };
@@ -340,9 +397,9 @@ G.part({
         joins = await G.read.relations();
         const kidsOf = new Set([...tags.values()].flatMap(one => one.parents));   // the tags that have tags under them, worked out once
         if (folds) { const was = folds.get(); if (Array.isArray(was)) for (const row of tree) if (was.includes(row.tag.uuid)) G.folds.set(row.tag.title, true); folds.drop(); folds = null; }
-        let cut = Infinity;   // a folded tag hides the tags under it, as a folded bullet hides its children
-        const tagRows = tagNodes.map(node => { const tag = tags.get(ids.get(node.uuid)); return { ...plain(node), depth: depth.get(node.uuid) || 0, count: counts.get(tag?.id) || 0, shutHere: !!tag && kidsOf.has(tag.id) && G.folds.shut(tag.title) }; })
-          .filter(row => { if (row.depth <= cut) cut = Infinity; if (row.depth > cut) return false; if (row.shutHere) cut = row.depth; return true; });
+        // A folded tag hides the tags under it, as a folded bullet hides its children: the one outline of tags (G.outline) decides.
+        const allRows = tagNodes.map(node => { const tag = tags.get(ids.get(node.uuid)); return { ...plain(node), depth: depth.get(node.uuid) || 0, count: counts.get(tag?.id) || 0 }; });
+        const shown = G.outline.state(tagNodes.map((node, i) => ({ depth: allRows[i].depth, name: tags.get(ids.get(node.uuid))?.title || '' }))), tagRows = allRows.filter((row, i) => !shown[i].hidden);
         info = new Map(tree.map(({ tag, depth: d }) => [tag.uuid, { title: tag.title, id: tag.id, count: counts.get(tag.id) || 0, depth: d, parents: tag.parents, kids: kidsOf.has(tag.id) }]));
         for (const uuid of [...picked.tags]) if (!info.has(uuid)) picked.tags.delete(uuid);
         if (!wide) return tagRows.length ? [{ key: 'ontology:tags', kind: 'group', name: '', tag: '', face: 'tag', rows: tagRows }] : [];
@@ -404,22 +461,25 @@ G.part({
           if (!prop) return;
           const off = now.props.includes(prop.id);
           await G.undo.after(uuid, G.write.tagProperties(tag.uuid, off ? now.props.filter(id => id !== prop.id) : [...now.props, prop.id]));
-          did(off ? [['', 'Took '], ['prop', row.title], ['', ' off '], ['tag', tag.title]] : [['', 'Put '], ['prop', row.title], ['', ' on '], ['tag', tag.title]], uuid);
+          did(off ? [['', 'Took '], ['prop', row.title], ['', ' off '], ['tag', tag.title]] : [['', 'Put '], ['prop', row.title], ['', ' on '], ['tag', tag.title]], uuid, { puts: [{ gives: tag.uuid, prop: prop.id, on: !off }] });
         }) }))], { find: 'A tag' });
       };
       const nodeTags = async (at, uuid) => {
         const row = info.get(uuid)?.row;
         if (!row || row.type !== 'node') return;
-        const has = new Set(row.range), set = (ids, said) => once_(`${row.title} could not be changed`, async () => { await G.undo.after(uuid, G.write.range(uuid, ids)); did(said, uuid); });
+        const has = new Set(row.range), set = (ids, said) => once_(`${row.title} could not be changed`, async () => { await G.undo.after(uuid, G.write.range(uuid, ids)); did(said, uuid, { puts: [{ range: uuid, was: row.range, now: ids }] }); });
         G.menu(at, [{ group: `What ${row.title} holds` }, { word: 'Any node', on: !has.size, take: () => { if (has.size) set([], [['', 'Let '], ['prop', row.title], ['', ' hold any node']]); } }, { gap: true },
           ...G.tags.tree(tagIndex).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag', on: has.has(tag.id), take: () => has.has(tag.id)
             ? set(row.range.filter(id => id !== tag.id), [['', 'Let '], ['prop', row.title], ['', ' hold nodes of '], ...(row.range.length > 1 ? names(row.range.filter(id => id !== tag.id).map(id => tagIndex.get(id)?.title || ''), 'tag') : [['', 'any tag']])])
             : set([...row.range, tag.id], [['', 'Let '], ['prop', row.title], ['', ' hold nodes of '], ...names([...row.range, tag.id].map(id => tagIndex.get(id)?.title || ''), 'tag')]) }))], { find: 'A tag' });
       };
+      // The least widths add up to the least the page leaves the table at the owner's window with one sidebar open (700 wide: 340
+      // past the tick boxes with the left sidebar, 306 with the right), so every column is in view there and a long name in a cell
+      // ends in "…" (F204 of the rundown).
       const COLUMNS = [
-        { key: 'name', word: 'Property', width: 'minmax(120px, 1fr)', min: 120, by: row => row.title.toLowerCase(), cell: row => `<span class="lk-words"><a class="lk-prop" data-to="${row.uuid}">${G.esc(row.title)}</a></span>` },
-        { key: 'on', word: 'On tags', width: 'minmax(130px, 1.5fr)', min: 130, by: row => row.on.length ? (tagIndex.get(row.on[0])?.title || '').toLowerCase() : '￿', cell: row => `<span class="lk-words">${row.on.length ? tagList(row.on) : '<span class="lk-off">No tag</span>'}</span><button type="button" class="lk-change" data-cell="on" aria-label="Tags that give ${G.esc(row.title)}" title="Put ${G.esc(row.title)} on a tag…"></button>` },
-        { key: 'holds', word: 'Holds', width: 'minmax(110px, 1.5fr)', min: 110, by: row => holdsWords(row).toLowerCase(), cell: row => `<span class="lk-words">${holds(row)}</span>${row.type === 'node' ? `<button type="button" class="lk-change" data-cell="holds" aria-label="What ${G.esc(row.title)} holds" title="Node tags of ${G.esc(row.title)}…"></button>` : ''}` },
+        { key: 'name', word: 'Property', width: 'minmax(78px, 1fr)', min: 78, by: row => row.title.toLowerCase(), cell: row => `<span class="lk-words"><a class="lk-prop" data-to="${row.uuid}">${G.esc(row.title)}</a></span>` },
+        { key: 'on', word: 'On tags', width: 'minmax(78px, 1.5fr)', min: 78, by: row => row.on.length ? (tagIndex.get(row.on[0])?.title || '').toLowerCase() : '￿', cell: row => `<span class="lk-words">${row.on.length ? tagList(row.on) : '<span class="lk-off">No tag</span>'}</span><button type="button" class="lk-change" data-cell="on" aria-label="Tags that give ${G.esc(row.title)}" title="Put ${G.esc(row.title)} on a tag…"></button>` },
+        { key: 'holds', word: 'Holds', width: 'minmax(66px, 1.5fr)', min: 66, by: row => holdsWords(row).toLowerCase(), cell: row => `<span class="lk-words">${holds(row)}</span>${row.type === 'node' ? `<button type="button" class="lk-change" data-cell="holds" aria-label="What ${G.esc(row.title)} holds" title="Node tags of ${G.esc(row.title)}…"></button>` : ''}` },
         { key: 'filled', word: 'Filled', width: 'minmax(84px, 100px)', min: 84, end: true, by: row => row.of ? row.filled / row.of : 0, cell: row => row.of ? `${row.filled} of ${row.of}` : plural(row.held, 'node') },
       ];
       const tableOpts = { columns: COLUMNS, read: readProps, face: 'prop', none: NONE.props, sort: sortOf[place], sorted: sort => { sortOf[place] = tableOpts.sort = sort; }, tie: row => row.title,   // none: what the table says with no rows, set at each reading
@@ -579,16 +639,17 @@ G.part({
       const once_ = async (what, work) => {
         if (busy) return;
         busy = true; acts.toggleAttribute('data-busy', true);
-        const made = { steps: 0, at: '', said: null, undo: true };
+        const made = { steps: 0, at: '', said: null, undo: true, puts: [], why: '' };   // puts, why: the line's way back in History
         let failed = null;
         try { await work(made); } catch (error) { failed = error; made.steps += Number(error?.steps) || 0; }
-        if (made.steps > 0) {
+        if (made.steps > 0 || made.back?.length) {
           const arrow = made.undo && made.at;
-          if (arrow) G.undo.mark(made.at, made.steps); else G.undo.clear();   // no arrow where it would not bring all of it back, nor an older one left standing
+          if (arrow && made.back?.length) G.undo.own(made.at, putBack(made));   // a change of many writes: its own way back (merged)
+          else if (arrow) G.undo.mark(made.at, made.steps); else G.undo.clear();   // no arrow where it would not bring all of it back, nor an older one left standing
           const said = made.said?.();
-          if (said) did(said, arrow ? made.at : '');
+          if (said) did(said, arrow ? made.at : '', made.why ? { why: made.why } : made.puts.length ? { puts: made.puts } : null);
         }
-        if (failed) G.write.refused(what, failed, made.steps > 0 && made.undo && !failed.left ? 'What was written before that stays: the Undo arrow takes it back.' : '');
+        if (failed) G.write.refused(what, failed, (made.steps > 0 || made.back?.length) && made.undo && !failed.left ? 'What was written before that stays: the Undo arrow takes it back.' : '');
         busy = false; acts.removeAttribute('data-busy'); G.read.forget(); list.again();
       };
       // The words of a line of History for several things, the last of them only begun where a write was refused part of the way.
@@ -603,8 +664,8 @@ G.part({
           const tag = byUuid.get(uuid), to = tag ? G.tags.step(tag.id, tags, true) : null;
           if (to == null) continue;
           if (!made.at) made.at = uuid;   // where the arrow stands, should this very move be refused with steps left written
-          const steps = await G.write.moveTag(uuid, to ? tags.get(to).uuid : '', tag.parents.map(id => tags.get(id)?.uuid).filter(Boolean));
-          if (steps) { made.steps += steps; made.at = uuid; moved.push(tag.title); }
+          const was = tag.parents.map(id => tags.get(id)?.uuid).filter(Boolean), steps = await G.write.moveTag(uuid, to ? tags.get(to).uuid : '', was);
+          if (steps) { made.steps += steps; made.at = uuid; moved.push(tag.title); made.puts.push({ tag: uuid, was, now: to ? [tags.get(to).uuid] : [] }); }
         }
         clear();
       });
@@ -620,8 +681,8 @@ G.part({
             const was = now.byUuid.get(tag.uuid);
             if (!was || (target ? was.parents.length === 1 && now.tags.get(was.parents[0])?.uuid === target.uuid : !was.parents.length)) continue;
             if (!made.at) made.at = tag.uuid;
-            const steps = await G.write.moveTag(tag.uuid, target?.uuid || '', was.parents.map(id => now.tags.get(id)?.uuid).filter(Boolean));
-            if (steps) { made.steps += steps; made.at = tag.uuid; moved.push(tag.title); }
+            const before = was.parents.map(id => now.tags.get(id)?.uuid).filter(Boolean), steps = await G.write.moveTag(tag.uuid, target?.uuid || '', before);
+            if (steps) { made.steps += steps; made.at = tag.uuid; moved.push(tag.title); made.puts.push({ tag: tag.uuid, was: before, now: target ? [target.uuid] : [] }); }
           }
           clear();
         });
@@ -646,7 +707,7 @@ G.part({
           const name = field.value.trim();
           leave();
           if (!name || name === was) return;
-          once_('It could not be renamed', async made => { made.at = uuid; made.said = () => [['', 'Renamed '], [kind, was], ['', ' to '], [kind, name]]; await G.write.rename(uuid, name); made.steps = 1; clear(); });
+          once_('It could not be renamed', async made => { made.at = uuid; made.said = () => [['', 'Renamed '], [kind, was], ['', ' to '], [kind, name]]; await G.write.rename(uuid, name); made.steps = 1; made.puts.push({ rename: uuid, was, now: name }); clear(); });
         });
         for (const type of ['click', 'mousedown', 'contextmenu']) field.addEventListener(type, event => event.stopPropagation());
         field.addEventListener('blur', leave);
@@ -680,11 +741,22 @@ G.part({
         el.scrollIntoView({ block: 'nearest' });
         return close;
       };
-      const answers = (yes, can, other) => `<div class="lk-answers"><button type="button" class="lk-accent" data-do="yes"${can ? '' : ' disabled'}>${G.esc(yes)}</button><button type="button" class="lk-btn" data-do="leave">Cancel</button>${other ? `<button type="button" class="lk-btn lk-low" data-do="other">${G.esc(other)}</button>` : ''}</div>`;
+      const answers = (yes, can, other) => `<div class="lk-answers"><button type="button" class="lk-accent" data-do="yes"${can ? '' : ' disabled'}>${G.esc(yes)}</button><button type="button" class="lk-btn lk-low" data-do="leave">Cancel</button>${other ? `<button type="button" class="lk-btn lk-low" data-do="other">${G.esc(other)}</button>` : ''}</div>`;
       const wordsOf = async nodes => { const named = await G.read.names(nodes.flatMap(node => G.words.named(G.words.firstLine(node.words).line))); return node => G.words.plain(G.words.firstLine(node.words).line, named) || 'Untitled'; };
       // Tags: the one with the most nodes is kept unless another is chosen; the others' nodes, child tags, properties, the
       // values and links that point at them and the bullets on their pages go to it, and then they are deleted.
+      /* Tags that are not there any more (deleted or made again elsewhere since the list was drawn) are never merged: the person is
+         told, nothing is written, and the list is read again (F264 of the rundown). Answers whether all are there. */
+      const stillThere = async (uuids, titles) => {
+        const { byUuid } = await fresh(), gone = uuids.filter(uuid => !byUuid.has(uuid));
+        if (!gone.length) return true;
+        const named = gone.map(uuid => titles.get(uuid) || rel.querySelector(`.lk-row[data-uuid="${uuid}"] .lk-words`)?.textContent.trim() || 'A tag');
+        G.write.refused('Nothing was merged', Object.assign(new Error(`${named.map(one => `“${one}”`).join(' and ')} ${named.length === 1 ? 'is' : 'are'} not in the graph any more: deleted or made again elsewhere since the list was drawn`), { plain: true }), 'The list is read again: tick the tags once more.');
+        clear(); G.read.forget(); list.again();
+        return false;
+      };
       const mergeTags = async uuids => {
+        if (!(await stillThere(uuids, new Map()))) return;
         const { tags, byUuid } = await fresh(), chosen = uuids.map(uuid => byUuid.get(uuid)).filter(Boolean);
         if (chosen.length < 2) return;
         const reach = new Map(await Promise.all(chosen.map(async tag => [tag.uuid, await G.read.reach(tag.id)])));
@@ -697,12 +769,17 @@ G.part({
 ${nodes.length ? `<div class="lk-ask-rows">${nodes.map(node => `<div class="lk-ask-line"><span class="lk-merge-node">${G.esc(say(node))}</span> <span class="lk-tag lk-going">${G.esc(goneOf(node.uuid)?.title || '')}</span> <span class="lk-tag lk-coming">${G.esc(kept.title)}</span></div>`).join('')}</div>` : ''}
 <div class="lk-ask-note">${plural(n, 'node')} · links to the ${gone.length === 1 ? 'tag follow' : 'tags follow'}</div>${answers('Merge', true, chosen.length === 2 ? 'Keep the other name' : 'Keep another name…')}`, {
             other: at => { if (chosen.length === 2) { kept = chosen.find(tag => tag !== kept); draw_(); } else G.menu(at, chosen.map(tag => ({ word: tag.title, face: 'tag', on: tag === kept, take: () => { kept = tag; draw_(); } }))); },
-            yes: () => { close(); once_('The tags could not all be merged', async made => {
+            yes: async () => { close(); if (!(await stillThere(chosen.map(tag => tag.uuid), new Map(chosen.map(tag => [tag.uuid, tag.title]))))) return; once_('The tags could not all be merged', async made => {
               const done = []; let part = '';
-              made.at = kept.uuid; made.said = () => partly('Merged', done, part, 'tag', [['', ' into '], ['tag', kept.title]]);
+              made.at = kept.uuid; made.why = LAST; made.said = () => partly('Merged', done, part, 'tag', [['', ' into '], ['tag', kept.title]]);
+              made.back = [];
+              for (const tag of gone) {
+                const before = made.back.length;
+                try { await mergeNodes(tag, kept, made); } catch (error) { if (made.back.length > before) part = tag.title; throw error; }
+              }
               for (const tag of gone) {
                 const before = made.steps;
-                try { await mergeTag(tag, kept, made); } catch (error) { if (made.steps > before) part = tag.title; throw error; }
+                try { await mergeTag(tag, kept, made); } catch (error) { if (made.steps > before || made.back.some(one => one.gone === tag.uuid)) part = tag.title; throw error; }
                 done.push(tag.title);
               }
               clear();
@@ -711,25 +788,60 @@ ${nodes.length ? `<div class="lk-ask-rows">${nodes.map(node => `<div class="lk-a
         };
         await draw_();
       };
-      // One tag merged into another. Each write is counted as it is made (made.steps), so a merge refused part of the way
-      // still knows how many steps of Logseq's Undo take back what it wrote.
-      const mergeTag = async (gone, kept, made) => {
+      /* A merge is made in two parts. First what points at each tag that goes, as many writes as there are nodes: links in words,
+         values, the tags a property's values must have, the nodes' own tags, the bullets on its page. Each is kept as it was
+         (made.back), and the Undo arrow puts these back with writes of its own: Logseq's Undo keeps only about 230 steps (tried in
+         Logseq 2.0.2, 28 November 2026: of 300 steps 227 went back), and a merge of 152 nodes was 300 (F54 of the rundown). Then the
+         tags themselves (their properties, child tags and pages): few steps (made.steps), taken back first, with Logseq's Undo. */
+      const mergeNodes = async (gone, kept, made) => {
         const { props } = await G.read.schema(), r = await G.read.reach(gone.id), link = new RegExp(`\\[\\[${gone.uuid}\\]\\]`, 'gi');
-        for (const one of r.named) { const words = one.words.replace(link, `[[${kept.uuid}]]`); if (words !== one.words) { await G.write.setWords(one.uuid, words); made.steps++; } }   // links in the words follow
-        for (const one of r.held) { const raws = [...new Set(one.raws.map(raw => raw === gone.id ? kept.id : raw))], prop = props.get(one.ident); made.steps += await G.write.setValues(one.uuid, one.ident, raws, { ref: true, many: !!prop?.many }); }
-        for (const one of r.ranges) { await G.write.range(one.uuid, [...new Set(one.ids.map(id => id === gone.id ? kept.id : id))]); made.steps++; }
+        for (const one of r.named) { const words = one.words.replace(link, `[[${kept.uuid}]]`); if (words !== one.words) { await G.write.setWords(one.uuid, words); made.back.push({ gone: gone.uuid, words: one.uuid, was: one.words }); } }   // links in the words follow
+        for (const one of r.held) { const raws = [...new Set(one.raws.map(raw => raw === gone.id ? kept.id : raw))], many = !!props.get(one.ident)?.many; if (await G.write.setValues(one.uuid, one.ident, raws, { ref: true, many })) made.back.push({ gone: gone.uuid, values: one.uuid, ident: one.ident, was: one.raws, id: gone.id, many }); }
+        for (const one of r.ranges) { await G.write.range(one.uuid, [...new Set(one.ids.map(id => id === gone.id ? kept.id : id))]); made.back.push({ gone: gone.uuid, range: one.uuid, was: one.ids, id: gone.id }); }
         G.read.forget();
         const now = await G.read.reach(gone.id), has = new Set((await G.read.reach(kept.id)).tagged);
-        for (const uuid of now.tagged) { if (!has.has(uuid)) { await G.write.tag(uuid, kept.uuid); made.steps++; } await G.write.untag(uuid, gone.uuid); made.steps++; }
+        for (const uuid of now.tagged) { const added = !has.has(uuid); if (added) { await G.write.tag(uuid, kept.uuid); has.add(uuid); } await G.write.untag(uuid, gone.uuid); made.back.push({ gone: gone.uuid, node: uuid, kept: kept.uuid, added }); }
+        for (const uuid of now.bullets) { await G.write.toPage(uuid, kept.uuid); made.back.push({ gone: gone.uuid, bullet: uuid }); }
+      };
+      // The way back of a merge: Logseq's Undo for the tags themselves, newest first, then what pointed at them, as it was.
+      const putBack = made => async () => {
+        const pause = ms => new Promise(done => doc.defaultView.setTimeout(done, ms));
+        for (let done = 0; done < made.steps; done++) {
+          if (done && G.touch.writing()) throw Object.assign(new Error(`Undo stopped after ${done} of ${made.steps} steps, so that the words you began to write are not taken back. The merged tags stay merged.`), { plain: true });
+          await G.write.undo(); await pause(350);
+        }
+        G.read.forget();
+        const number = new Map();
+        for (const uuid of new Set(made.back.map(one => one.gone).filter(Boolean))) {
+          const id = await G.write.tagBack(uuid);
+          if (!id) throw Object.assign(new Error('the merged tag did not come back, so its nodes stay under the tag they were merged into'), { plain: true });
+          number.set(uuid, id);
+        }
+        const now = one => raw => raw === one.id ? number.get(one.gone) : raw;
+        for (const one of [...made.back].reverse()) {
+          if (one.node) { await G.write.tag(one.node, one.gone); if (one.added) await G.write.untag(one.node, one.kept); }
+          else if (one.bullet) await G.write.toPage(one.bullet, one.gone);
+          else if (one.range) await G.write.range(one.range, one.was.map(now(one)));
+          else if (one.values) await G.write.setValues(one.values, one.ident, one.was.map(now(one)), { ref: one.ref ?? true, many: one.many });
+          else if (one.tagProps) await G.write.tagProperties(one.tagProps, one.was);
+          else if (one.words) await G.write.setWords(one.words, one.was);
+        }
+      };
+      // One tag merged into another: the tag itself, once what pointed at it has gone over (mergeNodes). Each write is counted as it
+      // is made (made.steps), so a merge refused part of the way still knows how many steps of Logseq's Undo take back what it wrote.
+      const mergeTag = async (gone, kept, made) => {
+        G.read.forget();
+        const now = await G.read.reach(gone.id);
+        // Never deleted while a node still holds it: Logseq would take it off that node, and the kept tag would not be on it.
+        if (now.tagged.length) throw Object.assign(new Error(`${now.tagged.length} ${now.tagged.length === 1 ? 'node still holds' : 'nodes still hold'} “${gone.title}”, so it was not deleted`), { plain: true });
         const keptProps = (await G.read.reach(kept.id)).props, more_ = now.props.filter(id => !keptProps.includes(id));
         if (more_.length) { await G.write.tagProperties(kept.uuid, [...keptProps, ...more_]); made.steps++; }
         G.read.forget();
         const tags = await G.read.tags(), keptTag = tags.get(kept.id), goneTag = tags.get(gone.id);
         for (const kid of [...tags.values()].filter(one => one.parents.includes(gone.id))) {
-          if (kid.id === kept.id) made.steps += await G.write.moveTag(kept.uuid, goneTag.parents[0] && goneTag.parents[0] !== kept.id ? tags.get(goneTag.parents[0])?.uuid || '' : '', [gone.uuid]);   // the kept tag stood under the other: it takes its place
+          if (kid.id === kept.id) { const up = G.tags.parent(goneTag, tags); made.steps += await G.write.moveTag(kept.uuid, up && up.id !== kept.id ? up.uuid : '', [gone.uuid]); }   // the kept tag stood under the other: it takes its place, under the tag the other is shown under (G.tags.parent, F95)
           else made.steps += await G.write.moveTag(kid.uuid, kid.parents.includes(kept.id) || G.tags.under(kid.id, tags).has(kept.id) ? '' : keptTag.uuid, [gone.uuid]);
         }
-        for (const uuid of now.bullets) { await G.write.toPage(uuid, kept.uuid); made.steps++; }
         await G.write.remove(gone.uuid, true); made.steps++;
       };
       /* Properties: the one most nodes hold is kept unless another is chosen; the others' values go into it and the tags that gave
@@ -758,22 +870,30 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
             other: at => { if (chosen.length === 2) { kept = chosen.find(prop => prop !== kept); draw_(); } else G.menu(at, chosen.map(prop => ({ word: prop.title, face: 'prop', on: prop === kept, take: () => { kept = prop; draw_(); } }))); },
             yes: () => { if (refused) return; close(); once_('The properties could not all be merged', async made => {
               const done = []; let part = '';
-              made.at = kept.uuid; made.said = () => partly('Merged', done, part, 'prop', [['', ' into '], ['prop', kept.title]]);
+              made.at = kept.uuid; made.why = LAST; made.said = () => partly('Merged', done, part, 'prop', [['', ' into '], ['prop', kept.title]]);
               const REF = ['node', 'date', 'asset'].includes(kept.type);
+              /* Each write is kept as it was before (made.back), and the Undo arrow writes it back: a merge of a few hundred holders
+                 was up to three steps of Logseq's Undo a node, past the about 230 Logseq keeps (F54 of the rundown). */
+              made.back = [];
+              const raws = list => new Map(list.map(node => [node.uuid, node.values.map(value => value.raw)]));
+              const keptNow = raws(holders.get(kept.ident));
               for (const { prop, made: planned } of plans) {
-                const before = made.steps;
+                const before = made.back.length, goneWas = raws(holders.get(prop.ident));
                 try {
                   for (const row of planned.rows.filter(one => !one.skip)) {
-                    if (row.comes.length) made.steps += await G.write.setValues(row.uuid, kept.ident, [...row.stays, ...row.comes].map(value => value.raw), { ref: REF, many: kept.many });
-                    made.steps += await G.write.setValues(row.uuid, prop.ident, [], {});
+                    if (row.comes.length) {
+                      const next = [...row.stays, ...row.comes].map(value => value.raw), was = keptNow.get(row.uuid) || [];
+                      if (await G.write.setValues(row.uuid, kept.ident, next, { ref: REF, many: kept.many })) { made.back.push({ values: row.uuid, ident: kept.ident, was, ref: REF, many: kept.many }); keptNow.set(row.uuid, next); }
+                    }
+                    if (await G.write.setValues(row.uuid, prop.ident, [], {})) made.back.push({ values: row.uuid, ident: prop.ident, was: goneWas.get(row.uuid) || [], ref: REF, many: prop.many });
                   }
                   // The tags that gave the merged property give the kept one.
                   for (const [tagId, idents] of byTag) if (idents.includes(prop.ident)) {
                     const tag = tagIndex.get(tagId), now = (await G.read.reach(tagId)).props, keptId = (await G.read.node(kept.uuid))?.id, propId = (await G.read.node(prop.uuid))?.id;
                     if (!tag || !keptId) continue;
-                    await G.write.tagProperties(tag.uuid, [...new Set(now.filter(id => id !== propId).concat(keptId))]); made.steps++;
+                    await G.write.tagProperties(tag.uuid, [...new Set(now.filter(id => id !== propId).concat(keptId))]); made.back.push({ tagProps: tag.uuid, was: now });
                   }
-                } catch (error) { if (made.steps > before) part = prop.title; throw error; }
+                } catch (error) { if (made.back.length > before) part = prop.title; throw error; }
                 done.push(prop.title);
               }
               clear();
@@ -788,9 +908,25 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         if (holder.dataset.tab !== 'history') return;
         const lines = history.read(await graph()), today = G.days.number(new Date());
         const when = ms => { const at = new Date(ms), day = G.days.number(at); return `${day === today ? 'Today' : G.days.short(day, today)}, ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`; };
+        const name = await graph(), turn = (history_.lkTurn || 0) + 1; history_.lkTurn = turn;
         history_.innerHTML = lines.length ? lines.map(one => `<div class="lk-history-line"><span class="lk-history-when">${G.esc(when(one.when))}</span><span>${saidHtml(one.said)}</span></div>`).join('') : '<div class="lk-none">Nothing has been changed yet.</div>';
         // The newest line, where it is the change the Undo arrow stands for: the library's arrow after its words, while it stands.
-        if (lines.length && standing && standing.when === lines[0].when) G.undo.beside(history_.firstElementChild.lastElementChild, standing.uuid);
+        const arrowed = lines.length && standing && standing.when === lines[0].when;
+        if (arrowed) G.undo.beside(history_.firstElementChild.lastElementChild, standing.uuid);
+        // Every other line: its own Undo where its change still stands whole, else why not (F84).
+        let ctx = null;
+        const say = (words, why) => { const el = doc.createElement('span'); el.className = 'lk-history-why'; el.textContent = why; words.appendChild(el); };
+        for (const [i, one] of lines.entries()) {
+          if (i === 0 && arrowed) continue;
+          const words = history_.children[i]?.lastElementChild;
+          if (!words) continue;
+          if (!one.back) { say(words, 'no way back was kept for it'); continue; }
+          if (one.back.why) { say(words, one.back.why); continue; }
+          let whole = false; try { ctx ||= await ways.ctx(); whole = await ways.stands(one.back.puts, ctx); } catch (error) { whole = false; }
+          if (history_.lkTurn !== turn) return;   // drawn again meanwhile
+          if (!whole) { say(words, 'changed again since'); continue; }
+          G.undo.line(words, async () => { await ways.take(one.back.puts); history.drop(name, one.when); });
+        }
       };
       listeners.add(past);
       tabs(); bar(); past();
