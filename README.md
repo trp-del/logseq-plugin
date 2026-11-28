@@ -303,8 +303,8 @@ right end, and under its words, for what is not a page, the page it is on. A cli
 last moved over: the node stands beside the list as an opened node does (its words, bullets and properties, all Logseq's
 own, so it can be written in; no Relations). The arrows move the look along; Shift or Escape closes it. Shift held for a
 capital does nothing. The commands: the plugin's commands
-first (Search, Todo, Ontology, New page…, Recycle, Update plugins and the rest), then every command of Logseq's own with its
-key. Letters narrow it, the closest line first; Enter does the lit line; words no command has offer a new page of that name.
+first (Search, Todo, Ontology, Ontology in the sidebar, New page…, Recycle, Update plugins and the rest; Todo opens in the sidebar and is found by Todo in the sidebar too), then every command of Logseq's own with its
+key. Letters narrow it, the closest line first; Enter does the lit line; words no command has offer a new page of that name, and words that name a command never do.
 **Option-Enter** adds the words typed as a new bullet at the end of today's journal, whichever line is lit. While words are
 typed, a last line **Add to Today ⌥↩**, with a calendar mark and a hairline above it, says so and stays in view; a press on it does the same. The list
 closes, you stay where you were, a notice says **Added to Today**, and Cmd-Z takes the bullet back. With nothing typed the
