@@ -856,6 +856,15 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
   .lk-day-end > :where(.lk-rows) > .lk-row > .lk-found { padding-right: 0; }   /* the day stands under the words there, not beside them */
   .lk-rows > .lk-row > .lk-found, .lk-list:has(> .lk-rows > .lk-row > .lk-line > .lk-dayin) > .lk-rows > .lk-row > .lk-found { padding-left: 12px; }
   .lk-row:has(> .lk-line > .lk-status) > .lk-found { padding-left: 36px; }
-  .lk-day-end > .lk-more, .lk-day-end > :where(.lk-rows) > .lk-more, .lk-list[data-viewed]:not(:has(.lk-dayin)) > :is(.lk-more, .lk-rows > .lk-more).lk-more-link { margin-left: calc(18px + var(--lk-mark-box) + var(--lk-mark-gap) - 8px); }
+  .lk-day-end > .lk-more, .lk-day-end > :where(.lk-rows) > .lk-more, .lk-list[data-viewed] > :is(.lk-more, .lk-rows > .lk-more).lk-more-link { margin-left: calc(18px + var(--lk-mark-box) + var(--lk-mark-gap) - 8px); }
+  /* A day put at the beginning of the line goes under the words too, as one at the end does: before them it took 54 to 90 of a line
+     that had 79 (the coordinator, 28 November 2026, after F222). */
+  .lk-list:not(.lk-day-end) > .lk-rows > .lk-row { grid-template-columns: 18px minmax(0, 1fr); }
+  .lk-list:not(.lk-day-end) > .lk-rows > .lk-row > :is(.lk-fold, .lk-tick) { grid-column: 1; grid-row: 1; }
+  .lk-list:not(.lk-day-end) > .lk-rows > .lk-row > :is(.lk-line, .lk-open) { grid-column: 2; grid-row: 1; }
+  .lk-list:not(.lk-day-end) > .lk-rows > .lk-row > .lk-line > .lk-dayin { display: none; }
+  .lk-list:not(.lk-day-end) > .lk-rows > .lk-row.lk-row > .lk-day.lk-day { display: block; position: static; grid-column: 2; grid-row: 2; width: auto; text-align: left; padding: 0 0 2px calc(var(--lk-mark-box) + var(--lk-mark-gap) - 8px); margin: 0; line-height: 18px; font-size: var(--lk-small); }
+  .lk-list:not(.lk-day-end) > .lk-rows > .lk-row.lk-row:is([data-open], :has(> .lk-day:empty)) > .lk-day.lk-day { display: none; }
+  .lk-list:not(.lk-day-end) > .lk-rows > .lk-row > .lk-found { grid-column: 2; }
 }`;
 })();
