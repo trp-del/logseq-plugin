@@ -2066,7 +2066,7 @@ ${AREA} .ls-new-property${OUT} button:hover { color: var(--lk-text) !important; 
 ${PILLS}${OUT}, ${PILLS}${OUT} .bottom-properties-row { height: auto !important; max-height: none !important; overflow: visible !important; }
 ${PILLS}${OUT} .bottom-properties-row > :not(.bottom-properties-pills-strip) { display: none !important; }
 ${PILLS}${OUT} .bottom-properties-pills-strip { flex-wrap: wrap !important; gap: 0 24px !important; max-width: none !important; overflow: visible !important; }
-${PILLS}${OUT} .bottom-property-pill { background: transparent !important; padding-inline: 0 !important; overflow: visible !important; }
+${PILLS}${OUT} .bottom-property-pill { background: transparent !important; padding-inline: 0 !important; overflow: visible !important; flex-wrap: wrap; max-width: 100%; height: auto !important; min-height: 24px; padding-block: 0 !important; }   /* never past the edge (a narrow sidebar): a value that does not fit beside its name goes under it, the line growing to hold it; a line of one row stays Logseq's 24, its words where they stood */
 ${PILLS}${OUT} .bottom-property-pill:not(:focus-within)::after { box-shadow: none !important; border: 0 !important; }
 ${PILLS}${OUT} .bottom-property-pill:focus-within::after { inset: 1px -6px !important; border-radius: var(--lk-corner-round) !important; box-shadow: inset 0 0 0 1px var(--lk-line) !important; }
 ${PILLS}${OUT} .bottom-property-pill > div:first-child { color: var(--lk-quiet) !important; }
@@ -2087,6 +2087,7 @@ ${valueMark(`${PILLS}${OUT} .bottom-property-pill`, DAY, 'calendar', 'last')}`,
 #right-sidebar .sidebar-item-list > .sidebar-item .sidebar-item-header { box-sizing: border-box; min-height: 32px; }
 #right-sidebar .sidebar-item-list > .sidebar-item ~ .sidebar-item { border-top: 1px solid var(--lk-line) !important; margin-top: 10px; padding-top: 6px; }
 #right-sidebar .sidebar-item-list { padding-top: 8px !important; padding-bottom: 56px !important; }
+#right-sidebar:not([data-lk-split]) .sidebar-item-list { height: calc(100vh + 8px) !important; }   /* Logseq sizes the list for its row on top (100vh less 48, 8 lifted): without the row it runs to the window's foot, not 56 short of it */
 #right-sidebar .resizer { left: -3px !important; width: 7px !important; background: none !important; }
 #right-sidebar .resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 1px; background: var(--lk-hair); transition: background-color var(--lk-fade); }
 #right-sidebar .resizer:is(:hover, :active, :focus)::after { background: var(--lk-line); }
