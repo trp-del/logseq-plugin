@@ -38,6 +38,7 @@ G.look = {
   --lk-corner: 6px; --lk-corner-float: 10px; --lk-corner-round: 999px;   /* three corners: a lit line, a field and a small box; what floats; a press */
   --lk-line-size: 14px; --lk-line-lead: 21px; --lk-line-h: 28px;
   --lk-mark-box: 16px; --lk-mark-gap: 4px;   /* a mark before words (a bullet, a fold arrow, a list's mark) stands in a box 16 wide that ends 4 before them */
+  --lk-answers-gap: 4px;   /* a question's presses (lk-answers, node/ask.js) stand this much further under what is above them than the question's other lines do */
   --lk-fade: .12s ease;   /* the short fade: a fold arrow turning, a hairline darkening under the pointer (written after what changes: transition: transform var(--lk-fade)) */
   --lk-bullet: var(--lx-gray-08, var(--ls-block-bullet-color, var(--rx-gray-08, color-mix(in srgb, var(--lk-text) 28%, transparent))));
   --lk-bullet-ring: var(--lx-gray-04-alpha, var(--ls-block-bullet-border-color, var(--rx-gray-04-alpha, color-mix(in srgb, var(--lk-text) 7%, transparent))));   /* Logseq's bullet and the ring of a folded one, by Logseq's own names */

@@ -158,7 +158,7 @@ function bar(state, box, made) {
    does with a deleted page): a bullet comes back with Undo; a page goes to Logseq's Recycle; today's journal keeps its page
    and loses its bullets, which only Undo brings back. Tags and properties are deleted only through the one way they are deleted everywhere, with its
    counting question (G.ask.remove): picked alone they are handed to it; picked among other things they are left, and the
-   question says so. The keyboard waits on Cancel. */
+   question says so. The keyboard waits on Cancel; Escape and a press outside the question do what Cancel does (a second Escape lets the picks go). */
 async function askDelete(state, box, el, uuids) {
   const rows = box.lkList.rows.filter(row => uuids.includes(row.uuid)), plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
   const kinds = new Map(await Promise.all(rows.filter(row => row.isPage).map(async row => [row.uuid, await G.ask.pageKind(row.uuid)])));
@@ -176,8 +176,15 @@ async function askDelete(state, box, el, uuids) {
   const said = [bullets ? `Undo brings the ${bullets === 1 ? 'bullet' : 'bullets'} back.` : '', pages ? 'A page goes to Logseq’s Recycle.' : '',
     today ? 'Today’s journal keeps its page and loses every bullet on it: only Undo brings them back.' : '', stays].filter(Boolean).join(' ');
   el.dataset.asking = '1'; el.lkHtml = ''; el.lkDelete = { uuids: going, forGood: false };
-  el.innerHTML = `<span class="lk-did"><b>Delete ${G.esc(what.join(' and '))}?</b> ${G.esc(said)}</span><button type="button" class="lk-del" data-do="delete-yes">Delete</button><button type="button" class="lk-btn" data-do="delete-no">Cancel</button>`;
+  const words = `Delete ${what.join(' and ')}?`;
+  el.innerHTML = `<div class="lk-ask lk-ask-gone" role="alertdialog" aria-label="${G.esc(words)}">${G.ask.html({ words, note: said, yesDo: 'delete-yes', noDo: 'delete-no' })}</div>`;   // the one question box (node/ask.js), in the bar's place
   el.querySelector('[data-do="delete-no"]').focus();
+  // A press outside the question lets it go, as the red question's does (node/ask.js): the bar comes back, the picks stay.
+  const doc = el.ownerDocument, outside = event => {
+    if (!el.isConnected || el.dataset.asking !== '1') { doc.removeEventListener('pointerdown', outside, true); return; }
+    if (!el.contains(event.target)) { doc.removeEventListener('pointerdown', outside, true); delete el.dataset.asking; state.redraw(); }
+  };
+  doc.addEventListener('pointerdown', outside, true);
 }
 function act(state, event) {
   const target = event.target, box = target.closest('.lk-list'), view = state.view;
@@ -189,7 +196,10 @@ function act(state, event) {
     box.querySelector(`.lk-row[data-uuid="${row.dataset.uuid}"] > .lk-line`)?.focus(); return true;
   }
   if (event.type === 'keydown' && event.key === 'Escape' && view.picking.has(key) && !target.closest('.lk-open') && !/^(INPUT|TEXTAREA)$/.test(target.tagName.replace('INPUT', target.type === 'checkbox' ? 'TICK' : 'INPUT'))) {
-    event.preventDefault(); view.picking.delete(key); view.picked.delete(key); state.redraw(); return true;
+    event.preventDefault();
+    const asking = box.querySelector(':scope > .lk-pickbar[data-asking="1"]');
+    if (asking) { delete asking.dataset.asking; state.redraw(); box.querySelector('.lk-row > .lk-line')?.focus(); return true; }   // one step back, as Cancel: the bar comes back and the picks stay; a second Escape lets them go
+    view.picking.delete(key); view.picked.delete(key); state.redraw(); return true;
   }
   if (event.type !== 'click') return false;
   if (target.matches('.lk-tick-all')) { const shown = [...box.querySelectorAll(':scope > .lk-rows > .lk-row:not(.lk-faint)')].map(one => one.dataset.uuid); view.picked.set(key, new Set(picked().size >= shown.length ? [] : shown)); state.redraw(); return true; }
@@ -222,5 +232,7 @@ G.pick.CSS = `
 .lk-pick-del { margin-left: auto; color: var(--lk-going); }
 .lk-did { flex: 1; min-width: 0; padding: 2px 4px; }
 .lk-did > :is(.lk-tag, .lk-prop) { color: var(--lk-text); }   /* what was done to: in its face, in the line's ink, as a list's head names its property */
-.lk-list[data-busy] > .lk-pickbar { opacity: .5; pointer-events: none; }`;
+.lk-list[data-busy] > .lk-pickbar { opacity: .5; pointer-events: none; }
+.lk-pickbar[data-asking="1"] { display: block; padding: 0; background: none; border-radius: 0; }   /* asking: the bar gives its place to the one question box */
+.lk-pickbar > .lk-ask { margin: 0; }`;
 })();

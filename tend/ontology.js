@@ -73,7 +73,6 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 G.part({
   key: 'ontology', title: 'Ontology', about: 'Your tags and properties, on a page of their own and as an outline in the right sidebar. A press on a name goes to its page; a press beside it shows the tag’s lines; a line at the top makes a new tag.',
   start(base) {
-    base.style('box', G.changeBox.CSS);   // the box a merge is shown in, which is Move values' too: here whether or not that part runs
     base.style('ontology', `
 .lk-ontology { padding: 4px 4px 16px 22px; }
 .lk-ontology > .lk-rel { position: relative; }
@@ -120,11 +119,10 @@ G.part({
 .lk-map > .lk-onto-acts { order: 4; flex: 0 0 100%; margin-left: -8px; }
 .lk-onto-acts > .lk-said { margin: 0 8px; white-space: nowrap; }
 .lk-onto-acts > .lk-btn { gap: 8px; }
-/* A tick box on every row, in one column at the area's left edge whatever the row's depth, faint until ticked or pointed at
-   (as before the rebuild: the owner, 17 November 2026, found nothing on the map looked tickable when the boxes were hidden). */
+/* A tick box on every row, in one column at the area's left edge whatever the row's depth, on show at rest (the owner, 17 November
+   2026, found nothing on the map looked tickable when the boxes were hidden); drawn as the library's tick box (lk-tick). */
 .lk-ontology .lk-rows > .lk-row { position: relative; }
-.lk-ontology .lk-rows > .lk-row > input.lk-tick[type=checkbox] { position: absolute; grid-area: auto; left: -20px; top: 0; margin: 7px 0 0; opacity: .55; }   /* grid-area auto: placed against the row's own edge, not its indented column */
-.lk-ontology .lk-rows > .lk-row > input.lk-tick[type=checkbox]:is(:checked, :hover, :focus-visible) { opacity: 1; }
+.lk-ontology .lk-rows > .lk-row > input.lk-tick[type=checkbox] { position: absolute; grid-area: auto; left: -20px; top: 0; margin: 7px 0 0; }   /* grid-area auto: placed against the row's own edge, not its indented column */
 .lk-ontology .lk-rel { padding-left: 20px; }
 /* A name renamed in place: the line gives way to a field with the name in it. */
 .lk-row.lk-renaming > .lk-line { display: none; }
@@ -680,7 +678,7 @@ G.part({
         el.scrollIntoView({ block: 'nearest' });
         return close;
       };
-      const answers = (yes, can, other) => `<div class="lk-answers"><button type="button" class="lk-accent" data-do="yes"${can ? '' : ' disabled'}>${G.esc(yes)}</button><button type="button" class="lk-btn" data-do="leave">Cancel</button>${other ? `<button type="button" class="lk-btn lk-low" data-do="other">${G.esc(other)}</button>` : ''}</div>`;
+      const answers = (yes, can, other) => `<div class="lk-answers"><button type="button" class="lk-accent" data-do="yes"${can ? '' : ' disabled'}>${G.esc(yes)}</button><button type="button" class="lk-btn lk-low" data-do="leave">Cancel</button>${other ? `<button type="button" class="lk-btn lk-low" data-do="other">${G.esc(other)}</button>` : ''}</div>`;
       const wordsOf = async nodes => { const named = await G.read.names(nodes.flatMap(node => G.words.named(G.words.firstLine(node.words).line))); return node => G.words.plain(G.words.firstLine(node.words).line, named) || 'Untitled'; };
       // Tags: the one with the most nodes is kept unless another is chosen; the others' nodes, child tags, properties, the
       // values and links that point at them and the bullets on their pages go to it, and then they are deleted.
