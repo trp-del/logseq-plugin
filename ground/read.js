@@ -35,6 +35,8 @@
      read.heldUnder(node, value)  the name of the property under which one node holds another (uuids), or ''
      read.graph()             the open graph's name
      read.newPages(since)     the plain, untagged pages made since a time in milliseconds (never kept): [{ id, uuid, title }]
+     read.search(words, limit, brief)  brief: for a list that says a node's words, tag and status only, no day is read, so it
+                              answers sooner
      read.search(words)       Logseq's own search for the words, its order kept: [node]; before them, the page of that name
                               (in any case) and every node whose words are exactly these, read from the graph itself, so one
                               Logseq's search misses is still found. Words found in a value a node holds answer that node
@@ -243,20 +245,21 @@ async function opened(to) {
   return { id: found.id, uuid: String(found.uuid).toLowerCase(), isPage, title: String(found.title || found.originalName || found.name || ''), kind: !isPage ? '' : /\.class\//.test(ident) ? 'tag' : /\.property\//.test(ident) ? 'property' : '' };
 }
 
-async function describe(ids) {
+async function describe(ids, brief = false) {   // brief: no days or times, which are most of the questions
+  const unless = query => (brief ? Promise.resolve([]) : q(query));
   const list = [...new Set(ids)].filter(isId), out = new Map();
   if (!list.length) return out;
   const these = among('?b', list);
   const [titled, tagged, dated, written, status, pages, tags, ...moments] = await Promise.all([
     q(`[:find ?b ?u ?t :where ${these} [?b :block/uuid ?u] [?b :block/title ?t] ${LIVE}]`),
     q(`[:find ?b ?t ?tx :where ${these} [?b :block/tags ?t ?tx]]`),
-    q(`[:find ?b ?attr ?day ?name :where ${these} [?prop :logseq.property/type :date] [?prop :db/ident ?attr] [?prop :block/title ?name] [?b ?attr ?d] [?d :block/journal-day ?day]]`),
-    q(`[:find ?b ?day :where ${these} [?b :block/page ?p] [?p :block/journal-day ?day]]`),
+    unless(`[:find ?b ?attr ?day ?name :where ${these} [?prop :logseq.property/type :date] [?prop :db/ident ?attr] [?prop :block/title ?name] [?b ?attr ?d] [?d :block/journal-day ?day]]`),
+    unless(`[:find ?b ?day :where ${these} [?b :block/page ?p] [?p :block/journal-day ?day]]`),
     q(`[:find ?b ?s :where ${these} [?b :logseq.property/status ?s]]`),
     q(`[:find ?b :where ${these} [?b :block/name]]`),
     lineTags(),
-    Promise.all([q(`[:find ?b ?c :where ${these} [?b :block/created-at ?c]]`), q(`[:find ?b ?u :where ${these} [?b :block/updated-at ?u]]`)]),
-    q(`[:find ?b ?attr ?v :where ${these} [(ground [:logseq.property/deadline :logseq.property/scheduled]) [?attr ...]] [?b ?attr ?v]]`).catch(() => []),
+    Promise.all([unless(`[:find ?b ?c :where ${these} [?b :block/created-at ?c]]`), unless(`[:find ?b ?u :where ${these} [?b :block/updated-at ?u]]`)]),
+    unless(`[:find ?b ?attr ?v :where ${these} [(ground [:logseq.property/deadline :logseq.property/scheduled]) [?attr ...]] [?b ?attr ?v]]`).catch(() => []),
   ]);
   const times = moments[0], dueRows = moments[1];
   const tagOf = new Map(), tagsOn = new Map();
@@ -349,7 +352,7 @@ async function names(uuids) {
   return new Map(want.filter(u => seen.get(u) != null).map(u => [u, seen.get(u)]));
 }
 
-async function search(words, limit = 40) {
+async function search(words, limit = 40, brief = false) {
   const typed = String(words).trim(), asked = typed.toLowerCase();
   /* Logseq's search reads an index of its own, which can lack older notes (seen 27 November 2026): the name is asked of the graph
      too. A page is found by its name in any case, a bullet by its exact words: both are looked up, where putting every node's
@@ -366,7 +369,7 @@ async function search(words, limit = 40) {
   const ids = [...new Set(all.map(id => (value.has(id) ? holder.get(id) : id)).filter(isId))];
   if (!ids.length) return [];
   // A tag and a property found by name say that they are one.
-  const [nodes, kinds] = await Promise.all([describe(ids), q(`[:find ?b ?k :where ${among('?b', ids)} [?b :block/tags ?t] [?t :db/ident ?k]]`)]);
+  const [nodes, kinds] = await Promise.all([describe(ids, brief), q(`[:find ?b ?k :where ${among('?b', ids)} [?b :block/tags ?t] [?t :db/ident ?k]]`)]);
   const kind = new Map();
   for (const [b, k] of kinds) { const name = bare(k) === 'logseq.class/Tag' ? 'Tag' : bare(k) === 'logseq.class/Property' ? 'Property' : ''; if (name) kind.set(b, name); }
   return ids.map(id => { const node = nodes.get(id); return node && !node.tag && kind.has(id) ? { ...node, tag: kind.get(id) } : node; }).filter(Boolean);

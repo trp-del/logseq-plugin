@@ -337,6 +337,12 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await page.keyboard.press('Escape'); await wait(400);
       return is(got, [true, 0, true, 1]);
     });
+    await step('the corner\'s found notes come while words are still being typed', async () => {   // 28 November 2026: "things can be blank after typing then the results will appear"
+      await page.keyboard.press('Meta+Shift+p'); await wait(600);
+      await page.keyboard.type('che', { delay: 250 }); const early = await count('.lk-menu .lk-found-line.lk-item');
+      await wait(900); await page.keyboard.press('Escape'); await wait(400);
+      return is(early > 0, true);
+    });
     await step('a tap on Shift looks at the lit line beside the list, the arrows move the look, a capital does not open it, Escape closes it first', async () => {   // 27 November 2026: "hit shift when something is highlighted ... like a quicklooks"
       const look = () => page.evaluate(() => { const p = document.querySelector('.lk-peek'), m = document.querySelector('.lk-menu'); if (!p || p.hidden) return null; const node = p.querySelector('.lk-peeked.whole'); return [node?.dataset.node, !!node?.querySelector('.ls-block') && !p.querySelector('.lk-relhead, .lk-rel'), p.getBoundingClientRect().right <= m.getBoundingClientRect().left]; });
       await page.keyboard.press('Shift'); await wait(1800); const one = await look();

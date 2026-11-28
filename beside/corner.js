@@ -58,7 +58,7 @@ G.part({
     // The icon says what a line is (a page, a tag, a property, a picture, a PDF, a file, a bullet; a task its status). Its tag
     // stands at the right end, and under the words, for what is not a page, the page it is on (the owner, 27 November 2026).
     const notes = async words => {
-      const found = (await G.read.search(words, 12)).slice(0, 8), ids = found.map(node => node.id);
+      const found = (await G.read.search(words, 12, true)).slice(0, 8), ids = found.map(node => node.id);
       const [names, where, files, statuses, tags] = await Promise.all([G.read.names(found.flatMap(node => G.words.named(node.words))), G.read.where(ids), G.read.files(ids), G.read.statuses(), G.read.tags()]);
       const tagAt = new Map([...tags.values()].map(one => [one.title, one.uuid]));
       const sits = await G.read.names((where.size ? [...where.values()] : []).flatMap(steps => G.words.named(steps[0]?.words || '')));

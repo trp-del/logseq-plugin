@@ -278,40 +278,45 @@ function make(at, items, opts, parent) {
       if (opts.search) find(field.value.trim());   // first: it marks the lines found for the letters before as old
       lightIn(0);
     };
-    // What the words find elsewhere comes under the lines, a moment later; an answer overtaken by a later letter is dropped.
-    // What was found for the letters before stays where it is until then, and the two change places at once: a list emptied at
-    // each letter and filled again a moment later seems to start over (the owner, 28 November 2026).
-    let asked = 0, wait = 0;
+    // What the words find elsewhere comes under the lines as soon as it is read. One question at a time: it is asked at the first
+    // letter, and again, for the words as they then are, when the answer is back. Each answer is shown, also one the typing has
+    // gone past, so lines come while you type (the owner, 28 November 2026: "things can be blank after typing"). What was found
+    // for the letters before stays until then, and the two change places at once.
+    let latest = '', busy = false;
     const find = words => {
-      const before = [...menu.querySelectorAll('.lk-found-line, .lk-item-found')];
-      win.clearTimeout(wait); const mine = ++asked;
-      looking = !!words;
-      if (!words) { for (const el of before) el.remove(); return; }
-      for (const el of before) el.classList.add('lk-stale');
-      wait = win.setTimeout(async () => {
-        let found = [];
-        try { found = await opts.search(words); } catch (error) { console.error('Logseq Plugin: the search did not answer', error); }
-        if (mine !== asked || !menu.isConnected) return;
-        looking = false;
-        const lost = !!menu.querySelector('.lk-item.lit.lk-stale');
-        for (const el of menu.querySelectorAll('.lk-found-line, .lk-item-found')) el.remove();
-        const same = opts.searchName === '';   // more of the same list: lines like the others, under no name
-        for (const item of found) {
-          const row = doc.createElement('button'); row.type = 'button'; row.className = same ? 'lk-item lk-item-found' : 'lk-item lk-found-line'; row.setAttribute('role', 'menuitem'); row.dataset.i = items.length; items.push(item);
-          const want = words.toLowerCase().split(/\s+/).filter(Boolean);
-          if (same) { row.innerHTML = `<span class="lk-item-icon">${item.icon || ''}</span><span class="lk-item-word">${G.esc(item.word)}</span>${item.value ? `<span class="lk-item-value">${G.esc(item.value)}</span>` : ''}`; G.node.hit(row.querySelector('.lk-item-word'), want); list.insertBefore(row, extra); continue; }
-          const { tag, page } = item.under || {};
-          row.innerHTML = `<span class="lk-item-icon">${item.icon || ''}</span><span class="lk-found-text"><span class="lk-found-first"><span class="lk-found-words">${G.esc(item.word)}</span>${tag ? `<a class="lk-tag" data-to="${G.esc(tag.to)}">${G.esc(tag.name)}</a>` : ''}</span>${page ? `<span class="lk-sits"><a class="lk-step" data-to="${G.esc(page.to)}">${G.esc(page.name)}</a></span>` : ''}</span>`;
-          G.node.hit(row.querySelector('.lk-found-words'), want);
-          list.insertBefore(row, extra);
-        }
-        if (!walked) lightIn(0);   // the first line, which is the first note found where no command has the words
-        else if (lost) lightIn(lit);   // the light the arrows had put on an old line stays at its place
-        if (entered) press();
-      }, 140);
+      latest = words; looking = !!words;
+      for (const el of menu.querySelectorAll('.lk-found-line, .lk-item-found')) { if (words) el.classList.add('lk-stale'); else el.remove(); }
+      if (words && !busy) ask();
+    };
+    const ask = async () => {
+      const words = latest; let found = [];
+      busy = true;
+      try { found = await opts.search(words); } catch (error) { console.error('Logseq Plugin: the search did not answer', error); }
+      busy = false;
+      if (!menu.isConnected || !latest) return;
+      const current = latest === words;
+      if (current || found.length) show(found, words, current);
+      if (!current) return ask();
+      looking = false;
+      if (entered) press();
+    };
+    const show = (found, words, current) => {
+      const lost = !!menu.querySelector('.lk-item.lit.lk-stale');
+      for (const el of menu.querySelectorAll('.lk-found-line, .lk-item-found')) el.remove();
+      const same = opts.searchName === '';   // more of the same list: lines like the others, under no name
+      for (const item of found) {
+        const row = doc.createElement('button'); row.type = 'button'; row.className = same ? 'lk-item lk-item-found' : 'lk-item lk-found-line'; row.classList.toggle('lk-stale', !current); row.setAttribute('role', 'menuitem'); row.dataset.i = items.length; items.push(item);
+        const want = words.toLowerCase().split(/\s+/).filter(Boolean);
+        if (same) { row.innerHTML = `<span class="lk-item-icon">${item.icon || ''}</span><span class="lk-item-word">${G.esc(item.word)}</span>${item.value ? `<span class="lk-item-value">${G.esc(item.value)}</span>` : ''}`; G.node.hit(row.querySelector('.lk-item-word'), want); list.insertBefore(row, extra); continue; }
+        const { tag, page } = item.under || {};
+        row.innerHTML = `<span class="lk-item-icon">${item.icon || ''}</span><span class="lk-found-text"><span class="lk-found-first"><span class="lk-found-words">${G.esc(item.word)}</span>${tag ? `<a class="lk-tag" data-to="${G.esc(tag.to)}">${G.esc(tag.name)}</a>` : ''}</span>${page ? `<span class="lk-sits"><a class="lk-step" data-to="${G.esc(page.to)}">${G.esc(page.name)}</a></span>` : ''}</span>`;
+        G.node.hit(row.querySelector('.lk-found-words'), want);
+        list.insertBefore(row, extra);
+      }
+      if (!walked) lightIn(0);   // the first line, which is the first note found where no command has the words
+      else if (lost) lightIn(lit);   // the light the arrows had put on an old line stays at its place
     };
     const press = () => { entered = false; const row = menu.querySelector('.lk-item.lit:not([hidden])') || seen()[lit]; const words = field.value.trim(); if (row === extra && made) { done(); made.take(); } else if (row && row === hint) other(); else if (row) take(row); else if (opts.enter && words) { done(); opts.enter(words); } };
-    offs.push(() => win.clearTimeout(wait));
     if (!tree && !opts.peek) offs.push(on(menu, 'pointermove', event => {   // the pointer moves the one light (an outline and a list that peeks have their own, above and below)
       const row = pointed(event); if (!row || row.hidden || row.classList.contains('lit') || row.classList.contains('lk-path')) return;
       walked = true; lightIn(seen().indexOf(row));
