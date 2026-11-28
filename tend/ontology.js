@@ -102,6 +102,7 @@ G.part({
    edge, as a wrapped tag goes to the next line. The page and its areas keep Logseq's own step, as do a menu of tags and
    Search's kinds. */
 @container lk-list (max-width: 300px) {
+  .lk-ontology.lk-map .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-fold, .lk-ontology.lk-map .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line > .lk-bul { left: 0; margin-left: 0; }   /* an area of the page is often this narrow, and keeps Logseq's step: its arrow and bullet stay where its hairlines run (the narrow lists' step out left them 8 beside the lines) */
   .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row { padding-left: calc(var(--lk-depth, 0) * ${G.outline.NARROW}px); }
   .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row:not([style*="--lk-depth: 0;"]) { background: ${G.outline.guides(18, G.outline.NARROW)} 0 0 / calc(var(--lk-depth, 0) * ${G.outline.NARROW}px - ${G.outline.NARROW - 19}px) 100% no-repeat; }
   .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line { margin-left: -8px; }
