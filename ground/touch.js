@@ -1638,11 +1638,6 @@ const OPENED = `
 .lk-editor .bottom-properties-pills-strip { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 0 !important; overflow: visible !important; width: 100% !important; }
 .lk-editor :is(.bottom-property-pill, .property-pair.property-panel-row) { display: grid !important; grid-template-columns: calc(var(--lk-keycol) + var(--lk-gutter)) minmax(0, 1fr) !important; gap: 0 !important; align-items: start !important; min-height: var(--lk-line-h); height: auto !important; width: 100% !important; max-width: none !important; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; outline: 0 !important; overflow: visible !important; font-size: var(--lk-line-size) !important; line-height: 20px !important; transition: margin-bottom .14s ease; }
 .lk-editor .bottom-property-pill::after { content: none !important; }
-/* The room under a value's row eases open as a node dug into it comes in. While a node dug further in rolls up, every room
-   round it follows it frame by frame instead: eased, each room started its move again at every frame and fell behind, so the
-   page's title block, which holds them all, stood still and then shrank by hundreds of px in three frames as the room caught up
-   (closing a third dug level with Escape: 455 and 530 px). */
-.lk-open:has(.lk-dugopen[style*="height"]) .lk-editor :is(.bottom-property-pill, .property-pair.property-panel-row) { transition: none !important; }
 /* Logseq's own "Show hidden properties" is a capsule too: here one quiet line under the rows, not a row. */
 .lk-editor button.bottom-property-pill.bottom-property-hidden-toggle-btn { display: inline-flex !important; align-self: flex-start; align-items: center !important; gap: 4px !important; width: auto !important; min-height: 24px; font-size: var(--lk-small) !important; color: var(--lk-off) !important; cursor: pointer; text-align: left; justify-content: flex-start; }
 .lk-editor button.bottom-property-pill.bottom-property-hidden-toggle-btn:is(:hover, :focus-visible) { color: var(--lk-text) !important; }
