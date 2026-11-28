@@ -252,13 +252,14 @@ function make(at, items, opts, parent) {
     const lightIn = to => { const all = seen(); for (const row of menu.querySelectorAll('.lk-item.lit')) row.classList.remove('lit'); if (!all.length) { lit = -1; lightUnder(menu.querySelector('.lk-item-make:not([hidden])')); peeks.follow(null); return; } lit = (to + all.length) % all.length; all[lit].classList.add('lit'); all[lit].scrollIntoView({ block: 'nearest' }); lightUnder(all[lit]); peeks.follow(items[Number(all[lit].dataset.i)]); };
     // Whether the person has moved the light since the last letter, and whether Enter came before the notes had answered.
     let walked = false, looking = false, entered = false;
+    const OWN = '.lk-item:not(.lk-item-make, .lk-item-found, .lk-found-line)';   // the list's own lines, which the words narrow
     const narrow = () => {
       const want = field.value.trim().toLowerCase().split(/\s+/).filter(Boolean); let exact = false;
       for (const el of menu.querySelectorAll('.lk-group, .lk-gap')) el.hidden = want.length > 0;
       menu.classList.toggle('lk-narrowed', want.length > 0);   // a narrowed outline stands open: no fold arrows
       if (!want.length) { foldUp(); for (const row of outline) { row.classList.remove('lk-path'); G.node.hit(row.querySelector('.lk-item-word'), []); } }
-      if (want.length) for (const row of menu.querySelectorAll('.lk-item:not(.lk-item-make)')) { const text = `${row.textContent} ${row.dataset.also || ''}`.toLowerCase(); row.hidden = !want.every(word => text.includes(word)); if (row.textContent.toLowerCase().trim() === field.value.trim().toLowerCase()) exact = true; }
-      if (!tree) for (const row of menu.querySelectorAll('.lk-item:not(.lk-item-make)')) G.node.hit(row.querySelector('.lk-item-word'), row.hidden ? [] : want);   // the letters that found it, marked as every list marks them
+      if (want.length) for (const row of menu.querySelectorAll(OWN)) { const text = `${row.textContent} ${row.dataset.also || ''}`.toLowerCase(); row.hidden = !want.every(word => text.includes(word)); if (row.textContent.toLowerCase().trim() === field.value.trim().toLowerCase()) exact = true; }
+      if (!tree) for (const row of menu.querySelectorAll(OWN)) G.node.hit(row.querySelector('.lk-item-word'), row.hidden ? [] : want);   // the letters that found it, marked as every list marks them
       if (want.length && tree) {   // each tag found under the tags it sits under, and the letters that found it
         const state = G.tags.found(outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: row })), row => !row.hidden);
         outline.forEach((row, i) => { row.hidden = !state[i]; row.classList.toggle('lk-path', state[i] === 'path'); G.node.hit(row.querySelector('.lk-item-word'), state[i] === 'hit' ? want : []); });
@@ -266,29 +267,33 @@ function make(at, items, opts, parent) {
       if (opts.rank) {   // the closest first: the words as typed at a word's start, then anywhere, then apart; the shorter before the longer
         const phrase = want.join(' '), score = row => { const text = row.querySelector('span:not(.lk-item-icon)').textContent.toLowerCase(); return (text.startsWith(phrase) || text.includes(' ' + phrase) ? 0 : text.includes(phrase) ? 1 : 2) * 1000 + text.length; };
         const order = want.length ? [...first].sort((a, b) => (a.hidden - b.hidden) || score(a) - score(b)) : first;
-        for (const row of order) list.insertBefore(row, extra);
+        const end = list.querySelector('.lk-item-found, .lk-found-line') || extra;   // the commands stay over what was found for the letters before
+        for (const row of order) list.insertBefore(row, end);
         if (!want.length) for (const el of rest) list.insertBefore(el, first[rest.at.get(el)] || extra);
       }
       made = opts.make && field.value.trim() && !exact ? opts.make(field.value.trim()) : null;
       extra.hidden = !made; if (made) extra.innerHTML = `<span class="lk-item-icon">${G.touch.icon('plus', 14)}</span><span>${G.esc(made.word)}</span>`;
       if (hint) hint.hidden = !field.value.trim();
       walked = entered = false;
-      if (opts.search) find(field.value.trim());   // first: it takes away the lines found for the letters before
+      if (opts.search) find(field.value.trim());   // first: it marks the lines found for the letters before as old
       lightIn(0);
     };
     // What the words find elsewhere comes under the lines, a moment later; an answer overtaken by a later letter is dropped.
+    // What was found for the letters before stays where it is until then, and the two change places at once: a list emptied at
+    // each letter and filled again a moment later seems to start over (the owner, 28 November 2026).
     let asked = 0, wait = 0;
     const find = words => {
-      for (const el of menu.querySelectorAll('.lk-found-line, .lk-item-found')) el.remove();
+      const before = [...menu.querySelectorAll('.lk-found-line, .lk-item-found')];
       win.clearTimeout(wait); const mine = ++asked;
       looking = !!words;
-      if (!words) return;
+      if (!words) { for (const el of before) el.remove(); return; }
+      for (const el of before) el.classList.add('lk-stale');
       wait = win.setTimeout(async () => {
         let found = [];
         try { found = await opts.search(words); } catch (error) { console.error('Logseq Plugin: the search did not answer', error); }
         if (mine !== asked || !menu.isConnected) return;
         looking = false;
-        if (!found.length) { if (entered) press(); return; }
+        const lost = !!menu.querySelector('.lk-item.lit.lk-stale');
         for (const el of menu.querySelectorAll('.lk-found-line, .lk-item-found')) el.remove();
         const same = opts.searchName === '';   // more of the same list: lines like the others, under no name
         for (const item of found) {
@@ -301,6 +306,7 @@ function make(at, items, opts, parent) {
           list.insertBefore(row, extra);
         }
         if (!walked) lightIn(0);   // the first line, which is the first note found where no command has the words
+        else if (lost) lightIn(lit);   // the light the arrows had put on an old line stays at its place
         if (entered) press();
       }, 140);
     };
@@ -328,7 +334,7 @@ function make(at, items, opts, parent) {
       else if (event.key === 'ArrowDown') { walked = true; lightIn(lit + 1); }
       else if (event.key === 'ArrowUp') { walked = true; lightIn(lit - 1); }
       else if (event.key === 'Enter' && event.altKey && opts.alt) other();   // the list closes; with no words typed nothing is done, the lit line least of all
-      else if (event.key === 'Enter') { if (looking && !walked && seen()[lit] === extra) entered = true; else press(); }
+      else if (event.key === 'Enter') { if (looking && !walked && (seen()[lit] === extra || seen()[lit]?.classList.contains('lk-stale'))) entered = true; else press(); }   // Enter before the answer waits for it
       else if (event.key === 'Escape' && peeks.open) peeks.close();
       else if (event.key === 'Escape') done();
       // A letter stays in this line: with a bullet being written, Logseq would otherwise take "[" and the like into the bullet.

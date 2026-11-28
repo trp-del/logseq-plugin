@@ -329,6 +329,14 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       return is(await page.evaluate(() => { const rows = [...document.querySelectorAll('.lk-menu .lk-found-line.lk-item')], bullet = rows.find(r => r.querySelector('.lk-bul') && r.querySelector('.lk-sits'));
         return [rows[0].classList.contains('lit'), document.querySelectorAll('.lk-menu .lk-item.lit').length, rows.some(r => r.querySelector('.lk-found-first > a.lk-tag[data-to]')?.textContent === 'Doctor' && !r.querySelector('.lk-sits')), !!bullet?.querySelector('.lk-sits a.lk-step[data-to]') && !/^on /.test(bullet.querySelector('.lk-sits').textContent)]; }), [true, 1, true, true]);
     });
+    await step('the corner\'s found notes stay in place at each letter, until the new ones are ready', async () => {   // 28 November 2026: "each stroke the list seems to reset itself"
+      await page.keyboard.press('Meta+Shift+p'); await wait(600); await page.keyboard.type('che', { delay: 60 }); await wait(1200);
+      await page.evaluate(() => { const list = document.querySelector('.lk-menu .lk-menu-list'), found = () => list.querySelectorAll('.lk-found-line.lk-item:not([hidden])').length; window.zzFewest = found(); window.zzWatch = new MutationObserver(() => { window.zzFewest = Math.min(window.zzFewest, found()); }); window.zzWatch.observe(list, { childList: true, subtree: true, attributes: true }); });
+      await page.keyboard.type('n', { delay: 30 }); await wait(1200);
+      const got = await page.evaluate(() => { window.zzWatch.disconnect(); const rows = [...document.querySelectorAll('.lk-menu .lk-item:not([hidden])')]; return [window.zzFewest > 0, document.querySelectorAll('.lk-menu .lk-stale').length, rows[0].classList.contains('lit'), document.querySelectorAll('.lk-menu .lk-item.lit').length]; });
+      await page.keyboard.press('Escape'); await wait(400);
+      return is(got, [true, 0, true, 1]);
+    });
     await step('a tap on Shift looks at the lit line beside the list, the arrows move the look, a capital does not open it, Escape closes it first', async () => {   // 27 November 2026: "hit shift when something is highlighted ... like a quicklooks"
       const look = () => page.evaluate(() => { const p = document.querySelector('.lk-peek'), m = document.querySelector('.lk-menu'); if (!p || p.hidden) return null; const node = p.querySelector('.lk-peeked.whole'); return [node?.dataset.node, !!node?.querySelector('.ls-block') && !p.querySelector('.lk-relhead, .lk-rel'), p.getBoundingClientRect().right <= m.getBoundingClientRect().left]; });
       await page.keyboard.press('Shift'); await wait(1800); const one = await look();
