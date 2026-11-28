@@ -359,6 +359,18 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       const got = await page.evaluate(() => [...document.querySelectorAll('.lk-todo .lk-list')].filter(l => l.querySelector('.lk-list-name').innerText === 'Coming up').map(l => [...l.querySelectorAll('.lk-row')].filter(r => r.querySelector('.lk-line').innerText.split('\n')[0] === 'Water the ferns').map(r => !!r.querySelector(':scope > .lk-day').textContent.trim())).flat());
       return is([hint.length > 5, got], [true, [true]]);
     });
+    await step('with the list narrowed by typed words, the strip of time shows only the days of the tasks listed', async () => {   // F254 of the rundown, 28 November 2026
+      const field = page.locator('.lk-todo .lk-field').first(), dated = () => page.evaluate(() => [...document.querySelectorAll('.lk-todo .lk-row > .lk-day')].filter(el => el.textContent.trim()).length);
+      for (const words of ['Zz strip one tomorrow', 'Zz strip two next week', 'Zz strip three 3 december 2027', 'Zz strip four apr 15 2028', 'Zz strip five nov 20'].slice(0, Math.max(0, 5 - await dated()))) {
+        await field.click(); await page.keyboard.type(words, { delay: 10 }); await page.keyboard.press('Enter'); await wait(1600);
+      }
+      const shown = await count('.lk-todo > .lk-time:not([hidden]) .lk-time-dot');
+      await field.click(); await page.keyboard.type('pharmacy', { delay: 20 }); await wait(1000);
+      const got = await page.evaluate(() => { const todo = document.querySelector('.lk-todo'), strip = todo.querySelector(':scope > .lk-time'), listed = new Set([...todo.querySelectorAll('.lk-row')].map(row => row.dataset.uuid));
+        return [listed.size, !strip || strip.hidden || (strip.lkDots || []).every(dot => listed.has(dot.uuid))]; });
+      await page.keyboard.press('Meta+a'); await page.keyboard.press('Backspace'); await wait(900);
+      return is([shown >= 5, ...got], [true, 1, true]);
+    });
     await step('a task opened from its line keeps its bullet, status circle and words where they stood', async () => {   // the owner, 27 November 2026: "the status icon shifts"
       const row = page.locator('.lk-todo .lk-row', { hasText: 'Ring the pharmacy' });
       const stand = () => row.evaluate(el => { const root = el.querySelector(el.dataset.open ? ':scope > .lk-open > .lk-editor .block-main-container' : ':scope > .lk-line'), base = el.getBoundingClientRect();
