@@ -1582,13 +1582,17 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       // broken across two, and a tag that starts a line of its own starts on the words' edge, right under the line before it.
       await page.evaluate(() => { window.resizeTo(700, 560); window.logseq.api.set_left_sidebar_visible(true); window.logseq.api.set_right_sidebar_visible(true); }); await wait(2500);
       const seen = { broken: [], indented: [], rows: 0, width: 0 };
+      /* The rows are read once the page opened has its own (up to 8 s), not after a fixed wait: read 1.8 s after the page was
+         asked for, on a walk's Logseq slowed by others running beside it, no row was there yet. */
+      const rowsIn = at => page.waitForFunction(u => !!document.querySelector(`#main-content-container .lk-relwrap[data-uuid="${u}"] .lk-relpage .lk-row`), at, { timeout: 8000 }).then(() => true, () => false);
       // a row of Dr. Mei Chen's given two more tags with long names, so two tags stand after its words; taken off again after
       await goto(CHEN);
-      const tagged = await box.frame().evaluate(async () => { const G = window.PluginDoor, tags = [...(await G.read.tags()).values()], row = G.host().querySelector('#main-content-container .lk-relpage .lk-row'); const put = [];
+      if (!(await rowsIn(CHEN))) { await page.evaluate(() => { window.logseq.api.set_left_sidebar_visible(false); window.logseq.api.set_right_sidebar_visible(false); window.resizeTo(1100, 800); }); await wait(1500); return 'no row of Relations under Dr. Mei Chen 8 s after the page was opened'; }
+      const tagged = await box.frame().evaluate(async chen => { const G = window.PluginDoor, tags = [...(await G.read.tags()).values()], row = G.host().querySelector(`#main-content-container .lk-relwrap[data-uuid="${chen}"] .lk-relpage .lk-row`); const put = [];
         for (const title of ['Hospitalization', 'Pharmacological Agent']) { const tag = tags.find(one => one.title === title); if (tag && !(await G.read.tagsOf((await G.read.node(row.dataset.uuid)).id)).includes(tag.id)) { await G.write.tag(row.dataset.uuid, tag.uuid); put.push(tag.uuid); } }
-        return { uuid: row.dataset.uuid, put }; });
+        return { uuid: row.dataset.uuid, put }; }, CHEN);
       for (const at of [FATIGUE, CHEN]) {
-        await goto(at); await wait(800);
+        await goto(at); await rowsIn(at); await wait(800);
         const got = await page.evaluate(() => {
           const broken = [], indented = [], probe = document.createElement('span'); probe.style.cssText = 'position:fixed;left:-9999px;white-space:nowrap'; document.body.appendChild(probe);
           for (const words of [...document.querySelectorAll('#main-content-container .lk-relpage .lk-row > .lk-line > .lk-words')].filter(el => el.offsetParent)) {
