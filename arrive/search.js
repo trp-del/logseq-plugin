@@ -106,7 +106,7 @@ G.part({
           const vals = doc.createElement('div'); vals.className = 'lk-choice-vals' + (all && line.tree ? ' lk-choice-tree' : '');
           for (const item of items) {
             const b = doc.createElement('button'); b.type = 'button'; b.className = 'lk-choice' + (item === box.lit ? ' lit' : ''); b.dataset.face = line.face === 'tag' ? 'tag' : '';
-            if (all && line.tree) { b.style.paddingLeft = `${(item.depth || 0) * G.outline.STEP}px`; b.insertAdjacentHTML('beforeend', G.outline.ARROW); }   // the one outline of tags: a level steps in as in Ontology and a menu of tags
+            if (all && line.tree) { b.classList.add('lk-outline-line'); b.style.paddingLeft = `${(item.depth || 0) * G.outline.STEP}px`; b.style.setProperty('--lk-d', item.depth || 0); b.insertAdjacentHTML('beforeend', G.outline.ARROW + G.outline.BULLET); }   // the one outline of tags: a level steps in as in Ontology and a menu of tags, with its bullet and hairlines (F81)
             b.append(item.label); if (item.count != null) { const n = doc.createElement('small'); n.textContent = item.count; b.append(n); }
             b.lkTake = item.take; vals.append(b);
           }

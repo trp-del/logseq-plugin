@@ -40,6 +40,8 @@
      G.outline.fold(els, items)  the same put on the elements drawn for the items: hidden, lk-kids (tags under it), lk-shut, aria-expanded
      G.outline.guides(at, step)  the hairlines down from each level's bullet, a background whose bullet stands at px at in its step
                                  (STEP unless another is given)
+     G.outline.BULLET            the bullet's markup (lk-item-bul), after the arrow; a line outside a menu is lk-outline-line, its
+                                 depth in --lk-d and its step as its padding-left: the menu's line, bullet and hairlines
      G.outline.ARROW             the fold arrow's markup (lk-outline-fold): down while the tag is open, shown under the pointer and
                                  always once folded, as Logseq's own
    A line keeps what it shows; what is folded is folded in every place, by the tag's name (G.folds).
@@ -68,6 +70,7 @@ G.outline = {
     return state;
   },
   guides: (at, step = STEP) => `repeating-linear-gradient(90deg, transparent 0 ${at - .5}px, var(--lk-line) ${at - .5}px ${at + .5}px, transparent ${at + .5}px ${step}px)`,
+  BULLET: '<span class="lk-item-bul" aria-hidden="true"></span>',
   get ARROW() { return `<span class="lk-outline-fold" aria-hidden="true">${G.touch.icon('chevron-right', 14)}</span>`; },
 };
 G.menu = (at, items, opts = {}) => { close?.(); return make(at, items, opts, null); };
@@ -385,20 +388,23 @@ G.menu.CSS = `
 .lk-menu.lk-menu-tree { min-width: 16rem; max-width: min(30rem, calc(100vw - 16px)); }
 .lk-menu-tree .lk-item { position: relative; gap: 0; min-height: 0; padding-top: ${G.outline.PAD}px; padding-bottom: ${G.outline.PAD}px; font-size: ${G.outline.SIZE}; line-height: ${G.outline.LEAD}px; }
 .lk-menu-tree .lk-item[data-face] { font-size: ${G.outline.SIZE}; }
+/* A line of the outline drawn outside a menu (Search's kinds: lk-outline-line, with --lk-d its depth and padding-left its step):
+   the menu's line, 26 high at the small size, its fold arrow, its bullet and its hairlines (F81 of the rundown). */
+.lk-outline-line.lk-outline-line, .lk-outline-line.lk-outline-line[data-face] { position: relative; display: flex; align-items: center; gap: 0; padding-top: 0; padding-bottom: 0; font-size: ${G.outline.SIZE}; line-height: ${G.outline.LEAD + 2 * G.outline.PAD}px; background-clip: content-box; }   /* said twice over, past the place's own look for its buttons; lit from where the tag hangs, as the menu's one highlight is */
 /* The outline's fold arrow, wherever tags stand as an outline (G.outline.ARROW). */
 .lk-outline-fold { flex: none; width: 16px; display: inline-flex; align-items: center; justify-content: center; align-self: stretch; color: var(--lk-off); opacity: 0; visibility: hidden; position: relative; z-index: 1; }
 .lk-outline-fold > * { transform: rotate(90deg); transition: transform var(--lk-fade); }   /* down while the tag is open, as Logseq's own arrow; the arrow is a letter of Logseq's icon face or a picture, and both turn (the rule named a picture only, so the arrow never turned) */
 .lk-kids > .lk-outline-fold { visibility: visible; cursor: pointer; }
 .lk-kids:is(:hover, :focus-visible, .lit, .lk-shut) > .lk-outline-fold { opacity: 1; }
 .lk-shut > .lk-outline-fold > * { transform: none; }
-.lk-menu .lk-item.lk-shut > .lk-item-bul::before { box-shadow: 0 0 0 4.8px var(--lk-bullet-ring); }   /* folded: the ring Logseq puts round a folded bullet */
+:is(.lk-menu .lk-item, .lk-outline-line).lk-shut > .lk-item-bul::before { box-shadow: 0 0 0 4.8px var(--lk-bullet-ring); }   /* folded: the ring Logseq puts round a folded bullet */
 .lk-menu-tree.lk-narrowed .lk-outline-fold { visibility: hidden !important; }
 .lk-menu-tree.lk-narrowed .lk-item.lk-shut > .lk-item-bul::before { box-shadow: none; }
-.lk-menu .lk-item-bul { flex: none; width: 16px; margin-right: 4px; display: inline-flex; align-items: center; justify-content: center; align-self: stretch; }
-.lk-menu .lk-item-bul::before { content: ""; width: 6.4px; height: 6.4px; border-radius: 50%; background: var(--lk-bullet); opacity: .8; }
+:is(.lk-menu, .lk-outline-line) .lk-item-bul { flex: none; width: 16px; margin-right: 4px; display: inline-flex; align-items: center; justify-content: center; align-self: stretch; }
+:is(.lk-menu, .lk-outline-line) .lk-item-bul::before { content: ""; width: 6.4px; height: 6.4px; border-radius: 50%; background: var(--lk-bullet); opacity: .8; }
 /* One hairline down from each tag through the tags under it, through the middle of its bullet, as Logseq's outline draws it
    (the owner, 26 November 2026: "menus that have you select tags should probably have bullet outline too"). */
-.lk-menu-tree .lk-item::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--lk-d, 0) * ${STEP}px); pointer-events: none; background: ${G.outline.guides(24)}; }   /* Logseq's step between levels, so a fold arrow stands clear of the line */
+:is(.lk-menu-tree .lk-item, .lk-outline-line)::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--lk-d, 0) * ${STEP}px); pointer-events: none; background: ${G.outline.guides(24)}; }   /* Logseq's step between levels, so a fold arrow stands clear of the line */
 .lk-menu-tree .lk-item:is(:focus, .lit, .lk-under) { background: none; }   /* the outline's one highlight is drawn under the line instead */
 .lk-menu .lk-glow { position: absolute; right: 5px; border-radius: var(--lk-corner); background: var(--lk-lit); pointer-events: none; opacity: 0; transition: left .14s ease-out, top .14s ease-out, height .14s ease-out, opacity .1s ease-out; }
 .lk-menu .lk-glow.on { opacity: 1; }
