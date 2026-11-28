@@ -1794,19 +1794,29 @@ ${PAGE} :is(.unlinked-references, .fade-in:has(> .unlinked-references)) { displa
    A page's own arrow stays, in the place the line's bullet had: it unfolds what the page keeps folded (a tag's Extends and
    properties), and nothing else opens those. */
 const ARROW = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='6 4 12 16'%3E%3Cpath d='M9 6l6 6l-6 6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")";   // the one fold arrow, thin, as every list's (the owner's marked pages, 26 November 2026)
-/* Logseq's own tick box where it takes the plugin's look (lk-tick, drawn alike): the page's ground, the edge, the check and the
-   dash of "some ticked" in the text colour, no blue. */
-const TICKED = at => `
-${at} button.ui__checkbox { position: relative; box-sizing: border-box; width: var(--lk-mark-box) !important; min-width: var(--lk-mark-box) !important; height: var(--lk-mark-box) !important; padding: 0 !important; border: 1px solid var(--lk-text) !important; border-radius: var(--lk-corner-tick) !important; background: none !important; color: inherit !important; box-shadow: none !important; outline: none !important; }
-${at} button.ui__checkbox:is([aria-checked="true"], [aria-checked="indeterminate"]) { background: var(--lk-paper) !important; border-color: var(--lk-text) !important; }
-${at} button.ui__checkbox > * { display: none !important; }
-${at} button.ui__checkbox[aria-checked="true"]::before { content: ""; position: absolute; inset: 0; background: var(--lk-text); -webkit-mask: var(--lk-tick-mark) center / 9px 9px no-repeat; mask: var(--lk-tick-mark) center / 9px 9px no-repeat; }
-${at} button.ui__checkbox[aria-checked="indeterminate"]::before { content: ""; position: absolute; left: 3px; right: 3px; top: 6.25px; height: 1.5px; border-radius: 1px; background: var(--lk-text); }`;
+/* Every tick box Logseq draws, wherever it stands, takes the plugin's look (lk-tick, drawn alike): the page's ground, the edge,
+   the check and the dash of "some ticked" in the text colour, no blue (the owner, 28 November 2026: "all checkboxes should look
+   the same"). Logseq's own button, and the plain boxes of its older forms and of a plugin's settings. */
+const TICKED = (() => {
+  const button = 'html button.ui__checkbox', plain = ['html input.form-checkbox[type=checkbox]', 'html .cp__plugins-settings-inner input[type=checkbox]'];
+  const each = after => plain.map(one => one + after).join(', ');
+  const box = 'position: relative; box-sizing: border-box; width: var(--lk-mark-box) !important; min-width: var(--lk-mark-box) !important; height: var(--lk-mark-box) !important; padding: 0 !important; border: 1px solid var(--lk-text) !important; border-radius: var(--lk-corner-tick) !important; color: inherit !important; box-shadow: none !important; outline: none !important;';
+  const check = 'content: ""; position: absolute; inset: 0; background: var(--lk-text); -webkit-mask: var(--lk-tick-mark) center / 9px 9px no-repeat; mask: var(--lk-tick-mark) center / 9px 9px no-repeat;';
+  const dash = 'content: ""; position: absolute; left: 3px; right: 3px; top: 6.25px; height: 1.5px; border-radius: 1px; background: var(--lk-text);';
+  return `
+${button} { ${box} background: none !important; }
+${button}:is([aria-checked="true"], [aria-checked="indeterminate"]) { background: var(--lk-paper) !important; }
+${button} > * { display: none !important; }
+${button}[aria-checked="true"]::before { ${check} }
+${button}[aria-checked="indeterminate"]::before { ${dash} }
+${each('')} { appearance: none !important; -webkit-appearance: none !important; flex: none; ${box} background: none !important; }
+${each(':checked')} { background: var(--lk-paper) !important; }
+${each(':checked::before')} { ${check} }
+${each(':indeterminate::before')} { ${dash} }`;
+})();
 const OPENED = `
-/* Where the plugin shows a node, a yes-or-no value is the plugin's own tick box (lk-tick): the page's ground, the edge and the
-   check in the text colour, no blue (F132); and a value being written (a number) shows where the caret is by the line under it,
-   as the plugin's own fields do, not by Logseq's blue ring (F137). Logseq's own pages keep Logseq's field. */
-${TICKED('.lk-editor')}
+/* Where the plugin shows a node, a value being written (a number) shows where the caret is by the line under it, as the
+   plugin's own fields do, not by Logseq's blue ring (F137). Logseq's own pages keep Logseq's field. */
 .lk-editor input.ui__input { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; outline: none !important; }
 .lk-editor input.ui__input:focus { box-shadow: inset 0 -1px 0 var(--lk-line) !important; }
 /* One form for every node (25 November 2026: "this does not look like a coherent system to dig"). Logseq draws a page's
@@ -1997,9 +2007,7 @@ ${near}::after { opacity: 1; pointer-events: auto; }
 ${near}:hover:not(:has(a:hover))::after { background: var(--lk-text); -webkit-mask: ${look}, ${wash}; mask: ${look}, ${wash}; }`;
 };
 const MARKS = `
-/* The boxes of Logseq's tables, the one over all rows too (the owner, 28 November 2026: "why are the checkmarks for tables
-   not the black and white ones I setup"). */
-${TICKED('.ls-table')}
+${TICKED}
 /* A tag that moves to a line of its own starts on the words' edge: the # and the × Logseq keeps room for before it hang there
    instead (26 November 2026: "the text must be aligned"). */
 ${IN} .block-tag { padding-left: 0 !important; margin-left: 0 !important; }
