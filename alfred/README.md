@@ -36,7 +36,8 @@ wrote. When it did not (Logseq refused, the plugin is off or does not answer), t
 - **Todo**, `ltd`: the Todo page's list, grouped as it is there. Typing filters, and the line under the field says what ↩ will
   add: the words, and the day they say as its Deadline ("Call the clinic by friday" adds "Call the clinic", deadline Friday);
   ⌘D done, ⌘G doing, ⌘Z takes back what the panel changed last, ⌘O shows the task on its page in Logseq, unfolded and scrolled
-  to. A task deleted in Logseq since the list was drawn is said to be gone, and nothing is written.
+  to. A task deleted in Logseq since the list was drawn is said to be gone, nothing is written, and the
+  list is read again without it (in Home too).
 - **Search**, `ls`: Logseq's own search, each node with its kind and day. The lit one shows whole in the pane beside the
   list: its name and tags, what it holds, the start of its outline, how much points at it. ↩ opens it here, ⌘↩ opens it in
   Logseq, ⌘C copies it whole as Markdown.

@@ -752,7 +752,13 @@ function homeStatus(go, status, words, state) {
   if (go.indexOf("read:") !== 0) return JSON.stringify({});
   const uuid = go.slice(5);
   try { if (ask("todoStatus", { uuid: uuid, status: status }).task === false) return JSON.stringify({}); }   // a page or a bullet lit: nothing is done
-  catch (error) { return redOn("hCount", error); }
+  catch (error) {
+    // Refused (the task deleted since, say): the list is read again from the graph, so a gone task is no longer offered.
+    const again = JSON.parse(homeAnswerFind(words, homeState(state), ""));
+    again.update = again.update || {}; again.update.ids = again.update.ids || {};
+    again.update.ids.hCount = { text: messageFrom(error), colour: "systemRedColor" };
+    return JSON.stringify(again);
+  }
   const out = JSON.parse(homeAnswerFind(words, homeState(state), go, (status === "done" ? "Done" : "Set to " + status) + ".   Undo ⌘Z"));
   out.variables.h_last = uuid;
   return JSON.stringify(out);
@@ -829,12 +835,14 @@ function todoAdd(words) {
 }
 function todoStatus(uuid, status) {
   if (!uuid) return JSON.stringify({});
+  // Refused, or no longer a task: the list is read again from the graph, so what is gone is no longer offered.
+  const refused = said => { const out = JSON.parse(todoAnswer()); out.update = out.update || {}; out.update.ids = out.update.ids || {}; out.update.ids.tNote = { text: messageFrom(said), colour: "systemRedColor" }; return JSON.stringify(out); };
   try {
-    if (ask("todoStatus", { uuid: uuid, status: status }).task === false) return redOn("tNote", "That is no longer a task.");
+    if (ask("todoStatus", { uuid: uuid, status: status }).task === false) return refused("That is no longer a task.");
     const out = JSON.parse(todoAnswer((status === "done" ? "Done" : "Set to " + status) + ".   Undo ⌘Z", uuid));
     out.variables = { last_uuid: uuid };
     return JSON.stringify(out);
-  } catch (error) { return redOn("tNote", error); }
+  } catch (error) { return refused(error); }
 }
 // ⌘Z takes back what this panel changed last, and only that: with nothing changed here it does nothing and says nothing.
 function todoUndo(uuid) {

@@ -1484,11 +1484,23 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
         return { page: pg.uuid, prop: prop.uuid };
       }, [CHEN]);
       await wait(1200); await page.keyboard.press('Escape'); await goto(OCT7);
-      await page.keyboard.press('Meta+k'); await wait(1500); await page.locator('.lk-search .lk-field').fill(''); await page.keyboard.type('dosagezzq', { delay: 30 }); await wait(1800);
+      if (!(await count('.lk-search .lk-field'))) { await page.keyboard.press('Meta+k'); await wait(1500); }   // Cmd-K opens Search, and closes it when it is open
+      await page.locator('.lk-search .lk-field').fill(''); await page.locator('.lk-search .lk-field').focus(); await page.keyboard.type('dosagezzq', { delay: 30 }); await wait(1800);
       const why = await page.evaluate(() => [...document.querySelectorAll('.lk-search .lk-row')].filter(r => /Zza recheck/.test(r.textContent)).map(r => [...r.querySelectorAll('.lk-why')].map(el => el.textContent).join(' ')));
       await page.locator('.lk-search .lk-field').fill(''); await page.keyboard.press('Escape'); await wait(400);
       await box.frame().evaluate(async ({ page, prop }) => { await logseq.Editor.deletePage(page); await logseq.Editor.deletePage(prop).catch(() => {}); }, made); await wait(600);
       return is(why, ['ask Dr. Mei Chen about the dosagezzq']);
+    });
+    await step('a value that links a node reads by the node\'s name wherever values are said (Relations, Search with a kind)', async () => {   // F255, read.held through read.linksNamed
+      const got = await box.frame().evaluate(async ([chen]) => {
+        const G = window.PluginDoor, prop = await G.write.newProperty('Zza held', 'default', false), pg = await logseq.Editor.createPage('Zza held page', {}, { redirect: false });
+        const one = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zza holder'); await new Promise(r => setTimeout(r, 900)); G.read.forget();
+        await G.write.setText(one.uuid, prop.ident, `ask [[${chen}]] about the dose`); await new Promise(r => setTimeout(r, 900));
+        const [node] = await G.read.byUuids([one.uuid]), held = (await G.read.held([node.id])).get(node.id) || {};
+        await logseq.Editor.deletePage(pg.uuid); await logseq.Editor.deletePage(prop.uuid).catch(() => {});
+        return held['Zza held'] || [];
+      }, [CHEN]);
+      return is(got, ['ask Dr. Mei Chen about the dose']);
     });
     /* end of Alfred's answers */
     /* The ground's writes, each asked of the plugin as a part asks it (27 November 2026: six faults found by reading, mended

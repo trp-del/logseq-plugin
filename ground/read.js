@@ -40,7 +40,7 @@
      read.tagged(tagIds)      the nodes holding any of these tags: [node]
      read.values(ids)         id -> [words]   what each node holds under the person's properties, a link read by its name
      read.linksNamed(texts)   the texts with each link to a node, kept by its id, written as [[its name]]
-     read.held(ids)           id -> { name: [words] }   the same, told apart by the property's name
+     read.held(ids)           id -> { name: [words] }   the same, told apart by the property's name, a link read by its name
      read.where(ids)          id -> [{ uuid, words, day }]   where a bullet sits: its page (day: a journal's, else 0), then the bullet it is under
      read.withLines(ids)      which of these nodes keep lines under them
      read.recycled()          Logseq's Recycle, newest first: [{ uuid, words, isPage, from, at }]
@@ -368,8 +368,7 @@ async function values(ids) {
   const [titles, kept] = held.length ? await Promise.all([q(`[:find ?v ?t :where ${among('?v', held)} [?v :block/title ?t]]`), q(`[:find ?v ?n :where ${among('?v', held)} [?v :logseq.property/value ?n]]`)]) : [[], []];
   const said = new Map([...kept.map(([v, n]) => [v, String(n)]), ...titles.map(([v, t]) => [v, String(t)])]);
   const pairs = raw.map(([b, v]) => [b, said.get(v) ?? (typeof v === 'string' ? v : '')]).filter(([, word]) => word);
-  // A link in a value reads by its name (F230); a link with words of its own, [words]([[uuid]]), by those words.
-  const words = (await linksNamed(pairs.map(([, word]) => word.replace(/\[([^\]\n]+)\]\(\[\[[0-9a-f-]{36}\]\]\)/gi, '$1')))).map(unbracketed);
+  const words = await plainNamed(pairs.map(([, word]) => word));   // a link in a value reads by its name (F230)
   pairs.forEach(([b], i) => { if (!out.has(b)) out.set(b, []); out.get(b).push(words[i]); });
   return out;
 }
@@ -380,7 +379,8 @@ async function held(ids) {
   const [props, raw] = await Promise.all([properties(), q(`[:find ?b ?attr ?v :where ${among('?b', list)} [?b ?attr ?v] [?prop :db/ident ?attr] [(namespace ?attr) ?ns] [(= ?ns "user.property")]]`)]);
   const refs = [...new Set(raw.map(([, , v]) => v).filter(v => isId(v) && v < STAMP))];
   const [titles, kept, days] = refs.length ? await Promise.all([q(`[:find ?v ?t :where ${among('?v', refs)} [?v :block/title ?t]]`), q(`[:find ?v ?n :where ${among('?v', refs)} [?v :logseq.property/value ?n]]`), q(`[:find ?v ?d :where ${among('?v', refs)} [?v :block/journal-day ?d]]`)]) : [[], [], []];
-  const said = new Map([...kept.map(([v, n]) => [v, String(n)]), ...titles.map(([v, t]) => [v, W.plain(W.firstLine(String(t)).line, new Map())]), ...days.map(([v, d]) => [v, D.short(Number(d))])]);
+  const named = await plainNamed(titles.map(([, t]) => W.firstLine(String(t)).line));   // a link in a value reads by its name (F255)
+  const said = new Map([...kept.map(([v, n]) => [v, String(n)]), ...titles.map(([v], i) => [v, named[i]]), ...days.map(([v, d]) => [v, D.short(Number(d))])]);
   for (const [b, attr, v] of raw) {
     const prop = props.get(bare(attr)), word = said.get(v) ?? (typeof v === 'string' ? v : typeof v === 'number' && !isId(v) ? String(v) : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : '');
     if (!prop || !word) continue;
@@ -547,6 +547,9 @@ async function linksNamed(texts) {
 }
 // The same words as one plain line: a link's brackets taken away, from the inside out, a tag left as #Name.
 const unbracketed = text => { let out = String(text ?? ''), was; do { was = out; out = out.replace(/#\[\[([^\[\]]+)\]\]/g, '#$1').replace(/\[\[([^\[\]]+)\]\]/g, '$1'); } while (out !== was); return out; };
+/* A value's words as plain words, each link read by its name through linksNamed (F230, F255): a link with words of its own,
+   [words]([[uuid]]), by those words; marks (bold, struck…) taken off as core/words.js plain does. read.values and read.held. */
+const plainNamed = async texts => (await linksNamed(texts.map(text => String(text ?? '').replace(/\[([^\]\n]+)\]\(\[\[[0-9a-f-]{36}\]\]\)/gi, '$1')))).map(text => W.plain(unbracketed(text), new Map()));
 async function asKept(uuid, words) {
   const text = String(words ?? '');
   if (!UUID.test(String(uuid || ''))) return text;
