@@ -75,8 +75,8 @@ On every page Logseq shows (the main page, a page in the right sidebar):
   right end, as before the rebuild;
 - Logseq's own Linked references and two-way tabs are taken away where these lists stand, and its Unlinked references under
   every page;
-- as a page opens in the main view, its own bullets wait, unseen, until the page's place and its Relations above them are in
-  (at most half a second), and then show where they stay, so nothing pushes them down (a journal day, whose lists stand at its
+- as a page opens in the main view, the page waits, unseen, until its place, Logseq's property rows and its Relations above
+  the bullets are in (at most half a second), and then shows whole in one frame, so nothing pushes anything down (a journal day, whose lists stand at its
   foot, does not wait).
 
 A row:

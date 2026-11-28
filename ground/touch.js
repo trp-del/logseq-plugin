@@ -29,8 +29,9 @@
                               opened to be filled
      touch.pages()            Logseq's own pages on screen, each { el, uuid, feed }: the main page, a page in the sidebar,
                               a day in the journals feed (feed: true)
-     touch.hold(el, uuid, what) a page on the main view held still as it opens: its own bullets unseen until each piece above
-                              them (what) is in, at most half a second; gives back done(). touch.HELD the stylesheet for it
+     touch.hold(el, uuid, what) a page on the main view held still as it opens: the whole page unseen until each piece above
+                              its bullets (what) is in and its title's block has come to rest, at most half a second; gives
+                              back done(). touch.HELD the stylesheet for it
      touch.starting()         the plugin's start drawn once: its pieces kept out of sight as they come, until { settle() } has
                               waited for every piece asked for by hold() (at most 1.5 s) and { show(then) } shows them all at once,
                               taking away in the same frame what a plugin loaded again left standing (leave)
@@ -365,8 +366,9 @@ function pageFoot(el, name) {
 
 /* A page held still as it opens (the owner, 28 November 2026: Relations stays above a page's own bullets, "A. Above the bullets,
    as now"). What the plugin puts above the bullets on the main page (the page's place, its Relations) is read from the graph
-   after Logseq has drawn the page, and it would push the bullets down under the eyes. So the bullets stay unseen until each part
-   has said its piece is in, at most HOLD_MS, and then show where they stay. hold(el, uuid, what) -> done(): el is the page from
+   after Logseq has drawn the page, and it would push the bullets down under the eyes; and what stands above them came in one
+   piece after another (the place line, Logseq's property rows, Relations), each a jump. So the whole page stays unseen until
+   each part has said its piece is in and the title's block has come to rest (settle), at most HOLD_MS, and then shows at once. hold(el, uuid, what) -> done(): el is the page from
    pages(), what names the piece being waited for; done() says it is in (more than once is the same). A page is held only once,
    as it opens: a piece drawn again later on the same page, or on a page already shown as the plugin starts, holds nothing. A journal day (its Relations stand at its foot), the
    journals feed, a page in the sidebar and a page opened in a list are never held, nor a page that holds the bullet being
@@ -386,14 +388,28 @@ function holdPage(el, uuid, what) {
   if (one && one.uuid !== uuid) { free(el); one = null; }
   if (!one) { one = { uuid, waiting: new Set(), timer: host().defaultView.setTimeout(() => free(el), HOLD_MS) }; holding.set(el, one); el.setAttribute('data-lk-hold', ''); }
   one.waiting.add(what);
-  return () => { if (holding.get(el) !== one) return; one.waiting.delete(what); if (!one.waiting.size) free(el); };
+  return () => { if (holding.get(el) !== one) return; one.waiting.delete(what); if (!one.waiting.size) settle(el, one); };
+}
+/* Every piece asked for is in: the page is shown once what Logseq itself still draws in the title's block (its property rows)
+   has come to rest, three frames alike, within the same half second (F42, 28 November 2026: the place line, Logseq's property
+   rows and Relations came in one after another above the bullets, six jumps). */
+function settle(el, one) {
+  const view = host().defaultView; let last = null, same = 0;
+  const look = () => {
+    if (holding.get(el) !== one) return;
+    const block = el.querySelector('.ls-page-title'), now = block ? Math.round(block.getBoundingClientRect().height) : 0;
+    if (now === last) same++; else { same = 0; last = now; }
+    if (same >= 3) free(el); else view.requestAnimationFrame(look);
+  };
+  view.requestAnimationFrame(look);
 }
 function free(el) {
   const one = holding.get(el);
   if (!one) return;
   host().defaultView.clearTimeout(one.timer); holding.delete(el); shownAs.set(el, one.uuid); el.removeAttribute('data-lk-hold');
 }
-const HELD = `${PAGE}[data-lk-hold] > .page-inner > * > .ls-page-blocks, ${PAGE}[data-lk-hold] > .page-inner > .ls-page-blocks { visibility: hidden !important; }`;
+// The whole page unseen while held: its title's block (the title, the place line, Logseq's property rows, Relations) and its bullets.
+const HELD = `${PAGE}[data-lk-hold] > .page-inner { visibility: hidden !important; }`;
 /* The plugin's start, drawn once (F140, 27 November 2026: as the plugin was loaded again the page was redrawn seven times in its
    first second, 24 jumps with nothing pressed, because each part's sheet and each piece came in a frame of its own). While the
    plugin starts, each piece it puts into Logseq's window stays out of sight and takes no room (marked as it comes, before it is
