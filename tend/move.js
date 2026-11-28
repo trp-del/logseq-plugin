@@ -57,8 +57,12 @@ async function putBack(record, say) {
   return { back: can.back.length - refused.length, changed: can.left, refused };
 }
 
-// The lines of what was done, each with its Undo.
+// The lines of what was done, each with its Undo, in every place that shows them (Ontology's page and its sidebar section): a
+// line taken back or let go in one is gone from all of them, and a new move's line shows in all (F229 of the rundown).
+const places = new Set(), going = new Set();   // going: the moves being put back
+function everywhere() { for (const place of [...places]) { if (place.isConnected) last(place); else places.delete(place); } }
 async function last(place) {
+  places.add(place);
   let graph = '';
   try { graph = await G.read.graph(); } catch (error) { return; }
   const mine = store.all().filter(record => record.graph === graph);
@@ -68,16 +72,18 @@ async function last(place) {
   box.innerHTML = mine.map(record => {
     const n = record.rows.reduce((sum, row) => sum + (row.comes?.length || 0), 0) || record.rows.reduce((sum, row) => sum + (row.goes ? row.was.from.length : 0), 0);
     return `<div class="lk-ask-said" data-id="${esc(record.id)}">${record.remove ? 'Moved' : 'Copied'} ${n} ${n === 1 ? 'value' : 'values'} from <span class="lk-prop">${esc(record.from.title)}</span> into <span class="lk-prop">${esc(record.into.title)}</span>${record.into.made ? ', a new property' : ''}.</div>
-<div class="lk-answers" data-id="${esc(record.id)}"><button type="button" class="lk-btn lk-i-undo" data-do="undo">Undo</button><button type="button" class="lk-btn lk-low" data-do="done">Done</button></div>`;
+<div class="lk-answers" data-id="${esc(record.id)}"><button type="button" class="lk-btn lk-i-undo" data-do="undo"${going.has(record.id) ? ' disabled' : ''}>Undo</button><button type="button" class="lk-btn lk-low" data-do="done"${going.has(record.id) ? ' disabled' : ''}>Done</button></div>`;
   }).join('');
   box.onclick = async event => {
     const button = event.target.closest('[data-do]'), act = button?.dataset.do, id = button?.closest('[data-id]')?.dataset.id;
     const record = store.all().find(one => one.id === id);
     if (!act) return;
-    if (!record) { last(place); return; }   // let go from another place meanwhile
-    if (act === 'done') { store.drop(record); last(place); }
+    if (!record) { everywhere(); return; }   // let go from another place meanwhile
+    if (act === 'done') { store.drop(record); everywhere(); }
     if (act === 'undo') {
-      box.querySelectorAll('button').forEach(one => { one.disabled = true; });
+      if (going.has(record.id)) return;   // already being put back, from the other place
+      going.add(record.id);
+      for (const one of places) one.querySelectorAll(`:scope > .lk-ask.lk-moving .lk-answers[data-id="${CSS.escape(record.id)}"] button`).forEach(press => { press.disabled = true; });
       const said = [...box.querySelectorAll('.lk-ask-said')].find(one => one.dataset.id === id);
       let done = null;
       try { done = await putBack(record, words => { if (said) said.textContent = words; }); }
@@ -101,7 +107,8 @@ async function last(place) {
           else G.say(words, 'warning', true);
         }
       }
-      last(place);
+      going.delete(record.id);
+      everywhere();
     }
   };
 }
@@ -118,7 +125,7 @@ async function ask(place, { from = '', tag = null, only = null } = {}) {
     const most = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0]; state.from = [...schema.props.values()].find(prop => prop.title === most)?.ident || ''; }
   const props = [...schema.props.values()].sort((a, b) => a.title.localeCompare(b.title));
   const whose = only ? `the ${within.size} ticked ${within.size === 1 ? 'node' : 'nodes'}` : tag ? `the nodes tagged ${tag.title}` : 'every node that holds it';
-  const close = () => { delete box.dataset.asking; box.remove(); doc.removeEventListener('keydown', onKey, true); last(place); };
+  const close = () => { delete box.dataset.asking; box.remove(); doc.removeEventListener('keydown', onKey, true); places.add(place); everywhere(); };
   const read = async () => {
     const prop = schema.props.get(state.from);
     if (!prop) { state.nodes = []; return; }

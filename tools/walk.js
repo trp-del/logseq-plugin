@@ -856,6 +856,23 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await page.locator('.lk-ask [data-do="undo"]').click(); await wait(2500 + n * 500);
       return is([/^Move \d+ values?$/.test(yes), shown, said.startsWith(`Moved ${n} value`), after, await held('Provider'), await held('Zzseen by'), await count('.lk-ask')], [true, [true, true], true, [before - n, n], before, -1, 0]);
     });
+    /* F229 of the rundown, 28 November 2026: after Undo on a Move values line on Ontology's page, the same line with its Undo stayed
+       in the sidebar section. */
+    await step('a Move values line taken back on Ontology\'s page goes from its sidebar section too', async () => {
+      if (!(await page.locator('#right-sidebar .lk-ontology').count())) { await page.locator('.lk-map > .lk-side').click(); await wait(2500); }
+      await page.locator('.lk-map .lk-onto-tabs [data-tab="tags"]').click(); await wait(1500);
+      const row = page.locator('.lk-map .lk-row', { hasText: /^Consultation/ }).first(); await row.scrollIntoViewIfNeeded(); await row.locator('.lk-line').click({ button: 'right' }); await wait(500);
+      await page.locator('.lk-menu .lk-item', { hasText: 'Move values…' }).click(); await wait(1500);
+      await page.locator('.lk-map .lk-ask [data-do="from"]').click(); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: /^Provider$/ }).click(); await wait(1200);
+      await page.locator('.lk-map .lk-ask [data-do="into"]').click(); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: 'A new property…' }).click(); await wait(400);
+      await page.keyboard.type(`Zzseen ${String(Date.now()).slice(-4)}`, { delay: 20 }); await page.keyboard.press('Enter'); await wait(1200);
+      await page.locator('.lk-map .lk-ask .lk-tick').click(); await wait(500);
+      await page.locator('.lk-map .lk-ask .lk-accent').click(); await wait(6000);
+      const lines = () => page.evaluate(() => ['.lk-map', '#right-sidebar .lk-ontology'].map(at => document.querySelectorAll(`${at} .lk-ask.lk-moving .lk-ask-said`).length));
+      const made = await lines();
+      const undo = page.locator('.lk-map .lk-ask.lk-moving [data-do="undo"]').first(); await undo.scrollIntoViewIfNeeded(); await undo.click(); await wait(8000);
+      return is([made, await lines()], [[1, 1], [0, 0]]);
+    });
     await step('u p has Logseq load the plugin again from its folder and says in one line what that brought; typed in a bullet it is letters', async () => {   // the owner, 25 November 2026: "can you add update plugins with `u p`?"
       const run = () => box.frame().evaluate(() => (window.lkRun = (window.lkRun || 0) + 1));   // 1 in a plugin just loaded
       const toast = async () => { for (let i = 0; i < 40; i++) { const text = await page.evaluate(() => [...document.querySelectorAll('.ui__toast-description')].map(el => el.innerText.trim()).find(t => /^Plugins /.test(t)) || ''); if (text) return text; await wait(250); } return ''; };
