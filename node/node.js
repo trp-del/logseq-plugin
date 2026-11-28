@@ -566,6 +566,7 @@ function draw(state, made, names, statuses) {
     more?.classList.toggle('lk-more-link', !!made);
     if (state.add) G.adding.keep(state, box, list);   // the line begun from the list's + stands at its end
   }, staysOpen);
+  G.undo.redress();
 }
 // The words being found, marked where they stand in a line's words.
 function hit(words, want) {

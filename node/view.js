@@ -190,7 +190,7 @@ function drags(state) {
     }
     if (box.lkList.rows.some(row => row.uuid === was.uuid)) return;   // it points here through that property already: nothing to write
     // The way back is the Undo arrow after the line's words, as for every change made from a line.
-    try { const here = await G.read.node(view.uuid); await G.undo.after(was.uuid, G.write.setNode(was.uuid, box.lkList.prop.ident, here.id)); state.again(); }
+    try { const here = await G.read.node(view.uuid); await G.undo.after(was.uuid, G.write.setNode(was.uuid, box.lkList.prop.ident, here.id), box); state.again(); }   // its arrow on its row in the list it was dropped on
     catch (error) { G.write.refused(`It could not be given ${box.lkList.prop.title}`, error); }
   };
   const end = () => { unmark(); moving = null; };

@@ -12,14 +12,18 @@
    step has gone back; then it goes (nothing else is drawn for it). Should the person begin to write in a bullet meanwhile,
    or make another change through the plugin, the steps stop there and a notice says so: Logseq's Undo takes its newest
    change, and theirs would be the newest.
-     G.undo.after(uuid, write)   write: the promise of a change to that node; marks the node once the change is made. A write
-                                 that answers a number says how many steps it was (0: nothing was written, so no arrow)
-     G.undo.mark(uuid, steps)    the same for a change already made; steps: how many steps of Logseq's Undo it is (1)
+     G.undo.after(uuid, write, at)   write: the promise of a change to that node; marks the node once the change is made. A
+                                 write that answers a number says how many steps it was (0: nothing was written, so no arrow).
+                                 at (optional): the element the change was made in (a list), where the arrow stands when the node
+                                 shows in more than one row
+     G.undo.mark(uuid, steps, at)    the same for a change already made; steps: how many steps of Logseq's Undo it is (1)
      G.undo.hold(steps, gone)    a change to several nodes at once, whose place draws the press for the way back itself (the
                                  bar of picked nodes): no arrow is drawn, and everything else is the arrow's own. Answers what
                                  G.undo.back takes (null where no step was made); gone() runs when the way back is no longer there
      G.undo.back(held)           a held change taken back, where it still stands; answers whether all of it went back
      G.undo.dress(row)           called by a list (or a table) for each row it draws: the marked node's row gets its arrow
+     G.undo.redress()            called by a list once it has drawn all its rows: of several rows of the marked node, the one
+                                 arrow moves to the chosen one (rows drawn new were not yet in the page when they were dressed)
      G.undo.beside(words, uuid)  for a line that is not a row (a line of Ontology's History): the arrow stands after what the
                                  element words holds, while the change that stands is that node's (uuid). Called when the line
                                  is drawn; the element is remembered, so an arrow set after the drawing finds it too. Nothing
@@ -95,12 +99,20 @@ function put(words) {
   if (!words.querySelector('.lk-undo')) words.insertBefore(arrow(words.ownerDocument, false), words.querySelector(':scope > .lk-sits'));
   last.dock?.remove(); last.dock = null;
 }
+/* One change, one arrow (F238: a node dragged onto another list's head showed one in both lists): where the node shows in several
+   rows, the arrow stands on the one in the element the change was made in (at), else on the first shown. */
+const AWAIT = 1200;   // how long a row in the element the change was made in is waited for (its list reads the graph again first)
+const chosen = uuid => {
+  const rows = [...G.host().querySelectorAll(`:is(.lk-row, .lk-trow)[data-uuid="${uuid}"]`)].filter(one => shows(one)), at = last.at?.isConnected ? last.at : null, there = at && rows.find(one => at.contains(one));
+  return there || (at && Date.now() - last.since < AWAIT ? null : rows[0] || null);
+};
 function dress(row) {
-  if (!last || !last.uuid || row.dataset.uuid !== last.uuid) { row.querySelector(':scope > .lk-line .lk-undo, :scope > .lk-td .lk-undo')?.remove(); return; }
+  if (!last || !last.uuid || row.dataset.uuid !== last.uuid || (row.isConnected ? chosen(last.uuid) !== row : last.at?.isConnected && !last.at.contains(row) && Date.now() - last.since < AWAIT)) { row.querySelector(':scope > .lk-line .lk-undo, :scope > .lk-td .lk-undo')?.remove(); return; }
   const cell = row.querySelector(':scope > .lk-line') ? null : row.querySelector(':scope > .lk-td'), line = row.querySelector(':scope > .lk-line') || cell;   // a line, or a table's row (node/table.js): after its first cell's words
   if (!line || line.querySelector('.lk-undo')) return;
   put(cell || line.querySelector(':scope > .lk-words') || line);   // in a table's cell beside the words, whose cut-off end would hide it from the pointer
 }
+const redress = () => { if (!last?.uuid) return; for (const row of G.host().querySelectorAll(`:is(.lk-row, .lk-trow)[data-uuid="${last.uuid}"]`)) dress(row); };
 function beside(words, uuid) {
   uuid = String(uuid || '').toLowerCase();
   words.dataset.lkUndo = uuid;   // found again by the arrow when it is set after this line was drawn
@@ -112,9 +124,9 @@ const shows = el => el.checkVisibility ? el.checkVisibility() : true;   // an ar
 /* A change that can be taken back stands, in place of the one before. From here on the graph is listened to at every change:
    what is heard while the plugin's own change is still being told (until nothing has been heard for QUIET) is that change;
    anything heard after ends this way back, as does another graph opened. */
-function stand(steps, uuid, gone) {
+function stand(steps, uuid, gone, at = null) {
   clear();
-  const view = G.host().defaultView, mine = last = { uuid, steps, timers: [], offs: [], dock: null, gone };
+  const view = G.host().defaultView, mine = last = { uuid, steps, timers: [], offs: [], dock: null, gone, at, since: Date.now() };
   let told = false, quiet = 0;
   const wait = () => { view.clearTimeout(quiet); quiet = view.setTimeout(() => { told = true; }, QUIET); };
   wait();
@@ -125,11 +137,11 @@ function stand(steps, uuid, gone) {
   return mine;
 }
 const count = steps => { const n = Math.floor(Number(steps)); return n > 0 ? n : 0; };
-function mark(uuid, steps = 1) {
+function mark(uuid, steps = 1, at = null) {
   uuid = String(uuid || '').toLowerCase();
   const n = count(steps);
   if (!uuid || !n) return;   // nothing was written: no arrow
-  show(stand(n, uuid, null));
+  show(stand(n, uuid, null, at));
 }
 // The arrow set where the change shows: after each row of its node, after each line given its key; at the bottom right where none shows.
 function show(mine) {
@@ -139,6 +151,7 @@ function show(mine) {
   light();
   // The lists read the graph again after the change: the row may be drawn anew, so it is dressed once more when they have.
   mine.timers.push(view.setTimeout(() => { if (last === mine) light(); }, 900));
+  if (mine.at) mine.timers.push(view.setTimeout(() => { if (last === mine) light(); }, AWAIT + 50));   // no row came in that element: the first shown
   // No line shows it any more: the arrow waits at the bottom right.
   mine.timers.push(view.setTimeout(() => { if (last !== mine || [...doc.querySelectorAll('.lk-undo:not(.lk-undo-dock)')].some(shows)) return; mine.dock = arrow(doc, true); doc.body.appendChild(mine.dock); }, 1500));
 }
@@ -150,8 +163,8 @@ function own(key, putBack) {
   show(mine);
 }
 const hold = (steps, gone) => { const n = count(steps); return n ? stand(n, '', typeof gone === 'function' ? gone : null) : null; };
-async function after(uuid, write) { const made = await write; mark(uuid, typeof made === 'number' ? made : 1); return made; }   // a write that answers a number says how many steps it was; none, no arrow
-G.undo = { after, mark, own, hold, back, dress, beside, taken, clear };
+async function after(uuid, write, at = null) { const made = await write; mark(uuid, typeof made === 'number' ? made : 1, at); return made; }   // a write that answers a number says how many steps it was; none, no arrow
+G.undo = { after, mark, own, hold, back, dress, redress, beside, taken, clear };
 G.undo.CSS = `
 /* After a line's words, on the words' own line: its middle on the middle of the small letters (it sat 2 below, and its box
    reached under the line and made the row 1 taller), and it takes no room in the run of the words, so where the words
