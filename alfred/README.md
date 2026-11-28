@@ -73,7 +73,8 @@ wrote. When it did not (Logseq refused, the plugin is off or does not answer), t
 - `lp Name [#Tag]` lists the pages with that name as you type; ↩ shows the lit one in Logseq, and the last row makes a page of
   the words typed when no page has that very name. A tag runs from its # to the next # or the end, so `#Symptom Log` is one
   tag; a tag that does not exist is refused before anything is made. `lpic` adds the picture on the clipboard, and **Add to Logseq as a page** puts
-  a selection on a page of its own.
+  a selection on a page of its own. A page named after a selection's source (a web page's title, a file's name)
+  takes the title with every # taken out, as Logseq takes no # in a page's name: "Issue #12 · repo" makes "Issue 12 · repo".
 
 The toast says what was added, or what went wrong, for the commands without a panel.
 

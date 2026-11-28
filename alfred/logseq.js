@@ -137,6 +137,10 @@ function nameAndTags(words) {
   return { name: typed.slice(0, at).trim(), tags: tags };
 }
 const told = text => Object.assign(new Error(text), { told: true });   // words that already say what was not done
+/* A page named after a selection's source (a web page's title, a file's name): the title as plain words, never a tag. Logseq
+   2.0.2 takes no # in a page's name (createPage reads it as a tag and makes it; a rename refuses it: "Page name can't include
+   #"), so every # is taken out: "Issue #12 · repo" makes the page "Issue 12 · repo". lp, typed by the person, reads its tags. */
+const asPageName = title => String(title || "").replace(/#/g, "").replace(/\s+/g, " ").trim();
 // A page by its name, made when there is none. The tags typed after it are tags of yours put on the page.
 function pageNamed(words) {
   const typed = nameAndTags(words), name = typed.name, tags = typed.tags;
@@ -408,7 +412,7 @@ function filesToPages(paths) {
   const names = [];
   let pending = false;
   paths.forEach(function (path) {
-    const name = nameWithoutExtension(fileNames([path])[0]);
+    const name = asPageName(nameWithoutExtension(fileNames([path])[0])) || "Untitled";
     if (addFiles([path], { page: name }, false).pending) pending = true;
     names.push(name);
   });
@@ -430,7 +434,7 @@ function selectionToPage(items) {
   if (files.length) return filesToPages(files);
   const found = selectionContent(items.join("\n"));
   if (found.file) return filesToPages([found.file]);
-  const named = pageNamed(found.title);
+  const named = pageNamed(asPageName(found.title) || "Untitled");
   appendTo(named.page, found.content);
   showPage(named.page);
   return (named.made ? "Made the page “" : "Added to the page “") + nodeTitle(named.page) + "”";
@@ -1364,7 +1368,7 @@ function selAdd(prepared, where, own) {
   let got = {};
   try { got = unpacked(prepared); } catch (_) { /* nothing */ }
   if (!got.content) return JSON.stringify({});
-  const target = where === "page" ? { page: got.title || "Untitled" } : whereOf(where);
+  const target = where === "page" ? { page: asPageName(got.title) || "Untitled" } : whereOf(where);
   try {
     const answer = ask("note", { words: got.content, where: target, tag: "", own: String(own || "").trim() });
     return JSON.stringify({ variables: { last_uuid: answer.uuid }, replace: { ids: { body: doneView(Object.assign({ words: "" }, answer), where) } }, update: { relayout: true }, window: { resize: { height: "auto" } } });
