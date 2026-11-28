@@ -321,9 +321,12 @@ function make(at, items, opts, parent) {
   return done;
 }
 G.menu.CSS = `
-.lk-menu { position: fixed; z-index: 9999; min-width: 11rem; max-width: min(22rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: 4px; border-radius: var(--lk-corner-float);
+/* A menu's glass and lines are Logseq's own menus' as Calm lays them on the same glass (touch.CALM.floats): 5 of glass round
+   the lines, each line 28 high (14 px words on 21, 3 over and 4 under) with its words 14 in from the glass's edge, a rule
+   between groups 5 from the lines and 9 in. One step and one inset for every menu, the plugin's and Logseq's. */
+.lk-menu { position: fixed; z-index: 9999; min-width: 11rem; max-width: min(22rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: 5px; border-radius: var(--lk-corner-float);
   background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); color: var(--lk-text); }
-.lk-menu .lk-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--lk-line-h); padding: 4px 8px; border: 0; border-radius: var(--lk-corner); background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); text-align: left; cursor: default; }
+.lk-menu .lk-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--lk-line-h); padding: 3px 9px 4px; border: 0; border-radius: var(--lk-corner); background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); text-align: left; cursor: default; }
 .lk-menu .lk-item:focus, .lk-menu .lk-item.lit, .lk-menu .lk-item.lk-under { background: var(--lk-lit); outline: none; }   /* one line lit: the keys' line, which the pointer moves; never a second under the pointer */
 .lk-menu:has(.lk-item.lk-under) .lk-item.lit:not(.lk-under) { background: none; }   /* a quiet list: the pointer borrows the light */
 .lk-menu .lk-item.lk-goes { color: var(--lk-going); }   /* what takes something away, as a change that takes away is shown */
@@ -349,17 +352,17 @@ G.menu.CSS = `
 .lk-peek[hidden] { display: none; }
 .lk-peek > .lk-peeked { position: absolute; left: 22px; right: 12px; visibility: hidden; }
 .lk-peek > .lk-peeked.whole { position: static; visibility: visible; }
-.lk-menu .lk-group { padding: 4px 8px 2px; font-size: var(--lk-label); color: var(--lk-quiet); }
-.lk-menu .lk-gap { height: 1px; margin: 4px 8px; background: var(--lk-hair); }
+.lk-menu .lk-group { padding: 4px 9px 2px; font-size: var(--lk-label); color: var(--lk-quiet); }
+.lk-menu .lk-gap { height: 1px; margin: 5px 9px; background: var(--lk-hair); }
 .lk-menu [hidden] { display: none !important; }
-.lk-menu .lk-item-alt { position: sticky; bottom: -4px; margin-top: 9px; background: var(--lk-paper); }
-.lk-menu .lk-item-alt::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 9px; background: linear-gradient(var(--lk-hair), var(--lk-hair)) center / calc(100% - 16px) 1px no-repeat, var(--lk-paper); pointer-events: none; }   /* set apart by the menu's own hairline, which stays with it over a long list */
+.lk-menu .lk-item-alt { position: sticky; bottom: -5px; margin-top: 9px; background: var(--lk-paper); }
+.lk-menu .lk-item-alt::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 9px; background: linear-gradient(var(--lk-hair), var(--lk-hair)) center / calc(100% - 18px) 1px no-repeat, var(--lk-paper); pointer-events: none; }   /* set apart by the menu's own hairline, which stays with it over a long list */
 .lk-menu .lk-item-alt .lk-item-icon { color: var(--lk-text); }
 .lk-menu .lk-item-alt:is(:focus, .lit) { background: linear-gradient(var(--lk-lit), var(--lk-lit)), var(--lk-paper); }
 .lk-menu-alt .lk-item { scroll-margin-bottom: var(--lk-line-h); }
 .lk-menu .lk-item-alt .lk-item-value { margin-left: auto; }
-.lk-menu-find { display: block; width: 100%; box-sizing: border-box; margin: 0 0 4px; padding: 4px 8px; border: 0; border-bottom: 1px solid var(--lk-hair); outline: 0; background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); box-shadow: none; border-radius: 0; }
-.lk-menu-find { position: sticky; top: -4px; z-index: 1; background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); }
+.lk-menu-find { display: block; width: 100%; box-sizing: border-box; margin: 0 0 4px; padding: 4px 9px; border: 0; border-bottom: 1px solid var(--lk-hair); outline: 0; background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); box-shadow: none; border-radius: 0; }
+.lk-menu-find { position: sticky; top: -5px; z-index: 1; background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); }
 /* A menu of tags as an outline: its lines as Ontology's (the owner, 27 November 2026: "the tag selector should copy the width of
    highligh selector, remove the small header so it can move closer to edge of left edge and be wider overall if necessary"):
    the small size on a lead of 24 with 1 over and under, the fold arrow at the menu's edge, and room for a long name deep down. */
@@ -381,7 +384,7 @@ G.menu.CSS = `
    (the owner, 26 November 2026: "menus that have you select tags should probably have bullet outline too"). */
 .lk-menu-tree .lk-item::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--lk-d, 0) * ${STEP}px); pointer-events: none; background: ${G.outline.guides(24)}; }   /* Logseq's step between levels, so a fold arrow stands clear of the line */
 .lk-menu-tree .lk-item:is(:focus, .lit, .lk-under) { background: none; }   /* the outline's one highlight is drawn under the line instead */
-.lk-menu .lk-glow { position: absolute; right: 4px; border-radius: var(--lk-corner); background: var(--lk-lit); pointer-events: none; opacity: 0; transition: left .14s ease-out, top .14s ease-out, height .14s ease-out, opacity .1s ease-out; }
+.lk-menu .lk-glow { position: absolute; right: 5px; border-radius: var(--lk-corner); background: var(--lk-lit); pointer-events: none; opacity: 0; transition: left .14s ease-out, top .14s ease-out, height .14s ease-out, opacity .1s ease-out; }
 .lk-menu .lk-glow.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .lk-menu .lk-glow { transition: none; } }
 .lk-menu .lk-item.lk-path { color: var(--lk-quiet); }   /* a tag shown only so that what is under it is seen in its place */
