@@ -25,7 +25,11 @@
      touch.hold(el, uuid, what) a page on the main view held still as it opens: its own bullets unseen until each piece above
                               them (what) is in, at most half a second; gives back done(). touch.HELD the stylesheet for it
      touch.starting()         the plugin's start drawn once: its pieces kept out of sight as they come, until { settle() } has
-                              waited for every piece asked for by hold() (at most 1.5 s) and { show(then) } shows them all at once
+                              waited for every piece asked for by hold() (at most 1.5 s) and { show(then) } shows them all at once,
+                              taking away in the same frame what a plugin loaded again left standing (leave)
+     touch.handOver()         hears Logseq say it is about to load the plugin again (LSPluginCore's beforereload); gives back off()
+     touch.leave()            as the plugin stops for such a reload: a still copy of each of its sheets and pieces left where it
+                              stood, until the next start shows its own (at most 20 s); a plugin switched off leaves nothing
      touch.pageFoot(el, name) where, in one of those pages, something of the plugin's may stand under the page's bullets
      touch.pageHead(el, name) and where something may stand right under the page's title
      touch.editor             Logseq's own editor for a node, placed in an element of the plugin's:
@@ -117,7 +121,7 @@
 const G = window.PluginDoor;
 const host = () => G.host();
 const PAGE = '.cp__page-inner-wrap', PAGE_NODE = '.ls-page-title .ls-block[blockid]', FIRST_NODE = '.ls-page-blocks .ls-block[blockid]', FEED = '.journal-item';
-const OURS = '.lk-open, .lk-rel, .lk-ghost';   // what is the plugin's own on Logseq's screen, never read as a page of Logseq's
+const OURS = '.lk-open, .lk-rel, .lk-ghost, [data-lk-left]';   // what is the plugin's own on Logseq's screen (and a still copy a reload left, leave), never read as a page of Logseq's
 
 /* One watcher of Logseq's page for every part. A pass runs once a frame, whatever changed and however often. Two kinds more,
    so that no place needs a watcher of its own: a pass with at (a selector) runs at once, before the page is painted, and only
@@ -352,10 +356,47 @@ function starting() {
     show(then) {
       if (begun === one) begun = null;
       observer.disconnect();
-      try { then?.(); } finally { for (const el of marked) el.removeAttribute('data-lk-start'); marked.clear(); sheet.remove(); }
+      try { then?.(); } finally { for (const el of marked) el.removeAttribute('data-lk-start'); marked.clear(); sheet.remove(); for (const el of doc.querySelectorAll('[data-lk-left]')) el.remove(); }
     },
   };
   return one;
+}
+/* A reload handed over (F140, 28 November 2026: loaded again, the plugin took its look and its pieces away as the old one stopped
+   and the new one brought them back 0.9 to 4 s later; in between Logseq drew its own Linked and Unlinked references, its tags and
+   its title row, and the page changed shape eight times). Logseq says it is about to load the plugin again before it stops it
+   (LSPluginCore's beforereload, outside the plugin API). Then, as the plugin stops, leave() puts a still copy of each of its sheets
+   and of each of its pieces where the piece stood, the copies' names turned (lk- to lkleft-, in the pieces and in the sheets alike,
+   so the copies look the same and nothing of the new start takes one for its own), and the new start takes the copies away in
+   the task that shows its own (starting, show): the page changes once, or not at all. A copy no start took away goes by itself
+   after LEFT_MS. A plugin switched off or taken away leaves nothing: Logseq says nothing before that. */
+const LEFT_MS = 20000;
+let reloading = false;
+function handOver() {
+  const core = host().defaultView.LSPluginCore, id = logseq.baseInfo?.id;
+  if (typeof core?.on !== 'function' || !id) return () => {};
+  const heard = plugin => { if (plugin?.id === id) reloading = true; };
+  core.on('beforereload', heard);
+  return () => { try { core.off?.('beforereload', heard); } catch (error) { /* Logseq let it go */ } };
+}
+function leave() {
+  if (!reloading) return;
+  reloading = false;
+  const doc = host(), stamp = String(Date.now());
+  const turn = css => css.replace(/\.lk-/g, '.lkleft-').replace(/(\[class[*^~|$]?=\s*["']?)lk-/g, '$1lkleft-');
+  const turnClasses = el => { const names = el.getAttribute('class'); if (names && /(^|\s)lk-/.test(names)) el.setAttribute('class', names.replace(/(^|\s)lk-/g, '$1lkleft-')); };
+  // A piece of the plugin's: an element whose every class is the plugin's, not inside another such (Logseq's own elements carry
+  // classes of Logseq's beside any the plugin gave them, and are never copied).
+  const ours = el => el.classList.length > 0 && [...el.classList].every(name => name.startsWith('lk-'));
+  const tops = [];
+  for (const el of doc.body.querySelectorAll('[class*="lk-"]')) if (ours(el) && !tops.some(top => top.contains(el))) tops.push(el);
+  for (const sheet of doc.head.querySelectorAll('style[id^="lk-"]')) { const copy = doc.createElement('style'); copy.dataset.lkLeft = stamp; copy.textContent = turn(sheet.textContent); doc.head.append(copy); }
+  for (const top of tops) {
+    const copy = top.cloneNode(true);
+    for (const el of [copy, ...copy.querySelectorAll('[class], [id]')]) { turnClasses(el); el.removeAttribute('id'); }
+    copy.dataset.lkLeft = stamp; copy.inert = true;
+    top.replaceWith(copy);
+  }
+  doc.defaultView.setTimeout(() => { for (const el of doc.querySelectorAll(`[data-lk-left="${stamp}"]`)) el.remove(); }, LEFT_MS);
 }
 
 // Under the title and the page's properties, above the page's own bullets: the last thing inside the title's block. null where
@@ -2457,5 +2498,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED };
+G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, handOver, leave, pageFoot, pageUnder, pageHead, editor, open, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED };
 })();
