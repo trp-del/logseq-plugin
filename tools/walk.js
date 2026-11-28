@@ -17,14 +17,17 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
 (async () => {
   if (stopOnly) {
     const was = !!(await sandbox.up(PORT));
-    await sandbox.stop({ port: PORT, home: path.join(DIR, 'home') });   // ends only a Logseq started with this port and a profile folder of its own
+    // Its graph workers are ended whether a window still answers or not (F160).
+    const workers = await sandbox.stop({ port: PORT, home: path.join(DIR, 'home') });   // ends only a Logseq started with this port and a profile folder of its own
     const still = !!(await sandbox.up(PORT));
     if (!still) fs.rmSync(DIR, { recursive: true, force: true });
-    console.log(still ? `Something still answers on port ${PORT} and it is not a walk's Logseq: it was left alone.` : was ? `The walk's Logseq on port ${PORT} is closed and its copy removed.` : `No walk's Logseq was open on port ${PORT}.`);
+    console.log(still ? `Something still answers on port ${PORT} and it is not a walk's Logseq: it was left alone.` : was ? `The walk's Logseq on port ${PORT} is closed and its copy removed.` : workers ? `No walk's Logseq was open on port ${PORT}; ${workers} graph worker${workers > 1 ? 's' : ''} it left on its copy ended, and the copy removed.` : `No walk's Logseq was open on port ${PORT}.`);
     process.exit(still ? 1 : 0);
   }
   // Asked before the folder is emptied: a Logseq still running there would lose its graph under it.
   if (await sandbox.up(PORT)) throw new Error(`something already answers on port ${PORT}. If it is a Logseq a walk left open (--keep, or a walk that was cut short), close it with: node tools/walk.js --stop`);
+  // A graph worker an earlier walk's Logseq left on this folder would hold the copy under the new Logseq (F160): it is ended first.
+  if (sandbox.endWorkers(path.join(DIR, 'home'))) await sandbox.sleep(500);
   fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
   const box = await sandbox.start({ dir: DIR, graph: 'Illness Test Graph', plugin: ROOT, port: PORT });
   const page = box.page, faults = [], errors = [];
