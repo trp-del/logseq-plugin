@@ -2401,7 +2401,8 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `${AREA} .ls-table[data-lk-less="${n}"] :is(
      property, tag"); inside a group Logseq's own order holds. No word over a group: each line of Favorites and Recent has its
      kind's mark before its name instead, where Logseq drew its picture (the owner, 28 November 2026: "remove the sub headers and
      have page as diamon, property as two circle, one inside the other, and tag as hashtag", then "make property just P"; the marks are look.kind). Above
-     them all, Logseq's own heads Favorites and Recent, the names' size and bold; a press folds one, as in Logseq (the owner,
+     them all, Logseq's own heads Favorites and Recent, the names' size, a step heavier than the names (not bold: the owner,
+     28 November 2026, "reduce weight of Favorites and Recents"); a press folds one, as in Logseq (the owner,
      27 November 2026: "add favorite section", "should there be a Recents larger header for the other ones?", chosen from pictures: 3). */
   left: `
 .left-sidebar-inner :is(.sidebar-navigations .item, .recent-item, .favorite-item) :is(.ui__icon, svg, .page-icon) { display: none !important; }
@@ -2417,7 +2418,7 @@ ${G.look.kind('.left-sidebar-inner :is(.recent-item, .favorite-item)[data-lk-kin
 .left-sidebar-inner .sidebar-content-group:is(.favorites, .recent) { margin-top: 24px; }
 .left-sidebar-inner .sidebar-content-group:is(.favorites, .recent):not(.has-children) { display: none; }
 .left-sidebar-inner .sidebar-content-group:is(.favorites, .recent) > .sidebar-content-group-inner > .hd { display: flex !important; padding: 4px 8px !important; margin: -4px 0 0 !important; min-height: 0; height: auto; line-height: 20px; opacity: 1; }
-.left-sidebar-inner .sidebar-content-group:is(.favorites, .recent) > .sidebar-content-group-inner > .hd :is(.a, a, strong) { font-size: var(--lk-line-size); font-weight: 700; color: var(--lk-text) !important; opacity: 1 !important; }
+.left-sidebar-inner .sidebar-content-group:is(.favorites, .recent) > .sidebar-content-group-inner > .hd :is(.a, a, strong) { font-size: var(--lk-line-size); font-weight: 500; color: var(--lk-text) !important; opacity: 1 !important; }
 .left-sidebar-inner .sidebar-content-group:is(.favorites, .recent) > .sidebar-content-group-inner > .hd > .b { opacity: 0; }
 .left-sidebar-inner .sidebar-content-group:is(.favorites, .recent) > .sidebar-content-group-inner > .hd:hover > .b { opacity: 1; }
 .left-sidebar-inner .cp__graphs-selector .thumb { display: none !important; }
