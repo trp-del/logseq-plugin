@@ -580,7 +580,7 @@ test('the paper as bullets: every line a bullet, nested as in Logseq, a citation
 });
 test('the paper: properties on one line, a tag, a heading, task circles, numbered lines, nothing unescaped', () => {
   const sheet = sheetOf(), got = paper.html(sheet, X.options(sheet, chosen({ kicker: '' }), 20261126, 'en-GB'));
-  for (const piece of ['<h1 class="x-title">Fatigue</h1>', '<span class="x-prop"><span class="x-name">Provider</span>: Dr. Mei Chen</span>', '<span class="x-prop"><span class="x-tag">Symptom</span></span>', '<p class="x-p">How it went. Worse after Dr. Mei Chen,', 'x-task x-todo', 'x-task x-off', '<ol class="x-ol">', 'a &lt; b']) assert.ok(got.includes(piece), `${piece} not in\n${got}`);
+  for (const piece of ['<h1 class="x-title">Fatigue</h1>', '<span class="x-prop"><span class="x-key">Provider</span>: Dr. Mei Chen</span>', '<span class="x-prop"><span class="x-tag">Symptom</span></span>', '<p class="x-p">How it went. Worse after Dr. Mei Chen,', 'x-task x-todo', 'x-task x-off', '<ol class="x-ol">', 'a &lt; b']) assert.ok(got.includes(piece), `${piece} not in\n${got}`);
   const look = { paper: 'Letter', margins: 'wide', footer: 'My "notes"', pageNumbers: false };
   assert.ok(paper.css(look).includes('size: Letter; margin: 26mm 30mm 28mm; @bottom-left { content: "My \\"notes\\""'));
   assert.ok(!paper.css(look).includes('counter(page)'));
@@ -589,9 +589,10 @@ test('the paper: properties on one line, a tag, a heading, task circles, numbere
 });
 test('the paper: a property\'s name in the mono, a tag in a sans, as everywhere (F211); only static faces', () => {
   const sheet = sheetOf(), got = paper.html(sheet, X.options(sheet, chosen({ kicker: '' }), 20261126, 'en-GB')), css = paper.css({});
-  assert.ok(got.includes('<span class="x-prop"><span class="x-name">Provider</span>: Dr. Mei Chen</span>'), got);
+  assert.ok(got.includes('<span class="x-prop"><span class="x-key">Provider</span>: Dr. Mei Chen</span>'), got);
   const rule = name => (css.match(new RegExp(`\\.${name} \\{[^}]*\\}`)) || [''])[0];
-  assert.ok(/font-family: "LK Fragment", Menlo/.test(rule('x-name')), rule('x-name'));
+  assert.ok(/font-family: "LK Fragment", Menlo/.test(rule('x-key')), rule('x-key'));
+  assert.ok(!/LK Fragment/.test(rule('x-name')), rule('x-name'));   // a table's column of nodes' names stays in the words' face (F267)
   assert.ok(/font-family: "Helvetica Neue"/.test(rule('x-tag')) && !/Menlo/.test(rule('x-tag')), rule('x-tag'));
   assert.ok(!/Commissioner/.test(css));   // a variable face prints as outlines: the tag's own face is not on the paper
   assert.ok(paper.page('<p>x</p>', { faces: '@font-face { font-family: "LK Fragment"; }' }, 'T').includes('<style>@font-face { font-family: "LK Fragment"; }'));
