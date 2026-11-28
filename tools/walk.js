@@ -164,6 +164,29 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await page.evaluate(() => window.LSPluginCore.reload('logseq-plugin')); await wait(5000);
       return is([(await lists()).map(l => l.lists.length), await page.evaluate(() => { const ids = [...document.querySelectorAll('style[id^="lk-style"]')].map(el => el.id); return ids.length - new Set(ids).size; }), await count('.lk-place')], [[1, 0], 0, 1]);
     });
+    await goto(CHEN);
+    await step('at rest the plugin changes nothing on the page, and loaded again it draws the page in one step', async () => {   // F140
+      /* Before: the page's place was made under the title and taken away again at every frame, and as the plugin was loaded
+         again the page was redrawn seven times in its first second (24 jumps with nothing pressed). Now the old look goes in one
+         frame and the new one comes in one: the page's shape (the title block's height, the first bullet's top, the page's
+         height) changes at most twice. */
+      const still = await page.evaluate(async () => {
+        let n = 0; const ours = node => node.nodeType === 1 && /(^| )lk-/.test(node.className || '');
+        const mo = new MutationObserver(all => { for (const one of all) if ([...one.addedNodes, ...one.removedNodes].some(ours)) n++; });
+        mo.observe(document.body, { childList: true, subtree: true }); await new Promise(done => setTimeout(done, 2000)); mo.disconnect(); return n;
+      });
+      await page.evaluate(() => {
+        const shapes = window.__lkShapes = []; let last = '', end = performance.now() + 4000;
+        const tick = () => { const el = document.querySelector('#main-content-container .page'), title = el?.querySelector('.ls-page-title'), first = el?.querySelector('.ls-page-blocks .ls-block');
+          const shape = [title?.getBoundingClientRect().height, first?.getBoundingClientRect().top, el?.getBoundingClientRect().height].map(v => Math.round(v ?? -1)).join(' ');
+          if (shape !== last) { if (last) shapes.push(shape); last = shape; } if (performance.now() < end) requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      });
+      await page.evaluate(() => window.LSPluginCore.reload('logseq-plugin')); await wait(4500);
+      const shapes = await page.evaluate(() => window.__lkShapes);
+      const said = is([still, shapes.length <= 2, (await lists())[0]?.lists.length > 0], [0, true, true]);
+      return said === true || `${said} (the plugin's own pieces changed ${still} times in 2 s at rest; the page's shapes after the reload: ${shapes.join(', ')})`;
+    });
     await step('the dark theme carries the same greys', async () => {
       await page.evaluate(() => window.logseq.api.set_theme_mode('dark')); await wait(600);
       const got = await page.evaluate(() => { const row = document.querySelector('.lk-row .lk-words'), day = document.querySelector('.lk-row .lk-day'); const lum = c => { const m = c.match(/[\d.]+/g).map(Number), k = /^color\(/.test(c) ? 255 : 1; return (m[0] * 299 + m[1] * 587 + m[2] * 114) / 1000 * k * (m[3] ?? 1); }; return lum(getComputedStyle(row).color) > 150 && lum(getComputedStyle(day).color) > 40; });

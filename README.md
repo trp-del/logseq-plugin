@@ -7,7 +7,8 @@ A plugin for Logseq DB graphs (Logseq 2.0 and later, a DB graph open).
 press Install). The plugin draws on Logseq's own page, and Logseq lets an installed plugin do that only when that box was
 ticked, whatever the plugin itself asks for: installed without it, the plugin starts nothing and says so in one notice that
 stays until you close it. Each part can be switched off in the plugin's settings, and a change there takes effect when the
-plugin is reloaded.
+plugin is reloaded. As the plugin starts, the page you are on changes once: its look and everything it adds to the page come
+in together, once what it reads for them is in (at most a second and a half), never piece by piece.
 
 **A note is a node. The plugin shows any node whole, and lets it be changed wherever it appears.**
 Whole means four things: what the node is (its tags), what it says (its words and bullets), its facts (its properties), and
