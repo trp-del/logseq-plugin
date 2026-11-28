@@ -866,5 +866,6 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
   .lk-list:not(.lk-day-end) > .lk-rows > .lk-row.lk-row > .lk-day.lk-day { display: block; position: static; grid-column: 2; grid-row: 2; width: auto; text-align: left; padding: 0 0 2px calc(var(--lk-mark-box) + var(--lk-mark-gap) - 8px); margin: 0; line-height: 18px; font-size: var(--lk-small); }
   .lk-list:not(.lk-day-end) > .lk-rows > .lk-row.lk-row:is([data-open], :has(> .lk-day:empty)) > .lk-day.lk-day { display: none; }
   .lk-list:not(.lk-day-end) > .lk-rows > .lk-row > .lk-found { grid-column: 2; }
+  .lk-list > .lk-rows > .lk-row.lk-row:has(> .lk-line > .lk-status) > .lk-day.lk-day { padding-left: calc(var(--lk-mark-box) + var(--lk-mark-gap) - 8px + 24px); }   /* a task's day under its words, past its circle (it stood under the circle) */
 }`;
 })();
