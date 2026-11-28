@@ -1701,10 +1701,20 @@ const OPENED = `
 .lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] { min-width: 0; max-width: calc(100% + 16px); }
 .lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] :is(.jtrigger, .select-item) { min-width: 0; max-width: 100% !important; }
 .lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref { overflow: hidden; text-overflow: ellipsis; }
+/* The value's box is Logseq's full width pulled 16 left for the arrow: it reaches the values' column's end, and a value with its tag
+   that does not fit there goes on between its words, its tag whole, never cut with an ellipsis (F203, F186: "Chase Checking…" at 204
+   of 220, its tag Bank Account cut away). */
+.lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] { width: calc(100% + 16px) !important; }
+.lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref { white-space: normal; }
 .lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref::before { content: ""; display: inline-block; width: 12px; height: 14px; margin: 0 4px 0 0; vertical-align: -2px; background: var(--lk-off); -webkit-mask: ${ARROW} center / 8px 11px no-repeat; mask: ${ARROW} center / 8px 11px no-repeat; transition: transform .14s ease; cursor: pointer; }
 .lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref:hover::before { background: var(--lk-text); }
 @container lk-list (max-width: 300px) {
   .lk-editor .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container > .block-control-wrap { transform: translateX(-8px); }   /* the node's own dot, with the row's (node.js) */
+}
+/* Narrower than 200 the line's bullet keeps its place and the words come 8 closer to it (node.js); the node opened from it keeps
+   Logseq's dot where the line's stood, not 8 left of it (it hopped as a task opened in Todo). */
+@container lk-list (max-width: 200px) {
+  .lk-editor .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container > .block-control-wrap { transform: none; }
 }
 /* A node dug into: its name already stands on the value's line, so only what it holds is shown under it. */
 .lk-dugopen > .lk-editor .is-page-title-row { display: none !important; }
@@ -1748,6 +1758,13 @@ const OPENED = `
 .ls-page-title .lk-editor .block-tags { margin-top: 0 !important; min-height: 0 !important; }
 .ls-page-title .lk-editor .block-main-container { gap: 4px !important; }
 .ls-page-title .lk-editor .ls-block-right { margin-left: 0 !important; }
+/* A node opened from a row keeps its tag right after its title's words, where the closed line said it: Logseq lays the title's row
+   as a column in a narrow place (the tag under the title, and for a page an empty line) and as a row at the wide window (the tag at
+   the band's right end, 780 away), and shows a page title's tags only under the pointer (F224, F239). */
+.lk-row > .lk-open > .lk-editor .ls-page-title-container .ls-block-right > .block-tags { opacity: 1; }
+.lk-row > .lk-open > .lk-editor :is(.ls-page-title-container, .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container) .block-row { flex-direction: row !important; flex-wrap: wrap; align-items: flex-start !important; column-gap: 0 !important; }
+.lk-row > .lk-open > .lk-editor :is(.ls-page-title-container, .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container) .block-row > :first-child { flex: 0 1 auto !important; width: auto !important; min-width: 0; margin-right: .5em; }
+.lk-row > .lk-open > .lk-editor :is(.ls-page-title-container, .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container) .block-row > .ls-block-right { align-self: flex-start !important; height: 24px !important; align-items: center !important; }
 /* In a list of Relations the row's own dot stays where it was while the node is open, before its day: Logseq's bullet for the
    node's first line is left out there. */
 .lk-list[data-viewed] > .lk-rows > .lk-row[data-open="1"] > .lk-open > .lk-editor:not(:has(.ls-page-title)) .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container > .block-control-wrap .bullet-container { visibility: hidden !important; }`;
