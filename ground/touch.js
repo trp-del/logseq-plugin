@@ -19,6 +19,7 @@
                               Logseq itself. Asked right before a bullet's words are written: Logseq puts words written to
                               the bullet being written in into its open box, over what was typed since
      touch.edit(uuid)         the caret put into a node's words
+     touch.endPresses()       a press beside an opened node's words puts the caret at their end, as on its own page; -> off()
      touch.digs(fn)           fn(editor, uuid) -> true takes a plain press on the arrow before a value that is a node
      touch.goes()             under a bullet too, a press on a node's name in a property goes to that node (Shift: in the
                               sidebar); gives back what stops it
@@ -314,6 +315,29 @@ function once(placed) {
 }
 // The caret put into a node's words, wherever Logseq shows the node.
 const edit = uuid => logseq.Editor.editBlock(String(uuid));
+/* A press on the empty part of an opened node's line (F264, 28 November 2026: a press in an opened node did not put the caret
+   at the end of its words). On the node's own page Logseq's words reach the line's end, so a press beside them puts the caret at
+   their end. Opened in place, the words stop at their last letter so that the node's tag stands right after them (OPENED), and a
+   press beside them fell on the line's own ground, which Logseq does not take: it is taken here as Logseq takes a press after
+   the words. A press on a tag, a link or the words themselves stays Logseq's. Gives back what stops it. */
+function endPresses() {
+  const doc = host(), ROW = '.lk-open .lk-editor .block-row';
+  let opened = 0;
+  const on = event => {
+    if (event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return;
+    const row = event.target.closest?.(ROW);
+    if (!row || !(event.target === row || event.target.matches('.ls-block-right, .block-tags'))) return;
+    const uuid = row.closest('.ls-block[blockid]')?.getAttribute('blockid');
+    if (!uuid) return;
+    event.preventDefault(); event.stopPropagation();
+    // A pointerdown held back holds back the mousedown after it (the browser's rule): the words are opened once, on the first.
+    if (Date.now() - opened < 400) return;
+    opened = Date.now();
+    logseq.Editor.editBlock(uuid).catch(error => console.warn('Logseq Plugin: the words could not be opened', error));
+  };
+  for (const type of ['pointerdown', 'mousedown']) doc.addEventListener(type, on, true);
+  return () => { for (const type of ['pointerdown', 'mousedown']) doc.removeEventListener(type, on, true); };
+}
 // The text box of the bullet being written in, or null.
 const writing = () => { const el = host().activeElement; return el?.tagName === 'TEXTAREA' && el.closest('.ls-block[blockid]') ? el : null; };
 /* The id of the bullet being written in, wherever Logseq shows it, or null. The box that has the keys says first: Logseq names
@@ -2622,5 +2646,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined };
+G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined, endPresses };
 })();

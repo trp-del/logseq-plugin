@@ -715,6 +715,7 @@ function once(base) {
   load().catch(() => {});   // before the graph is up there is none; the next change brings them
   base.onStop(G.touch.changed(what => { if (!what?.words) load().catch(() => {}); }));   // the properties' places change with the schema only
   base.onStop(G.touch.watch(() => G.touch.once(placed)));
+  base.onStop(G.touch.endPresses());   // a press beside an opened node's words opens them at their end (F264)
   base.onStop(() => G.undo.clear());   // the Undo arrow goes with the plugin: this is the node's one piece main.js starts with a base
 }
 G.node = { peek, toggle, open, close, roll, rollUp, moved, scroller, back, listing, lists, related, adder, follow, folded, hit, once, ARROW, CHEV };
