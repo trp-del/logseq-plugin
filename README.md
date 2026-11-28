@@ -833,7 +833,7 @@ Outside the graph, the plugin keeps:
 - **In Logseq's window, on this Mac** (its local storage): the lists and groups you fold, and the Relations you fold on a page;
   what each property's list was set to in its menu (grouped, sorted, its timeline, its day and where the day stands), how a
   property reads back, the lists hidden where they point, and the order of a page's lists; when each page was last opened, for
-  "2 new"; the tags folded in every outline of tags, Ontology's among them; Ontology's History, for 30 days; the lines of Move
+  "2 new" (the 300 last opened); the tags folded in every outline of tags, Ontology's among them; Ontology's History, for 30 days; the lines of Move
   values, with what each node held before the move, until Done; how Todo is grouped and sorted, the statuses it leaves out and
   where a task's day stands; where a result's day stands in Search; the order your graphs were last opened in, for the graph
   switcher; and, for one minute while Update plugins reloads this plugin, what to say once it is back.

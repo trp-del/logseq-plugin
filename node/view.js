@@ -14,15 +14,21 @@ const store = (key, fallback) => {   // through the one keeper (ground/touch.js)
   const read = () => { if (kept == null) kept = keep.get() ?? fallback; return kept; };
   return { get: read, set(value) { kept = value; keep.set(value); } };
 };
-const views = store('lk.views', {}), orders = store('lk.lists-order', {}), seen = store('lk.seen', {});
+const views = store('lk.views', {}), orders = store('lk.lists-order', {});
+/* When each node's lists were last shown, for "2 new": one part kept for each node, the 300 last shown, so what the window
+   keeps stays small however long the plugin is used and a showing writes its own part alone (G.touch.keptParts). The times the
+   plugin kept before as one whole list are taken over once, the latest first, and that list is let go. */
+const seen = G.touch.keptParts('lk.seen');
+{ const was = G.touch.kept('lk.seen'), old = was.get();
+  if (old && typeof old === 'object') { for (const [uuid, at] of Object.entries(old).filter(([, at]) => Number(at) > 0).sort((a, b) => a[1] - b[1]).slice(-270)) seen.set(uuid, Number(at)); was.drop(); } }
 const reads = store('lk.reads', {}), oneEnd = store('lk.one-end', []);   // how a property reads on the pages it points to, by the person; the properties not listed there at all
 const viewOf = key => views.get()[key] || {};
 const setView = (key, change) => { const next = { ...viewOf(key), ...change }; for (const name of Object.keys(next)) if (!next[name]) delete next[name]; const all = { ...views.get() }; if (Object.keys(next).length) all[key] = next; else delete all[key]; views.set(all); };
 const VIEWED = new Set(['property', 'mentions', 'due']);
 // What a place keeps for its lists while it stands: the kind in force in each, the words being found, what is being picked.
 function state(uuid) {
-  const last = seen.get()[uuid] || 0;
-  seen.set({ ...seen.get(), [uuid]: Date.now() });
+  const last = Number(seen.get(uuid, 0)) || 0;
+  seen.set(uuid, Date.now());
   return { uuid, own: 0, since: last, kinds: new Map(), find: { words: '', upTo: 0 }, picking: new Set(), picked: new Map(), all: new Set(), spans: new Map(), lanes: new Map(), lit: new Map() };
 }
 const order = uuid => orders.get()[uuid] || [];
