@@ -792,6 +792,12 @@ const glide = (() => {
     for (let at = scroller; at && !ground; at = at.parentElement) { const painted = win().getComputedStyle(at).backgroundColor; if (!/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(painted)) ground = painted; }
     ghost.style.background = ground || 'var(--lk-paper)';
     was.stays = () => stay(was); scroller.addEventListener('scroll', was.stays);
+    /* While it stands, a press or a turn of the wheel on it does nothing (F42): nothing is done to the page under it that the
+       person cannot see. The copy inside stays inert; the cover itself takes the press and lets it go. */
+    ghost.inert = false; ghost.firstElementChild && (ghost.firstElementChild.inert = true); ghost.style.pointerEvents = 'auto';
+    const swallow = event => { event.preventDefault(); event.stopPropagation(); };
+    for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick', 'auxclick', 'contextmenu']) ghost.addEventListener(type, swallow, true);
+    ghost.addEventListener('wheel', swallow, { capture: true, passive: false });
   }
   function uncover(was) {
     if (!was) return;
