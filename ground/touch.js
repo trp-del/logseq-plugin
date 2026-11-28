@@ -139,8 +139,7 @@
                               Logseq's flat list of tags; gives back what hands the cell back
      touch.tableBar(word, run) one more word in the bar Logseq shows over ticked table rows; a press hands run({ ids, bar })
                               the ticked nodes' ids. Gives back what takes the word away
-     touch.valued(editor), touch.valueTags(said)  the nodes an opened node's values name; the sheet that says after each
-                              what that node is (said: uuid -> tag)
+     touch.hushTags(k, titles)  the sheet that leaves those tags off the title of the opened node in holder number k
      touch.sidePages(within)  a page in the right sidebar with its properties standing open and its name opening the page;
                               gives back what stops it
      touch.OPENED, touch.MARKS, touch.MENDS, touch.FILL   the stylesheets of a node opened in place (Logseq's own editor in the
@@ -577,9 +576,8 @@ function sideKinds(lists) {
   const offs = [watch(pass), changed(() => { for (const key of Object.keys(asked)) asked[key] = ''; pass(); })];
   return () => { stopped = true; for (const off of offs) off(); for (const at of Object.values(SIDE_LISTS)) for (const row of rows(at)) delete row.dataset.lkKind; };
 }
-// The nodes an opened node's values name; and the sheet that says, after each of them, what that node is.
-const valued = editor => [...new Set([...editor.querySelectorAll(VALUE)].filter(a => a.closest('.lk-editor') === editor).map(a => a.dataset.uuid.toLowerCase()))];
-const valueTags = said => [...said].map(([uuid, tag]) => `.lk-editor ${VALUE.replace('[data-uuid]', `[data-uuid="${uuid}" i]`)}::after { content: "${String(tag).replace(/[\\"\n]/g, ' ')}"; display: inline-block; text-indent: 0; margin-left: 0; font-family: var(--lk-tag-face); font-size: var(--lk-tag-size); color: var(--lk-quiet); }`).join('\n');
+// The sheet that leaves the named tags off the title of one opened node (its holder's number), and of no node under it.
+const hushTags = (k, titles) => titles.map(title => `:is(#lk-none, .lk-open)[data-k="${k}"] > .lk-editor :is(.ls-page-title-container, .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container) .block-row > .ls-block-right .block-tag:has(a.tag[data-ref="${String(title).replace(/["\\\n]/g, '\\$&')}" i]) { display: none !important; }`).join('\n');
 
 /* Logseq lends its editor (Experiments.Components.Editor) only inside a tree it hosts itself. Its guide (experiments_api_guide.md)
    gives it `page`, a page's name; the plugin hands it any node's uuid instead, a bullet's too, and Logseq 2.0.2 draws that node
@@ -2680,5 +2678,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

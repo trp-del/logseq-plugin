@@ -777,6 +777,20 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await page.keyboard.press('Escape'); await wait(700);
       return is([rows.length > 1, new Set(rows.map(r => r[0])).size, new Set(rows.map(r => r[1])).size, rows.every(r => r[2] === 'none')], [true, 1, 1, true]);
     });
+    await step('an opened row says no tag its list\'s head says, and a value in an opened node says no tag after its name', async () => {   // the owner, 28 November 2026: "the tags in the relations are somehat repetitive or not needed"
+      const lists = page.locator(MAIN), n = await lists.count();
+      let list = null, kind = '';
+      for (let i = 0; i < n && !list; i++) { const tabs = lists.nth(i).locator('.lk-tab'); if (await tabs.count() !== 1) continue; const word = (await tabs.first().innerText()).replace(/\s*\d+$/, '').trim(); if (word && word !== 'All') { list = lists.nth(i); kind = word; } }
+      if (!list) return 'no list of one kind on this page';
+      const row = list.locator(':scope > .lk-rows > .lk-row').first();
+      await row.locator(':scope > .lk-line').click(); await wait(3000);
+      const got = await row.evaluate((el, kind) => { const editor = el.querySelector(':scope > .lk-open > .lk-editor');
+        const titled = [...editor.querySelectorAll('.block-tag a.tag')].filter(a => a.offsetParent && a.textContent.replace(/^#/, '').trim() === kind).length;
+        const values = [...editor.querySelectorAll('.property-value-inner[data-type="node"] a.page-ref')];
+        return [titled, values.length > 0, values.flatMap(a => [a, ...a.querySelectorAll('*')]).filter(one => !['none', 'normal', '""'].includes(getComputedStyle(one, '::after').content)).length]; }, kind);
+      await row.locator(':scope > .lk-fold').click(); await wait(900);
+      return is(got, [0, true, 0]);
+    });
     // ---- Ontology: counts, moving a tag with the keys, its lines, its menu
     await step('a tag with tags under it folds as a bullet does: its arrow hides them and shows them again, Cmd-Up and Cmd-Down too', async () => {   // the owner, 26 November 2026: "you should be able to fold things just like a normal bullet"
       const names = () => page.evaluate(() => [...document.querySelectorAll('.lk-ontology .lk-list[data-face="tag"] .lk-row .lk-words')].map(w => w.textContent));
@@ -1059,6 +1073,17 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
     await step('Pick nodes draws tick boxes, a ticked one the page\'s ground with the tick in the text colour; a tag put on the picked nodes is said with an Undo that takes it back', async () => {   // the owner, 27 November 2026: "the check boxes are inverted"
       const list = page.locator(MAIN, { has: page.locator('.lk-dots') }).first();
       const tagsOf = () => list.locator(':scope > .lk-rows > .lk-row .lk-line').evaluateAll(els => els.slice(0, 2).map(el => el.querySelector('.lk-tag')?.innerText || ''));
+      await list.locator('.lk-dots').click(); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: 'Pick nodes' }).click(); await wait(500);
+      // The owner, 28 November 2026: tick boxes stood alone with no way to be rid of them. The bar comes with them, nothing in it pressable but the ×, which ends the picking.
+      const bare = await list.locator('.lk-pickbar').evaluateAll(bars => bars.map(bar => [bar.querySelector('.lk-pick-n')?.innerText, [...bar.querySelectorAll('button:not(:disabled)')].map(one => one.dataset.do)]));
+      await list.locator('.lk-pickbar [data-do="clear"]').click({ timeout: 3000 }).catch(() => {}); await wait(500);
+      const ended = [await list.locator('.lk-pickbar').count(), await list.locator('.lk-tick').count()];
+      const begun = is([bare, ended], [[['0', ['clear']]], [0, 0]]);
+      if (begun !== true) return begun;
+      await list.locator('.lk-dots').click(); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: 'Pick nodes' }).click(); await wait(500);
+      await page.keyboard.press('Escape'); await wait(500);   // Escape ends it too, straight from the menu
+      const escaped = is([await list.locator('.lk-pickbar').count(), await list.locator('.lk-tick').count()], [0, 0]);
+      if (escaped !== true) return escaped;
       await list.locator('.lk-dots').click(); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: 'Pick nodes' }).click(); await wait(500);
       const astray = await list.locator(':scope > .lk-rows > .lk-row').evaluateAll(rows => rows.filter(row => { const box = row.querySelector(':scope > .lk-tick').getBoundingClientRect(), line = row.querySelector(':scope > .lk-line').getBoundingClientRect(); return Math.abs((box.top + box.height / 2) - (line.top + 14)) > 4 || box.right > line.left + 4; }).length);
       if (astray) throw new Error(`${astray} tick boxes stand off their line's first line`);

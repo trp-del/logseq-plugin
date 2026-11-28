@@ -122,7 +122,7 @@ function viewItems(state, box, at) {
       { gap: true }, ...dayPlaces(now.at === 'start', start => set({ at: start ? 'start' : '' }))] },
     ...(list.kind === 'property' ? [{ gap: true }, ...ofName(state, box, at)] : []),   // a property's list: how it reads back, and hiding it where it points
     { gap: true },
-    { word: picking ? 'Stop picking' : 'Pick nodes', take: () => { if (picking) { view.picking.delete(key); view.picked.delete(key); } else view.picking.add(key); state.redraw(); } },
+    { word: picking ? 'Stop picking' : 'Pick nodes', take: () => { if (picking) { view.picking.delete(key); view.picked.delete(key); } else view.picking.add(key); state.redraw(); if (!picking) box.querySelector(':scope > .lk-list-head .lk-tick-all')?.focus({ preventScroll: true }); } },   // the keys go to the head's tick box, so Escape ends the picking at once
     ...(at0 > 0 || (at0 >= 0 && at0 < keys.length - 1) ? [{ gap: true }] : []),
     ...(at0 > 0 ? [{ word: 'Move up', take: () => move(-1) }] : []),
     ...(at0 >= 0 && at0 < keys.length - 1 ? [{ word: 'Move down', take: () => move(1) }] : []),

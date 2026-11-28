@@ -1,6 +1,7 @@
 /* NODE: nodes picked in a list, and what is done to several at once.
    Pick nodes, in a list's View, draws a tick box before each of its nodes and one on the head for all of them; Space picks the
-   node the keyboard is on. With nodes picked a bar stands at the top of their list (it rolls in and out above the rows, which stay where they stood): how many, a × that lets them go, Open in
+   node the keyboard is on. While picking, a bar stands at the top of the list (it rolls in and out above the rows, which stay where they stood; with
+   nothing picked all of it but the × waits, greyed): how many, a × that lets them go, Open in
    sidebar, Set tag, Set property, More (Select all, Clear a property, and for a property's list Take out this page and Change
    this page; for mentions, Make it…) and Delete, which asks first. What was done is said on one line with an Undo, which is
    the Undo arrow's own (node/undo.js): it takes back the steps that were made, and goes at the next change to the graph as
@@ -165,15 +166,19 @@ function ease(el, from, rows, top, gone = false) {
 function bar(state, box, made) {
   const view = state.view, list = box.lkList, head = box.firstElementChild, doc = box.ownerDocument;
   let el = box.querySelector(':scope > .lk-pickbar:not(.lk-leaving)');
+  if (made?.picking && view.did?.key === list.key) view.did = null;   // picking again: the old line of what was done goes
   const n = made?.picked.size || 0, did = view?.did?.key === list.key ? view.did : null, asking = el?.dataset.asking === '1' && n;
-  const rows = box.querySelector(':scope > .lk-rows'), top = el || n || did ? rows.getBoundingClientRect().top : 0, from = edges(el);
-  if (!made || (!n && !did)) { if (el) { el.classList.add('lk-leaving'); el.inert = true; ease(el, from, rows, top, true); } return; }
+  const rows = box.querySelector(':scope > .lk-rows'), top = el || made?.picking || did ? rows.getBoundingClientRect().top : 0, from = edges(el);
+  if (!made || (!made.picking && !did)) { if (el) { el.classList.add('lk-leaving'); el.inert = true; ease(el, from, rows, top, true); } return; }
   if (!el) { el = doc.createElement('div'); el.className = 'lk-pickbar'; head.after(el); }
   if (asking) return;
   delete el.dataset.asking;
-  const html = n ? `<b class="lk-pick-n">${n}</b><button type="button" class="lk-btn lk-low lk-pick-x" data-do="clear" aria-label="Let them go" title="Let them go">${icon('x', 14)}</button>
-<button type="button" class="lk-btn lk-low lk-i-side" data-do="open">Open in sidebar</button><button type="button" class="lk-btn lk-low lk-i-tag" data-do="tag">Set tag</button><button type="button" class="lk-btn lk-low lk-i-list" data-do="prop">Set property</button><button type="button" class="lk-btn lk-low" data-do="more">More</button>
-<button type="button" class="lk-btn lk-low lk-pick-del lk-i-bin" data-do="delete">Delete</button>`
+  // The bar stands as long as the tick boxes do, so the × that ends the picking is there from the start; with nothing picked
+  // the rest of it waits, greyed.
+  const off = n ? '' : ' disabled';
+  const html = made.picking ? `<b class="lk-pick-n">${n}</b><button type="button" class="lk-btn lk-low lk-pick-x" data-do="clear" aria-label="Let them go" title="Let them go">${icon('x', 14)}</button>
+<button type="button" class="lk-btn lk-low lk-i-side" data-do="open"${off}>Open in sidebar</button><button type="button" class="lk-btn lk-low lk-i-tag" data-do="tag"${off}>Set tag</button><button type="button" class="lk-btn lk-low lk-i-list" data-do="prop"${off}>Set property</button><button type="button" class="lk-btn lk-low" data-do="more"${off}>More</button>
+<button type="button" class="lk-btn lk-low lk-pick-del lk-i-bin" data-do="delete"${off}>Delete</button>`
     : `<span class="lk-did">${did.words}</span>${did.way ? '<button type="button" class="lk-btn lk-low lk-i-undo" data-do="undo">Undo</button>' : ''}<button type="button" class="lk-btn lk-low" data-do="done" aria-label="Done" title="Done">${icon('x', 14)}</button>`;
   if (el.lkHtml !== html) { el.innerHTML = html; el.lkHtml = html; ease(el, from, rows, top); }
   const all = head.querySelector('.lk-tick-all');

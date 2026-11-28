@@ -49,29 +49,14 @@ function mount(holder, uuid, from = '', bare = false) {   // bare: without what 
   holder.dataset.k = k; holder.dataset.node = uuid;
   const rule = doc.createElement('style'), page = doc.createElement('div'), head = doc.createElement('div'), rel = doc.createElement('div');
   page.className = 'lk-editor'; head.className = 'lk-relhead'; head.textContent = 'Relations'; rel.className = 'lk-rel';
-  const tagRule = doc.createElement('style');
-  holder.append(rule, tagRule, page);
+  holder.append(rule, page);
   if (!bare) holder.append(head, rel);
-  // After a value that is a node, what that node is: its tag, as a line says it (as before the rebuild; the owner, 25 November 2026). Said
-  // by a rule of this holder's own, so nothing is put into Logseq's rows.
-  let saidFor = '';
-  const sayTags = async () => {
-    const uuids = G.touch.valued(page), key = uuids.join(' ');
-    if (key === saidFor) return;
-    saidFor = key;
-    const nodes = (await Promise.all(uuids.map(one => G.read.node(one)))).filter(Boolean), lines = await G.read.describe(nodes.map(node => node.id));
-    if (key !== saidFor || !holder.isConnected) return;
-    tagRule.textContent = G.touch.valueTags(nodes.map(node => [node.uuid, lines.get(node.id)?.tag]).filter(([, tag]) => tag));
-  };
-  // A value changed in place (Logseq's own list) gets its tag too, though the node keeps its size and nothing else asks (F240).
-  const offTags = G.touch.changed(() => { if (holder.isConnected) sayTags(); });
   const dugs = new Map();   // the uuid of a value -> the holder of the node dug into
   const shut = new Set();   // the rows a node dug into has just rolled up under: their room is shut at once, never eased shut after
   const place = () => {
     if (!holder.isConnected) return;
     const wide = G.touch.names(page), col = wide ? Math.min(150, Math.max(56, wide)) + 'px' : '';
     if (page.style.getPropertyValue('--lk-keycol') !== col) page.style.setProperty('--lk-keycol', col);
-    sayTags();
     let css = '';
     for (const row of shut) css += `.lk-open[data-k="${k}"] > .lk-editor ${row} { margin-bottom: 0 !important; transition: none !important; }\n`;
     for (const [value, dug] of dugs) {
@@ -135,7 +120,7 @@ function mount(holder, uuid, from = '', bare = false) {   // bare: without what 
     sized?.observe(dug); place(); within = dug;
     view.setTimeout(() => { if (dug.isConnected && !dug.dataset.whole) { dug.dataset.whole = '1'; place(); } }, 1500);
   };
-  holder.lkOff = () => { offTags(); whole(); view.clearTimeout(cap); sized?.disconnect(); for (const dug of dugs.values()) dug.lkOff?.(); dugs.clear(); offEditor(); offLists(); };
+  holder.lkOff = () => { whole(); view.clearTimeout(cap); sized?.disconnect(); for (const dug of dugs.values()) dug.lkOff?.(); dugs.clear(); offEditor(); offLists(); };
 }
 /* An opened node rolls out of its line: from the line's height to its own, in one short move, and nothing is held once it is
    there (the owner's pages of 25 November 2026: "Rolls out of its line"). Not where the person asks for less motion. */
@@ -244,11 +229,20 @@ const rest = holder => {   // the node can hold the keys only until they leave i
   holder.tabIndex = -1; holder.focus({ preventScroll: true });
   holder.addEventListener('blur', () => holder.removeAttribute('tabindex'), { once: true });
 };
+// An opened row's title says no tag its list's head says (row.lkHeadSays, set where the list is drawn), as its closed line said none.
+function hush(row) {
+  const holder = row.querySelector(':scope > .lk-open');
+  if (!holder) return;
+  const rule = holder.querySelector(':scope > style.lk-hush') || holder.appendChild(Object.assign(row.ownerDocument.createElement('style'), { className: 'lk-hush' }));
+  const css = G.touch.hushTags(holder.dataset.k, row.lkHeadSays || []);
+  if (rule.textContent !== css) rule.textContent = css;
+}
 function open(row, keys = false, byKey = false) {   // byKey: opened from the keyboard, so no pointer rests on its line: it is brought into view
   if (row.dataset.open || !G.touch.editor.can()) { if (!row.dataset.open) G.touch.open(row.dataset.uuid); return; }
   const doc = row.ownerDocument, holder = doc.createElement('div'); holder.className = 'lk-open';
   row.appendChild(holder); row.dataset.open = 'soon';
   mount(holder, row.dataset.uuid);
+  hush(row);
   // Logseq fills the node in over a few frames (a link's name, a property's value): it is shown once it has come to rest.
   const shown = new (row.ownerDocument.defaultView.MutationObserver)(() => { if (holder.dataset.whole) { shown.disconnect(); if (row.dataset.open === 'soon') { const line = row.querySelector(':scope > .lk-line'), from = line?.offsetHeight || 28, had = keys && (doc.activeElement === line || doc.activeElement === doc.body || !doc.activeElement); row.dataset.open = '1'; holder.lkFrom = from; const full = holder.offsetHeight; roll(holder, from); if (byKey) reveal(row, full); if (had) rest(holder); } } });
   shown.observe(holder, { attributes: true, attributeFilter: ['data-whole'] });
@@ -556,7 +550,10 @@ function draw(state, made, names, statuses) {
       if (ticking) { if (!tick) { tick = doc.createElement('input'); tick.type = 'checkbox'; tick.className = 'lk-tick'; tick.setAttribute('aria-label', 'Pick this node'); el.insertBefore(tick, el.children[1]); } tick.checked = ticked; } else tick?.remove();
       const want = made?.finding ? G.search.tokens(state.view.find.words) : [];
       // A list of one node has a head that names no kind (nothing to count), so its row says the tag itself.
-      const html = G.line.html(row, { names, statuses, tagShown: row.tagShown || (!!made && !list.count), said: made?.shared, day: front && made && dated.length ? day : undefined }) + (want.length ? `<!--${G.esc(want.join(' '))}-->` : ''), line = el.querySelector(':scope > .lk-line');
+      const tagShown = row.tagShown || (!!made && !list.count);
+      el.lkHeadSays = made ? [...(made.shared || []), ...(!tagShown && row.tag ? [row.tag] : [])] : [];
+      hush(el);
+      const html = G.line.html(row, { names, statuses, tagShown, said: made?.shared, day: front && made && dated.length ? day : undefined }) + (want.length ? `<!--${G.esc(want.join(' '))}-->` : ''), line = el.querySelector(':scope > .lk-line');
       if (made) line.draggable = true;   // onto another list's head: the node gets that list's property
       if (line.lkHtml !== html) { line.innerHTML = html; line.lkHtml = html; if (want.length) hit(line.querySelector('.lk-words'), want); }
       G.undo.dress(el);   // the node changed last keeps its arrow through a redraw
