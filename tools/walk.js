@@ -830,7 +830,10 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await list.locator('.lk-dots').click(); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: 'Pick nodes' }).click(); await wait(500);
       const astray = await list.locator(':scope > .lk-rows > .lk-row').evaluateAll(rows => rows.filter(row => { const box = row.querySelector(':scope > .lk-tick').getBoundingClientRect(), line = row.querySelector(':scope > .lk-line').getBoundingClientRect(); return Math.abs((box.top + box.height / 2) - (line.top + 14)) > 4 || box.right > line.left + 4; }).length);
       if (astray) throw new Error(`${astray} tick boxes stand off their line's first line`);
-      await list.locator('.lk-row > .lk-tick').nth(0).click(); await wait(200); await list.locator('.lk-row > .lk-tick').nth(1).click(); await wait(400);
+      const second = () => list.locator('.lk-row > .lk-tick').nth(1).evaluate(el => Math.round(el.getBoundingClientRect().top));
+      await list.locator('.lk-row > .lk-tick').nth(0).click(); const was = await second(); await wait(400);
+      const stays = Math.abs(await second() - was) <= 1;   // F197, F200 of the rundown: the bar came in above the rows and pushed them 74 down, so the next press landed on the bar
+      await list.locator('.lk-row > .lk-tick').nth(1).click(); await wait(400);
       const tickLook = await list.locator('.lk-row > .lk-tick').nth(0).evaluate(el => { const probe = (prop, v) => { const s = document.createElement('span'); s.style[prop] = v; document.body.appendChild(s); const got = getComputedStyle(s)[prop]; s.remove(); return got; }; const box = getComputedStyle(el).backgroundColor, mark = getComputedStyle(el, '::before').backgroundColor; return [box === 'rgba(0, 0, 0, 0)' || box === probe('backgroundColor', 'var(--lk-paper)'), mark === probe('color', 'var(--lk-text)')]; });
       const bar = await list.locator('.lk-pickbar').innerText();
       await list.locator('.lk-pickbar [data-do="tag"]').click(); await wait(600); await page.keyboard.type('Zzontag', { delay: 30 }); await wait(500);
@@ -844,7 +847,17 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       const did = await list.locator('.lk-pickbar .lk-did').innerText().catch(() => ''), held = await box.frame().evaluate(async () => (await logseq.DB.datascriptQuery('[:find ?b :where [?t :block/title "Zzontag"] [?b :block/tags ?t]]')).length);
       await list.locator('.lk-pickbar [data-do="undo"]').click(); await wait(4000);
       const after = await box.frame().evaluate(async () => (await logseq.DB.datascriptQuery('[:find ?b :where [?t :block/title "Zzontag"] [?b :block/tags ?t]]')).length);
-      return is([tickLook, bar.startsWith('2'), did, held, after, await list.locator('.lk-row > .lk-tick').count()], [[true, true], true, 'Zzontag put on 2 nodes', 2, 0, 0]);
+      return is([stays, tickLook, bar.startsWith('2'), did, held, after, await list.locator('.lk-row > .lk-tick').count()], [true, [true, true], true, 'Zzontag put on 2 nodes', 2, 0, 0]);
+    });
+    await step('the line that says what Pick nodes did goes once Cmd-Z has taken the change back', async () => {   // F219 of the rundown, 28 November 2026: "Project put on 3 nodes" stood after the tag was undone
+      const list = page.locator(MAIN, { has: page.locator('.lk-dots') }).first();
+      await list.locator('.lk-dots').click(); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: 'Pick nodes' }).click(); await wait(500);
+      await list.locator('.lk-row > .lk-tick').nth(0).click(); await wait(400);
+      await list.locator('.lk-pickbar [data-do="tag"]').click(); await wait(600); await page.keyboard.type('Zzontag', { delay: 30 }); await wait(500); await page.keyboard.press('Enter'); await wait(3500);
+      const did = await list.locator('.lk-pickbar .lk-did').innerText().catch(() => '');
+      await page.keyboard.press('Escape'); await page.keyboard.press('Meta+z'); await wait(2500);
+      const held = await box.frame().evaluate(async () => (await logseq.DB.datascriptQuery('[:find ?b :where [?t :block/title "Zzontag"] [?b :block/tags ?t]]')).length);
+      return is([did, held, await list.locator('.lk-pickbar .lk-did').count()], ['Zzontag put on 1 node', 0, 0]);
     });
     await step('the find line narrows every list to typed words and turns the lists back to a day; Escape gives them back', async () => {
       const rows = () => page.locator(MAIN + ' > .lk-rows > .lk-row:not(.lk-faint)').count();
