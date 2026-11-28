@@ -303,6 +303,13 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await box.frame().evaluate(async () => { const one = await logseq.Editor.getPage('Zzrecycled name'); if (one?.uuid) await logseq.Editor.deleteRecycledPagePermanently(one.uuid); }); await wait(800);   // the graph as it was
       return is(got, [true, true, 1]);
     });
+    await step('a page Logseq refuses to make, from the corner, is said in plain words: Logseq\'s own words only in the log', async () => {   // F22 of the rundown: Logseq's "The Imported EDN has 4 validation error(s)" reached the notice (the owner, 24 November 2026: "what is this")
+      await box.frame().evaluate(() => { const write = window.PluginDoor.write, was = write.newPage; write.newPage = async () => { write.newPage = was; throw new Error('The Imported EDN has 4 validation error(s)'); }; });
+      await page.keyboard.press('Meta+Shift+p'); await wait(700); await page.keyboard.type('Zzrefused name', { delay: 20 }); await wait(900);
+      await page.locator('.lk-menu .lk-item-make', { hasText: 'New page' }).click(); await wait(1200);
+      const said = await page.locator('.ui__toast').allInnerTexts();
+      return is([said.some(t => /could not be made/.test(t)), said.some(t => /EDN|validation/.test(t))], [true, false]);
+    });
     await step('every command of the plugin has a line in Logseq\'s keyboard settings, those without a key too', async () => {   // 27 November 2026: "add plugin features to that keyboard shortcuts"
       const want = await box.frame().evaluate(() => window.PluginDoor.touch.commands().map(one => one.name).sort());
       const got = await page.evaluate(() => (window.logseq.api.get_state_from_store('command-palette/commands') || []).filter(one => /\/lk-/.test(one.id) && one.shortcut != null).map(one => String(one.id).split('/').pop()).sort());
