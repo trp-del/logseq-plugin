@@ -5,7 +5,7 @@
      G.ask.gone(row, { words, note, yes, take })   words: the question; note: what it takes with it; yes: the red press's
                                                    word; take(): the change, answering a promise. Gives back what closes it.
      G.ask.html({ words, note, yes, yesDo, noDo })  what is inside the box (lk-ask lk-ask-gone): the question, the note, the red
-                                                   yes and Cancel (the low press), each press carrying data-do yesDo ('yes') or
+                                                   yes and Cancel (the low press, with the return sign: Enter takes it), each press carrying data-do yesDo ('yes') or
                                                    noDo ('no'); for a place that asks with its own keys (Pick nodes' bar)
    What Logseq does with a deleted page (read in its own code, logseq.outliner.page/delete!, and its guide, 27 November 2026): a
    tag's and a property's page are deleted for good, with what is written on them; today's journal keeps its page and loses
@@ -28,7 +28,7 @@
 (function () {
 const G = window.PluginDoor;
 let shut = null;
-const html = ({ words, note = '', yes = 'Delete', yesDo = 'yes', noDo = 'no' }) => `<div class="lk-ask-head">${G.esc(words)}</div>${note ? `<div class="lk-ask-note">${G.esc(note)}</div>` : ''}<div class="lk-answers"><button type="button" class="lk-del" data-do="${yesDo}">${G.esc(yes)}</button><button type="button" class="lk-btn lk-low" data-do="${noDo}">Cancel</button></div>`;
+const html = ({ words, note = '', yes = 'Delete', yesDo = 'yes', noDo = 'no' }) => `<div class="lk-ask-head">${G.esc(words)}</div>${note ? `<div class="lk-ask-note">${G.esc(note)}</div>` : ''}<div class="lk-answers"><button type="button" class="lk-del" data-do="${yesDo}">${G.esc(yes)}</button><button type="button" class="lk-btn lk-low lk-enter" data-do="${noDo}">Cancel</button></div>`;
 function gone(row, { words, note = '', yes = 'Delete', take }) {
   shut?.();
   const doc = row.ownerDocument, box = doc.createElement('div'); box.className = 'lk-ask lk-ask-gone'; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-label', words);
@@ -119,5 +119,6 @@ G.ask.CSS = `
 .lk-ask-row { display: flex; flex-direction: column; }
 .lk-ask-row .lk-prop { color: var(--lk-quiet); margin-right: .3em; }
 .lk-ask-more, .lk-ask-note { color: var(--lk-quiet); font-size: var(--lk-small); }
-.lk-answers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: var(--lk-answers-gap); }`;
+.lk-answers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: var(--lk-answers-gap); }
+.lk-answers > :is(.lk-btn.lk-low, .lk-del):focus { background: var(--lk-wash); outline: none; box-shadow: none; }   /* the press the keys wait on takes the wash, never a ring, however the keys came to it */`;
 })();

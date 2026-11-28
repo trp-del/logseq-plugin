@@ -46,7 +46,7 @@ G.look = {
   --lk-tick-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.2 6.5 11.2 12.5 5.2'/%3E%3C/svg%3E");   /* the check in a ticked box (lk-tick, and Logseq's own box where the plugin shows a node) */ }`,
   /* What is pressed, and what a change will do. One kind for each job: the yes that decides (filled), a plain press (a quiet
      capsule), a third-level press (no ground), Delete in red with its bin, a word that opens a
-     menu, a tick box; a small picture before a press's word where its job has one. What a change brings is green text; what it takes away is struck
+     menu, a tick box, a key told and the return sign after the word plain Enter takes; a small picture before a press's word where its job has one. What a change brings is green text; what it takes away is struck
      through in red; both read where they will happen, before the change is made. */
   PRESS: `
 .lk-btn, .lk-accent, .lk-del { appearance: none; border: 0; font: inherit; cursor: pointer; border-radius: var(--lk-corner-round); display: inline-flex; align-items: center; gap: .35em; padding: 4px 12px; margin: 0; line-height: 1.35; white-space: nowrap; color: var(--lk-text); }
@@ -99,6 +99,9 @@ G.look = {
 :is(.lk-btn, .lk-accent, .lk-del)[class*="lk-i-"] { gap: 0; }
 /* A key is told only where it is not a common one, as the Mac writes it, with no box round it (the owner, 25 November 2026). */
 .lk-key { color: var(--lk-off); font-size: var(--lk-small); letter-spacing: .04em; white-space: nowrap; }
+/* The return sign after the word of the one press plain Enter takes (lk-enter, the grammar's): faint, as a key told, in the
+   system face, which draws the Mac's marks whole. Where a question waits on Cancel, Cancel carries it (8 November 2026). */
+.lk-enter::after { content: "↩"; color: var(--lk-off); font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-size: var(--lk-small); }
 /* The one place keys are what is read, the key sheet: each key in a small box in mono, in the text colour (the owner, 12 and
    26 November 2026); the Mac's marks in the system face, which draws them whole. */
 .lk-keycap { display: inline-block; padding: 0 6px; border: 1px solid var(--lk-line); border-radius: var(--lk-corner); font-family: var(--lk-prop-face); font-size: var(--lk-line-size); font-weight: var(--lk-prop-weight); line-height: 1.35; }
