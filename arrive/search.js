@@ -297,7 +297,7 @@ G.part({
       const onInput = () => { box.text = field.value; win.clearTimeout(box.timer); box.timer = win.setTimeout(again, tagOf() ? 0 : 140); };
       const make = async () => {
         const name = field.value.trim(); if (!name || tagOf()) return;
-        try { G.touch.open(await G.write.newPage(name)); } catch (error) { G.say(`The page could not be made: ${error?.message || 'Logseq refused'}`, 'warning'); }
+        try { G.touch.open(await G.write.newPage(name)); } catch (error) { G.write.refused(`“${name}” could not be made`, error, 'Try again, or choose another name.'); }
       };
       const onKey = event => {
         const first = () => rel.querySelector('.lk-row > .lk-line');

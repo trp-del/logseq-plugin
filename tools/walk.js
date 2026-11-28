@@ -306,6 +306,13 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await box.frame().evaluate(async () => { const one = await logseq.Editor.getPage('Zzrecycled name'); if (one?.uuid) await logseq.Editor.deleteRecycledPagePermanently(one.uuid); }); await wait(800);   // the graph as it was
       return is(got, [true, true, 1]);
     });
+    await step('a page Logseq refuses to make, from the corner, is said in plain words: Logseq\'s own words only in the log', async () => {   // F22 of the rundown: Logseq's "The Imported EDN has 4 validation error(s)" reached the notice (the owner, 24 November 2026: "what is this")
+      await box.frame().evaluate(() => { const write = window.PluginDoor.write, was = write.newPage; write.newPage = async () => { write.newPage = was; throw new Error('The Imported EDN has 4 validation error(s)'); }; });
+      await page.keyboard.press('Meta+Shift+p'); await wait(700); await page.keyboard.type('Zzrefused name', { delay: 20 }); await wait(900);
+      await page.locator('.lk-menu .lk-item-make', { hasText: 'New page' }).click(); await wait(1200);
+      const said = await page.locator('.ui__toast').allInnerTexts();
+      return is([said.some(t => /could not be made/.test(t)), said.some(t => /EDN|validation/.test(t))], [true, false]);
+    });
     await step('every command of the plugin has a line in Logseq\'s keyboard settings, those without a key too', async () => {   // 27 November 2026: "add plugin features to that keyboard shortcuts"
       const want = await box.frame().evaluate(() => window.PluginDoor.touch.commands().map(one => one.name).sort());
       const got = await page.evaluate(() => (window.logseq.api.get_state_from_store('command-palette/commands') || []).filter(one => /\/lk-/.test(one.id) && one.shortcut != null).map(one => String(one.id).split('/').pop()).sort());
@@ -1348,6 +1355,24 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
         const got = [sheets, under_the_foot, said(G.sheets.gather(inner)) === before]; frame.remove(); return got;
       }, layout);
       return is([await dealt('outline'), await dealt('prose')], [[4, 0, true], [3, 0, true]]);   // four and three sheets: the pages Chromium prints of it
+    });
+    await step('a paragraph taller than a sheet starts where it stands, so no sheet is left mostly blank before it, and a heading never ends a sheet', async () => {   // F139 of the rundown, 28 November 2026: 700 words, a heading, then 1000 words left the second sheet with 206 words
+      const dealt = await box.frame().evaluate(async () => {
+        const G = window.PluginDoor, E = G.export, doc = G.host();
+        let n = 0; const node = words => Object.assign(E.node({ uuid: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, words }), { children: [] });
+        const said = k => Array.from({ length: k }, (_, i) => ['words', 'that', 'run', 'on', 'over', 'the', 'sheet', 'one', 'after', 'another'][i % 10]).join(' ') + '.';
+        const sheet = { kind: 'page', title: 'Zz Export Words', tags: [], properties: [], nodes: [node(said(700)), node('# A heading at the top'), node(said(1000))], tagged: [], names: {} };
+        const chosen = { ...E.choices(''), text: 'prose', titleDate: false }, look = { paper: 'A4', margins: 'wide', size: 'normal', footer: '', pageNumbers: false };
+        const frame = doc.createElement('iframe'); frame.style.cssText = 'position:absolute;left:-10000px;top:0;width:834px;height:600px;border:0;visibility:hidden';
+        const loaded = new Promise(done => { frame.onload = () => { if (frame.contentDocument.querySelector('.x-doc')) done(); }; });
+        frame.srcdoc = G.paper.page(G.paper.html(sheet, { ...E.options(sheet, chosen, 20261128), picture: () => '' }), look, 'Zz Export Words'); doc.body.appendChild(frame); await loaded;
+        const inner = frame.contentDocument; G.sheets.paginate(inner, look);
+        const words = [...inner.querySelectorAll('.sheet-body')].map(body => (body.innerText.match(/\S+/g) || []).length);
+        const headingLast = [...inner.querySelectorAll('.sheet-body')].some(body => /^H[1-4]$/.test([...body.querySelectorAll('.x-doc > *')].pop()?.tagName || ''));
+        const flowing = G.sheets.gather(inner).querySelectorAll('.x-flows').length;
+        frame.remove(); return [words.length, words.slice(0, -1).every(k => k > 500), headingLast, flowing > 0];
+      });
+      return is(dealt, [3, true, false, true]);   // as Chromium prints it: 642, 638 and 431 words
     });
     await step('Save PDF hands the sheet, with the words changed in it, to the print window; the export window stays', async () => {
       await page.locator('.lk-corner > button').click({ force: true }); await wait(400);

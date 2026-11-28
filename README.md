@@ -726,7 +726,9 @@ the button that does the export (**Save PDF…**, or **Copy Markdown** beside **
 preview: for PDF the sheets as they will print, with the margins, footer and page numbers chosen, broken where the print
 breaks (a bullet with more under it than a sheet holds, or a paragraph longer than a sheet, goes on over the next sheets, the
 items under it one by one, its words line by line; so does a table's row, cell by cell, and a picture higher than a sheet,
-cut straight through as the print cuts it; what begins a sheet stands at its top edge); for Markdown the text. Over the preview, at the right, how large it is drawn. **Press into the words of the preview
+cut straight through as the print cuts it; what begins a sheet stands at its top edge; a paragraph that fits a sheet is kept
+whole, one taller than a sheet starts where it stands, so no sheet is left mostly blank before it; a heading never ends a
+sheet, and a paragraph's first or last line never stands alone at a sheet's foot or top); for Markdown the text. Over the preview, at the right, how large it is drawn. **Press into the words of the preview
 to change them for this export**; your notes do not change. The changed words stay through a change of paper, margins, text
 size or footer, and while you look at the other tab; when something changes what is written (a property, the tags, a title
 line, the links) the preview is drawn again from the page and a notice says the changed words went. Cmd-Enter presses the

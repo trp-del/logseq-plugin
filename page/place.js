@@ -55,7 +55,7 @@ G.part({
       const uuid = line.dataset.uuid, all = await G.read.tags(), tag = [...all.values()].find(one => one.uuid === uuid);
       if (!tag) return;
       const from = tag.parents.map(id => all.get(id)?.uuid).filter(Boolean);
-      const move = async to => { try { G.undo.mark(uuid, await G.write.moveTag(uuid, to, from)); } catch (error) { G.say(`The tag could not be moved: ${error?.message || 'Logseq refused'}`, 'warning'); } };
+      const move = async to => { try { G.undo.mark(uuid, await G.write.moveTag(uuid, to, from)); } catch (error) { G.write.refused('The tag could not be moved', error, 'It stays where it was: try again, or move it in Ontology.'); } };
       const may = G.tags.tree(all).filter(({ tag: one }) => !G.tags.above(one.id, all).has(tag.id));   // not itself, nor a tag under it
       G.menu(line.lastElementChild, [{ word: 'None (at the top)', on: !from.length, take: () => move('') }, { gap: true },
         ...may.map(({ tag: one, depth }) => ({ word: one.title, face: 'tag', depth, on: tag.parents.includes(one.id), take: () => move(one.uuid) }))]);
@@ -71,7 +71,7 @@ G.part({
         try {
           if (!own.includes(to.id)) { await G.write.tag(uuid, to.uuid); steps++; }
           await G.write.untag(uuid, was.uuid); steps++;
-        } catch (error) { G.say(`The tag could not be changed: ${error?.message || 'Logseq refused'}`, 'warning'); }
+        } catch (error) { G.write.refused('The tag could not be changed', error, steps ? 'What was already written stays: the Undo arrow takes it back.' : 'The page keeps its tags as they stand: try again.'); }
         if (steps) G.undo.mark(uuid, steps);
       };
       G.menu(event, G.tags.tree(all).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag', on: tag.id === id, take: () => { if (tag.id !== id) swap(tag); } })), { find: 'Change tag' });
