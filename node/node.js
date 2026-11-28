@@ -73,7 +73,16 @@ function mount(holder, uuid, from = '', bare = false) {   // bare: without what 
       if (!seat) { dug.style.top = dug.style.left = ''; continue; }
       dug.style.top = Math.round(page.offsetTop + seat.top) + 'px'; dug.style.left = Math.round(page.offsetLeft + seat.left) + 'px';
       css += `.lk-open[data-k="${k}"] > .lk-editor ${seat.mark}::before { transform: rotate(90deg); }\n`;
-      if (dug.dataset.whole) css += `.lk-open[data-k="${k}"] > .lk-editor ${seat.row} { margin-bottom: ${dug.offsetHeight}px !important;${dug.lkClosing ? ' transition: none !important;' : ''} }\n`;   // room only once the node has come to rest: one move, not a stutter; while it rolls up, the room follows it exactly
+      /* Room only once the node has come to rest: one move, not a stutter. The room eases open only as the node first comes in;
+         once it is to change (a node dug further in rolling out or up, words written, the node itself rolling up) it follows the
+         node exactly, frame by frame: eased, it began its move again at every frame and fell behind (the page's title block,
+         which holds every room, stood still and then shrank by hundreds of px at once). */
+      if (dug.dataset.whole) {
+        const room = dug.offsetHeight;
+        if (dug.lkRoom == null) dug.lkRoom = room;
+        if (dug.lkClosing || room !== dug.lkRoom) dug.lkFollows = true;
+        css += `.lk-open[data-k="${k}"] > .lk-editor ${seat.row} { margin-bottom: ${room}px !important;${dug.lkFollows ? ' transition: none !important;' : ''} }\n`;
+      }
     }
     if (rule.textContent !== css) rule.textContent = css;
   };
