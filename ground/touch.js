@@ -1,9 +1,11 @@
 /* GROUND: the one fenced place where the plugin touches Logseq's own screen. Every name of Logseq's markup, every call that is
    not in its plugin API, and every piece of Logseq lent to the plugin stands here and nowhere else, so a Logseq update is
    checked against this one file. Seen in Logseq 2.0.2.
-     touch.watch(fn, { at, words })   fn runs once a frame after Logseq's page changed; gives back what stops it. at (a
-                              selector): fn runs at once instead, before the page is painted, and only when the change lies
-                              in, or brings in, such an element. words: fn also runs when only letters changed
+     touch.watch(fn, { at, words, changes })   fn runs once a frame after Logseq's page changed; gives back what stops it. at
+                              (a selector): fn runs at once instead, before the page is painted, and only when the change lies
+                              in, or brings in, such an element. words: fn also runs when only letters changed. changes:
+                              fn(records) runs at once, before the page is painted, with what was put in and taken out (for
+                              what must see a piece as it comes or goes, and only while it is wanted)
      touch.changed(fn, atOnce) fn runs a moment after the graph changed (atOnce: at every change, so it must be light); gives
                               back what stops it
      touch.writing()          the text box of the bullet being written in, or null
@@ -140,8 +142,9 @@ const OURS = '.lk-open, .lk-rel, .lk-ghost';   // what is the plugin's own on Lo
 /* One watcher of Logseq's page for every part. A pass runs once a frame, whatever changed and however often. Two kinds more,
    so that no place needs a watcher of its own: a pass with at (a selector) runs at once, before the page is painted, and only
    when the change lies in, or brings in, such an element (one of Logseq's menus, whose lines must never show for a frame); a
-   pass with words also runs, once a frame, when nothing but letters changed. */
-const passes = new Set(), sharp = new Map(), worded = new Set(); let observer = null, queued = false, wordsQueued = false;
+   pass with words also runs, once a frame, when nothing but letters changed; a pass with changes is handed what was put in
+   and taken out, at once (the start kept out of sight, a fold rolled up, a glide's new view), and only while it stands. */
+const passes = new Set(), sharp = new Map(), worded = new Set(), heeds = new Set(); let observer = null, queued = false, wordsQueued = false;
 const each = fns => { for (const fn of [...fns]) { try { fn(); } catch (error) { console.error('Logseq Plugin: a pass over the page failed', error); } } };
 function run() { queued = false; wordsQueued = false; each(passes); }
 function runWords() { if (!wordsQueued) return; wordsQueued = false; each(worded); }
@@ -149,18 +152,19 @@ const touches = (change, at) => (change.target.nodeType === 1 && !!change.target
 function heardPage(changes) {
   const view = host().defaultView;
   if (changes.some(change => change.type !== 'characterData')) {
+    if (heeds.size) { const kids = changes.filter(change => change.type === 'childList'); if (kids.length) for (const fn of [...heeds]) { try { fn(kids); } catch (error) { console.error('Logseq Plugin: a pass over the page failed', error); } } }
     for (const [fn, at] of [...sharp]) if (changes.some(change => change.type === 'childList' && touches(change, at))) each([fn]);
     if (!queued) { queued = true; view.requestAnimationFrame(run); }
   } else if (worded.size && !queued && !wordsQueued) { wordsQueued = true; view.requestAnimationFrame(runWords); }
 }
-function watch(fn, { at = '', words = false } = {}) {
+function watch(fn, { at = '', words = false, changes = false } = {}) {
   graphEar();
-  if (at) sharp.set(fn, at); else passes.add(fn);
+  if (changes) heeds.add(fn); else if (at) sharp.set(fn, at); else passes.add(fn);
   if (words) worded.add(fn);
   if (!observer) { for (const page of pages()) shownAs.set(page.el, page.uuid);   // a page already on screen as the plugin starts is never held (hold)
     observer = new (host().defaultView.MutationObserver)(heardPage); observer.observe(host().body, { childList: true, subtree: true, characterData: true }); observer.observe(host().documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'data-color'] }); }
   host().defaultView.requestAnimationFrame(() => { if (passes.has(fn) || sharp.has(fn)) fn(); });
-  return () => { passes.delete(fn); sharp.delete(fn); worded.delete(fn); if (!passes.size && !sharp.size && observer) { observer.disconnect(); observer = null; } };
+  return () => { passes.delete(fn); sharp.delete(fn); worded.delete(fn); heeds.delete(fn); if (!passes.size && !sharp.size && !heeds.size && observer) { observer.disconnect(); observer = null; } };
 }
 
 // The graph changed: said once, a moment after the last change of a burst (typing saves every few letters).
@@ -361,15 +365,14 @@ function starting() {
   const mark = el => { if (el.nodeType === 1 && el.parentElement !== doc.head && ours(el)) { el.setAttribute('data-lk-start', ''); marked.add(el); } };
 // The three ids that are never there put the rule over any sheet's own rule for the piece.
   const sheet = doc.createElement('style'); sheet.id = 'lk-starting'; sheet.textContent = '[data-lk-start]:not(#lk-a):not(#lk-b):not(#lk-c) { display: none !important; }'; doc.head.append(sheet);
-  const observer = new win.MutationObserver(changes => { for (const change of changes) for (const el of change.addedNodes) mark(el); });
-  observer.observe(doc.body, { childList: true, subtree: true });
+  const unwatch = watch(changes => { for (const change of changes) for (const el of change.addedNodes) mark(el); }, { changes: true });   // through the one watcher
   const one = begun = {
     wait() { const token = {}; waiting.add(token); return () => { waiting.delete(token); }; },
     // Two frames are left for the parts' first passes over the page, which say what they wait for; time is counted too, since a hidden window draws no frames.
     settle() { const end = Date.now() + START_MS; return new Promise(resolve => { const look = () => (!waiting.size || Date.now() >= end ? resolve() : setTimeout(look, 16)); setTimeout(look, 50); }); },
     show(then) {
       if (begun === one) begun = null;
-      observer.disconnect();
+      unwatch();
       try { then?.(); } finally { for (const el of marked) el.removeAttribute('data-lk-start'); marked.clear(); sheet.remove(); }
     },
   };
@@ -721,8 +724,9 @@ const glide = (() => {
      where they stood, to roll up and remove; opened(el) the children Logseq has just put in. Only after a press on a fold arrow or
      one of Logseq's folding keys, so a page that loads moves nothing. */
   function folds(closed, opened) {
-    const doc = host(), view = win(), KIDS = 'block-children-container'; let until = 0;
-    const arm = () => { until = Date.now() + 900; };
+    const doc = host(), view = win(), KIDS = 'block-children-container'; let until = 0, unwatch = null, rest = 0;
+    // The one watcher hands the changes over only while a press of the person's may fold (900 ms after it), never while typing.
+    const arm = () => { until = Date.now() + 900; if (!unwatch) unwatch = watch(heard, { changes: true }); view.clearTimeout(rest); rest = view.setTimeout(() => { unwatch?.(); unwatch = null; }, 950); };
     const pressed = event => { if (event.target.closest?.('.block-control')) arm(); };
     let t = 0;   // Logseq's "t o", which folds or opens every bullet
     const keyed = event => {
@@ -730,7 +734,7 @@ const glide = (() => {
       t = event.key === 't' ? Date.now() : 0;
     };
     const typing = () => !!doc.activeElement?.matches('textarea, input, [contenteditable="true"]');
-    const watcher = new view.MutationObserver(changes => {
+    const heard = changes => {
       if (Date.now() > until) return;
       for (const change of changes) {
         const block = change.target;
@@ -748,10 +752,9 @@ const glide = (() => {
           opened(el);
         }
       }
-    });
-    watcher.observe(doc.body, { childList: true, subtree: true });
+    };
     doc.addEventListener('pointerdown', pressed, true); doc.addEventListener('keydown', keyed, true);
-    return () => { watcher.disconnect(); doc.removeEventListener('pointerdown', pressed, true); doc.removeEventListener('keydown', keyed, true); for (const old of doc.querySelectorAll('.lk-rolling')) old.remove(); };
+    return () => { view.clearTimeout(rest); unwatch?.(); unwatch = null; doc.removeEventListener('pointerdown', pressed, true); doc.removeEventListener('keydown', keyed, true); for (const old of doc.querySelectorAll('.lk-rolling')) old.remove(); };
   }
   // Each change of the view in the main window, said before it is drawn (leaving; pushed: a new step, not Back or Forward) and after.
   function moves(leaving, arrived) {
@@ -767,11 +770,10 @@ const glide = (() => {
      frame in case that was missed, until what is given back is called. */
   function soon(fn) {
     const view = win(); let on = true;
-    const watcher = new view.MutationObserver(() => { if (on) fn(); });
-    watcher.observe(view.document.body, { childList: true, subtree: true });
+    const unwatch = watch(() => { if (on) fn(); }, { changes: true });   // through the one watcher, while it stands
     const frame = () => { if (!on) return; fn(); if (on) view.requestAnimationFrame(frame); };
     view.requestAnimationFrame(frame);
-    return () => { on = false; watcher.disconnect(); };
+    return () => { on = false; unwatch(); };
   }
   // Logseq's step of the line goes on the press (its pointerdown and pointerup), not on a click alone.
   function press(el) {
