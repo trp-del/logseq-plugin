@@ -16,8 +16,11 @@ const G = window.PluginDoor;
 const icon = (name, size = 14) => G.touch.icon(name, size);
 const refused = what => error => G.write.refused(what, error);
 const nodes = n => `${n} ${n === 1 ? 'node' : 'nodes'}`;
+// The line of what was done is markup: a tag's name and a property's name in their own faces (the owner, 24 November 2026:
+// "you write in plain text without having visual difference between properties values"); every other word is escaped.
+const tagName = title => `<span class="lk-tag">${G.esc(title)}</span>`, propName = title => `<span class="lk-prop">${G.esc(title)}</span>`;
 const tagged = (list, id) => new Set(list.rows.filter(row => (row.tags || []).some(tag => tag.id === id)).map(row => row.uuid));   // the rows that hold a tag already
-/* Every write of one action, one node after another; then picking ends and one line says what was done. each(uuid, did) answers
+/* Every write of one action, one node after another; then picking ends and one line says what was done (words(n): its markup). each(uuid, did) answers
    the steps of Undo it made on that node, or calls did() after each step where a later one may be refused, so a node left
    halfway is counted as far as it got. The way back is handed to the Undo arrow's own piece with exactly those steps. */
 async function run(state, box, uuids, words, each, before = 0, whole = true) {   // whole: false where Undo would not bring back all that went (no Undo is offered then)
@@ -107,7 +110,7 @@ async function askTag(at, title, take) {
 async function swap(state, box, uuids, into, before = 0) {
   const list = box.lkList, here = await G.read.node(state.view.uuid), { props } = await G.read.schema(), prop = props.get(list.prop.ident);
   const holders = new Map((await G.read.holders(list.prop.ident)).map(one => [one.uuid, one]));
-  await run(state, box, uuids, n => into ? `${into.words || 'Another node'} put in place of this page on ${nodes(n)}` : `This page taken out of ${list.name} on ${nodes(n)}`, uuid => {
+  await run(state, box, uuids, n => into ? `${G.esc(into.words || 'Another node')} put in place of this page on ${nodes(n)}` : `This page taken out of ${propName(list.name)} on ${nodes(n)}`, uuid => {
     const kept = (holders.get(uuid)?.values || []).map(one => one.raw).filter(raw => raw !== here.id);
     return G.write.setValues(uuid, list.prop.ident, into ? [...kept, into.id] : kept, { ref: true, many: !!prop?.many });   // it answers the steps it made: 1, or 0 where nothing changed
   }, before);
@@ -117,7 +120,7 @@ function more(state, box, at, uuids) {
   const held = new Set(list.rows.filter(row => uuids.includes(row.uuid)).flatMap(row => Object.keys(row.held || {})));
   G.menu(at, [
     { word: 'Select all', icon: icon('list-check'), take: () => { view.picked.set(key, new Set([...box.querySelectorAll(':scope > .lk-rows > .lk-row:not(.lk-faint)')].map(row => row.dataset.uuid))); state.redraw(); } },
-    ...(held.size ? [{ word: 'Clear a property…', icon: icon('eraser'), take: () => askProperty(at, 'Clear a property', prop => { const has = new Set(list.rows.filter(row => (row.held || {})[prop.title]).map(row => row.uuid)); return run(state, box, uuids, n => `${prop.title} cleared on ${nodes(n)}`, async uuid => { if (!has.has(uuid)) return 0; await G.write.clear(uuid, prop.ident); return 1; }); }, held) }] : []),
+    ...(held.size ? [{ word: 'Clear a property…', icon: icon('eraser'), take: () => askProperty(at, 'Clear a property', prop => { const has = new Set(list.rows.filter(row => (row.held || {})[prop.title]).map(row => row.uuid)); return run(state, box, uuids, n => `${propName(prop.title)} cleared on ${nodes(n)}`, async uuid => { if (!has.has(uuid)) return 0; await G.write.clear(uuid, prop.ident); return 1; }); }, held) }] : []),
     ...(list.kind === 'property' ? [{ gap: true },
       { word: 'Take out this page', icon: icon('unlink'), take: () => swap(state, box, uuids, null).catch(refused('It could not be taken out')) },
       { word: 'Change this page…', icon: icon('replace'), take: async () => { const { props } = await G.read.schema(); askNode(at, props.get(list.prop.ident) || list.prop, (id, node, before) => swap(state, box, uuids, { id, words: node.words }, before).catch(refused('It could not be changed'))); } }] : []),
@@ -132,7 +135,7 @@ async function makeIt(state, box, at, uuids) {
   for (const [tagId, idents] of byTag) { const tag = tags.get(tagId); if (tag) for (const ident of idents) { const prop = props.get(ident); if (prop && fits(prop)) choices.push({ tag, prop }); } }
   if (!choices.length) { G.say('No tag of yours has a property that takes this page.'); return; }
   G.menu(at, [{ group: 'Make it' }, ...choices.sort((a, b) => a.tag.title.localeCompare(b.tag.title)).map(({ tag, prop }) => ({ word: tag.title, face: 'tag', value: prop.title,
-    take: () => { const has = tagged(box.lkList, tag.id); return run(state, box, uuids, n => `${nodes(n)} made ${tag.title}, pointing here through ${prop.title}`, async (uuid, did) => { if (!has.has(uuid)) { await G.write.tag(uuid, tag.uuid); did(); } await G.write.setNode(uuid, prop.ident, here.id); did(); }); } }))], { find: 'A tag' });
+    take: () => { const has = tagged(box.lkList, tag.id); return run(state, box, uuids, n => `${nodes(n)} made ${tagName(tag.title)}, pointing here through ${propName(prop.title)}`, async (uuid, did) => { if (!has.has(uuid)) { await G.write.tag(uuid, tag.uuid); did(); } await G.write.setNode(uuid, prop.ident, here.id); did(); }); } }))], { find: 'A tag' });
 }
 // The bar of a list, and under it the line of what was last done there.
 function bar(state, box, made) {
@@ -146,7 +149,7 @@ function bar(state, box, made) {
   const html = n ? `<b class="lk-pick-n">${n}</b><button type="button" class="lk-btn lk-low lk-pick-x" data-do="clear" aria-label="Let them go" title="Let them go">${icon('x', 14)}</button>
 <button type="button" class="lk-btn lk-low lk-i-side" data-do="open">Open in sidebar</button><button type="button" class="lk-btn lk-low lk-i-tag" data-do="tag">Set tag</button><button type="button" class="lk-btn lk-low lk-i-list" data-do="prop">Set property</button><button type="button" class="lk-btn lk-low" data-do="more">More</button>
 <button type="button" class="lk-btn lk-low lk-pick-del lk-i-bin" data-do="delete">Delete</button>`
-    : `<span class="lk-did">${G.esc(did.words)}</span>${did.way ? '<button type="button" class="lk-btn lk-low lk-i-undo" data-do="undo">Undo</button>' : ''}<button type="button" class="lk-btn lk-low" data-do="done" aria-label="Done" title="Done">${icon('x', 14)}</button>`;
+    : `<span class="lk-did">${did.words}</span>${did.way ? '<button type="button" class="lk-btn lk-low lk-i-undo" data-do="undo">Undo</button>' : ''}<button type="button" class="lk-btn lk-low" data-do="done" aria-label="Done" title="Done">${icon('x', 14)}</button>`;
   if (el.lkHtml !== html) { el.innerHTML = html; el.lkHtml = html; }
   const all = head.querySelector('.lk-tick-all');
   if (all) { const shown = made.rows.length; all.checked = shown > 0 && n >= shown; all.indeterminate = n > 0 && n < shown; }
@@ -203,8 +206,8 @@ function act(state, event) {
     G.undo.back(way).then(() => { delete box.dataset.busy; if (view.did === said) view.did = null; state.again(); });
   }
   else if (what === 'open') { for (const uuid of uuids) G.touch.open(uuid, true); view.picking.delete(key); view.picked.delete(key); state.redraw(); }
-  else if (what === 'tag') askTag(at, 'Set tag', tag => { const has = tagged(box.lkList, tag.id); return run(state, box, uuids, n => `${tag.title} put on ${nodes(n)}`, async uuid => { if (has.has(uuid)) return 0; await G.write.tag(uuid, tag.uuid); return 1; }); }).catch(refused('The tags could not be read'));   // a node that holds the tag already is not written to, so no step is counted for it
-  else if (what === 'prop') askProperty(at, 'Set property', prop => value(at, prop, (write, before) => run(state, box, uuids, n => `${prop.title} set on ${nodes(n)}`, write, before)).catch(refused('The choices could not be read'))).catch(refused('The properties could not be read'));
+  else if (what === 'tag') askTag(at, 'Set tag', tag => { const has = tagged(box.lkList, tag.id); return run(state, box, uuids, n => `${tagName(tag.title)} put on ${nodes(n)}`, async uuid => { if (has.has(uuid)) return 0; await G.write.tag(uuid, tag.uuid); return 1; }); }).catch(refused('The tags could not be read'));   // a node that holds the tag already is not written to, so no step is counted for it
+  else if (what === 'prop') askProperty(at, 'Set property', prop => value(at, prop, (write, before) => run(state, box, uuids, n => `${propName(prop.title)} set on ${nodes(n)}`, write, before)).catch(refused('The choices could not be read'))).catch(refused('The properties could not be read'));
   else if (what === 'more') more(state, box, at, uuids);
   else if (what === 'delete') askDelete(state, box, el, uuids).catch(refused('What was picked could not be read'));
   else if (what === 'delete-no') { delete el.dataset.asking; state.redraw(); box.querySelector('.lk-row > .lk-line')?.focus(); }
@@ -218,5 +221,6 @@ G.pick.CSS = `
 .lk-pick-x { padding: 4px 6px !important; margin-right: 6px; }
 .lk-pick-del { margin-left: auto; color: var(--lk-going); }
 .lk-did { flex: 1; min-width: 0; padding: 2px 4px; }
+.lk-did > :is(.lk-tag, .lk-prop) { color: var(--lk-text); }   /* what was done to: in its face, in the line's ink, as a list's head names its property */
 .lk-list[data-busy] > .lk-pickbar { opacity: .5; pointer-events: none; }`;
 })();
