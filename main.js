@@ -24,7 +24,8 @@ async function main() {
     G.say('Logseq Plugin is not running: Logseq installed it without letting it draw on Logseq’s own page. Uninstall it, then install it again with “Install plugin from GitHub release”, and tick the box named “effect” in that window before you press Install.', 'error', true);
     return;
   }
-  logseq.beforeunload(async () => { for (const base of bases.splice(0).reverse()) await base.stop(); });
+  // Loaded again, a still copy of the look and the pieces stands until the new start shows its own (F140, touch.leave).
+  logseq.beforeunload(async () => { G.touch.leave(); for (const base of bases.splice(0).reverse()) await base.stop(); });
   /* Everything the start draws comes in at once (F140): the sheets wait unapplied, each piece put into Logseq's window waits out
      of sight, and once the parts have started and every piece they read for is in (at most 1.5 s), all of it is shown in one
      frame. */
@@ -39,6 +40,7 @@ async function main() {
     root.listen(window, 'unhandledrejection', event => { console.error('Logseq Plugin: a step failed', event.reason); event.preventDefault(); });
     G.touch.editor.start(); root.onStop(() => G.touch.editor.stop());
     root.onStop(G.touch.here());
+    root.onStop(G.touch.handOver());
     G.empty.start(root);
     G.node.once(root);
     root.onStop(G.touch.goes());

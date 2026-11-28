@@ -203,6 +203,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .x-task.x-done::after { content: ""; position: absolute; left: 28%; top: 10%; width: 28%; height: 52%; border: solid #fff; border-width: 0 1.1pt 1.1pt 0; transform: rotate(40deg); }
 .x-task.x-off { border-color: #999; } .x-task.x-off::after { content: ""; position: absolute; left: 15%; right: 15%; top: 46%; border-top: .9pt solid #999; }
 .x-p, .x-li, .x-figure, .x-pre, .x-quote, tr, .x-props, .x-note { break-inside: avoid; }
+.x-p.x-flows { break-inside: auto; }   /* a paragraph taller than a sheet starts where it stands: carried whole to the next sheet, it left one mostly blank (marked x-flows where the page is measured: beside/sheets.js flows) */
 .x-head, .x-title, .x-h1, .x-h2, .x-h3, .x-h4, .x-query, .x-notes-head { break-after: avoid; }`;
 }
 const page = (body, look, title) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${look?.faces || ''}${css(look)}</style></head><body><div class="x-doc">${body}</div></body></html>`;

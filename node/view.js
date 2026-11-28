@@ -60,8 +60,7 @@ function head(state, list, made, plus, today) {
   if (made.fresh) kinds.push(tab('@new', `${made.fresh} new`, null, made.kind === '@new', ' lk-newtab'));
   const dots = `<button type="button" class="lk-dots" title="View and more" aria-label="View and more">${icon('dots', 16)}</button>`;
   const said = made.said.length ? `<button type="button" class="lk-set" title="View">${G.esc(made.said.join(' · '))}</button>` : '';
-  const finding = !!(state.view.find.words || state.view.find.upTo);
-  if (finding && made.total !== made.count) kinds.push(`<span class="lk-today">${made.total} today</span>`);
+  if (state.view.find.upTo && made.total !== made.count) kinds.push(`<span class="lk-today">${made.total} today</span>`);   // what the list holds today, beside what it held on the day typed; words alone turn nothing back, so it is not said for them (F257)
   // The + and the ⋯ are held to the head's last word, so they never stand on a line of their own: where they do not fit after
   // it, that word goes to the next line with them, and the line starts on the edge every line of the head starts on.
   const last = kinds.pop() || '';
@@ -197,7 +196,7 @@ function drags(state) {
     }
     if (box.lkList.rows.some(row => row.uuid === was.uuid)) return;   // it points here through that property already: nothing to write
     // The way back is the Undo arrow after the line's words, as for every change made from a line.
-    try { const here = await G.read.node(view.uuid); await G.undo.after(was.uuid, G.write.setNode(was.uuid, box.lkList.prop.ident, here.id)); state.again(); }
+    try { const here = await G.read.node(view.uuid); await G.undo.after(was.uuid, G.write.setNode(was.uuid, box.lkList.prop.ident, here.id), box); state.again(); }   // its arrow on its row in the list it was dropped on
     catch (error) { G.write.refused(`It could not be given ${box.lkList.prop.title}`, error); }
   };
   const end = () => { unmark(); moving = null; };
@@ -272,5 +271,8 @@ G.listview.CSS = `
 /* Where the place is not wide (the sidebar, a page beside an open sidebar) the days have a line of their own under the head's
    words, on the words' edge: never alone at the right end of a line of their own. */
 @container lk-list (max-width: 420px) { .lk-head-end { flex: 0 0 100%; margin-left: 0; padding-left: 0; justify-content: flex-start; } .lk-head-end .lk-span { display: inline; } }
-@container lk-list (max-width: 300px) { .lk-list-name > .lk-tabs > * { margin-right: 14px; } .lk-list-name > .lk-tabs > :last-child { margin-right: 0; } }`;
+@container lk-list (max-width: 300px) { .lk-list-name > .lk-tabs > * { margin-right: 14px; } .lk-list-name > .lk-tabs > :last-child { margin-right: 0; } }
+/* Narrower than the last word with the + and the ⋯ (both sidebars open in a small window), they go under it, on the head's edge,
+   instead of running out of the list and under the sidebar (F183). */
+@container lk-list (max-width: 200px) { .lk-head-last { flex-wrap: wrap; flex-shrink: 1; max-width: 100%; } .lk-head-last > .lk-head-do { margin-left: 0; } .lk-head-last > .lk-head-do > .lk-plus { margin-left: -4px; } .lk-head-last > :first-child { margin-right: 8px; } }`;
 })();

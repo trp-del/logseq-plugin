@@ -1,6 +1,6 @@
 /* NODE: nodes picked in a list, and what is done to several at once.
    Pick nodes, in a list's View, draws a tick box before each of its nodes and one on the head for all of them; Space picks the
-   node the keyboard is on. With nodes picked a bar stands at the top of their list: how many, a × that lets them go, Open in
+   node the keyboard is on. With nodes picked a bar stands at the top of their list (it rolls in and out above the rows, which stay where they stood): how many, a × that lets them go, Open in
    sidebar, Set tag, Set property, More (Select all, Clear a property, and for a property's list Take out this page and Change
    this page; for mentions, Make it…) and Delete, which asks first. What was done is said on one line with an Undo, which is
    the Undo arrow's own (node/undo.js): it takes back the steps that were made, and goes at the next change to the graph as
@@ -33,12 +33,15 @@ async function run(state, box, uuids, words, each, before = 0, whole = true) {  
   delete box.dataset.busy;
   view.picking.delete(key); view.picked.delete(key);
   const said = done || steps ? { key, words: words(done), way: null } : null;
-  if (said && whole) said.way = G.undo.hold(steps, () => { if (view.did === said) { said.way = null; state.redraw(); } });   // the Undo goes when the arrow would
+  /* The line goes with its Undo, when the arrow would: at the next change to the graph, Logseq's own Undo (Cmd-Z) among them, so it
+     never says what was taken back (F219: "Project put on 3 nodes" stood after the tag had been undone). */
+  if (said && whole) said.way = G.undo.hold(steps, () => { if (view.did === said) { view.did = null; state.redraw(); } });
   else if (said && steps) G.undo.clear();   // nor an older arrow left standing over what cannot be brought back
   view.did = said;
   state.again();
 }
-/* A node asked for, among the nodes a property takes: the ones under its tags (every tagged node where it names none). The list
+/* A node asked for, among the nodes a property takes, as Logseq's own list of values offers them: a property limited to tags takes
+   the nodes under those tags; one that is not takes every page, a page with no tag too, and every tagged node. The list
    opens with the first of them by name; what is typed narrows it and looks through all the others too, so every node is found
    by its name, however many there are. A name none of them has is offered as a new option: a page of that name, with the
    property's tag when it takes exactly one. take(id, node, before): before, the steps of Undo making that page took. */
@@ -46,7 +49,9 @@ const FIRST = 400;
 async function askNode(at, prop, take) {
   const W = G.words, tags = await G.read.tags(), range = (prop.range || []).filter(id => tags.has(id));
   const under = range.length ? [...new Set(range.flatMap(id => [...G.tags.under(id, tags)]))] : [...tags.keys()];
-  const found = await G.read.tagged(under), names = await G.read.names(found.flatMap(node => W.named(W.firstLine(node.words).line)));
+  const tagged = await G.read.tagged(under), seen = new Set(tagged.map(node => node.id));
+  const pages = range.length ? [] : (await G.read.pageNames()).filter(page => !seen.has(page.id)).map(page => ({ id: page.id, uuid: page.uuid, words: page.title, tag: '' }));
+  const found = [...tagged, ...pages], names = await G.read.names(tagged.flatMap(node => W.named(W.firstLine(node.words).line)));
   const all = found.map(node => { const word = W.plain(W.firstLine(node.words).line, names); return { node, word, low: `${word} ${node.tag || ''}`.toLowerCase() }; }).sort((a, b) => a.word.localeCompare(b.word));
   const line = one => ({ word: one.word, value: one.node.tag, take: () => take(one.node.id, one.node, 0) }), rest = all.slice(FIRST);
   const has = words => { const low = words.trim().toLowerCase(); return all.some(one => one.word.trim().toLowerCase() === low); };
@@ -137,12 +142,32 @@ async function makeIt(state, box, at, uuids) {
   G.menu(at, [{ group: 'Make it' }, ...choices.sort((a, b) => a.tag.title.localeCompare(b.tag.title)).map(({ tag, prop }) => ({ word: tag.title, face: 'tag', value: prop.title,
     take: () => { const has = tagged(box.lkList, tag.id); return run(state, box, uuids, n => `${nodes(n)} made ${tagName(tag.title)}, pointing here through ${propName(prop.title)}`, async (uuid, did) => { if (!has.has(uuid)) { await G.write.tag(uuid, tag.uuid); did(); } await G.write.setNode(uuid, prop.ident, here.id); did(); }); } }))], { find: 'A tag' });
 }
+/* The bar comes, changes and goes above the rows without moving them: it rolls open (or shut, or to its new height) in one short
+   move while what scrolls the list follows, frame by frame, so the rows stay where they stood and the tick box pressed stays under
+   the pointer; what is above them gives way (F197, F200: the first tick pushed every row 74 down in one frame, and the next press
+   landed on the bar). EDGES are what the move takes from nothing and gives back. */
+const EDGES = ['height', 'padding-top', 'padding-bottom', 'margin-top', 'margin-bottom'];
+const edges = el => { if (!el) return EDGES.map(() => 0); const look = el.ownerDocument.defaultView.getComputedStyle(el); return [el.offsetHeight, ...EDGES.slice(1).map(name => parseFloat(look.getPropertyValue(name)) || 0)]; };
+function ease(el, from, rows, top, gone = false) {
+  const view = el.ownerDocument.defaultView, ms = G.look.MOTION.roll, clear = () => { for (const name of [...EDGES, 'overflow']) el.style.removeProperty(name); };
+  view.cancelAnimationFrame(el.lkEase); clear();
+  const to = gone ? EDGES.map(() => 0) : edges(el), port = G.node.scroller(rows);
+  // Each frame the bar takes its next size and the rows are put back where they stood, in that same frame, so they never stand off.
+  const keep = () => { const off = rows.getBoundingClientRect().top - top; if (Math.abs(off) > .25) port.scrollTop += off; };
+  const at = part => { EDGES.forEach((name, i) => el.style.setProperty(name, `${from[i] + (to[i] - from[i]) * part}px`)); el.style.overflow = 'hidden'; keep(); };
+  const done = () => { if (gone) el.remove(); else clear(); keep(); };
+  if (view.matchMedia('(prefers-reduced-motion: reduce)').matches || (!gone && Math.abs(to[0] - from[0]) < 2)) return done();
+  const begun = view.performance.now();
+  const step = time => { const t = Math.min(1, Math.max(0, (time - begun) / ms)); if (t >= 1) return done(); at(1 - (1 - t) * (1 - t)); el.lkEase = view.requestAnimationFrame(step); };
+  at(0); el.lkEase = view.requestAnimationFrame(step);
+}
 // The bar of a list, and under it the line of what was last done there.
 function bar(state, box, made) {
   const view = state.view, list = box.lkList, head = box.firstElementChild, doc = box.ownerDocument;
-  let el = box.querySelector(':scope > .lk-pickbar');
+  let el = box.querySelector(':scope > .lk-pickbar:not(.lk-leaving)');
   const n = made?.picked.size || 0, did = view?.did?.key === list.key ? view.did : null, asking = el?.dataset.asking === '1' && n;
-  if (!made || (!n && !did)) { el?.remove(); return; }
+  const rows = box.querySelector(':scope > .lk-rows'), top = el || n || did ? rows.getBoundingClientRect().top : 0, from = edges(el);
+  if (!made || (!n && !did)) { if (el) { el.classList.add('lk-leaving'); el.inert = true; ease(el, from, rows, top, true); } return; }
   if (!el) { el = doc.createElement('div'); el.className = 'lk-pickbar'; head.after(el); }
   if (asking) return;
   delete el.dataset.asking;
@@ -150,7 +175,7 @@ function bar(state, box, made) {
 <button type="button" class="lk-btn lk-low lk-i-side" data-do="open">Open in sidebar</button><button type="button" class="lk-btn lk-low lk-i-tag" data-do="tag">Set tag</button><button type="button" class="lk-btn lk-low lk-i-list" data-do="prop">Set property</button><button type="button" class="lk-btn lk-low" data-do="more">More</button>
 <button type="button" class="lk-btn lk-low lk-pick-del lk-i-bin" data-do="delete">Delete</button>`
     : `<span class="lk-did">${did.words}</span>${did.way ? '<button type="button" class="lk-btn lk-low lk-i-undo" data-do="undo">Undo</button>' : ''}<button type="button" class="lk-btn lk-low" data-do="done" aria-label="Done" title="Done">${icon('x', 14)}</button>`;
-  if (el.lkHtml !== html) { el.innerHTML = html; el.lkHtml = html; }
+  if (el.lkHtml !== html) { el.innerHTML = html; el.lkHtml = html; ease(el, from, rows, top); }
   const all = head.querySelector('.lk-tick-all');
   if (all) { const shown = made.rows.length; all.checked = shown > 0 && n >= shown; all.indeterminate = n > 0 && n < shown; }
 }

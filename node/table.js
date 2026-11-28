@@ -181,7 +181,8 @@ G.table = (el, opts) => {
   for (const [type, fn] of ears) box.addEventListener(type, fn);
   const onClosed = () => { G.read.forget(); load(); };   // a row deleted from its menu
   box.addEventListener('lk-closed', onClosed);
-  const offChanged = G.node.follow(load);   // as the lists: read again after a change, but not at every pause of a bullet being written
+  // As the lists: read again after a change, never at a pause of a bullet being written, nor for words alone unless they are a row's.
+  const offChanged = G.node.follow(what => { if (G.touch.mayShow(what, [...box.querySelectorAll('[data-uuid]')].map(el => el.dataset.uuid))) load(); });
   load();
   return {
     again: load,

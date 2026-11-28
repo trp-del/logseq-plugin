@@ -8,7 +8,9 @@ press Install). The plugin draws on Logseq's own page, and Logseq lets an instal
 ticked, whatever the plugin itself asks for: installed without it, the plugin starts nothing and says so in one notice that
 stays until you close it. Each part can be switched off in the plugin's settings, and a change there takes effect when the
 plugin is reloaded. As the plugin starts, the page you are on changes once: its look and everything it adds to the page come
-in together, once what it reads for them is in (at most a second and a half), never piece by piece.
+in together, once what it reads for them is in (at most a second and a half), never piece by piece. Loaded again (a release,
+Update plugins), the page stays as it was while the plugin loads, Logseq's own references and tags never showing in between,
+and the new plugin takes its place in one frame.
 
 **A note is a node. The plugin shows any node whole, and lets it be changed wherever it appears.**
 Whole means four things: what the node is (its tags), what it says (its words and bullets), its facts (its properties), and
@@ -54,7 +56,9 @@ On every page Logseq shows (the main page, a page in the right sidebar):
   hold after the kinds. A tag only some rows hold is said after those rows' words, and a list of one node, whose head names
   no kind, says its node's tags on the row. A node's kind is the tag it was given first: a tag put on it later stands after
   its kind, the further tags by name, the same order on every row. A row that shows a status circle never also says Task;
-- while a bullet is being written in, the lists do not read the graph at each pause: they read once, when the bullet is left;
+- while a bullet is being written in, the lists do not read the graph at each pause: they read once, when the bullet is left,
+  and then only a list that shows that bullet; a change of a bullet's words alone (its tags and links as they were) reads
+  nothing else again: not the tags, the properties, a page's place, Ontology's tables or what a folded bullet holds;
 - a row you have open stays open, where it is, until you close it, also when its node no longer belongs to the list (you
   changed in it the very value that pointed here): it leaves when it is closed;
 - the lists stand under the quiet word **Relations** and a hairline, each list's name on that word's edge, its fold arrow
@@ -108,7 +112,7 @@ Everything the plugin's Relations did before the rebuild, built again on the reb
 | The ⋯ on a head, or a right-click anywhere on it (one menu) | Group by, Sort by, Timeline, Date | Group by (tag, month, or a property whose groups hold two nodes each on the whole; a group shows twelve nodes, then **Show more**), Sort by (day, last changed, name, tag), Timeline, Date (which day the list goes by: its own, the day written, any date its nodes hold, Deadline, Scheduled, or none; and **Date position**, the beginning or the end of the line). What is not the default is said quietly on the head, and a press on it opens the same menu. Kept for the property on every page |
 | | Reads back as… (a property's list) | How the property reads on the pages it points to. By grammar unless you type a name: "Prescribed by" reads "Prescribed", "Symptom of" reads "Symptoms", "Provider" reads "Provider of", a plain noun keeps its name |
 | | Hide where it points (a property's list) | The list is no longer shown on the pages the property points to |
-| | Pick nodes | A tick box before each node and one on the head for all; Space picks the node the keys are on. The bar: Open in sidebar, Set tag, Set property, More (Select all, Clear a property, Take out this page, Change this page, and Make it… for mentions), Delete, which asks first and says where each thing picked goes (a bullet comes back with Undo, a page goes to the Recycle, today's journal loses its bullets, which only Undo brings back; tags and properties picked alone get the one question that counts what goes, and among other things they are left). One line then says what was done, with an Undo: the Undo arrow's own, for the steps that were made, and gone at the next change to the graph as the arrow is. Set property asks for the value by the property's kind: its set choices where it has them, a node (found by typing its name, however many there are), yes or no, a day ("Oct 7" is this year's), a day and a time ("Oct 7 14:30"), a number, words |
+| | Pick nodes | A tick box before each node and one on the head for all; Space picks the node the keys are on. The bar: Open in sidebar, Set tag, Set property, More (Select all, Clear a property, Take out this page, Change this page, and Make it… for mentions), Delete, which asks first and says where each thing picked goes (a bullet comes back with Undo, a page goes to the Recycle, today's journal loses its bullets, which only Undo brings back; tags and properties picked alone get the one question that counts what goes, and among other things they are left). The bar rolls in above the rows and out again without moving them: the rows stay where they stood, and what is above them gives way. One line then says what was done, with an Undo: the Undo arrow's own, for the steps that were made; the line and its Undo go at the next change to the graph (Cmd-Z among them), as the arrow does. Set property asks for the value by the property's kind: its set choices where it has them, a node (found by typing its name, however many there are), yes or no, a day ("Oct 7" is this year's), a day and a time ("Oct 7 14:30"), a number, words |
 | | Move up, Move down | The list's place among the page's lists, kept for the page. A list's name can also be dragged above or below another |
 | The timeline | Click a dot, or drag across | A dot for each dated node from the first node's month to today. A dot narrows the list to its week; Left and Right walk the dots, Enter opens the node; a drag narrows to any span. By a property: a lane for each of its three most held values and one for the others; a lane's name narrows to it. Taller piles a week's dots. Escape lets go of the lane, then of the span |
 | A node's line | Right-click | Open, Open in sidebar, Tags…, Set property…, the statuses of a task, what the place itself offers, Delete (Delete… on a page, which asks first). Words alone, Delete in red (the owner chose the short menu, 25 November 2026) |
@@ -400,8 +404,11 @@ than a page's. A task's day stands at the right end of its line, red once it has
 todo**, narrows the list to the tasks holding every word typed, and Return adds what is typed as a task on today's journal. A task set Done or Canceled shows its circle ticked, waits a
 moment, then leaves the list, the lines under it closing up; Undo rolls it back.
 
-Under that line, from five tasks with a day, stands a strip of time: a hairline from the first task's month to today, a dot for
-each listed task that has a day, a late one in red, today a short upright line. A press on a dot goes to its task. At the end
+Under that line, from five tasks with a day among those listed, stands a strip of time: a hairline from the first task's month to
+today (or to the last task's day), a dot for each listed task that has a day, a late one in red, today a short upright line, and
+under it one row of words: the months, the first with its year, and today. Where the months' names would run into each other
+only every second, third or more is named (a later year's first one with its year); each month keeps its tick. The dot under
+the pointer is named at once: its day, then its words, cut where the line ends. A press on a dot goes to its task. At the end
 of the line on top, two quiet words: **All open** lists the open statuses, each ticked or left out (the last one listed cannot be left out; Show
 all brings them back), and **By day** groups the tasks by day, page, parent (the node a task is written under), tag, priority
 or status, and sorts each group by day or by name. All of it is kept for the next time, on this Mac. A second level of
@@ -724,7 +731,9 @@ the button that does the export (**Save PDF…**, or **Copy Markdown** beside **
 preview: for PDF the sheets as they will print, with the margins, footer and page numbers chosen, broken where the print
 breaks (a bullet with more under it than a sheet holds, or a paragraph longer than a sheet, goes on over the next sheets, the
 items under it one by one, its words line by line; so does a table's row, cell by cell, and a picture higher than a sheet,
-cut straight through as the print cuts it; what begins a sheet stands at its top edge); for Markdown the text. Over the preview, at the right, how large it is drawn. **Press into the words of the preview
+cut straight through as the print cuts it; what begins a sheet stands at its top edge; a paragraph that fits a sheet is kept
+whole, one taller than a sheet starts where it stands, so no sheet is left mostly blank before it; a heading never ends a
+sheet, and a paragraph's first or last line never stands alone at a sheet's foot or top); for Markdown the text. Over the preview, at the right, how large it is drawn. **Press into the words of the preview
 to change them for this export**; your notes do not change. The changed words stay through a change of paper, margins, text
 size or footer, and while you look at the other tab; when something changes what is written (a property, the tags, a title
 line, the links) the preview is drawn again from the page and a notice says the changed words went. Cmd-Enter presses the

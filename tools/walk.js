@@ -102,9 +102,12 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
           const wrap = [...document.querySelectorAll('#main-content-container .cp__page-inner-wrap')].find(w => w.querySelector(`.ls-page-title .ls-block[blockid="${u}"]`));
           const first = wrap && [...wrap.querySelectorAll('.ls-page-blocks .ls-block')].find(b => !b.closest('.lk-open'));
           if (first && first.getBoundingClientRect().height && getComputedStyle(first).visibility === 'visible') seen.push(Math.round(first.getBoundingClientRect().top));
-          if (on) requestAnimationFrame(look);
+          if (on) requestAnimationFrame(painted);
         };
-        requestAnimationFrame(look);
+        /* Read once each frame has been drawn: a task sent from the frame runs after it is painted. Read inside the frame itself,
+           the probe could run before the plugin's own pass of that frame and see the bullets as no frame shows them. */
+        const painted = () => { const after = new MessageChannel(); after.port1.onmessage = look; after.port2.postMessage(0); };
+        requestAnimationFrame(painted);
         window.logseq.api.push_state('page', { name: u });
         await new Promise(r => setTimeout(r, 2500)); on = false;
         return [...new Set(seen)];
@@ -303,6 +306,13 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await box.frame().evaluate(async () => { const one = await logseq.Editor.getPage('Zzrecycled name'); if (one?.uuid) await logseq.Editor.deleteRecycledPagePermanently(one.uuid); }); await wait(800);   // the graph as it was
       return is(got, [true, true, 1]);
     });
+    await step('a page Logseq refuses to make, from the corner, is said in plain words: Logseq\'s own words only in the log', async () => {   // F22 of the rundown: Logseq's "The Imported EDN has 4 validation error(s)" reached the notice (the owner, 24 November 2026: "what is this")
+      await box.frame().evaluate(() => { const write = window.PluginDoor.write, was = write.newPage; write.newPage = async () => { write.newPage = was; throw new Error('The Imported EDN has 4 validation error(s)'); }; });
+      await page.keyboard.press('Meta+Shift+p'); await wait(700); await page.keyboard.type('Zzrefused name', { delay: 20 }); await wait(900);
+      await page.locator('.lk-menu .lk-item-make', { hasText: 'New page' }).click(); await wait(1200);
+      const said = await page.locator('.ui__toast').allInnerTexts();
+      return is([said.some(t => /could not be made/.test(t)), said.some(t => /EDN|validation/.test(t))], [true, false]);
+    });
     await step('every command of the plugin has a line in Logseq\'s keyboard settings, those without a key too', async () => {   // 27 November 2026: "add plugin features to that keyboard shortcuts"
       const want = await box.frame().evaluate(() => window.PluginDoor.touch.commands().map(one => one.name).sort());
       const got = await page.evaluate(() => (window.logseq.api.get_state_from_store('command-palette/commands') || []).filter(one => /\/lk-/.test(one.id) && one.shortcut != null).map(one => String(one.id).split('/').pop()).sort());
@@ -355,6 +365,18 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await page.keyboard.press('Enter'); await wait(2400);
       const got = await page.evaluate(() => [...document.querySelectorAll('.lk-todo .lk-list')].filter(l => l.querySelector('.lk-list-name').innerText === 'Coming up').map(l => [...l.querySelectorAll('.lk-row')].filter(r => r.querySelector('.lk-line').innerText.split('\n')[0] === 'Water the ferns').map(r => !!r.querySelector(':scope > .lk-day').textContent.trim())).flat());
       return is([hint.length > 5, got], [true, [true]]);
+    });
+    await step('with the list narrowed by typed words, the strip of time shows only the days of the tasks listed', async () => {   // F254 of the rundown, 28 November 2026
+      const field = page.locator('.lk-todo .lk-field').first(), dated = () => page.evaluate(() => [...document.querySelectorAll('.lk-todo .lk-row > .lk-day')].filter(el => el.textContent.trim()).length);
+      for (const words of ['Zz strip one tomorrow', 'Zz strip two next week', 'Zz strip three 3 december 2027', 'Zz strip four apr 15 2028', 'Zz strip five nov 20'].slice(0, Math.max(0, 5 - await dated()))) {
+        await field.click(); await page.keyboard.type(words, { delay: 10 }); await page.keyboard.press('Enter'); await wait(1600);
+      }
+      const shown = await count('.lk-todo > .lk-time:not([hidden]) .lk-time-dot');
+      await field.click(); await page.keyboard.type('pharmacy', { delay: 20 }); await wait(1000);
+      const got = await page.evaluate(() => { const todo = document.querySelector('.lk-todo'), strip = todo.querySelector(':scope > .lk-time'), listed = new Set([...todo.querySelectorAll('.lk-row')].map(row => row.dataset.uuid));
+        return [listed.size, !strip || strip.hidden || (strip.lkDots || []).every(dot => listed.has(dot.uuid))]; });
+      await page.keyboard.press('Meta+a'); await page.keyboard.press('Backspace'); await wait(900);
+      return is([shown >= 5, ...got], [true, 1, true]);
     });
     await step('a task opened from its line keeps its bullet, status circle and words where they stood', async () => {   // the owner, 27 November 2026: "the status icon shifts"
       const row = page.locator('.lk-todo .lk-row', { hasText: 'Ring the pharmacy' });
@@ -964,7 +986,10 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await list.locator('.lk-dots').click(); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: 'Pick nodes' }).click(); await wait(500);
       const astray = await list.locator(':scope > .lk-rows > .lk-row').evaluateAll(rows => rows.filter(row => { const box = row.querySelector(':scope > .lk-tick').getBoundingClientRect(), line = row.querySelector(':scope > .lk-line').getBoundingClientRect(); return Math.abs((box.top + box.height / 2) - (line.top + 14)) > 4 || box.right > line.left + 4; }).length);
       if (astray) throw new Error(`${astray} tick boxes stand off their line's first line`);
-      await list.locator('.lk-row > .lk-tick').nth(0).click(); await wait(200); await list.locator('.lk-row > .lk-tick').nth(1).click(); await wait(400);
+      const second = () => list.locator('.lk-row > .lk-tick').nth(1).evaluate(el => Math.round(el.getBoundingClientRect().top));
+      await list.locator('.lk-row > .lk-tick').nth(0).click(); const was = await second(); await wait(400);
+      const stays = Math.abs(await second() - was) <= 1;   // F197, F200 of the rundown: the bar came in above the rows and pushed them 74 down, so the next press landed on the bar
+      await list.locator('.lk-row > .lk-tick').nth(1).click(); await wait(400);
       const tickLook = await list.locator('.lk-row > .lk-tick').nth(0).evaluate(el => { const probe = (prop, v) => { const s = document.createElement('span'); s.style[prop] = v; document.body.appendChild(s); const got = getComputedStyle(s)[prop]; s.remove(); return got; }; const box = getComputedStyle(el).backgroundColor, mark = getComputedStyle(el, '::before').backgroundColor; return [box === 'rgba(0, 0, 0, 0)' || box === probe('backgroundColor', 'var(--lk-paper)'), mark === probe('color', 'var(--lk-text)')]; });
       const bar = await list.locator('.lk-pickbar').innerText();
       await list.locator('.lk-pickbar [data-do="tag"]').click(); await wait(600); await page.keyboard.type('Zzontag', { delay: 30 }); await wait(500);
@@ -978,7 +1003,17 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       const did = await list.locator('.lk-pickbar .lk-did').innerText().catch(() => ''), held = await box.frame().evaluate(async () => (await logseq.DB.datascriptQuery('[:find ?b :where [?t :block/title "Zzontag"] [?b :block/tags ?t]]')).length);
       await list.locator('.lk-pickbar [data-do="undo"]').click(); await wait(4000);
       const after = await box.frame().evaluate(async () => (await logseq.DB.datascriptQuery('[:find ?b :where [?t :block/title "Zzontag"] [?b :block/tags ?t]]')).length);
-      return is([tickLook, bar.startsWith('2'), did, held, after, await list.locator('.lk-row > .lk-tick').count()], [[true, true], true, 'Zzontag put on 2 nodes', 2, 0, 0]);
+      return is([stays, tickLook, bar.startsWith('2'), did, held, after, await list.locator('.lk-row > .lk-tick').count()], [true, [true, true], true, 'Zzontag put on 2 nodes', 2, 0, 0]);
+    });
+    await step('the line that says what Pick nodes did goes once Cmd-Z has taken the change back', async () => {   // F219 of the rundown, 28 November 2026: "Project put on 3 nodes" stood after the tag was undone
+      const list = page.locator(MAIN, { has: page.locator('.lk-dots') }).first();
+      await list.locator('.lk-dots').click(); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: 'Pick nodes' }).click(); await wait(500);
+      await list.locator('.lk-row > .lk-tick').nth(0).click(); await wait(400);
+      await list.locator('.lk-pickbar [data-do="tag"]').click(); await wait(600); await page.keyboard.type('Zzontag', { delay: 30 }); await wait(500); await page.keyboard.press('Enter'); await wait(3500);
+      const did = await list.locator('.lk-pickbar .lk-did').innerText().catch(() => '');
+      await page.keyboard.press('Escape'); await page.keyboard.press('Meta+z'); await wait(2500);
+      const held = await box.frame().evaluate(async () => (await logseq.DB.datascriptQuery('[:find ?b :where [?t :block/title "Zzontag"] [?b :block/tags ?t]]')).length);
+      return is([did, held, await list.locator('.lk-pickbar .lk-did').count()], ['Zzontag put on 1 node', 0, 0]);
     });
     await step('the find line narrows every list to typed words and turns the lists back to a day; Escape gives them back', async () => {
       const rows = () => page.locator(MAIN + ' > .lk-rows > .lk-row:not(.lk-faint)').count();
@@ -1389,6 +1424,24 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       }, layout);
       return is([await dealt('outline'), await dealt('prose')], [[4, 0, true], [3, 0, true]]);   // four and three sheets: the pages Chromium prints of it
     });
+    await step('a paragraph taller than a sheet starts where it stands, so no sheet is left mostly blank before it, and a heading never ends a sheet', async () => {   // F139 of the rundown, 28 November 2026: 700 words, a heading, then 1000 words left the second sheet with 206 words
+      const dealt = await box.frame().evaluate(async () => {
+        const G = window.PluginDoor, E = G.export, doc = G.host();
+        let n = 0; const node = words => Object.assign(E.node({ uuid: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, words }), { children: [] });
+        const said = k => Array.from({ length: k }, (_, i) => ['words', 'that', 'run', 'on', 'over', 'the', 'sheet', 'one', 'after', 'another'][i % 10]).join(' ') + '.';
+        const sheet = { kind: 'page', title: 'Zz Export Words', tags: [], properties: [], nodes: [node(said(700)), node('# A heading at the top'), node(said(1000))], tagged: [], names: {} };
+        const chosen = { ...E.choices(''), text: 'prose', titleDate: false }, look = { paper: 'A4', margins: 'wide', size: 'normal', footer: '', pageNumbers: false };
+        const frame = doc.createElement('iframe'); frame.style.cssText = 'position:absolute;left:-10000px;top:0;width:834px;height:600px;border:0;visibility:hidden';
+        const loaded = new Promise(done => { frame.onload = () => { if (frame.contentDocument.querySelector('.x-doc')) done(); }; });
+        frame.srcdoc = G.paper.page(G.paper.html(sheet, { ...E.options(sheet, chosen, 20261128), picture: () => '' }), look, 'Zz Export Words'); doc.body.appendChild(frame); await loaded;
+        const inner = frame.contentDocument; G.sheets.paginate(inner, look);
+        const words = [...inner.querySelectorAll('.sheet-body')].map(body => (body.innerText.match(/\S+/g) || []).length);
+        const headingLast = [...inner.querySelectorAll('.sheet-body')].some(body => /^H[1-4]$/.test([...body.querySelectorAll('.x-doc > *')].pop()?.tagName || ''));
+        const flowing = G.sheets.gather(inner).querySelectorAll('.x-flows').length;
+        frame.remove(); return [words.length, words.slice(0, -1).every(k => k > 500), headingLast, flowing > 0];
+      });
+      return is(dealt, [3, true, false, true]);   // as Chromium prints it: 642, 638 and 431 words
+    });
     await step('Save PDF hands the sheet, with the words changed in it, to the print window; the export window stays', async () => {
       await page.locator('.lk-corner > button').click({ force: true }); await wait(400);
       await page.keyboard.type('Export: this page', { delay: 20 }); await wait(300); await page.keyboard.press('Enter'); await wait(2500);
@@ -1787,13 +1840,18 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       // broken across two, and a tag that starts a line of its own starts on the words' edge, right under the line before it.
       await page.evaluate(() => { window.resizeTo(700, 560); window.logseq.api.set_left_sidebar_visible(true); window.logseq.api.set_right_sidebar_visible(true); }); await wait(2500);
       const seen = { broken: [], indented: [], rows: 0, width: 0 };
+      /* The rows are read once the page opened has its own (up to 8 s), not after a fixed wait: read 1.8 s after the page was
+         asked for, on a walk's Logseq slowed by others running beside it, no row was there yet. */
+      const rowsIn = at => page.waitForFunction(u => !!document.querySelector(`#main-content-container .lk-relwrap[data-uuid="${u}"] .lk-relpage .lk-row`), at, { timeout: 8000 }).then(() => true, () => false);
       // a row of Dr. Mei Chen's given two more tags with long names, so two tags stand after its words; taken off again after
       await goto(CHEN);
-      const tagged = await box.frame().evaluate(async () => { const G = window.PluginDoor, tags = [...(await G.read.tags()).values()], row = G.host().querySelector('#main-content-container .lk-relpage .lk-row'); const put = [];
+      if (!(await rowsIn(CHEN))) { await page.evaluate(() => { window.logseq.api.set_left_sidebar_visible(false); window.logseq.api.set_right_sidebar_visible(false); window.resizeTo(1100, 800); }); await wait(1500); return 'no row of Relations under Dr. Mei Chen 8 s after the page was opened'; }
+      const tagged = await box.frame().evaluate(async chen => { const G = window.PluginDoor, tags = [...(await G.read.tags()).values()], row = G.host().querySelector(`#main-content-container .lk-relwrap[data-uuid="${chen}"] .lk-relpage .lk-row`); const put = [];
         for (const title of ['Hospitalization', 'Pharmacological Agent']) { const tag = tags.find(one => one.title === title); if (tag && !(await G.read.tagsOf((await G.read.node(row.dataset.uuid)).id)).includes(tag.id)) { await G.write.tag(row.dataset.uuid, tag.uuid); put.push(tag.uuid); } }
-        return { uuid: row.dataset.uuid, put }; });
-      for (const at of [FATIGUE, CHEN]) {
-        await goto(at); await wait(800);
+        return { uuid: row.dataset.uuid, put }; }, CHEN);
+      // The two tags are taken off again whatever happens in between, so a step that fails leaves Dr. Mei Chen's rows as they were.
+      try { for (const at of [FATIGUE, CHEN]) {
+        await goto(at); await rowsIn(at); await wait(800);
         const got = await page.evaluate(() => {
           const broken = [], indented = [], probe = document.createElement('span'); probe.style.cssText = 'position:fixed;left:-9999px;white-space:nowrap'; document.body.appendChild(probe);
           for (const words of [...document.querySelectorAll('#main-content-container .lk-relpage .lk-row > .lk-line > .lk-words')].filter(el => el.offsetParent)) {
@@ -1811,8 +1869,10 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
           return { width: Math.round(document.querySelector('#main-content-container').getBoundingClientRect().width), rows: document.querySelectorAll('#main-content-container .lk-relpage .lk-row').length, broken, indented };
         });
         seen.broken.push(...got.broken); seen.indented.push(...got.indented); seen.rows += got.rows; seen.width = got.width;
+      } } finally {
+        await box.frame().evaluate(async ({ uuid, put }) => { for (const tag of put) await window.PluginDoor.write.untag(uuid, tag); }, tagged);
+        await wait(600);
       }
-      await box.frame().evaluate(async ({ uuid, put }) => { for (const tag of put) await window.PluginDoor.write.untag(uuid, tag); }, tagged);
       await page.evaluate(() => { window.logseq.api.set_left_sidebar_visible(false); window.logseq.api.set_right_sidebar_visible(false); window.resizeTo(1100, 800); }); await wait(1500);
       const said = is([seen.rows > 0, [...new Set(seen.broken)], seen.indented.slice(0, 6)], [true, [], []]);
       return said === true ? true : `${said} (main view ${seen.width} wide)`;

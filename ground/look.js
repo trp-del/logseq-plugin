@@ -27,6 +27,7 @@ G.look = {
   },
   TOKENS: `
 :root { --lk-text: var(--ls-primary-text-color, hsl(var(--foreground))); --lk-paper: var(--ls-primary-background-color, hsl(var(--background)));
+  --lk-page: var(--lx-gray-01, var(--lk-paper));   /* the ground a page stands on, as Logseq paints it (a shade off --lk-paper in light), for a piece that stays in view while the page scrolls under it */
   --lk-quiet: color-mix(in srgb, var(--lk-text) 70%, transparent); --lk-off: color-mix(in srgb, var(--lk-text) 46%, transparent);
   --lk-hair: color-mix(in srgb, var(--lk-text) 12%, transparent); --lk-line: color-mix(in srgb, var(--lk-text) 26%, transparent);
   --lk-link: color-mix(in srgb, var(--lk-text) 45%, transparent); --lk-link-width: .5px;

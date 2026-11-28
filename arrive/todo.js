@@ -18,13 +18,16 @@ G.part({
 /* The line's words are never cut: the line is at least as wide as they are, and where the two choices find no room beside it
    (the sidebar, a narrow window) they go under it, at its right end (F169: "Add or fin"). */
 .lk-todo .lk-add .lk-field { flex: 1 0 auto; field-sizing: content; max-width: 100%; }
+/* Narrower than 200 (both sidebars open in a small window) the words take the room first: a row reaches the page's own edge, over
+   the list's 4 of room at its right ("Vanguard", 58.9, broke inside the word on a line of 58). */
+@container lk-list (max-width: 200px) { .lk-todo .lk-rows > .lk-row { margin-right: -4px; } }
 .lk-todo-hint { flex: none; margin-left: 8px; color: var(--lk-off); font-size: var(--lk-small); white-space: nowrap; }
 .lk-todo-hint:empty { display: none; }
 /* On its own page the list keeps a reading width and stands in the middle. */
-.lk-page[data-page="lk-todo-page"] { max-width: 720px; margin-inline: auto; }
+.lk-page[data-page="lk-todo-page"] { max-width: 720px; margin-inline: auto; --lk-ground: var(--lk-page); }   /* the line on top, which stays in view, on the page's own ground: the rows scrolled under it showed through it */
 /* What is listed and how it is grouped: two quiet words at the end of the line on top, since they change every group. */
-.lk-todo-view { flex: none; margin-left: auto; }
-.lk-todo-view > div { display: flex; gap: 2px; }
+.lk-todo-view { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; }
+.lk-todo-view > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }   /* where the two do not fit side by side (both sidebars open in a small window), the second goes under the first, inside the page (F222: By day ran 6 past the main page) */
 .lk-todo-view .lk-change.on { color: var(--lk-text); }   /* a choice other than the usual one is in the words' ink */
 .lk-todo .lk-add .lk-field { padding-left: 22px; background: linear-gradient(var(--lk-off), var(--lk-off)) no-repeat 3px 50% / 11px 1.2px, linear-gradient(var(--lk-off), var(--lk-off)) no-repeat 8px 50% / 1.2px 11px; }`);
     const PRIORITIES = ['Urgent', 'High', 'Medium', 'Low'];
@@ -45,6 +48,14 @@ G.part({
         return made;
       }, 'The task could not be added');
       const field = holder.firstElementChild.firstElementChild, hint = doc.createElement('span'); hint.className = 'lk-todo-hint'; field.after(hint); hint.after(viewEl);
+      /* Where the line has less room than its words need (both sidebars open in a small window), they read "Add or find", whole,
+         and never "Add or find a t" cut at the field's end. */
+      const WORDS = 'Add or find a todo', SHORT = 'Add or find', measure = doc.createElement('canvas').getContext('2d');
+      const fit = () => { const line = field.parentElement, look = doc.defaultView.getComputedStyle(field), room = line.clientWidth - (parseFloat(doc.defaultView.getComputedStyle(line).paddingLeft) || 0);
+        measure.font = `${look.fontWeight} ${look.fontSize} ${look.fontFamily}`;
+        const want = room < measure.measureText(WORDS).width + (parseFloat(look.paddingLeft) || 0) + (parseFloat(look.paddingRight) || 0) ? SHORT : WORDS;
+        if (field.placeholder !== want) field.placeholder = want; };
+      const sized = doc.defaultView.ResizeObserver ? new doc.defaultView.ResizeObserver(fit) : null; sized?.observe(field.parentElement); fit();
       // What is typed in that line narrows the list to the tasks holding every word of it (G.todo.holding: a link is read as the
       // name of its node, so a task is found by a name it links); Return still adds it as a new task.
       let typed = '';
@@ -71,8 +82,9 @@ G.part({
         const { all, statuses, titleOf, listed, sits, names } = await got, today = G.days.number(new Date());
         held = new Set(all.map(task => task.uuid));
         const open = statuses.filter(status => all.some(task => task.status === status.id));
-        // The strip of time: every listed task that has a day, a late one in red; a press on a dot goes to its line.
-        const dots = listed.filter(task => task.day).map(task => ({ day: task.day, title: G.words.plain(task.words, names), uuid: task.uuid, late: task.day < today }));
+        const typedIn = G.todo.holding(listed, typed, names);   // the tasks the typed words leave in the list
+        // The strip of time: every task the list shows that has a day, a late one in red; a press on a dot goes to its line (F254).
+        const dots = typedIn.filter(task => task.day).map(task => ({ day: task.day, title: G.words.plain(task.words, names), uuid: task.uuid, late: task.day < today }));
         timeEl.hidden = dots.length < 5;   // a strip of two or three dots says less than the lines under it
         if (dots.length >= 5) G.timeline.strip(timeEl, dots, today, dot => { const line = holder.querySelector(`.lk-row[data-uuid="${dot.uuid}"] > .lk-line`); if (line) { line.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); line.focus({ preventScroll: true }); } });
         const left = open.filter(status => out.has(status.title)), shown = open.filter(status => !out.has(status.title));
@@ -80,7 +92,7 @@ G.part({
         showEl.textContent = left.length ? (shown.length <= 2 ? shown.map(status => status.title).join(', ') : `${shown.length} statuses`) : 'All open'; showEl.classList.toggle('on', !!left.length);
         byEl.textContent = BY[by]; byEl.classList.toggle('on', by !== 'day' || sort !== 'day');
         showEl.lkOpen = open;
-        const tasks = G.todo.holding(listed, typed, names).map(task => { const at = sits.get(task.id) || []; return { ...task, at, where: by === 'page' ? at.slice(1) : by === 'parent' ? [] : at.slice(0, 1).filter(step => !step.day) }; });   // a journal is only a day, and a task says one day: its own
+        const tasks = typedIn.map(task => { const at = sits.get(task.id) || []; return { ...task, at, where: by === 'page' ? at.slice(1) : by === 'parent' ? [] : at.slice(0, 1).filter(step => !step.day) }; });   // a journal is only a day, and a task says one day: its own
         if (by === 'day') return G.todo.groups(tasks, today, sort);
         if (by === 'status') return G.todo.by('status', tasks, today, task => titleOf.get(task.status) || '', statuses.map(status => status.title), sort);
         if (by === 'tag') return G.todo.by('tag', tasks, today, task => task.tag && task.tag !== 'Task' ? task.tag : '', [], sort);
@@ -121,7 +133,7 @@ G.part({
       // The day turns over while the window stays open: read again when it does.
       let today = G.days.number(new Date());
       const tick = doc.defaultView.setInterval(() => { const now = G.days.number(new Date()); if (now !== today) { today = now; list.again(); } }, 60000);
-      return () => { doc.defaultView.clearInterval(tick); viewEl.removeEventListener('click', onView); field.removeEventListener('input', onTyped); field.removeEventListener('keyup', onTyped); offAdd(); list.off(); };
+      return () => { sized?.disconnect(); doc.defaultView.clearInterval(tick); viewEl.removeEventListener('click', onView); field.removeEventListener('input', onTyped); field.removeEventListener('keyup', onTyped); offAdd(); list.off(); };
     };
     // In the sidebar from the corner; in the middle of the window, a page of its own, from the command or g then d.
     const section = G.touch.section('lk-todo', 'Todo', draw, CHECK), page = G.touch.page('lk-todo-page', 'Todo', draw);

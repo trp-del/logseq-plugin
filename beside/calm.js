@@ -19,7 +19,7 @@ G.part({
     let tagUuids = new Set(), asked = false;
     const learn = async () => { tagUuids = new Set([...(await G.read.tags()).values()].map(tag => tag.uuid)); asked = true; };
     learn();
-    base.onStop(G.touch.changed(learn));
+    base.onStop(G.touch.changed(what => { if (!what?.words) learn(); }));   // the tags change with the schema only (F88)
     base.onStop(G.touch.watch(() => { if (asked) for (const page of G.touch.pages()) G.touch.lessColumn(page.el, tagUuids.has(page.uuid) ? 'Tags' : ''); }));
   },
 });
