@@ -303,10 +303,10 @@ G.part({
          properties, nodes of the other. Each pair is one hairline of its own, in the quiet grey, from the edge of one area at
          its row to the edge of the other at its row, turning on a corner of 6: inside one area a bracket just outside its right
          edge; between neighbouring areas one soft curve across the gap; further apart up to the band above the row of areas,
-         across, and down into the other from its left; between rows of areas down the gap at the right of each. Lines never
+         across, and down into the other from its left, short of its tick boxes; between rows of areas down the gap at the right of each. Lines never
          cross words. Only the lines of the tag under the pointer or the keys, and of the tags under it, are drawn. */
       let ids = new Map(), lit = '', joins = [], tagIndex = new Map();
-      const NS = 'http://www.w3.org/2000/svg', R = 6, NARROW = 232, WIDE = 340;
+      const NS = 'http://www.w3.org/2000/svg', R = 6, NARROW = 232, WIDE = 340, TICKS = 24;
       // As many areas beside each other as fit at their narrowest, none wider than 340, the room left over in the gaps.
       const columns = () => {
         if (!wide) return;
@@ -322,7 +322,7 @@ G.part({
         const near = G.tags.under(me, tagIndex), rowOf = new Map([...rel.querySelectorAll('.lk-list[data-face="tag"] > .lk-rows > .lk-row')].map(row => [ids.get(row.dataset.uuid), row]));
         const at = rel.getBoundingClientRect(), areas = [...rel.querySelectorAll('.lk-list[data-face="tag"] > .lk-rows')];
         const tops = [...new Set(areas.map(area => Math.round(area.getBoundingClientRect().top - at.top)))].sort((x, y) => x - y);
-        const seat = row => { const r = (row.querySelector(':scope > .lk-line') || row).getBoundingClientRect(), area = row.parentElement, ar = area.getBoundingClientRect(); return { y: r.top - at.top + 14, l: ar.left - at.left, r: ar.right - at.left, area: areas.indexOf(area), line: tops.indexOf(Math.round(ar.top - at.top)) }; };
+        const seat = row => { const r = (row.querySelector(':scope > .lk-line') || row).getBoundingClientRect(), area = row.parentElement, ar = area.getBoundingClientRect(); return { y: r.top - at.top + 14, l: ar.left - at.left - TICKS, r: ar.right - at.left, area: areas.indexOf(area), line: tops.indexOf(Math.round(ar.top - at.top)) }; };
         const pairs = new Map();
         const shown = id => G.tags.path(id, tagIndex).map(tag => rowOf.get(tag.id)).find(Boolean);   // a tag folded away: its lines stop at the nearest tag that shows
         for (const [from, , to] of joins) { if (from === to || !(near.has(from) || near.has(to))) continue; const a = shown(from), b = shown(to); if (a && b && a !== b) pairs.set(`${from}>${to}`, { a, b }); }
@@ -338,7 +338,7 @@ G.part({
             const top = tops[a.line] - 26 + (lane++ % 5) * 4, x1 = a.r + 14, x2 = b.l - 14;
             d = `M${a.r} ${a.y} H${x1 - R} Q${x1} ${a.y} ${x1} ${a.y - R} V${top + R} Q${x1} ${top} ${x1 + R} ${top} H${x2 - R} Q${x2} ${top} ${x2} ${top + R} V${b.y - R} Q${x2} ${b.y} ${x2 + R} ${b.y} H${b.l}`;
           } else {
-            const k = lane++ % 5, top = tops[b.line] - 26 + k * 4, x1 = a.r + 14 + k * 3, x2 = b.r + 14 + k * 3, turn = x2 > x1 ? 1 : x2 < x1 ? -1 : 0;
+            const k = lane++ % 5, top = tops[b.line] - 26 + k * 4, x1 = a.r + 10 + k * 3, x2 = b.r + 10 + k * 3, turn = x2 > x1 ? 1 : x2 < x1 ? -1 : 0;
             const across = turn ? `Q${x1} ${top} ${x1 + turn * R} ${top} H${x2 - turn * R} Q${x2} ${top} ${x2} ${top + R}` : `V${top + R}`;
             d = `M${a.r} ${a.y} H${x1 - R} Q${x1} ${a.y} ${x1} ${a.y + R} V${top - (turn ? R : 0)} ${across} V${b.y - R} Q${x2} ${b.y} ${x2 - R} ${b.y} H${b.r}`;
           }

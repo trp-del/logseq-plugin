@@ -573,7 +573,7 @@ and over the band above the areas when they are further apart.
 The corner opens Ontology as a page. Under its title stand three tabs, as before the rebuild, each an icon and a word, the one
 in force in the ink with a line under it: **Tags**, **Properties** and **History**. Tags shows every top tag as an area with the
 tags under it as an outline, as many areas side by side as fit. The lines of the selected tag run between the edges of the
-areas, in the gaps and over the band above the areas, never over a name. Properties shows your properties as the table they
+areas, in the gaps and over the band above the areas, never over a name or a tick box. Properties shows your properties as the table they
 were before the rebuild (below). History lists what was changed from Ontology (a move, a merge, a rename, a deletion, a move of values),
 newest first, each with its day and time, kept on this computer for 30 days; "Nothing has been changed yet." when there is
 nothing. The newest line carries the Undo arrow after its words while that change is still the last change to the graph; the
