@@ -16,9 +16,11 @@ G.part({
    page in the right sidebar 43 wider than the sidebar's page, and the page's Relations ran with it past the window's edge (F183). */
 .lk-place:not(.lk-place-end) { contain: inline-size; }
 /* A tag's own page: above its title, the tag it stands under, pressed to put it under another. */
-.lk-parent { display: flex; align-items: baseline; gap: 10px; margin: 0 0 2px; font-family: var(--ls-font-family, inherit); font-size: var(--lk-small); font-weight: 400; line-height: 20px; letter-spacing: normal; }
-.lk-parent > b { font-weight: 600; }
-.lk-parent > button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0 4px; margin-left: -4px; border-radius: var(--lk-corner); color: var(--lk-text); font: inherit; font-family: var(--lk-tag-face); font-size: var(--lk-tag-size); cursor: pointer; }
+/* A property's row, as the page's own rows under the title are: the name quiet in the property's face, the value (the tag above, in
+   the tag's face, at the size the page's place says its tags) in the text colour (F207: the name was the strongest thing on the
+   line and the value the smallest). */
+.lk-parent { display: flex; align-items: baseline; gap: 10px; margin: 0 0 2px; font-family: var(--ls-font-family, inherit); font-size: var(--lk-words-size); font-weight: 400; line-height: 24px; letter-spacing: normal; }
+.lk-parent > button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0 4px; margin-left: -4px; border-radius: var(--lk-corner); color: var(--lk-text); font: inherit; font-family: var(--lk-tag-face); font-size: inherit; cursor: pointer; }
 .lk-parent > button:hover, .lk-parent > button:focus-visible { background: var(--lk-wash); outline: none; }
 .lk-parent > button::after { content: ""; width: 5px; height: 5px; margin: -3px 2px 0 2px; border: solid var(--lk-quiet); border-width: 0 1.2px 1.2px 0; transform: rotate(45deg); }
 /* At the right end of the title's line on the main page. */
@@ -45,7 +47,7 @@ G.part({
       line.hidden = !tag;
       if (!tag) return;
       const names = tag.parents.map(id => all.get(id)?.title).filter(Boolean).sort().join(', ') || 'None';
-      const html = `<b>Parent</b><button type="button">${G.esc(names)}</button>`;
+      const html = `<span class="lk-prop">Parent</span><button type="button">${G.esc(names)}</button>`;
       if (line.lkHtml !== html) { line.innerHTML = html; line.lkHtml = html; }
     };
     const putUnder = async line => {
