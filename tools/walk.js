@@ -59,7 +59,11 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
     await step('a press on a line opens the node in place as Logseq\'s own', async () => { await page.locator('.lk-row .lk-line').nth(8).click(); await wait(1800); return is([await count('.lk-row[data-open]'), await count('.lk-row[data-open] .lk-editor .ls-block')], [1, 2]); });
     await step('the opened node stands where its line stood', async () => is(await page.evaluate(() => { const open = document.querySelector('.lk-row[data-open]'), closed = document.querySelector('.lk-row:not([data-open])'); const a = open.querySelector('.lk-editor .block-content-wrapper').getBoundingClientRect(), b = closed.querySelector('.lk-words').getBoundingClientRect(), r = open.getBoundingClientRect(), c = closed.getBoundingClientRect(); return [Math.round(a.left - b.left), Math.round((a.top - r.top) - (b.top - c.top))]; }), [0, 0]));
     await step('writing in the opened node changes the line once it is closed', async () => {
-      await page.locator('.lk-row[data-open] .lk-editor .block-content').first().click(); await wait(400);
+      // Pressed on the empty part of the line, after the words and the tag right after them, where a person presses to write on
+      // after the words: an opened node's words are only as wide as their letters, so the middle of their box is the middle of the
+      // words, where Logseq puts the caret (F265).
+      const at = await page.locator('.lk-row[data-open] .lk-editor .block-row').first().evaluate(row => { const box = row.getBoundingClientRect(), after = Math.max(...[...row.children].map(child => child.getBoundingClientRect().right)); return { x: Math.min(after + 60, box.right - 10), y: box.top + box.height / 2 }; });
+      await page.mouse.click(at.x, at.y); await wait(400);
       await page.keyboard.type(' again', { delay: 30 }); await wait(300);
       await page.keyboard.press('Escape'); await wait(400);
       const open = await count('.lk-row[data-open]');

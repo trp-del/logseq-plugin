@@ -19,6 +19,7 @@
                               Logseq itself. Asked right before a bullet's words are written: Logseq puts words written to
                               the bullet being written in into its open box, over what was typed since
      touch.edit(uuid)         the caret put into a node's words
+     touch.endPresses()       a press beside an opened node's words puts the caret at their end, as on its own page; -> off()
      touch.digs(fn)           fn(editor, uuid) -> true takes a plain press on the arrow before a value that is a node
      touch.goes()             under a bullet too, a press on a node's name in a property goes to that node (Shift: in the
                               sidebar); gives back what stops it
@@ -29,8 +30,10 @@
                               opened to be filled
      touch.pages()            Logseq's own pages on screen, each { el, uuid, feed }: the main page, a page in the sidebar,
                               a day in the journals feed (feed: true)
-     touch.hold(el, uuid, what) a page on the main view held still as it opens: its own bullets unseen until each piece above
-                              them (what) is in, at most half a second; gives back done(). touch.HELD the stylesheet for it
+     touch.hold(el, uuid, what) a page on the main view held still as it opens: the whole page unseen until each piece above
+                              its bullets (what) is in and its title's block has come to rest, at most half a second; gives
+                              back done(). touch.HELD the stylesheet for it
+     touch.unshown()          whether the main view's page is still to be shown whole (held, or not yet seen by the first pass)
      touch.starting()         the plugin's start drawn once: its pieces kept out of sight as they come, until { settle() } has
                               waited for every piece asked for by hold() (at most 1.5 s) and { show(then) } shows them all at once,
                               taking away in the same frame what a plugin loaded again left standing (leave)
@@ -313,6 +316,29 @@ function once(placed) {
 }
 // The caret put into a node's words, wherever Logseq shows the node.
 const edit = uuid => logseq.Editor.editBlock(String(uuid));
+/* A press on the empty part of an opened node's line (F264, 28 November 2026: a press in an opened node did not put the caret
+   at the end of its words). On the node's own page Logseq's words reach the line's end, so a press beside them puts the caret at
+   their end. Opened in place, the words stop at their last letter so that the node's tag stands right after them (OPENED), and a
+   press beside them fell on the line's own ground, which Logseq does not take: it is taken here as Logseq takes a press after
+   the words. A press on a tag, a link or the words themselves stays Logseq's. Gives back what stops it. */
+function endPresses() {
+  const doc = host(), ROW = '.lk-open .lk-editor .block-row';
+  let opened = 0;
+  const on = event => {
+    if (event.button !== 0 || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return;
+    const row = event.target.closest?.(ROW);
+    if (!row || !(event.target === row || event.target.matches('.ls-block-right, .block-tags'))) return;
+    const uuid = row.closest('.ls-block[blockid]')?.getAttribute('blockid');
+    if (!uuid) return;
+    event.preventDefault(); event.stopPropagation();
+    // A pointerdown held back holds back the mousedown after it (the browser's rule): the words are opened once, on the first.
+    if (Date.now() - opened < 400) return;
+    opened = Date.now();
+    logseq.Editor.editBlock(uuid).catch(error => console.warn('Logseq Plugin: the words could not be opened', error));
+  };
+  for (const type of ['pointerdown', 'mousedown']) doc.addEventListener(type, on, true);
+  return () => { for (const type of ['pointerdown', 'mousedown']) doc.removeEventListener(type, on, true); };
+}
 // The text box of the bullet being written in, or null.
 const writing = () => { const el = host().activeElement; return el?.tagName === 'TEXTAREA' && el.closest('.ls-block[blockid]') ? el : null; };
 /* The id of the bullet being written in, wherever Logseq shows it, or null. The box that has the keys says first: Logseq names
@@ -365,8 +391,9 @@ function pageFoot(el, name) {
 
 /* A page held still as it opens (the owner, 28 November 2026: Relations stays above a page's own bullets, "A. Above the bullets,
    as now"). What the plugin puts above the bullets on the main page (the page's place, its Relations) is read from the graph
-   after Logseq has drawn the page, and it would push the bullets down under the eyes. So the bullets stay unseen until each part
-   has said its piece is in, at most HOLD_MS, and then show where they stay. hold(el, uuid, what) -> done(): el is the page from
+   after Logseq has drawn the page, and it would push the bullets down under the eyes; and what stands above them came in one
+   piece after another (the place line, Logseq's property rows, Relations), each a jump. So the whole page stays unseen until
+   each part has said its piece is in and the title's block has come to rest (settle), at most HOLD_MS, and then shows at once. hold(el, uuid, what) -> done(): el is the page from
    pages(), what names the piece being waited for; done() says it is in (more than once is the same). A page is held only once,
    as it opens: a piece drawn again later on the same page, or on a page already shown as the plugin starts, holds nothing. A journal day (its Relations stand at its foot), the
    journals feed, a page in the sidebar and a page opened in a list are never held, nor a page that holds the bullet being
@@ -386,14 +413,39 @@ function holdPage(el, uuid, what) {
   if (one && one.uuid !== uuid) { free(el); one = null; }
   if (!one) { one = { uuid, waiting: new Set(), timer: host().defaultView.setTimeout(() => free(el), HOLD_MS) }; holding.set(el, one); el.setAttribute('data-lk-hold', ''); }
   one.waiting.add(what);
-  return () => { if (holding.get(el) !== one) return; one.waiting.delete(what); if (!one.waiting.size) free(el); };
+  return () => { if (holding.get(el) !== one) return; one.waiting.delete(what); if (!one.waiting.size) settle(el, one); };
+}
+/* Every piece asked for is in: the page is shown once what Logseq itself still draws in the title's block (its property rows)
+   has come to rest, three frames alike, within the same half second (F42, 28 November 2026: the place line, Logseq's property
+   rows and Relations came in one after another above the bullets, six jumps). */
+function settle(el, one) {
+  const view = host().defaultView; let last = null, same = 0;
+  const look = () => {
+    if (holding.get(el) !== one) return;
+    const block = el.querySelector('.ls-page-title'), now = block ? Math.round(block.getBoundingClientRect().height) : 0;
+    if (now === last) same++; else { same = 0; last = now; }
+    if (same >= 3) free(el); else view.requestAnimationFrame(look);
+  };
+  view.requestAnimationFrame(look);
+}
+/* Whether the page in the main view is still to be shown whole (held, or just put in and not yet seen by the parts' first pass,
+   which hold it): what stands over it until then (the view before, beside/glide.js) waits for it, so the two change in one frame. */
+const firstSeen = new WeakMap();
+function unshown() {
+  const page = pages().find(one => !one.feed && !one.side && one.el.closest('#main-content-container'));
+  if (!page) return false;
+  if (page.el.hasAttribute('data-lk-hold')) return true;
+  if (shownAs.get(page.el) === page.uuid || page.el.classList.contains('is-journals') || page.el.contains(writing())) return false;
+  if (!firstSeen.has(page.el) || firstSeen.get(page.el).uuid !== page.uuid) firstSeen.set(page.el, { uuid: page.uuid, at: Date.now() });
+  return Date.now() - firstSeen.get(page.el).at < 120;   // a frame or two for the first pass; a page no part holds is shown then
 }
 function free(el) {
   const one = holding.get(el);
   if (!one) return;
   host().defaultView.clearTimeout(one.timer); holding.delete(el); shownAs.set(el, one.uuid); el.removeAttribute('data-lk-hold');
 }
-const HELD = `${PAGE}[data-lk-hold] > .page-inner > * > .ls-page-blocks, ${PAGE}[data-lk-hold] > .page-inner > .ls-page-blocks { visibility: hidden !important; }`;
+// The whole page unseen while held: its title's block (the title, the place line, Logseq's property rows, Relations) and its bullets.
+const HELD = `${PAGE}[data-lk-hold] > .page-inner { visibility: hidden !important; }`;
 /* The plugin's start, drawn once (F140, 27 November 2026: as the plugin was loaded again the page was redrawn seven times in its
    first second, 24 jumps with nothing pressed, because each part's sheet and each piece came in a frame of its own). While the
    plugin starts, each piece it puts into Logseq's window stays out of sight and takes no room (marked as it comes, before it is
@@ -740,6 +792,12 @@ const glide = (() => {
     for (let at = scroller; at && !ground; at = at.parentElement) { const painted = win().getComputedStyle(at).backgroundColor; if (!/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(painted)) ground = painted; }
     ghost.style.background = ground || 'var(--lk-paper)';
     was.stays = () => stay(was); scroller.addEventListener('scroll', was.stays);
+    /* While it stands, a press or a turn of the wheel on it does nothing (F42): nothing is done to the page under it that the
+       person cannot see. The copy inside stays inert; the cover itself takes the press and lets it go. */
+    ghost.inert = false; ghost.firstElementChild && (ghost.firstElementChild.inert = true); ghost.style.pointerEvents = 'auto';
+    const swallow = event => { event.preventDefault(); event.stopPropagation(); };
+    for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick', 'auxclick', 'contextmenu']) ghost.addEventListener(type, swallow, true);
+    ghost.addEventListener('wheel', swallow, { capture: true, passive: false });
   }
   function uncover(was) {
     if (!was) return;
@@ -2606,5 +2664,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined };
+G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
