@@ -2110,9 +2110,11 @@ ${PLAIN_SIDE} .ls-sidebar-page-properties .ls-new-property { margin-left: -2px; 
 /* Where the sidebar is narrow a property has its name on one line and its values under it, as before 0.9: beside a name
    150 wide a value would be broken into pieces. Wider, a property reads as it does on the page. */
 ${SIDE_PAGE} .sidebar-panel-content { container: lk-side / inline-size; }
+${SIDE_PAGE} .page-inner > * { min-width: 0; }   /* Logseq's page is a grid whose column grew to its widest words (a tag's "Enable bidirectional properties", its Tag Properties sentence), 40 past the sidebar's edge: it keeps the sidebar's width, and the words wrap */
 @container lk-side (max-width: 420px) {
   ${SIDE_PAGE} .ls-sidebar-page-properties .property-pair.property-panel-row { display: block !important; padding-right: 0 !important; }
   ${SIDE_PAGE} .ls-sidebar-page-properties .property-key-panel { width: auto !important; min-width: 0 !important; }
+  ${SIDE_PAGE} .ls-sidebar-page-properties .property-k { white-space: normal; }   /* a name on its own line wraps as words do, never past the edge */
   ${PLAIN_SIDE} .ls-sidebar-page-properties .property-value-container { margin-left: 0; }   /* a value on its own line starts on its name's edge */
   ${PLAIN_SIDE} .ls-sidebar-page-properties .properties-panel { overflow: visible !important; }   /* Logseq clips the panel at its edge, which would hide a value's bullet in the gutter */
 }`,
