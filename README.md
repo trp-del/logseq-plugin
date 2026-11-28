@@ -134,7 +134,8 @@ a node it points at is opened under it, is under "An opened node, and digging" b
 ### The marks, and what has just changed (`ground/look.js`, `ground/touch.js`, `node/undo.js`)
 
 - A node's bullet is Logseq's own, with Logseq's ring round it where the node holds lines that are folded away. A tick box
-  is a small rounded square with a short check.
+  is a small rounded square with a short check, in black on white in light and the reverse in dark; the boxes of Logseq's
+  tables are drawn the same.
 - A tag is written in Commissioner, quiet grey, with no # and no box. A property's name is written in Fragment Mono, quiet grey,
   with no small picture before it. A link to a node is the ink with a faint underline, never blue, never in brackets. A web
   link is the same with a small grey arrow ↗ after it, wherever it stands. This
