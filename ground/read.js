@@ -25,6 +25,7 @@
      read.tagPairs()          [[tag id, node id]]   which node holds which of the person's tags
      read.holding()           property ident -> [node id]   the nodes that hold something under each of the person's properties
      read.relations()         [[tag id, property ident, tag id, n]]   n nodes of the first tag hold, under the property, a node of the second
+     read.gives(uuid), read.rangeOf(uuid)   the ids of the properties a tag gives; of the tags a property's values must have
      read.holders(ident)      the nodes holding a value under a property: [{ id, uuid, words, tag, values: [{ raw, text }] }]
                               raw: a node's, a day's or a file's id; a time in milliseconds; a number; words; true or false.
                               A value in words that has bullets written under it says how many (under)
@@ -212,6 +213,9 @@ async function newPages(since) {
   const has = new Set(tagged.filter(([, t]) => mine.has(t)).map(([p]) => p));
   return rows.filter(([p]) => !has.has(p)).map(([id, uuid, title]) => ({ id, uuid: String(uuid).toLowerCase(), title: String(title) }));
 }
+// The ids of the properties a tag gives its nodes, and of the tags a property's values must have, asked afresh (by uuid).
+const gives = async uuid => UUID.test(String(uuid || '')) ? (await q(`[:find ?p :where [?t :block/uuid #uuid "${uuid}"] [?t :logseq.property.class/properties ?p]]`)).map(([p]) => p) : [];
+const rangeOf = async uuid => UUID.test(String(uuid || '')) ? (await q(`[:find ?c :where [?p :block/uuid #uuid "${uuid}"] [?p :logseq.property/classes ?c]]`)).map(([c]) => c) : [];
 const tagsOf = async id => isId(id) ? (await q(`[:find ?t :where [${id} :block/tags ?t]]`)).map(([t]) => t) : [];
 const statuses = () => once('statuses', async () => {
   const rows = await q('[:find ?v ?ident ?t ?o ?icon :where [?v :block/closed-value-property ?p] [?p :db/ident :logseq.property/status] [?v :block/title ?t] [(get-else $ ?v :db/ident "") ?ident] [(get-else $ ?v :block/order "") ?o] [(get-else $ ?v :logseq.property/icon "") ?icon]]');
@@ -870,5 +874,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { linksNamed, recentKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { gives, rangeOf, linksNamed, recentKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

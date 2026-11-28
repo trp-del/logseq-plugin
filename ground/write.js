@@ -26,6 +26,8 @@
      write.addNode(tag, ident, id, { words, page })  a new bullet (on today's journal, or at a page's end), tagged, pointing at
                                     node id through a property; answers { uuid, steps }. Refused halfway, the bullet is
                                     taken away again: nothing is left half made
+     write.tagBack(uuid)            a deleted tag Logseq's Undo brought back, taken from under Root Tag where it has a parent of
+                                    its own; answers its number in the graph (a new one), 0 where it did not come back
      write.placeTag(uuid, under)    a tag put under another tag (in place of where it sat)
      write.rename(uuid, name)       a tag's or a property's name (its page's title), as Logseq's own title renames it
      write.tagProperties(uuid, ids) the properties a tag gives its nodes, set to exactly these (property ids), in one write
@@ -217,6 +219,17 @@ G.write = {
       await did(logseq.Editor.deletePage(at)); steps++;
       return steps;
     });
+  },
+  /* A deleted tag brought back by Logseq's Undo comes back by its id under a new number, and under Logseq's Root Tag beside its own
+     parent (tried in Logseq 2.0.2, 28 November 2026). Here it is taken from under Root Tag where it stands under a tag of its own
+     as well. Answers its number, 0 where it did not come back. */
+  async tagBack(uuid) {
+    const at = sure(uuid), [[id] = []] = await G.read.q(`[:find ?t :where [?t :block/uuid #uuid "${at}"]]`);
+    if (!id) return 0;
+    const over = await G.read.q(`[:find ?u ?i :where [?t :block/uuid #uuid "${at}"] [?t :logseq.property.class/extends ?p] [?p :block/uuid ?u] [(get-else $ ?p :db/ident :none) ?i]]`);
+    const root = over.find(([, ident]) => String(ident).replace(/^:/, '') === 'logseq.class/Root');
+    if (root && over.length > 1) await logseq.Editor.removeTagExtends(at, String(root[0]));
+    return id;
   },
   /* A tag moved: put under another tag (to), or to the top (to: ''), and taken from under the ones it sat under (from).
      Answers how many writes it took: that many steps of Logseq's Undo put the tag back. Only what changes something is

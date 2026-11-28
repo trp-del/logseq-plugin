@@ -40,6 +40,9 @@
                                  the arrow goes; G.undo.taken is told (key, whole) as for any arrow. A new way into the one arrow,
                                  added in round rundown-070 for the groups
    One change shows one arrow: the one at the bottom right is drawn only while no arrow shows in a line, and goes when one does.
+     G.undo.line(words, putBack)  the same arrow after a line's words for a change that keeps its own way back (each line of
+                                 Ontology's History): pressed, it runs putBack(), faint while it works; not the arrow of the
+                                 last change, so it neither stands nor goes with it. Answers the arrow
      G.undo.clear()              the arrow taken away (node/node.js calls it when the plugin stops) */
 (function () {
 const G = window.PluginDoor;
@@ -162,9 +165,25 @@ function own(key, putBack) {
   mine.putBack = putBack;
   show(mine);
 }
+/* The arrow on a line that keeps its change's own way back (each line of Ontology's History, F84 of the rundown): the same arrow,
+   after the line's words, whose press runs putBack(); it stays faint and not pressable while that works. A putBack that throws is
+   said (G.write.refused) and the arrow can be pressed again. It is not the one arrow that stands for the last change: it does not
+   go at the next change, and the line that holds it is drawn again when its change is taken back. Answers the arrow. */
+function line(words, putBack) {
+  const button = arrow(words.ownerDocument, false);
+  const press = async event => {
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (button.disabled) return;
+    button.disabled = true;
+    try { await putBack(); } catch (error) { G.write.refused('It could not be undone', error); button.disabled = false; }
+  };
+  button.addEventListener('click', press, true);   // before the arrow's own ear, which takes back the last change
+  words.appendChild(button);
+  return button;
+}
 const hold = (steps, gone) => { const n = count(steps); return n ? stand(n, '', typeof gone === 'function' ? gone : null) : null; };
 async function after(uuid, write, at = null) { const made = await write; mark(uuid, typeof made === 'number' ? made : 1, at); return made; }   // a write that answers a number says how many steps it was; none, no arrow
-G.undo = { after, mark, own, hold, back, dress, redress, beside, taken, clear };
+G.undo = { after, mark, own, hold, back, dress, redress, beside, taken, clear, line };
 G.undo.CSS = `
 /* After a line's words, on the words' own line: its middle on the middle of the small letters (it sat 2 below, and its box
    reached under the line and made the row 1 taller), and it takes no room in the run of the words, so where the words
