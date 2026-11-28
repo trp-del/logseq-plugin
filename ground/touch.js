@@ -2212,10 +2212,6 @@ function titleEnd(el, name) {
   if (!end) { end = host().createElement('div'); end.className = name; for (const type of ['mousedown', 'pointerdown']) end.addEventListener(type, event => event.stopPropagation()); spot.append(end); }
   return end;
 }
-/* A page in the sidebar as before 0.9: its properties stand open, and its name in the section's head opens the page. Logseq
-   draws the properties shut behind "Open properties", and shut again after the section is folded, opened or redrawn, so the
-   press is made for the person whenever they are shut: never while one of Logseq's own lists or menus is open (a press would
-   close the list under a bullet being written), and at most twice a minute for one section. Gives back what stops it. */
 /* Each notice is timed as it comes: after stay ms its own x is pressed, Logseq's way out, an error too. It is held while the
    pointer or the keys are on the notices, and while it waits behind the ones Logseq shows. A notice the plugin asked to keep
    until it is closed (G.say with stays, its words in G.say.kept) is never timed: it waits for the person. -> off() */
@@ -2234,6 +2230,10 @@ function notices({ stay }) {
   const off = watch(() => { for (const toast of doc.querySelectorAll(TOAST)) if (!timed.has(toast)) { timed.add(toast); if (!kept(toast)) time(toast); } });
   return () => { off(); for (const id of timers) win.clearTimeout(id); timers.clear(); };
 }
+/* A page in the sidebar: its properties stand open, and its name in the section's head opens the page. Logseq draws the
+   properties shut behind "Open properties", and shut again after the section is folded, opened or redrawn, so the press is
+   made for the person whenever they are shut: never while one of Logseq's own lists or menus is open (a press would close the
+   list under a bullet being written), and at most twice a minute for one section. Gives back what stops it. */
 function sidePages(within = SIDE_PAGE) {
   const doc = host(), pressed = new WeakMap();
   const shut = box => box.children.length === 1 ? box.querySelector(':scope > div:first-child > button:only-child') : null;
