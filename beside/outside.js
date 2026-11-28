@@ -169,6 +169,12 @@ async function addFiles({ files, where, linkTwins }) {
     now.now = '';
   } catch (error) {
     steps += Number(error?.steps) || 0;   // what a write refused halfway left standing
+    /* A page made by name for these files, with nothing gone into it: taken away again, from the Recycle too, so a refused file
+       leaves nothing behind (F262). Only while it holds no words: what the person wrote there meanwhile stays. */
+    if (where && typeof where === 'object' && to.steps && !now.made.length) {
+      try { if (!(await R.outline(to.uuid, true)).some(line => String(line.words).trim())) { await Wr.remove(to.uuid, true); await Wr.deleteForGood(to.uuid); steps -= to.steps; } }
+      catch (failed) { console.warn('Logseq Plugin: the page made for the files could not be taken away again', failed); }
+    }
     const before = now.made.length ? ` What went in before it stays on ${to.title}.` : '';
     now.failed = (error?.mine ? String(error.message) : Wr.refused(doing || 'The files were not added', error, '', { quiet: true })) + before;
     fail(now.failed);

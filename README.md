@@ -786,7 +786,8 @@ What it writes, each through the same writes as in Logseq:
   Logseq or of a page by its name (made if there is none), with the tag picked and the person's own words under it.
 - `add`: files put into the graph as Logseq puts a dropped file (a node of its own, the file copied into the graph's `assets`
   folder), at the end of today's journal, of the open page or of a page by its name; a file already in the graph is refused,
-  or linked instead where asked, and one whose node lies on a page in the Recycle is left out. `unadd` deletes again the
+  or linked instead where asked, and one whose node lies on a page in the Recycle is left out. A page made by name for files
+  that are then refused is taken away again, so nothing is left behind. `unadd` deletes again the
   bullets an `add` made.
 
 Every change answers the node read afresh and how many steps of Logseq's Undo it took. Every refusal reaches a panel in

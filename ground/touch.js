@@ -535,11 +535,15 @@ async function fileInto(uuid, given, { show = '', taken, patience = 30000 } = {}
   try {
     if (!(await wait(drawn, 400)) && show) { moved = true; await logseq.App.pushState('page', { name: String(show) }); await wait(drawn, 4000); }
     if (!drawn()) throw cannot('its page did not come on screen');
-    // Opened for writing; asked again where a page still settling took the first ask.
-    for (let tries = 0; !box() && tries < 3; tries++) { await logseq.Editor.editBlock(id); await wait(box, 1500); }
-    const mine = box();
+    /* Opened for writing; asked again where a page still settling took the first ask. A page just shown is drawn a second
+       time a moment later, and the box Logseq opened first goes with that drawing: the caret then stands nowhere (F262, tried in
+       Logseq 2.0.2, 28 November 2026: a page made a moment before, editBlock 90 ms after it was shown). So the box counts as
+       open only once it holds the caret and is still the same box a moment later. */
+    const open = () => { const el = box(); if (el && doc.activeElement !== el) el.focus(); return el && doc.activeElement === el ? el : null; };
+    const settled = async () => { const first = open(); if (!first) return null; await rest(moved ? 300 : 0); return open() === first ? first : null; };
+    let mine = null;
+    for (let tries = 0; !mine && tries < 4; tries++) { if (!box()) { await logseq.Editor.editBlock(id); await wait(box, 1500); } mine = await wait(settled, 1500, 100); }
     if (!mine) throw cannot('its bullet could not be opened');
-    if (doc.activeElement !== mine) mine.focus();
     const held = await logseq.Editor.checkEditing().catch(() => false);
     if (mine.value.trim()) throw cannot('words were typed into the bullet made for it, and they stay there');   // the person typed on: their letters are kept, the file is not mixed into them
     if (doc.activeElement !== mine || String(held || '').toLowerCase() !== id) throw cannot('its bullet could not be opened');
