@@ -636,8 +636,9 @@ the notice says so:
   one most nodes hold) and has the tags that gave them give it, shown first as Move values shows a move. With three or more, a
   node that holds a value under two of the merged properties gets both; where the kept property takes one value and a node
   would get a second, that node keeps its own under the property it stood under, and so does a value that has bullets written
-  under it: the box says how many of each. The merged property stays, empty, as before the rebuild. One Undo takes the whole merge back. A tag that Logseq deletes and its Undo brings back comes back
-  also under Logseq's own Root Tag.
+  under it: the box says how many of each. The merged property stays, empty, as before the rebuild. One Undo takes the whole merge back, however many nodes
+  it reached (250 in about ten seconds), the arrow faint while it works: the merged tag comes back under its own parent, and
+  every node, value, link and bullet that went over goes back to it.
 
 Nothing opens under a tag or a property: a press on its name goes to its page (Shift: in the sidebar; Enter too), and a
 press beside the name, or the arrow keys, selects the row, which shows a tag's lines until another row is selected. Tab and

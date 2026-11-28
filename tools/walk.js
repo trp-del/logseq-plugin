@@ -814,6 +814,33 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await page.locator('.lk-undo').first().click(); await wait(6000);
       return is([said, head, merged, await state(), await row('research').count()], ['2 tags picked', 'Merge research into Report', [0, 0], before, 1]);
     });
+    /* F54 of the rundown, 28 November 2026: one press of the arrow after a merge of 152 nodes took back 120 of them over about 92 s
+       and stopped with 33 still merged and nothing said: Logseq's Undo keeps about 230 steps, and the merge was two a node. */
+    await step('a tag of 250 nodes merged into another: one press of the Undo arrow puts every node back under its own tag, within half a minute', async () => {
+      const made = await box.frame().evaluate(async () => {
+        const G = window.PluginDoor, pause = ms => new Promise(done => setTimeout(done, ms));
+        const many = await G.write.newTag('Zzmany'), keep = await G.write.newTag('Zzkeep'), pg = await logseq.Editor.createPage('Zzmany page', {}, { redirect: false });
+        const one = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zzkeep node'); await G.write.tag(one.uuid, keep);
+        for (let i = 0; i < 250; i++) { const b = await logseq.Editor.appendBlockInPage(pg.uuid, `Zzmany node ${i}`); await G.write.tag(b.uuid, many); }
+        await pause(1500); return [many, keep];
+      });
+      const held = () => box.frame().evaluate(async ([many, keep]) => { const q = s => logseq.DB.datascriptQuery(s), n = async u => (await q(`[:find ?b :where [?t :block/uuid #uuid "${u}"] [?b :block/tags ?t]]`)).length; return [await n(many), await n(keep)]; }, made);
+      const before = await held();
+      await page.locator('.lk-ontology .lk-onto-tabs [data-tab="props"]').first().click(); await wait(1200); await page.locator('.lk-ontology .lk-onto-tabs [data-tab="tags"]').first().click(); await wait(2500);   // the list read again, with the two new tags
+      const row = name => page.locator('.lk-ontology .lk-row').filter({ has: page.locator('.lk-words', { hasText: new RegExp(`^${name}$`) }) }).first();
+      await row('Zzmany').locator('.lk-tick').click(); await row('Zzkeep').locator('.lk-tick').click(); await wait(300);
+      await page.locator('.lk-ontology .lk-onto-acts [data-act="merge"]').click(); await wait(1500);
+      if (/into Zzmany/.test(await page.locator('.lk-ontology .lk-merge .lk-ask-head').innerText())) { await page.locator('.lk-ontology .lk-merge [data-do="other"]').click(); await wait(800); }
+      await page.locator('.lk-ontology .lk-merge [data-do="yes"]').click();
+      for (let i = 0; i < 120 && (await held())[0] > 0; i++) await wait(1000);
+      await wait(3000);
+      const merged = await held();
+      await row('Zzkeep').locator('.lk-undo').click({ timeout: 5000 }); const from = Date.now();
+      let back = await held(); for (let i = 0; i < 60 && back[0] < 250; i++) { await wait(500); back = await held(); }
+      const seconds = (Date.now() - from) / 1000; await wait(2000); back = await held();
+      await box.frame().evaluate(async () => { for (const title of ['Zzmany', 'Zzkeep']) for (const [u] of await logseq.DB.datascriptQuery(`[:find ?u :where [?b :block/title "${title}"] [?b :db/ident _] [?b :block/uuid ?u]]`)) await logseq.Editor.deletePage(String(u)).catch(() => {}); await logseq.Editor.deletePage('Zzmany page').catch(() => {}); }).catch(() => {});
+      return is([before, merged, back, seconds < 30], [[250, 1], [0, 251], [250, 1], true]);
+    });
     await step('a tag\'s values are moved into a new property: shown first, written on the yes, and one Undo puts all of it back', async () => {
       const held = title => box.frame().evaluate(async t => { const G = window.PluginDoor; G.read.forget(); const prop = [...(await G.read.properties()).values()].find(p => p.title === t); return prop ? (await G.read.holders(prop.ident)).length : -1; }, title);
       const before = await held('Provider');
