@@ -800,6 +800,7 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
    holds, Show more) follows them there. */
 @container lk-list (max-width: 200px) {
   .lk-row > .lk-line > .lk-bul { left: 0; margin-left: -8px; }
+  .lk-rows > .lk-row > .lk-open, .lk-list[data-viewed][data-viewed][data-viewed] > .lk-rows > .lk-row > .lk-open { padding-left: 0; }   /* opened, its words stand where the line's stood */
   .lk-day-end > :where(.lk-rows) > .lk-row.lk-row > .lk-day.lk-day { padding-left: calc(var(--lk-mark-box) + var(--lk-mark-gap) - 8px); }   /* the day under the words, on their edge */
   .lk-day-end > :where(.lk-rows) > .lk-row > .lk-found { padding-right: 0; }   /* the day stands under the words there, not beside them */
   .lk-rows > .lk-row > .lk-found, .lk-list:has(> .lk-rows > .lk-row > .lk-line > .lk-dayin) > .lk-rows > .lk-row > .lk-found { padding-left: 12px; }
