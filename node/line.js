@@ -70,7 +70,8 @@ async function fresh(uuid, words) {
   return 2;
 }
 // The person's tags as an outline, the node's own ticked: a press puts a tag on the node or takes it off.
-// typing: the list has a line to type in, and words no tag has make a new one, as Logseq's own list of tags does.
+// typing: the list has a line to type in, and words no tag has make a new one, as Logseq's own list of tags does (a row's
+// Tags… and a table's Tags cell both type: the same list, started the same way, in every place).
 async function pickTags(at, uuid, typing = false) {
   const node = await G.read.node(uuid), failed = error => G.write.refused('The tag could not be changed', error);
   if (!node) return;
@@ -109,7 +110,7 @@ async function menu(at, row, more) {
   G.menu(at, [
     { word: 'Open', take: () => G.touch.open(uuid) },
     { word: 'Open in sidebar', take: () => G.touch.open(uuid, true) },
-    ...(kind ? [] : [{ gap: true }, { word: 'Tags…', take: () => pickTags(at, row.dataset.uuid) }, { word: 'Set property…', take: () => setProperty(at, row.dataset.uuid) }]),   // not on a tag or a property itself
+    ...(kind ? [] : [{ gap: true }, { word: 'Tags…', take: () => pickTags(at, row.dataset.uuid, true) }, { word: 'Set property…', take: () => setProperty(at, row.dataset.uuid) }]),   // not on a tag or a property itself
     ...(statuses.length ? [{ gap: true }, { group: 'Status' }, ...statuses.map(s => ({ word: s.title, icon: G.touch.statusIcon(s.icon), on: s.id === now, take: () => setStatus(row, s) }))] : []),
     ...((more && more(row, at)) || []),   // what the place itself offers for this row
     { gap: true },

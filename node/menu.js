@@ -4,7 +4,7 @@
                                (goes: what takes something away, in red; value: a quiet word at the line's end, what a setting is at)
    item.sub: the choices under a line (an array, or a function answering one), shown as a menu of its own beside it, as the
    Mac's menus do: the line carries a chevron, and pointing at it, Right, Enter or a press opens it; Left or Escape goes back.
-   One menu at a time; a second closes the first.
+   One menu at a time; a second closes the first. One line is lit at a time: the pointer moves the light the keys move.
    Tags as an outline fold, as Logseq's outline does: an arrow before a tag that has tags under it (under the pointer, and
    always once folded), Right and Left on its line, Cmd-Up and Cmd-Down. What is folded is kept on this Mac, in every such list
    (G.folds). Words typed to narrow the list look through the folded tags too: each tag found stays under the tags it sits under, those
@@ -191,10 +191,16 @@ function make(at, items, opts, parent) {
     ...(opts.quiet ? [on(menu, 'mousedown', event => event.preventDefault())] : []),
     ...(parent ? [] : [on(doc, 'pointerdown', outside, true), on(doc, 'wheel', event => { if (!inside(event.target)) done(false); }, { capture: true, passive: true }), on(win, 'blur', () => done(false)), on(win, 'resize', () => done(false))])];
   if (!parent) close = done;
+  /* One line lit at a time (the owner's ruling of 22 November 2026: "One line only"): the pointer moves the one light the keys
+     move, and a line merely under the pointer is not lit beside it. A pointer at rest takes nothing from the arrows: only a
+     move to another spot counts. In a plain menu the pointer gives the line the keys' focus; in a list with a line to type in
+     it lights the line (below); in a quiet list it borrows the light until it leaves, and Enter still takes what an arrow lit. */
+  let spot = '';
+  const pointed = event => { const here = `${event.clientX},${event.clientY}`; if (here === spot) return null; spot = here; const row = event.target.closest('.lk-item'); return row && menu.contains(row) ? row : null; };
+  const borrow = row => { for (const one of menu.querySelectorAll('.lk-item.lk-under')) if (one !== row) one.classList.remove('lk-under'); row?.classList.add('lk-under'); };
+  if (!tree && opts.quiet) offs.push(on(menu, 'pointermove', event => { const row = pointed(event); if (row) borrow(row); }), on(menu, 'pointerleave', () => borrow(null)));
+  else if (!tree && !opts.find) offs.push(on(menu, 'pointermove', event => pointed(event)?.focus({ preventScroll: true })));
   if (tree) {
-    // A pointer at rest takes nothing from the arrows: only a move to another spot counts.
-    let spot = '';
-    const pointed = event => { const here = `${event.clientX},${event.clientY}`; if (here === spot) return null; spot = here; const row = event.target.closest('.lk-item'); return row && menu.contains(row) ? row : null; };
     if (opts.quiet) offs.push(on(menu, 'pointermove', event => { const row = pointed(event); if (row) lightUnder(row); }), on(menu, 'pointerleave', () => lightUnder(rows()[lit])));
     else if (opts.find) offs.push(on(menu, 'pointermove', event => {
       const row = pointed(event); if (!row || row.classList.contains('lit')) return;
@@ -276,6 +282,10 @@ function make(at, items, opts, parent) {
     };
     const press = () => { entered = false; const row = menu.querySelector('.lk-item.lit:not([hidden])') || seen()[lit]; const words = field.value.trim(); if (row === extra && made) { done(); made.take(); } else if (row && row === hint) other(); else if (row) take(row); else if (opts.enter && words) { done(); opts.enter(words); } };
     offs.push(() => win.clearTimeout(wait));
+    if (!tree && !opts.peek) offs.push(on(menu, 'pointermove', event => {   // the pointer moves the one light (an outline and a list that peeks have their own, above and below)
+      const row = pointed(event); if (!row || row.hidden || row.classList.contains('lit') || row.classList.contains('lk-path')) return;
+      walked = true; lightIn(seen().indexOf(row));
+    }));
     if (opts.peek) {
       menu.classList.add('lk-peeks');   // one highlight: the pointer moves the light, so a line merely under it is not lit too
       // A tap: Shift down and up again with nothing between, so typing a capital never opens it.
@@ -314,7 +324,8 @@ G.menu.CSS = `
 .lk-menu { position: fixed; z-index: 9999; min-width: 11rem; max-width: min(22rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: 4px; border-radius: var(--lk-corner-float);
   background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); color: var(--lk-text); }
 .lk-menu .lk-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--lk-line-h); padding: 4px 8px; border: 0; border-radius: var(--lk-corner); background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); text-align: left; cursor: default; }
-.lk-menu .lk-item:hover, .lk-menu .lk-item:focus, .lk-menu .lk-item.lit { background: var(--lk-lit); outline: none; }
+.lk-menu .lk-item:focus, .lk-menu .lk-item.lit, .lk-menu .lk-item.lk-under { background: var(--lk-lit); outline: none; }   /* one line lit: the keys' line, which the pointer moves; never a second under the pointer */
+.lk-menu:has(.lk-item.lk-under) .lk-item.lit:not(.lk-under) { background: none; }   /* a quiet list: the pointer borrows the light */
 .lk-menu .lk-item.lk-goes { color: var(--lk-going); }   /* what takes something away, as a change that takes away is shown */
 .lk-menu .lk-item[data-face="tag"] { font-family: var(--lk-tag-face); font-size: var(--lk-tag-size); }
 .lk-menu .lk-item[data-face="prop"] { font-family: var(--lk-prop-face); font-weight: var(--lk-prop-weight); font-size: var(--lk-prop-size); letter-spacing: -.01em; }
@@ -323,7 +334,6 @@ G.menu.CSS = `
 .lk-menu .lk-item-on { margin-left: auto; display: inline-flex; color: var(--lk-quiet); }
 .lk-menu .lk-item-sub { margin-left: auto; display: inline-flex; color: var(--lk-quiet); }
 .lk-menu .lk-item-on + .lk-item-sub { margin-left: 4px; }
-.lk-menu.lk-peeks .lk-item:hover:not(.lit) { background: none; }
 .lk-menu .lk-found-line.lk-item { align-items: flex-start; }
 .lk-menu .lk-found-line .lk-item-icon { height: var(--lk-line-lead); align-items: center; }
 .lk-menu .lk-found-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
@@ -345,8 +355,7 @@ G.menu.CSS = `
 .lk-menu .lk-item-alt { position: sticky; bottom: -4px; margin-top: 9px; background: var(--lk-paper); }
 .lk-menu .lk-item-alt::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 9px; background: linear-gradient(var(--lk-hair), var(--lk-hair)) center / calc(100% - 16px) 1px no-repeat, var(--lk-paper); pointer-events: none; }   /* set apart by the menu's own hairline, which stays with it over a long list */
 .lk-menu .lk-item-alt .lk-item-icon { color: var(--lk-text); }
-.lk-menu .lk-item-alt:is(:hover, :focus, .lit) { background: linear-gradient(var(--lk-lit), var(--lk-lit)), var(--lk-paper); }
-.lk-menu.lk-peeks .lk-item-alt:hover:not(.lit) { background: var(--lk-paper); }
+.lk-menu .lk-item-alt:is(:focus, .lit) { background: linear-gradient(var(--lk-lit), var(--lk-lit)), var(--lk-paper); }
 .lk-menu-alt .lk-item { scroll-margin-bottom: var(--lk-line-h); }
 .lk-menu .lk-item-alt .lk-item-value { margin-left: auto; }
 .lk-menu-find { display: block; width: 100%; box-sizing: border-box; margin: 0 0 4px; padding: 4px 8px; border: 0; border-bottom: 1px solid var(--lk-hair); outline: 0; background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); box-shadow: none; border-radius: 0; }
@@ -371,7 +380,7 @@ G.menu.CSS = `
 /* One hairline down from each tag through the tags under it, through the middle of its bullet, as Logseq's outline draws it
    (the owner, 26 November 2026: "menus that have you select tags should probably have bullet outline too"). */
 .lk-menu-tree .lk-item::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--lk-d, 0) * ${STEP}px); pointer-events: none; background: ${G.outline.guides(24)}; }   /* Logseq's step between levels, so a fold arrow stands clear of the line */
-.lk-menu-tree .lk-item:is(:hover, :focus, .lit) { background: none; }   /* the outline's one highlight is drawn under the line instead */
+.lk-menu-tree .lk-item:is(:focus, .lit, .lk-under) { background: none; }   /* the outline's one highlight is drawn under the line instead */
 .lk-menu .lk-glow { position: absolute; right: 4px; border-radius: var(--lk-corner); background: var(--lk-lit); pointer-events: none; opacity: 0; transition: left .14s ease-out, top .14s ease-out, height .14s ease-out, opacity .1s ease-out; }
 .lk-menu .lk-glow.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .lk-menu .lk-glow { transition: none; } }
