@@ -54,7 +54,7 @@ function html(held, given = {}) {
     if (head.title) push(`<h1 class="x-title">${rich(head.title)}</h1>`);
     if (head.subtitle) push(`<p class="x-subtitle">${esc(head.subtitle)}</p>`);
     if (head.byline.length) push(`<p class="x-byline">${head.byline.map(esc).join(' · ')}</p>`);
-    const line = head.properties.map(p => `<span class="x-prop"><span class="x-name">${esc(p.name)}</span>: ${esc(p.value)}</span>`);
+    const line = head.properties.map(p => `<span class="x-prop"><span class="x-key">${esc(p.name)}</span>: ${esc(p.value)}</span>`);
     if (head.tags.length) line.push(`<span class="x-prop">${head.tags.map(tag => `<span class="x-tag">${esc(tag)}</span>`).join(' ')}</span>`);
     if (line.length) push(`<p class="x-props">${line.join('')}</p>`);
     push('</header>');
@@ -182,7 +182,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .x-note { margin: 0 0 ${k(2.6)}; padding-left: ${k(20)}; text-indent: ${k(-20)}; font-size: ${k(9)}; color: #333; }
 .x-note-n { display: inline-block; width: ${k(20)}; text-indent: 0; color: ${quiet}; font-variant-numeric: tabular-nums; }
 .x-meta { font-size: ${k(8.5)}; color: ${soft}; }
-.x-name { font-family: ${NAME}; font-size: .92em; }
+.x-key { font-family: ${NAME}; font-size: .92em; }   /* a property's name; x-name is a table's column of nodes' names, in the words' face */
 .x-tag { font-family: ${SANS}; font-size: .9em; color: #999; }
 .x-code { font-family: ${MONO}; font-size: .88em; background: ${wash}; padding: 0 .2em; }
 .x-mark { background: #eee; color: inherit; }
