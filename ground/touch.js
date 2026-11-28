@@ -33,6 +33,7 @@
      touch.editor             Logseq's own editor for a node, placed in an element of the plugin's:
                               start(), can(), show(el, uuid) -> what takes it out again
      touch.open(uuid, side)   go to a node's page, or open it in the sidebar
+     touch.inPage(uuid)       go to the page a bullet is on, scrolled to the bullet, as Logseq's scrollToBlockInPage does
      touch.openUrl(url)       a web address, in the browser
      touch.addresses(base)    a web address held as plain text in a property's row said short, opened by Cmd-click
      touch.floating(el)       whether an element lies in one of Logseq's own menus, lists or windows
@@ -558,11 +559,15 @@ async function fileInto(uuid, given, { show = '', taken, patience = 30000 } = {}
   try {
     if (!(await wait(drawn, 400)) && show) { moved = true; await logseq.App.pushState('page', { name: String(show) }); await wait(drawn, 4000); }
     if (!drawn()) throw cannot('its page did not come on screen');
-    // Opened for writing; asked again where a page still settling took the first ask.
-    for (let tries = 0; !box() && tries < 3; tries++) { await logseq.Editor.editBlock(id); await wait(box, 1500); }
-    const mine = box();
+    /* Opened for writing; asked again where a page still settling took the first ask. A page just shown is drawn a second
+       time a moment later, and the box Logseq opened first goes with that drawing: the caret then stands nowhere (F262, tried in
+       Logseq 2.0.2, 28 November 2026: a page made a moment before, editBlock 90 ms after it was shown). So the box counts as
+       open only once it holds the caret and is still the same box a moment later. */
+    const open = () => { const el = box(); if (el && doc.activeElement !== el) el.focus(); return el && doc.activeElement === el ? el : null; };
+    const settled = async () => { const first = open(); if (!first) return null; await rest(moved ? 300 : 0); return open() === first ? first : null; };
+    let mine = null;
+    for (let tries = 0; !mine && tries < 4; tries++) { if (!box()) { await logseq.Editor.editBlock(id); await wait(box, 1500); } mine = await wait(settled, 1500, 100); }
     if (!mine) throw cannot('its bullet could not be opened');
-    if (doc.activeElement !== mine) mine.focus();
     const held = await logseq.Editor.checkEditing().catch(() => false);
     if (mine.value.trim()) throw cannot('words were typed into the bullet made for it, and they stay there');   // the person typed on: their letters are kept, the file is not mixed into them
     if (doc.activeElement !== mine || String(held || '').toLowerCase() !== id) throw cannot('its bullet could not be opened');
@@ -1358,6 +1363,13 @@ async function open(to, side = false) {
   if (!side) return logseq.App.pushState('page', { name: to });
   const uuid = G.read.UUID.test(to) ? to : (await logseq.Editor.getPage(to).catch(() => null))?.uuid;
   if (uuid) return logseq.Editor.openInRightSidebar(uuid);
+}
+
+// A bullet on its page: Logseq's own scrollToBlockInPage (the page, with the bullet's anchor). A node that is not on a page is opened.
+async function inPage(uuid) {
+  const at = await logseq.Editor.getBlock(String(uuid)).catch(() => null), page = at?.page?.id ? await logseq.Editor.getPage(at.page.id).catch(() => null) : null;
+  if (!page?.uuid) return open(String(uuid));
+  return logseq.Editor.scrollToBlockInPage(String(page.uuid), String(at.uuid));
 }
 
 /* Out of Logseq: the right-click items, the clipboard, a file, the print window, the graph's pictures. */
@@ -2484,5 +2496,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED };
+G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED };
 })();

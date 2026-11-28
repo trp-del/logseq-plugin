@@ -38,8 +38,9 @@
                               (gone: it lies on a page in Logseq's Recycle), or null. Found as Logseq itself finds it before
                               it takes a file: by the checksum it keeps of every file (never kept)
      read.tagged(tagIds)      the nodes holding any of these tags: [node]
-     read.values(ids)         id -> [words]   what each node holds under the person's properties
-     read.held(ids)           id -> { name: [words] }   the same, told apart by the property's name
+     read.values(ids)         id -> [words]   what each node holds under the person's properties, a link read by its name
+     read.linksNamed(texts)   the texts with each link to a node, kept by its id, written as [[its name]]
+     read.held(ids)           id -> { name: [words] }   the same, told apart by the property's name, a link read by its name
      read.where(ids)          id -> [{ uuid, words, day }]   where a bullet sits: its page (day: a journal's, else 0), then the bullet it is under
      read.withLines(ids)      which of these nodes keep lines under them
      read.recycled()          Logseq's Recycle, newest first: [{ uuid, words, isPage, from, at }]
@@ -368,7 +369,9 @@ async function values(ids) {
   const held = [...new Set(raw.map(([, v]) => v).filter(v => isId(v) && v < STAMP))];
   const [titles, kept] = held.length ? await Promise.all([q(`[:find ?v ?t :where ${among('?v', held)} [?v :block/title ?t]]`), q(`[:find ?v ?n :where ${among('?v', held)} [?v :logseq.property/value ?n]]`)]) : [[], []];
   const said = new Map([...kept.map(([v, n]) => [v, String(n)]), ...titles.map(([v, t]) => [v, String(t)])]);
-  for (const [b, v] of raw) { const word = said.get(v) ?? (typeof v === 'string' ? v : ''); if (word) { if (!out.has(b)) out.set(b, []); out.get(b).push(word); } }
+  const pairs = raw.map(([b, v]) => [b, said.get(v) ?? (typeof v === 'string' ? v : '')]).filter(([, word]) => word);
+  const words = await plainNamed(pairs.map(([, word]) => word));   // a link in a value reads by its name (F230)
+  pairs.forEach(([b], i) => { if (!out.has(b)) out.set(b, []); out.get(b).push(words[i]); });
   return out;
 }
 // What each node holds under each of the person's properties, by the property's name, as words: id -> { name: [words] }.
@@ -378,7 +381,8 @@ async function held(ids) {
   const [props, raw] = await Promise.all([properties(), q(`[:find ?b ?attr ?v :where ${among('?b', list)} [?b ?attr ?v] [?prop :db/ident ?attr] [(namespace ?attr) ?ns] [(= ?ns "user.property")]]`)]);
   const refs = [...new Set(raw.map(([, , v]) => v).filter(v => isId(v) && v < STAMP))];
   const [titles, kept, days] = refs.length ? await Promise.all([q(`[:find ?v ?t :where ${among('?v', refs)} [?v :block/title ?t]]`), q(`[:find ?v ?n :where ${among('?v', refs)} [?v :logseq.property/value ?n]]`), q(`[:find ?v ?d :where ${among('?v', refs)} [?v :block/journal-day ?d]]`)]) : [[], [], []];
-  const said = new Map([...kept.map(([v, n]) => [v, String(n)]), ...titles.map(([v, t]) => [v, W.plain(W.firstLine(String(t)).line, new Map())]), ...days.map(([v, d]) => [v, D.short(Number(d))])]);
+  const named = await plainNamed(titles.map(([, t]) => W.firstLine(String(t)).line));   // a link in a value reads by its name (F255)
+  const said = new Map([...kept.map(([v, n]) => [v, String(n)]), ...titles.map(([v], i) => [v, named[i]]), ...days.map(([v, d]) => [v, D.short(Number(d))])]);
   for (const [b, attr, v] of raw) {
     const prop = props.get(bare(attr)), word = said.get(v) ?? (typeof v === 'string' ? v : typeof v === 'number' && !isId(v) ? String(v) : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : '');
     if (!prop || !word) continue;
@@ -495,8 +499,15 @@ async function pageNamed(name) {
 /* A node's bullets as an outline, in the order they stand: [{ id, uuid, depth, words, raw }]. words are as a person reads them: a
    link as [[the node's name]]. Written back as they are, Logseq would look each name up again (a name that is a bullet's words
    became a new page, tried in Logseq 2.0.2, 27 November 2026): raw is the words as Logseq keeps them, each link by its id, and
-   asKept, below, makes words a person changed ready to be written back. */
+   asKept, below, makes words a person changed ready to be written back. A page's bullets come from getPageBlocksTree, whose
+   words name a link to a page but leave a link to a bullet as its id (Logseq 2.0.2, 28 November 2026): those are named here, as
+   asKept names them, so the two read the same. */
 async function outline(uuid, isPage) {
+  const lines = await bullets(uuid, isPage), words = await linksNamed(lines.map(line => line.words));
+  lines.forEach((line, i) => { line.words = words[i]; });
+  return lines;
+}
+async function bullets(uuid, isPage) {
   if (!UUID.test(String(uuid || ''))) return [];
   let top = [];
   try { top = isPage ? await logseq.Editor.getPageBlocksTree(uuid) : (await logseq.Editor.getBlock(uuid, { includeChildren: true }))?.children; } catch (error) { top = []; }
@@ -516,19 +527,38 @@ async function outline(uuid, isPage) {
   return kept;
 }
 const NAMED = /\[\[([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\]\]/gi;
+// Each linked node's name as Logseq writes it out: its words, the links inside them written out in turn. Answers uuid -> name.
+async function namesOf(uuids) {
+  const title = new Map();
+  for (let ask = [...new Set(uuids)], depth = 0; ask.length && depth < 5; depth++) {
+    for (const [u, t] of await q(`[:find ?u ?t :where ${amongUuids('?u', ask)} [?n :block/uuid ?u] [?n :block/title ?t]]`)) title.set(String(u).toLowerCase(), String(t ?? ''));
+    ask = [...new Set([...title.values()].flatMap(t => [...t.matchAll(NAMED)].map(m => m[1].toLowerCase())))].filter(u => !title.has(u));
+  }
+  const nameOf = (u, depth = 0) => (title.get(u) ?? '').replace(NAMED, (all, inner) => (depth < 5 && title.has(inner.toLowerCase()) ? `[[${nameOf(inner.toLowerCase(), depth + 1)}]]` : all));
+  return nameOf;
+}
+/* Words kept by Logseq, each link to a node ([[uuid]], #[[uuid]]) written as [[its name]], as a person reads it: the name is the
+   node's own words with the links inside them written out the same way. The one reading of a link by its name where words are
+   kept by id (Logseq 2.0.2 leaves a link to a bullet as its id in getPageBlocksTree's words and in a value's words): read.outline
+   and read.values read through it, and asKept writes the same names back by id. Answers the texts in their order. */
+async function linksNamed(texts) {
+  const list = texts.map(text => String(text ?? '')), ids = [...new Set(list.flatMap(text => [...text.matchAll(NAMED)].map(m => m[1].toLowerCase())))];
+  if (!ids.length) return list;
+  const nameOf = await namesOf(ids);
+  return list.map(text => text.replace(NAMED, (all, inner) => { const name = nameOf(inner.toLowerCase()); return name ? `[[${name}]]` : all; }));
+}
+// The same words as one plain line: a link's brackets taken away, from the inside out, a tag left as #Name.
+const unbracketed = text => { let out = String(text ?? ''), was; do { was = out; out = out.replace(/#\[\[([^\[\]]+)\]\]/g, '#$1').replace(/\[\[([^\[\]]+)\]\]/g, '$1'); } while (out !== was); return out; };
+/* A value's words as plain words, each link read by its name through linksNamed (F230, F255): a link with words of its own,
+   [words]([[uuid]]), by those words; marks (bold, struck…) taken off as core/words.js plain does. read.values and read.held. */
+const plainNamed = async texts => (await linksNamed(texts.map(text => String(text ?? '').replace(/\[([^\]\n]+)\]\(\[\[[0-9a-f-]{36}\]\]\)/gi, '$1')))).map(text => W.plain(unbracketed(text), new Map()));
 async function asKept(uuid, words) {
   const text = String(words ?? '');
   if (!UUID.test(String(uuid || ''))) return text;
   const [[kept] = []] = await q(`[:find ?t :where [?b :block/uuid #uuid "${uuid}"] [?b :block/title ?t]]`);
   const held = [...String(kept ?? '').matchAll(NAMED)].map(m => m[1].toLowerCase());   // the bullet's links, in the order they stand
   if (!held.length) return text;
-  // Each one's name as Logseq writes it out: its words, the links inside them written out in turn.
-  const title = new Map();
-  for (let ask = [...new Set(held)], depth = 0; ask.length && depth < 5; depth++) {
-    for (const [u, t] of await q(`[:find ?u ?t :where ${amongUuids('?u', ask)} [?n :block/uuid ?u] [?n :block/title ?t]]`)) title.set(String(u).toLowerCase(), String(t ?? ''));
-    ask = [...new Set([...title.values()].flatMap(t => [...t.matchAll(NAMED)].map(m => m[1].toLowerCase())))].filter(u => !title.has(u));
-  }
-  const nameOf = (u, depth = 0) => (title.get(u) ?? '').replace(NAMED, (all, inner) => (depth < 5 && title.has(inner.toLowerCase()) ? `[[${nameOf(inner.toLowerCase(), depth + 1)}]]` : all));
+  const nameOf = await namesOf(held);
   // The same name may stand for two nodes: the first time it is met it is the first of them, the second time the second.
   const byName = new Map();
   for (const u of held) { const name = nameOf(u); if (name) { if (!byName.has(name)) byName.set(name, []); byName.get(name).push(u); } }
@@ -813,5 +843,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { recentKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, forget: () => kept.clear(), isId, UUID, reach, folded, holding };
+G.read = { linksNamed, recentKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, forget: () => kept.clear(), isId, UUID, reach, folded, holding };
 })();
