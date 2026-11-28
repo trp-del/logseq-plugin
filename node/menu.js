@@ -30,11 +30,16 @@
    opts.dock: the menu stands in the window's bottom right corner at one size, which the words narrowing it do not change.
    G.outline: your tags as an outline, one piece wherever they stand as one (a menu of tags here, Ontology, Search's kinds):
      G.outline.STEP              how far a level steps in, Logseq's own step between levels (29)
+     G.outline.NARROW            how far it steps in where it is narrow (Ontology's section in the right sidebar): 24, the least
+                                 step at which a level's fold arrow, under the pointer, still stands clear of the hairline of the
+                                 tag above (measured, 28 November 2026: the arrow's ink ends 22.1 before its own bullet's middle,
+                                 so at 24 the hairline stands 1.4 clear of it), so a tag's name has more room (F194 of the rundown)
      G.outline.SIZE, LEAD, PAD   a line's words (the small size), its lead (24) and the room over and under it (1): a line of the
                                  outline stands 26 high wherever it is drawn, in a menu as in Ontology (the owner, 27 November 2026)
      G.outline.state(items)      items [{ depth, name }]: for each { hidden, kids, shut } as G.folds has the tags folded
      G.outline.fold(els, items)  the same put on the elements drawn for the items: hidden, lk-kids (tags under it), lk-shut, aria-expanded
-     G.outline.guides(at)        the hairlines down from each level's bullet, a background whose bullet stands at px at in its step
+     G.outline.guides(at, step)  the hairlines down from each level's bullet, a background whose bullet stands at px at in its step
+                                 (STEP unless another is given)
      G.outline.ARROW             the fold arrow's markup (lk-outline-fold): down while the tag is open, shown under the pointer and
                                  always once folded, as Logseq's own
    A line keeps what it shows; what is folded is folded in every place, by the tag's name (G.folds).
@@ -53,16 +58,16 @@ G.folds = {
   shut: name => kept().has(name),
   set(name, on) { if (on) kept().add(name); else kept().delete(name); keep.set([...kept()]); },
 };
-const STEP = 29;
+const STEP = 29, NARROW = 24;
 G.outline = {
-  STEP, SIZE: 'var(--lk-small)', LEAD: 24, PAD: 1,
+  STEP, NARROW, SIZE: 'var(--lk-small)', LEAD: 24, PAD: 1,
   state: items => G.tags.folds(items, G.folds.shut),
   fold(els, items) {
     const state = G.outline.state(items);
     els.forEach((el, i) => { const one = state[i]; if (!one) return; el.hidden = one.hidden; el.classList.toggle('lk-kids', one.kids); el.classList.toggle('lk-shut', one.shut); if (one.kids) el.setAttribute('aria-expanded', String(!one.shut)); else el.removeAttribute('aria-expanded'); });
     return state;
   },
-  guides: at => `repeating-linear-gradient(90deg, transparent 0 ${at - .5}px, var(--lk-line) ${at - .5}px ${at + .5}px, transparent ${at + .5}px ${STEP}px)`,
+  guides: (at, step = STEP) => `repeating-linear-gradient(90deg, transparent 0 ${at - .5}px, var(--lk-line) ${at - .5}px ${at + .5}px, transparent ${at + .5}px ${step}px)`,
   get ARROW() { return `<span class="lk-outline-fold" aria-hidden="true">${G.touch.icon('chevron-right', 14)}</span>`; },
 };
 G.menu = (at, items, opts = {}) => { close?.(); return make(at, items, opts, null); };

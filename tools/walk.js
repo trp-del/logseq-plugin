@@ -441,6 +441,44 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await page.locator('.lk-map .lk-onto-tabs [data-tab="tags"]').click(); await wait(1500);
       return is([made, filled, folded, back, gone], [[['Zzgroup', '', 'true']], [[['Zzgroup', '1', 'true']], [true, true, true]], [[['Zzgroup', '1', 'false']], 0], [[['Zzgroup', '', 'true']], ''], 0]);
     });
+    /* F220 of the rundown, 28 November 2026: a property of words deleted from its row in Ontology left each value standing as a
+       bullet under the node that held it, which nobody wrote, where the question had said the value goes with the property; and
+       Undo brought the property back without its values or the tag that gave it. */
+    await step('a property of words deleted from its row takes its values with it and leaves no bullet behind; the Undo arrow brings back the property, its values and the tag that gave it', async () => {
+      const made = await box.frame().evaluate(async () => {
+        const G = window.PluginDoor, q = s => logseq.DB.datascriptQuery(s), pause = ms => new Promise(done => setTimeout(done, ms));
+        const prop = await G.write.newProperty('Zzdel words', 'default', false), tag = await G.write.newTag('Zzdel tag'), pg = await logseq.Editor.createPage('Zzdel page', {}, { redirect: false });
+        const one = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zzdel node one'), two = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zzdel node two');
+        await pause(900); G.read.forget();
+        await G.write.setText(one.uuid, prop.ident, 'Zzdel first words'); await G.write.setText(two.uuid, prop.ident, 'Zzdel second words');
+        await G.write.tagProperties(tag, [(await q(`[:find ?p :where [?p :block/uuid #uuid "${prop.uuid}"]]`))[0][0]]); await pause(900);
+        return [one.uuid, two.uuid, tag];
+      });
+      // What the property is, what each node holds under it, the bullets under each node that are no value, and what the tag gives.
+      const state = () => box.frame().evaluate(async ([one, two, tag]) => {
+        const q = s => logseq.DB.datascriptQuery(s);
+        const held = async u => (await q(`[:find ?w :where [?b :block/uuid #uuid "${u}"] [?b ?a ?v] [?p :db/ident ?a] [?p :block/title "Zzdel words"] [?v :block/title ?w]]`)).flat().join(', ');
+        const loose = async u => (await q(`[:find ?w :where [?b :block/uuid #uuid "${u}"] [?c :block/parent ?b] [?c :block/title ?w] (not [?c :logseq.property/created-from-property _])]`)).flat().join(', ');
+        return [(await q('[:find ?p :where [?p :block/title "Zzdel words"] [?p :db/ident _]]')).length, await held(one), await held(two), await loose(one), await loose(two),
+          (await q(`[:find ?pt :where [?t :block/uuid #uuid "${tag}"] [?t :logseq.property.class/properties ?p] [?p :block/title ?pt]]`)).flat().join(', ')];
+      }, made);
+      const before = await state();
+      await page.locator('.lk-map .lk-onto-tabs [data-tab="props"]').click(); await wait(2000);
+      await page.locator('.lk-map .lk-trow', { has: page.locator('a.lk-prop', { hasText: /^Zzdel words$/ }) }).first().locator('.lk-td').nth(2).click({ button: 'right' }); await wait(600);
+      await page.locator('.lk-menu .lk-item', { hasText: /^Delete…$/ }).click(); await wait(1500);
+      const asked = await page.locator('.lk-ask-gone .lk-ask-head').innerText();
+      await page.locator('.lk-ask-gone [data-do="yes"]').click(); await wait(3000);
+      const after = await state();
+      await page.locator('.lk-undo').first().click({ timeout: 3000 }).catch(() => {}); await wait(4000);
+      const undone = await state();
+      await page.locator('.lk-map .lk-onto-tabs [data-tab="tags"]').click(); await wait(1500);
+      await box.frame().evaluate(async () => {   // what the step made is taken away
+        for (const title of ['Zzdel words', 'Zzdel tag']) for (const [u] of await logseq.DB.datascriptQuery(`[:find ?u :where [?b :block/title "${title}"] [?b :db/ident _] [?b :block/uuid ?u]]`)) await window.PluginDoor.write.remove(String(u), true).catch(() => {});
+        await logseq.Editor.deletePage('Zzdel page').catch(() => {});
+      }).catch(() => {});
+      const kept = [1, 'Zzdel first words', 'Zzdel second words', '', '', 'Zzdel words'];
+      return is([before, asked, after, undone], [kept, 'Delete the property “Zzdel words”?', [0, '', '', '', '', ''], kept]);
+    });
     await step('In the sidebar, on that page, opens the outline beside whatever you read: the tabs, then the tags in their own face', async () => {
       await page.locator('.lk-map > .lk-side').click(); await wait(2500); await goto(CHEN);   // the outline beside a page, the page of its own left behind
       
