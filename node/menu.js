@@ -47,6 +47,7 @@
    A line keeps what it shows; what is folded is folded in every place, by the tag's name (G.folds).
    opts.keys: a name for a list standing for one of Logseq's own (the class lk-<name>; Escape goes on to close Logseq's); opts.open:
    an outline with every tag shown, none folded away; item.path: a tag shown only so that what is under it is seen in its place.
+   opts.hit: words typed elsewhere that found the lines (in a bullet, after "#"): their letters are marked as in Search.
    opts.quiet: a list offered while a bullet is being written, as Logseq offers its own: the keys stay in the bullet, nothing is
    lit until an arrow is pressed, Enter takes only a lit line, Escape lets go, and any other key lets go and goes on into the
    bullet, so carrying on writing is the answer no. opts.lit: the line of a quiet list that is lit from the start. */
@@ -97,6 +98,8 @@ function make(at, items, opts, parent) {
     return false;
   };
   foldUp();
+  const typed = String(opts.hit || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (typed.length) for (const row of menu.querySelectorAll('.lk-item:not(.lk-path)')) G.node.hit(row.querySelector('.lk-item-word'), typed);
   const box = at.from ? { left: at.x, right: at.x, top: at.y, bottom: at.y } : from.getBoundingClientRect();
   /* The window's top band moves the window, and a press there reaches no line of a menu: a menu stands under it, and is no
      taller than the room under it (it stood from 8 px under the window's top where it was tall or opened upward). */

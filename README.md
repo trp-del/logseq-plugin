@@ -458,7 +458,7 @@ next leave it.
 ### Tags as an outline on # (`write/where.js`)
 
 Typing `#` while writing shows your tags as their outline, each under the tags it sits under, in place of Logseq's flat list.
-Words typed narrow it to the tags Logseq's list finds, those they sit under shown in a quieter ink; Logseq's other lines
+Words typed narrow it to the tags Logseq's list finds, the typed letters heavier, those they sit under shown in a quieter ink; Logseq's other lines
 (Task, Card, New tag and the rest) follow. Up and Down walk, Enter or Tab or a press takes, Escape lets go.
 
 ### A new tag asks where it goes (`write/place.js`)

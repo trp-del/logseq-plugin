@@ -29,7 +29,7 @@ G.part({
       items.push(...rest.map(row => ({ word: row.name, take: () => row.press() })));
       const takes = items.filter(item => !item.gap), typed = lower(list.typed);
       const first = takes.findIndex(item => !item.path && lower(item.word) === typed), any = takes.findIndex(item => !item.path);
-      shut = G.menu(list.at, items, { quiet: true, open: !!typed, lit: Math.max(0, first >= 0 ? first : any), keys: 'tagging' });
+      shut = G.menu(list.at, items, { quiet: true, open: !!typed, lit: Math.max(0, first >= 0 ? first : any), keys: 'tagging', hit: typed });
       return true;
     };
     base.style('tagging', G.touch.TAGGING);
