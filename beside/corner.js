@@ -39,7 +39,7 @@ G.part({
       try {
         if ((await G.read.pageNamed(words))?.gone) return G.say(`“${words.trim()}” was not made: a page of that name is in the Recycle. Restore it there: Recycle, in the corner’s commands.`, 'warning');
         G.touch.open(await G.write.newPage(words));
-      } catch (error) { G.write.refused(`“${words.trim()}” could not be made`, error, 'Nothing was written: try again, or another name.'); }
+      } catch (error) { G.write.refused(`“${words.trim()}” could not be made`, error, 'Try again, or choose another name.'); }
     };
     // The words typed in the list, as a new bullet at the end of today's journal; you stay where you were, and Cmd-Z takes it back.
     const jot = async words => {
@@ -47,7 +47,7 @@ G.part({
         const made = await G.write.addBullet(await G.write.day(G.days.number(new Date())), words, { page: true });
         if (!made) throw new Error('Logseq refused');
         G.say('Added to Today');
-      } catch (error) { G.write.refused(`“${words}” could not be added to Today`, error, 'Today’s journal was not changed: try again, or write it there.'); }
+      } catch (error) { G.write.refused(`“${words}” could not be added to Today`, error, 'Try again, or write it on today’s journal.'); }
     };
     const taken = () => G.setting('cornerTakesCommandKey') !== false;
     let shut = null;
@@ -83,7 +83,7 @@ G.part({
       for (const one of mine) if (one.name !== 'lk-todo') add(one.name, one.label);   // Todo stands once, in the sidebar, where it opens; found by "Todo in the sidebar" too
       const theirs = G.touch.logseqCommands().filter(one => !(taken() && one.id === 'command-palette/toggle')).sort((a, b) => a.id.localeCompare(b.id));   // the ones of a kind together: editor, go, graph, ui
       if (theirs.length) items.push({ gap: true });
-      for (const one of theirs) items.push({ word: one.label, value: taken() && one.key === '⌘⇧P' ? '' : one.key, take: () => Promise.resolve(one.run()).catch(error => G.write.refused(`“${one.label}” could not be done`, error, 'Nothing was changed: try it again.')) });
+      for (const one of theirs) items.push({ word: one.label, value: taken() && one.key === '⌘⇧P' ? '' : one.key, take: () => Promise.resolve(one.run()).catch(error => G.write.refused(`“${one.label}” could not be done`, error, 'Try it again.')) });
       // Words that name a command, by its line or its full name, are the command: they never offer a page of that name.
       const names = new Set(items.flatMap(item => [item.word, item.also]).filter(Boolean).map(word => word.toLowerCase()));
       const named = words => names.has(words.trim().toLowerCase());
