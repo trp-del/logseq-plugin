@@ -874,6 +874,29 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       const undo = page.locator('.lk-map .lk-ask.lk-moving [data-do="undo"]').first(); await undo.scrollIntoViewIfNeeded(); await undo.click(); await wait(8000);
       return is([made, await lines()], [[1, 1], [0, 0]]);
     });
+    /* F84 of the rundown, 28 November 2026: History had an Undo on its newest line only. Each line has one where its change can
+       still be taken back whole; where it cannot (a later change touched the same tag), the line says why. */
+    await step('every line of History has an Undo where its change still stands whole, and says why where it does not', async () => {
+      if (!(await page.locator('.lk-map').count())) { await page.keyboard.press('Escape'); await page.locator('.lk-corner > button').click({ force: true }); await wait(400); await page.locator('.lk-menu .lk-item', { hasText: /^Ontology$/ }).click(); await wait(3000); }
+      const tab = async name => { await page.locator(`.lk-map .lk-onto-tabs [data-tab="${name}"]`).click(); await wait(1500); };
+      const row = name => page.locator('.lk-map .lk-row').filter({ has: page.locator('.lk-words', { hasText: new RegExp(`^${name}$`) }) }).first();
+      const up = async name => { await tab('tags'); const r = row(name); await r.scrollIntoViewIfNeeded(); await r.locator('.lk-tick').click(); await wait(300); await page.locator('.lk-map .lk-onto-acts [data-act="up"]').click(); await wait(2500); };
+      const parents = name => box.frame().evaluate(async t => { const G = window.PluginDoor; G.read.forget(); const tags = await G.read.tags(), tag = [...tags.values()].find(one => one.title === t); return tag ? tag.parents.map(id => tags.get(id)?.title).sort().join(', ') || 'the top' : '?'; }, name);
+      const lines = () => page.evaluate(() => [...document.querySelectorAll('.lk-map .lk-history-line')].slice(0, 3).map(l => { const words = l.lastElementChild.cloneNode(true), why = words.querySelector('.lk-history-why')?.textContent || ''; words.querySelector('.lk-history-why')?.remove(); return [words.innerText.replace(/\s+/g, ' ').trim(), why, !!l.querySelector('.lk-undo')]; }));
+      const was = [await parents('Hospital'), await parents('Doctor')];
+      await up('Hospital'); await up('Doctor'); await tab('history');
+      const two = (await lines()).slice(0, 2);
+      await page.locator('.lk-map .lk-history-line').nth(1).locator('.lk-undo').click({ timeout: 5000 }).catch(() => {}); await wait(3000);
+      const back = [await parents('Hospital'), await parents('Doctor'), (await lines()).slice(0, 1).map(one => one[0])];
+      await up('Hospital'); await up('Hospital'); await tab('history');
+      const changed = (await lines())[1];
+      await box.frame().evaluate(async () => {   // the tags put back where the sample graph has them
+        const G = window.PluginDoor; G.read.forget(); const tags = await G.read.tags(), by = t => [...tags.values()].find(one => one.title === t);
+        for (const [t, p] of [['Hospital', 'Organization'], ['Doctor', 'Person']]) { const tag = by(t); await G.write.moveTag(tag.uuid, by(p).uuid, tag.parents.map(id => tags.get(id)?.uuid).filter(Boolean)); }
+      });
+      await tab('tags');
+      return is([was, two, back, changed], [['Organization', 'Person'], [['Moved Doctor up a level', '', true], ['Moved Hospital up a level', '', true]], ['Organization', 'Entity', ['Moved Doctor up a level']], ['Moved Hospital up a level', 'changed again since', false]]);
+    });
     await step('u p has Logseq load the plugin again from its folder and says in one line what that brought; typed in a bullet it is letters', async () => {   // the owner, 25 November 2026: "can you add update plugins with `u p`?"
       const run = () => box.frame().evaluate(() => (window.lkRun = (window.lkRun || 0) + 1));   // 1 in a plugin just loaded
       const toast = async () => { for (let i = 0; i < 40; i++) { const text = await page.evaluate(() => [...document.querySelectorAll('.ui__toast-description')].map(el => el.innerText.trim()).find(t => /^Plugins /.test(t)) || ''); if (text) return text; await wait(250); } return ''; };

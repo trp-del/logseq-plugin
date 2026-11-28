@@ -563,7 +563,11 @@ areas, in the gaps and over the band above the areas, never over a name. Propert
 were before the rebuild (below). History lists what was changed from Ontology (a move, a merge, a rename, a deletion, a move of values),
 newest first, each with its day and time, kept on this computer for 30 days; "Nothing has been changed yet." when there is
 nothing. The newest line carries the Undo arrow after its words while that change is still the last change to the graph; the
-arrow goes at the next change, as every arrow does, and no older line has an Undo. A change taken back whole with its arrow (after
+arrow goes at the next change, as every arrow does. Every other line has an Undo of its own where its change still stands whole:
+a move, a rename, a property put on a tag or taken off, the tags a property's values must have; a press writes back what was, and
+the line goes. Where something it touched was changed again since, the line says "changed again since" in place of its Undo; a
+merge and a property deleted say "taken back only while it is the last change", a tag deleted with what it held "what it held
+cannot be brought back", and a move of values "taken back from Move values' own line". A change taken back whole with its arrow (after
 its row, on this line or at the bottom right) loses its line: History says what was changed and still stands. Under the tabs stand one line to type in (**New tag** on Tags; on Properties the same line reads **Find a property**
 and narrows the table to the properties whose name holds what is typed, Escape emptying it), **Move values…** (the box, with
 the property still to choose; there, and in the right-click menus, only while the part Move values is switched on) and
