@@ -60,7 +60,6 @@ G.part({
 .lk-search .lk-list { margin-top: 0; }
 .lk-search .lk-row > .lk-open { --lk-open-shift: 0px; }   /* an opened row's words exactly where its line's stood */
 .lk-search .lk-rows { margin-left: -12px; }   /* the dots out near the edge of the line and the group's name */
-.lk-search .lk-list-name { font-size: var(--lk-small); font-weight: 600; }
 .lk-search-choices + .lk-search-none, .lk-search-choices:not([hidden]) ~ .lk-rel { margin-top: 8px; }
 .lk-search .lk-search-none { color: var(--lk-quiet); padding: 8px 0 0; }`);
     const boxes = new Set();   // every drawn Search (the sidebar's section; one at a time in practice)

@@ -100,15 +100,6 @@ async function addProperty(at, uuid, only = '') {
   const rest = [...props.values()].filter(prop => !first.has(prop.ident)).sort((a, b) => a.title.localeCompare(b.title));
   G.menu(at, [...(given.length ? [{ group: 'From its tags' }, ...given.map(prop => ({ word: prop.title, face: 'prop', take: () => write(prop) })), { gap: true }] : []), ...rest.map(prop => ({ word: prop.title, face: 'prop', value: has[prop.title] ? 'has one' : '', take: () => write(prop) }))], { find: 'A property' });
 }
-// A new line at the end of what a node keeps: the node opens in place and the caret stands in the new line.
-async function addLine(row) {
-  try {
-    const made = String(await G.write.addLine(row.dataset.uuid, row.dataset.page === '1') || '').toLowerCase();
-    if (!row.dataset.open) G.node.open(row);
-    const page = row.querySelector(':scope > .lk-open > .lk-editor');
-    if (page && made) G.touch.editor.whole(page, () => G.touch.edit(made));
-  } catch (error) { G.write.refused('The line could not be added', error); }
-}
 async function menu(at, row, more) {
   const uuid = row.dataset.uuid, statuses = row.dataset.status ? await G.read.statuses() : [], now = Number(row.dataset.status) || 0, face = row.closest('.lk-list, .lk-table')?.dataset.face || '';
   /* Whether the row is a tag or a property is asked of the node itself, so that Delete asks first in every place that shows one
@@ -238,9 +229,6 @@ a.lk-tag:hover { color: var(--lk-text); }
   .lk-day-end > :where(.lk-rows) > .lk-row.lk-row > .lk-day.lk-day { grid-column: 3; grid-row: 1; padding: 2px 0 0 0; margin-top: 0; line-height: 24px; font-size: var(--lk-small); }   /* said twice over, past the rule that steps a task's day in under its circle */
   .lk-row[data-open="1"] { padding-left: 0; }
   .lk-more { margin-left: calc(18px + var(--lk-mark-box) + var(--lk-mark-gap)); }
-  /* A name breaks only between its words, and a tag goes whole to the next line, on the words' edge; only a word longer than
-     the whole line breaks (at 700 with both sidebars open the words have 65): let run on, its letters were cut at the pane's edge. */
-  .lk-words, .lk-words > .lk-tag { overflow-wrap: break-word; word-break: normal; }   /* Logseq's block says word-break: break-word, which is anywhere's */
   .lk-open > .lk-rel { margin-left: 8px; }
 }
 /* Narrower still (both sidebars open in a small window): a day beside the words left them a column a letter wide. The day goes
@@ -250,5 +238,8 @@ a.lk-tag:hover { color: var(--lk-text); }
   .lk-day-end > :where(.lk-rows) > .lk-row > .lk-line { grid-column: 2; padding-right: 6px; }
   .lk-day-end > :where(.lk-rows) > .lk-row.lk-row > .lk-day.lk-day { grid-column: 2; grid-row: 2; text-align: left; padding: 0 0 2px calc(var(--lk-mark-box) + var(--lk-mark-gap)); line-height: 18px; }
   .lk-day-end > :where(.lk-rows) > .lk-row > .lk-day:empty { display: none; }
+  /* A name breaks only between its words, and a tag goes whole to the next line, on the words' edge; only a word longer than
+     the whole line breaks (at 700 with both sidebars open the words have 65): let run on, its letters were cut at the pane's edge. */
+  .lk-words, .lk-words > .lk-tag { overflow-wrap: break-word; word-break: normal; }   /* Logseq's block says word-break: break-word, which is anywhere's */
 }`;
 })();
