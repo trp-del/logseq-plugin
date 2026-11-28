@@ -24,7 +24,7 @@ G.part({
 .lk-todo-hint { flex: none; margin-left: 8px; color: var(--lk-off); font-size: var(--lk-small); white-space: nowrap; }
 .lk-todo-hint:empty { display: none; }
 /* On its own page the list keeps a reading width and stands in the middle. */
-.lk-page[data-page="lk-todo-page"] { max-width: 720px; margin-inline: auto; --lk-ground: var(--lx-gray-01, var(--lk-paper)); }   /* the line on top (Logseq paints the page in --lx-gray-01), which stays in view, on the page's own ground: the rows scrolled under it showed through it */
+.lk-page[data-page="lk-todo-page"] { max-width: 720px; margin-inline: auto; --lk-ground: var(--lk-page); }   /* the line on top, which stays in view, on the page's own ground: the rows scrolled under it showed through it */
 /* What is listed and how it is grouped: two quiet words at the end of the line on top, since they change every group. */
 .lk-todo-view { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; }
 .lk-todo-view > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }   /* where the two do not fit side by side (both sidebars open in a small window), the second goes under the first, inside the page (F222: By day ran 6 past the main page) */
@@ -48,6 +48,14 @@ G.part({
         return made;
       }, 'The task could not be added');
       const field = holder.firstElementChild.firstElementChild, hint = doc.createElement('span'); hint.className = 'lk-todo-hint'; field.after(hint); hint.after(viewEl);
+      /* Where the line has less room than its words need (both sidebars open in a small window), they read "Add or find", whole,
+         and never "Add or find a t" cut at the field's end. */
+      const WORDS = 'Add or find a todo', SHORT = 'Add or find', measure = doc.createElement('canvas').getContext('2d');
+      const fit = () => { const line = field.parentElement, look = doc.defaultView.getComputedStyle(field), room = line.clientWidth - (parseFloat(doc.defaultView.getComputedStyle(line).paddingLeft) || 0);
+        measure.font = `${look.fontWeight} ${look.fontSize} ${look.fontFamily}`;
+        const want = room < measure.measureText(WORDS).width + (parseFloat(look.paddingLeft) || 0) + (parseFloat(look.paddingRight) || 0) ? SHORT : WORDS;
+        if (field.placeholder !== want) field.placeholder = want; };
+      const sized = doc.defaultView.ResizeObserver ? new doc.defaultView.ResizeObserver(fit) : null; sized?.observe(field.parentElement); fit();
       // What is typed in that line narrows the list to the tasks holding every word of it (G.todo.holding: a link is read as the
       // name of its node, so a task is found by a name it links); Return still adds it as a new task.
       let typed = '';
@@ -124,7 +132,7 @@ G.part({
       // The day turns over while the window stays open: read again when it does.
       let today = G.days.number(new Date());
       const tick = doc.defaultView.setInterval(() => { const now = G.days.number(new Date()); if (now !== today) { today = now; list.again(); } }, 60000);
-      return () => { doc.defaultView.clearInterval(tick); viewEl.removeEventListener('click', onView); field.removeEventListener('input', onTyped); field.removeEventListener('keyup', onTyped); offAdd(); list.off(); };
+      return () => { sized?.disconnect(); doc.defaultView.clearInterval(tick); viewEl.removeEventListener('click', onView); field.removeEventListener('input', onTyped); field.removeEventListener('keyup', onTyped); offAdd(); list.off(); };
     };
     // In the sidebar from the corner; in the middle of the window, a page of its own, from the command or g then d.
     const section = G.touch.section('lk-todo', 'Todo', draw, CHECK), page = G.touch.page('lk-todo-page', 'Todo', draw);
