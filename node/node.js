@@ -61,6 +61,8 @@ function mount(holder, uuid, from = '', bare = false) {   // bare: without what 
     if (key !== saidFor || !holder.isConnected) return;
     tagRule.textContent = G.touch.valueTags(nodes.map(node => [node.uuid, lines.get(node.id)?.tag]).filter(([, tag]) => tag));
   };
+  // A value changed in place (Logseq's own list) gets its tag too, though the node keeps its size and nothing else asks (F240).
+  const offTags = G.touch.changed(() => { if (holder.isConnected) sayTags(); });
   const dugs = new Map();   // the uuid of a value -> the holder of the node dug into
   const shut = new Set();   // the rows a node dug into has just rolled up under: their room is shut at once, never eased shut after
   const place = () => {
@@ -131,7 +133,7 @@ function mount(holder, uuid, from = '', bare = false) {   // bare: without what 
     sized?.observe(dug); place(); within = dug;
     view.setTimeout(() => { if (dug.isConnected && !dug.dataset.whole) { dug.dataset.whole = '1'; place(); } }, 1500);
   };
-  holder.lkOff = () => { whole(); view.clearTimeout(cap); sized?.disconnect(); for (const dug of dugs.values()) dug.lkOff?.(); dugs.clear(); offEditor(); offLists(); };
+  holder.lkOff = () => { offTags(); whole(); view.clearTimeout(cap); sized?.disconnect(); for (const dug of dugs.values()) dug.lkOff?.(); dugs.clear(); offEditor(); offLists(); };
 }
 /* An opened node rolls out of its line: from the line's height to its own, in one short move, and nothing is held once it is
    there (the owner's pages of 25 November 2026: "Rolls out of its line"). Not where the person asks for less motion. */
