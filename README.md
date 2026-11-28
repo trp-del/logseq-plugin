@@ -84,7 +84,7 @@ A row:
 | ⌘-click | In the main view, opens the node beside the page you are on (Two pages side by side) |
 | Click a link in the line | Goes to that node |
 | Click a task's circle | Lists Logseq's statuses; a press sets one |
-| Right-click | Open, Open in sidebar, Tags…, the statuses of a task, Delete (in red): words alone, a status with its circle |
+| Right-click | Open, Open in sidebar, Tags…, Set property… (the property, then its value, as Pick nodes asks for them), the statuses of a task, Delete (in red): words alone, a status with its circle |
 | Arrow up and down | Walk the lines and list names |
 | Space | Picks the node, for the bar of what is done to several |
 | Click the arrow before a list's name, or Enter or Space on its head | Folds the list; it stays folded on every page. Only the arrow folds a list to a press: the rest of its head is for reading and choosing |
@@ -109,7 +109,7 @@ Everything the plugin's Relations did before the rebuild, built again on the reb
 | | Pick nodes | A tick box before each node and one on the head for all; Space picks the node the keys are on. The bar: Open in sidebar, Set tag, Set property, More (Select all, Clear a property, Take out this page, Change this page, and Make it… for mentions), Delete, which asks first and says where each thing picked goes (a bullet comes back with Undo, a page goes to the Recycle, today's journal loses its bullets, which only Undo brings back; tags and properties picked alone get the one question that counts what goes, and among other things they are left). One line then says what was done, with an Undo: the Undo arrow's own, for the steps that were made, and gone at the next change to the graph as the arrow is. Set property asks for the value by the property's kind: its set choices where it has them, a node (found by typing its name, however many there are), yes or no, a day ("Oct 7" is this year's), a day and a time ("Oct 7 14:30"), a number, words |
 | | Move up, Move down | The list's place among the page's lists, kept for the page. A list's name can also be dragged above or below another |
 | The timeline | Click a dot, or drag across | A dot for each dated node from the first node's month to today. A dot narrows the list to its week; Left and Right walk the dots, Enter opens the node; a drag narrows to any span. By a property: a lane for each of its three most held values and one for the others; a lane's name narrows to it. Taller piles a week's dots. Escape lets go of the lane, then of the span |
-| A node's line | Right-click | Open, Open in sidebar, Tags…, the statuses of a task, what the place itself offers, Delete (Delete… on a page, which asks first). Words alone, Delete in red (the owner chose the short menu, 25 November 2026) |
+| A node's line | Right-click | Open, Open in sidebar, Tags…, Set property…, the statuses of a task, what the place itself offers, Delete (Delete… on a page, which asks first). Words alone, Delete in red (the owner chose the short menu, 25 November 2026) |
 | | Right, Left | Right opens the node in place and the keys rest on it; Left closes it. Once you go into the node the keys are Logseq's, and Escape closes it |
 | | Drag onto another list's head | The node gets that list's property, pointing here, with the Undo arrow after its words |
 | "no Topic?" after a node | Click | A property four in five of the list hold and this node lacks: asks its value there; the value written gets the Undo arrow |
@@ -792,7 +792,7 @@ be switched off in the plugin's settings like any other.
 Only what you do, where you do it. Into the graph:
 
 - **On a line, in any list** (Relations, Search, Todo): a task's status, from its circle or its right-click; a tag put on or
-  taken off with **Tags…**; a bullet deleted, or a page sent to Logseq's Recycle once the question is answered; the value asked for by "no Topic?"; a node dragged onto another list's head given
+  taken off with **Tags…**; a value given with **Set property…**, the Undo arrow after the line; a bullet deleted, or a page sent to Logseq's Recycle once the question is answered; the value asked for by "no Topic?"; a node dragged onto another list's head given
   that list's property.
 - **A list of Relations**: the + on its head makes a node with its tag and the list's property, as a bullet (on today's
   journal, this page or a page chosen) or as a page (a page of that name lying in the Recycle is brought back instead). The

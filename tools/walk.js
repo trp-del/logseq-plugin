@@ -1523,6 +1523,24 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       }
     }).catch(() => {});
     await wait(800);
+    await step('a row\'s own menu sets a property as Pick nodes does: the property, then its value, written with the Undo arrow after the line, which takes it back', async () => {   // rule 7 of CLAUDE.md, act in place; F170 of the rundown, 27 November 2026
+      await goto(FATIGUE);
+      const row = page.locator('#main-content-container .lk-relpage .lk-row').first(), uuid = await row.getAttribute('data-uuid');
+      // a property of words, with no set choices, that the node does not hold yet: asked for as Words, written as words
+      const prop = await box.frame().evaluate(async u => { const G = window.PluginDoor, { props } = await G.read.schema(), choices = await G.read.choices(), node = await G.read.node(u), held = (await G.read.held([node.id])).get(node.id) || {};
+        return [...props.values()].filter(p => (p.type || 'default') === 'default' && !(choices.get(p.ident) || []).length && !held[p.title] && !/^logseq\./.test(p.ident)).map(p => p.title).sort()[0] || null; }, uuid);
+      await row.locator('.lk-line').click({ button: 'right' }); await wait(700);
+      const lines = await page.locator('.lk-menu .lk-item').allInnerTexts();
+      if (!lines.includes('Set property…')) { await page.keyboard.press('Escape'); await wait(300); return is(lines, 'a menu with Set property…'); }
+      await page.locator('.lk-menu .lk-item', { hasText: /^Set property…$/ }).click(); await wait(900);
+      const head = await page.locator('.lk-menu .lk-group').first().innerText().catch(() => '');
+      await page.keyboard.type(prop, { delay: 20 }); await wait(400); await page.keyboard.press('Enter'); await wait(900);
+      await page.keyboard.type('Zzvalue', { delay: 20 }); await wait(300); await page.keyboard.press('Enter'); await wait(2500);
+      const held = async () => box.frame().evaluate(async ([u, name]) => { const G = window.PluginDoor, node = await G.read.node(u); return ((await G.read.held([node.id])).get(node.id) || {})[name] || null; }, [uuid, prop]);
+      const written = await held(), arrow = await page.locator(`#main-content-container .lk-row[data-uuid="${uuid}"] .lk-undo`).count();
+      await page.locator(`#main-content-container .lk-row[data-uuid="${uuid}"] .lk-undo`).first().click().catch(() => {}); await wait(2500);
+      return is([head, !!prop, JSON.stringify(written), arrow, await held()], ['Set property', true, JSON.stringify(['Zzvalue']), 1, null]);
+    });
     await step('nothing the plugin did was said as an error', async () => is(errors, []));
   } finally {
     if (!keep) { await sandbox.stop(box); fs.rmSync(DIR, { recursive: true, force: true }); }

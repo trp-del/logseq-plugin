@@ -79,18 +79,22 @@ async function pickTags(at, uuid, typing = false) {
     take: () => G.undo.after(uuid, has.has(tag.id) ? G.write.untag(uuid, tag.uuid) : G.write.tag(uuid, tag.uuid)).catch(failed) }))],
   typing ? { find: 'Set Tags', make: words => ({ word: `New tag: ${words}`, take: () => G.undo.after(uuid, fresh(uuid, words)).catch(failed) }) } : {});
 }
+/* A property's value asked for and written on one node, as Pick nodes asks for it (G.pick.value): the value written gets the
+   Undo arrow after the line's words, as a status or a tag does. before: the steps a new option's page took. */
+const writeOne = (at, uuid) => prop => G.pick.value(at, prop, (set, before = 0) => G.undo.after(uuid, set(uuid).then(made => made + before)).catch(error => {
+  const left = before + (Number(error?.steps) || 0);   // what the refusal left standing: a new option's page, a journal page made for a day
+  if (left) G.undo.mark(uuid, left);
+  G.write.refused('The value could not be written', error, before ? 'The new page was made all the same; the Undo arrow takes it away.' : '');
+})).catch(error => G.write.refused('The choices could not be read', error));
+// Set property… on a line's own menu: the list of properties Pick nodes' Set property gives (G.pick.askProperty), then the value.
+const setProperty = (at, uuid) => G.pick.askProperty(at, 'Set property', writeOne(at, uuid)).catch(error => G.write.refused('The properties could not be read', error));
 // A property given to a node, as Logseq's own Add property gives one to a bullet: the properties its tags give and it has not
 // filled first, then every other; then the value, asked for by the property's kind.
 async function addProperty(at, uuid, only = '') {
   const node = await G.read.node(uuid);
   if (!node) return;
   const [{ props, byTag }, own, held] = await Promise.all([G.read.schema(), G.read.tagsOf(node.id), G.read.held([node.id])]), has = held.get(node.id) || {};
-  // The value written gets the Undo arrow after the line's words, as a status or a tag does. before: the steps a new option's page took.
-  const write = prop => G.pick.value(at, prop, (set, before = 0) => G.undo.after(uuid, set(uuid).then(made => made + before)).catch(error => {
-    const left = before + (Number(error?.steps) || 0);   // what the refusal left standing: a new option's page, a journal page made for a day
-    if (left) G.undo.mark(uuid, left);
-    G.write.refused('The value could not be written', error, before ? 'The new page was made all the same; the Undo arrow takes it away.' : '');
-  })).catch(error => G.write.refused('The choices could not be read', error));
+  const write = writeOne(at, uuid);
   if (only) { const prop = [...props.values()].find(one => one.title === only); if (prop) write(prop); return; }
   const given = [...new Set(own.flatMap(tag => byTag.get(tag) || []))].map(ident => props.get(ident)).filter(prop => prop && !has[prop.title]), first = new Set(given.map(prop => prop.ident));
   const rest = [...props.values()].filter(prop => !first.has(prop.ident)).sort((a, b) => a.title.localeCompare(b.title));
@@ -114,7 +118,7 @@ async function menu(at, row, more) {
   G.menu(at, [
     { word: 'Open', take: () => G.touch.open(uuid) },
     { word: 'Open in sidebar', take: () => G.touch.open(uuid, true) },
-    ...(kind ? [] : [{ gap: true }, { word: 'Tags…', take: () => pickTags(at, row.dataset.uuid) }]),   // not on a tag or a property itself
+    ...(kind ? [] : [{ gap: true }, { word: 'Tags…', take: () => pickTags(at, row.dataset.uuid) }, { word: 'Set property…', take: () => setProperty(at, row.dataset.uuid) }]),   // not on a tag or a property itself
     ...(statuses.length ? [{ gap: true }, { group: 'Status' }, ...statuses.map(s => ({ word: s.title, icon: G.touch.statusIcon(s.icon), on: s.id === now, take: () => setStatus(row, s) }))] : []),
     ...((more && more(row, at)) || []),   // what the place itself offers for this row
     { gap: true },
