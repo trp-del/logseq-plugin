@@ -52,7 +52,23 @@ async function paperBody(sheet, chosen) {
   return G.paper.html(sheet, { ...optionsOf(sheet, chosen), picture: await G.touch.pictures(files) });
 }
 const titleOf = sheet => E.fileName(sheet);
-const print = async (sheet, chosen, body) => G.touch.print(G.paper.page(body ?? await paperBody(sheet, chosen), lookOf(chosen), titleOf(sheet)));
+/* The page as the sheets deal it: laid out unseen at the sheet's width, each paragraph taller than a sheet marked to start where
+   it stands (sheets.flows), so the print breaks where the preview's sheets do, with the window open or not. */
+async function flowing(body, look) {
+  const doc = G.host(), frame = doc.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true'); frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:1000px;border:0;visibility:hidden;';
+  try {
+    const inner = await new Promise((resolve, reject) => {
+      frame.onload = () => { const got = frame.contentDocument; if (got?.querySelector('.x-doc')) resolve(got); };   // not the empty page a frame starts with
+      setTimeout(() => reject(new Error('the page could not be laid out')), 10000);
+      frame.srcdoc = G.paper.page(body, look, ''); doc.body.appendChild(frame);
+    });
+    await G.touch.settled(inner); await inner.fonts?.ready;
+    G.sheets.flows(inner, look);
+    return inner.querySelector('.x-doc').innerHTML;
+  } finally { frame.remove(); }
+}
+const print = async (sheet, chosen, body) => G.touch.print(G.paper.page(await flowing(body ?? await paperBody(sheet, chosen), lookOf(chosen)), lookOf(chosen), titleOf(sheet)));
 const copy = async text => { const done = await G.touch.copy(text); G.say(done ? 'Copied as Markdown' : 'The clipboard could not be reached', done ? 'success' : 'warning'); return done; };
 
 // What was asked for, read: { sheet, what }, or null with the reason said.
