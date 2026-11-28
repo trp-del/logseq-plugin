@@ -266,5 +266,8 @@ G.listview.CSS = `
 /* Where the place is not wide (the sidebar, a page beside an open sidebar) the days have a line of their own under the head's
    words, on the words' edge: never alone at the right end of a line of their own. */
 @container lk-list (max-width: 420px) { .lk-head-end { flex: 0 0 100%; margin-left: 0; padding-left: 0; justify-content: flex-start; } .lk-head-end .lk-span { display: inline; } }
-@container lk-list (max-width: 300px) { .lk-list-name > .lk-tabs > * { margin-right: 14px; } .lk-list-name > .lk-tabs > :last-child { margin-right: 0; } }`;
+@container lk-list (max-width: 300px) { .lk-list-name > .lk-tabs > * { margin-right: 14px; } .lk-list-name > .lk-tabs > :last-child { margin-right: 0; } }
+/* Narrower than the last word with the + and the ⋯ (both sidebars open in a small window), they go under it, on the head's edge,
+   instead of running out of the list and under the sidebar (F183). */
+@container lk-list (max-width: 200px) { .lk-head-last { flex-wrap: wrap; flex-shrink: 1; max-width: 100%; } .lk-head-last > .lk-head-do { margin-left: 0; } .lk-head-last > .lk-head-do > .lk-plus { margin-left: -4px; } .lk-head-last > :first-child { margin-right: 8px; } }`;
 })();

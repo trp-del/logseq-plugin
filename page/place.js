@@ -12,6 +12,9 @@ G.part({
    174 wide, Logseq's title row reaches 32 past the page, and the line ran with it past the pane (288 to 424, the pane ending at 420). */
 .lk-place { font-family: var(--lk-tag-face); color: var(--lk-quiet); font-size: var(--lk-words-size); font-weight: 400; line-height: 24px; margin: 2px 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: min(100%, 100cqw); }
 .lk-place:empty { display: none; }
+/* Under a title it takes the width of the block it stands in and never sets it: its words, which never wrap, made the block of a
+   page in the right sidebar 43 wider than the sidebar's page, and the page's Relations ran with it past the window's edge (F183). */
+.lk-place:not(.lk-place-end) { contain: inline-size; }
 /* A tag's own page: above its title, the tag it stands under, pressed to put it under another. */
 .lk-parent { display: flex; align-items: baseline; gap: 10px; margin: 0 0 2px; font-family: var(--ls-font-family, inherit); font-size: var(--lk-small); font-weight: 400; line-height: 20px; letter-spacing: normal; }
 .lk-parent > b { font-weight: 600; }
