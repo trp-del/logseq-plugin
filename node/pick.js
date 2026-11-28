@@ -176,7 +176,8 @@ async function askDelete(state, box, el, uuids) {
   const said = [bullets ? `Undo brings the ${bullets === 1 ? 'bullet' : 'bullets'} back.` : '', pages ? 'A page goes to Logseq’s Recycle.' : '',
     today ? 'Today’s journal keeps its page and loses every bullet on it: only Undo brings them back.' : '', stays].filter(Boolean).join(' ');
   el.dataset.asking = '1'; el.lkHtml = ''; el.lkDelete = { uuids: going, forGood: false };
-  el.innerHTML = `<span class="lk-did"><b>Delete ${G.esc(what.join(' and '))}?</b> ${G.esc(said)}</span><button type="button" class="lk-del" data-do="delete-yes">Delete</button><button type="button" class="lk-btn" data-do="delete-no">Cancel</button>`;
+  const words = `Delete ${what.join(' and ')}?`;
+  el.innerHTML = `<div class="lk-ask lk-ask-gone" role="alertdialog" aria-label="${G.esc(words)}">${G.ask.html({ words, note: said, yesDo: 'delete-yes', noDo: 'delete-no' })}</div>`;   // the one question box (node/ask.js), in the bar's place
   el.querySelector('[data-do="delete-no"]').focus();
 }
 function act(state, event) {
@@ -222,5 +223,7 @@ G.pick.CSS = `
 .lk-pick-del { margin-left: auto; color: var(--lk-going); }
 .lk-did { flex: 1; min-width: 0; padding: 2px 4px; }
 .lk-did > :is(.lk-tag, .lk-prop) { color: var(--lk-text); }   /* what was done to: in its face, in the line's ink, as a list's head names its property */
-.lk-list[data-busy] > .lk-pickbar { opacity: .5; pointer-events: none; }`;
+.lk-list[data-busy] > .lk-pickbar { opacity: .5; pointer-events: none; }
+.lk-pickbar[data-asking="1"] { display: block; padding: 0; background: none; border-radius: 0; }   /* asking: the bar gives its place to the one question box */
+.lk-pickbar > .lk-ask { margin: 0; }`;
 })();

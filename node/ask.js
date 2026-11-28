@@ -4,6 +4,9 @@
    only a press on the red yes goes ahead. One question at a time.
      G.ask.gone(row, { words, note, yes, take })   words: the question; note: what it takes with it; yes: the red press's
                                                    word; take(): the change, answering a promise. Gives back what closes it.
+     G.ask.html({ words, note, yes, yesDo, noDo })  what is inside the box (lk-ask lk-ask-gone): the question, the note, the red
+                                                   yes and Cancel (the low press), each press carrying data-do yesDo ('yes') or
+                                                   noDo ('no'); for a place that asks with its own keys (Pick nodes' bar)
    What Logseq does with a deleted page (read in its own code, logseq.outliner.page/delete!, and its guide, 27 November 2026): a
    tag's and a property's page are deleted for good, with what is written on them; today's journal keeps its page and loses
    every bullet on it, which do not go to the Recycle; every other page, another day's journal too, goes to Logseq's Recycle
@@ -25,10 +28,11 @@
 (function () {
 const G = window.PluginDoor;
 let shut = null;
+const html = ({ words, note = '', yes = 'Delete', yesDo = 'yes', noDo = 'no' }) => `<div class="lk-ask-head">${G.esc(words)}</div>${note ? `<div class="lk-ask-note">${G.esc(note)}</div>` : ''}<div class="lk-answers"><button type="button" class="lk-del" data-do="${yesDo}">${G.esc(yes)}</button><button type="button" class="lk-btn lk-low" data-do="${noDo}">Cancel</button></div>`;
 function gone(row, { words, note = '', yes = 'Delete', take }) {
   shut?.();
   const doc = row.ownerDocument, box = doc.createElement('div'); box.className = 'lk-ask lk-ask-gone'; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-label', words);
-  box.innerHTML = `<div class="lk-ask-head">${G.esc(words)}</div>${note ? `<div class="lk-ask-note">${G.esc(note)}</div>` : ''}<div class="lk-answers"><button type="button" class="lk-del" data-do="yes">${G.esc(yes)}</button><button type="button" class="lk-btn lk-low" data-do="no">Cancel</button></div>`;
+  box.innerHTML = html({ words, note, yes });
   row.appendChild(box);
   const close = (refocus = true) => { if (shut !== close) return; shut = null; box.remove(); doc.removeEventListener('pointerdown', outside, true); if (refocus) row.querySelector(':scope > .lk-line')?.focus({ preventScroll: true }); };
   const outside = event => { if (!box.contains(event.target)) close(false); };
@@ -103,7 +107,7 @@ async function page(row, uuid) {
     return true;
   } catch (error) { G.write.refused('The page could not be read', error, 'Nothing was deleted.'); return false; }
 }
-G.ask = { gone, pageKind, remove, removed, page };
+G.ask = { gone, html, pageKind, remove, removed, page };
 G.ask.CSS = `
 .lk-ask { max-width: 420px; margin: 0 0 14px; padding: 12px; border-radius: var(--lk-corner-float); box-shadow: 0 0 0 1px var(--lk-line); display: flex; flex-direction: column; gap: 6px; font-family: var(--ls-font-family, inherit); font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
 .lk-ask:empty { display: none; }
