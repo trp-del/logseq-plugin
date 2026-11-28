@@ -637,16 +637,25 @@ function pin(find, top) {
   step();
 }
 // A list folds: its lines roll up and then it is shut; opened, they roll out. A folded list keeps no kind chosen.
-/* One move: where the head has two lines (its name, then its kinds and days), the second line goes and comes with the rows,
-   over the same time, and the room under the head with them (it was taken away in one frame, 80 px, before the rows rolled). */
+/* One roll: the list itself is the one thing that rolls, from its whole height to its head's first line and back, so everything
+   under that line (the kinds, the days, the rows, Show more) goes and comes as one piece, as the whole section does by the word
+   Relations. Each rolled on its own, the rows slid over the head's lines, the kinds were cut through their letters and the days'
+   line went first and came last (F136). */
 function foldList(state, box) {
-  const key = box.dataset.key, rows = box.querySelector(':scope > .lk-rows'), head = box.firstElementChild, second = head.querySelector(':scope > .lk-list-via:not(:empty) ~ .lk-list-name');
-  const parts = [rows, ...(second ? [second] : [])];
+  const key = box.dataset.key, head = box.firstElementChild;
   const flip = () => { folded.flip(key); state.view?.kinds.delete(key); state.redraw(); };
   if (box.lkShutting) return;
-  if (folded.has(key)) { flip(); for (const part of parts) roll(part, 0); return; }
-  box.lkShutting = true; head.dataset.rolling = '1'; head.setAttribute('aria-expanded', 'false');
-  Promise.all(parts.map(part => rollUp(part))).then(() => { box.lkShutting = false; delete head.dataset.rolling; flip(); for (const part of parts) for (const name of ['height', 'overflow', 'transition']) part.style.removeProperty(name); });
+  const clear = () => { for (const name of ['height', 'overflow', 'transition']) box.style.removeProperty(name); }, view = el => el.ownerDocument.defaultView;
+  // The room under the head goes and comes inside the one roll, at once: eased on its own, the head's lines moved 6 inside the roll.
+  const still = () => { head.style.transition = 'none'; box.ownerDocument.defaultView.requestAnimationFrame(() => head.style.removeProperty('transition')); };
+  if (folded.has(key)) { const from = box.offsetHeight; still(); flip(); roll(box, from); return; }
+  // The height it will have folded: its head alone, as a folded head stands; read in the same frame, nothing drawn meanwhile.
+  const kids = [...box.children].filter(kid => kid !== head), was = kids.map(kid => kid.style.display);
+  head.style.transition = 'none'; kids.forEach(kid => { kid.style.display = 'none'; }); head.setAttribute('aria-expanded', 'false');
+  const to = box.offsetHeight;
+  kids.forEach((kid, i) => { kid.style.display = was[i]; }); head.setAttribute('aria-expanded', 'true'); void head.offsetHeight; head.style.removeProperty('transition');
+  box.lkShutting = true; head.dataset.rolling = '1'; head.style.paddingBottom = view(head).getComputedStyle(head).paddingBottom; head.setAttribute('aria-expanded', 'false');
+  rollUp(box, to).then(() => { box.lkShutting = false; delete head.dataset.rolling; still(); head.style.removeProperty('padding-bottom'); flip(); clear(); });
 }
 /* A line that adds: one field at the head of a place's list. Enter hands its words to add(words), which answers the uuid of what
    it made, or { uuid, steps }: the steps of Logseq's Undo it made, 0 where the thing was there already. The list then moves to
