@@ -91,14 +91,6 @@ G.part({
       // One list to type into, as Logseq's own command palette: the words narrow it, Enter does the lit line; words no line
       // has offer a new page of that name. Option-Enter puts the words on today's journal instead.
       shut = G.menu(at, items, { find: 'Search or type a command', rank: true, alt: { word: 'Add to Today', icon: 'calendar-plus', key: '⌥↩', take: jot }, height: 420, dock: true, search: notes, peek: (holder, item, shut) => item.uuid ? G.node.peek(holder, item.uuid, shut) : null, make: name => named(name) ? null : { word: `New page “${name}”`, take: () => make(name) } });
-      // The letters typed are marked in every line they find, the commands and the notes found under them, by the library's
-      // mark (G.node.hit), as in every list of the plugin. The notes come a moment later: marked as they are put in.
-      const menu = doc.querySelector('.lk-menu'), field = menu?.querySelector('.lk-menu-find');
-      if (menu && field) {
-        const mark = () => { const want = G.search.tokens(field.value); for (const words of menu.querySelectorAll('.lk-item-word, .lk-found-words')) G.node.hit(words, want); };
-        field.addEventListener('input', mark);
-        new doc.defaultView.MutationObserver(mark).observe(menu, { childList: true });   // lines put in or taken out; never the marks inside a line
-      }
       // The menu stands over the corner, opening up and to the left; the press keeps its look until the menu goes.
       const watch = doc.defaultView.setInterval(() => { if (!doc.querySelector('.lk-menu')) { press.setAttribute('aria-expanded', 'false'); doc.defaultView.clearInterval(watch); } }, 150);
     };
