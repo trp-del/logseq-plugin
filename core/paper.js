@@ -8,7 +8,8 @@
                                  picture or a file of the graph loads from
      css(look)                   the template's stylesheet; look: { paper: 'A4' | 'Letter', margins: 'narrow' | 'normal' |
                                  'wide', size: 'small' | 'normal' | 'large', footer, pageNumbers }
-     page(body, look, title)     the whole page for the preview and the print window
+     page(body, look, title)     the whole page for the preview and the print window; look.faces, the plugin's @font-face
+                                 rules, lets a property's name be written in its mono
      sizes(look)                 { width, height, top, side, bottom } of a sheet, in the screen's pixels */
 (function (root) {
 const E = typeof module !== 'undefined' && module.exports ? require('./export.js') : root.PluginDoor.export;
@@ -53,7 +54,7 @@ function html(held, given = {}) {
     if (head.title) push(`<h1 class="x-title">${rich(head.title)}</h1>`);
     if (head.subtitle) push(`<p class="x-subtitle">${esc(head.subtitle)}</p>`);
     if (head.byline.length) push(`<p class="x-byline">${head.byline.map(esc).join(' · ')}</p>`);
-    const line = head.properties.map(p => `<span class="x-prop">${esc(p.name)}: ${esc(p.value)}</span>`);
+    const line = head.properties.map(p => `<span class="x-prop"><span class="x-name">${esc(p.name)}</span>: ${esc(p.value)}</span>`);
     if (head.tags.length) line.push(`<span class="x-prop">${head.tags.map(tag => `<span class="x-tag">${esc(tag)}</span>`).join(' ')}</span>`);
     if (line.length) push(`<p class="x-props">${line.join('')}</p>`);
     push('</header>');
@@ -137,6 +138,9 @@ function html(held, given = {}) {
 /* Static faces only, never the Mac's system face or a variable one: Chromium writes those into a PDF as outlines, and its
    words can then be neither selected nor searched (seen in Logseq 2.0.2, 29 October 2026). */
 const SANS = '"Helvetica Neue", Helvetica, Arial, sans-serif', SERIF = 'Charter, "Iowan Old Style", Palatino, Georgia, serif', MONO = 'Menlo, Consolas, "Courier New", monospace';
+/* A property's name in the plugin's mono, Fragment Mono (a static face), where the page is handed its address (look.faces);
+   Menlo where not. A tag in a sans, as the tag's face is: that face (Commissioner) is a variable one, so on paper the sans. */
+const NAME = `"LK Fragment", ${MONO}`;
 const SIZES = { small: 9.5, normal: 10.5, large: 12 }, MARGINS = { narrow: [14, 15, 16], normal: [20, 20, 22], wide: [26, 30, 28] };   // points; mm at the top, the sides, the foot
 const PAPERS = { A4: [210, 297], Letter: [215.9, 279.4] };   // mm
 const pick = look => ({ paper: PAPERS[look?.paper] ? look.paper : 'A4', margins: MARGINS[look?.margins] ? look.margins : 'wide', size: SIZES[look?.size] ? look.size : 'normal', footer: String(look?.footer || '').trim(), pageNumbers: look?.pageNumbers !== false });
@@ -178,7 +182,8 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .x-note { margin: 0 0 ${k(2.6)}; padding-left: ${k(20)}; text-indent: ${k(-20)}; font-size: ${k(9)}; color: #333; }
 .x-note-n { display: inline-block; width: ${k(20)}; text-indent: 0; color: ${quiet}; font-variant-numeric: tabular-nums; }
 .x-meta { font-size: ${k(8.5)}; color: ${soft}; }
-.x-tag { font-family: ${MONO}; font-size: .85em; color: #999; }
+.x-name { font-family: ${NAME}; font-size: .92em; }
+.x-tag { font-family: ${SANS}; font-size: .9em; color: #999; }
 .x-code { font-family: ${MONO}; font-size: .88em; background: ${wash}; padding: 0 .2em; }
 .x-mark { background: #eee; color: inherit; }
 .x-math { font-family: ${SERIF}; font-style: italic; }
@@ -200,7 +205,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .x-p, .x-li, .x-figure, .x-pre, .x-quote, tr, .x-props, .x-note { break-inside: avoid; }
 .x-head, .x-title, .x-h1, .x-h2, .x-h3, .x-h4, .x-query, .x-notes-head { break-after: avoid; }`;
 }
-const page = (body, look, title) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css(look)}</style></head><body><div class="x-doc">${body}</div></body></html>`;
+const page = (body, look, title) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${look?.faces || ''}${css(look)}</style></head><body><div class="x-doc">${body}</div></body></html>`;
 
 const api = { html, css, page, sizes };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;

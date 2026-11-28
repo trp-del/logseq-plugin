@@ -725,7 +725,7 @@ button; Escape closes an open list, then the window.
 **The column**, put away until asked for, holds the choices: **Page** (paragraphs or bullets, paper A4 or Letter, margins, text size, page numbers, a
 footer) or **Markdown** (page links as words, as `[[wikilinks]]` or as links to `.md` files; the page's properties as front
 matter), **Title** (today's date, a line above, a subtitle, "Prepared by"; the two lines are kept for each page), and **Show**
-(tags, task marks, and the page's properties and the nodes' own, each ticked or left out, with all and none). A row that holds
+(tags, task marks, and the page's properties and the nodes' own, each ticked or left out, with all and none). A yes or no (page numbers, front matter, today's date, tags, task marks) is the plugin's tick box before its words. A row that holds
 one of several opens the plugin's menu; Up and Down walk the rows. Every choice is remembered; a property left out stays left
 out on later exports. A property set to "Hide by default" in Logseq starts unticked; ticked on purpose, it stays ticked.
 
@@ -737,7 +737,7 @@ carrying the tag follow. A property's words kept as a bullet of their own, and t
 page's shape: a short line with lines under it reads as a heading, and bullets begin one level further in.
 
 There is one paper template, the old **Paper**: black on white with greys and hairlines, a serif, a centred title, the page's
-properties on one line, wide margins unless another is chosen. It writes the page as running text: only a bullet started with
+properties on one line (each name in the mono, a tag in a sans), wide margins unless another is chosen. It writes the page as running text: only a bullet started with
 `#`, `##` or `###` is a heading; every other line is a paragraph, and the lines under it become its further sentences (a full
 stop added where one is missing); numbered lines, tasks, pictures, code, quotations and tables stand by themselves. A citation
 in the words, `([[Page]], p. 3)`, `([title](address))` or `(*words*, p. 2)`, becomes a raised number with its note at the end
