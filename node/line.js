@@ -36,7 +36,7 @@ function statusHtml(node, statuses) {
 function tagsHtml(node, tagShown, circle, said = []) {
   if (!node.tag) return '';
   const rest = (node.tags || []).map(tag => tag.title).filter(title => title && title !== node.tag);
-  return [...(tagShown ? [node.tag] : []), ...rest].filter(title => !(title === 'Task' && circle) && !said.includes(title)).map(title => `\u2002<span class="lk-tag">${G.esc(title)}</span>`).join('');
+  return [...(tagShown ? [node.tag] : []), ...rest].filter(title => !(title === 'Task' && circle) && !said.includes(title)).map(title => `<span class="lk-apart"> </span><span class="lk-tag">${G.esc(title)}</span>`).join('');   // a wide space the line lets go of where a tag starts a line (an en space stayed, as a line of its own or an indent)
 }
 function html(node, { names, statuses, tagShown, day, said }) {
   const circle = statusHtml(node, statuses);
@@ -211,7 +211,9 @@ a.lk-tag:hover { color: var(--lk-text); }
 .lk-tell { color: var(--lk-quiet); font-size: var(--lk-small); white-space: nowrap; }   /* kept whole: the wide space before it is where the line breaks */
 .lk-dayin { flex: none; line-height: 1; width: var(--lk-dayin, 54px); margin: 0 2px 0 6px; overflow: hidden; white-space: nowrap; font-size: var(--lk-small); color: var(--lk-quiet); font-variant-numeric: tabular-nums; }
 /* The tag and the value said after the words are set apart by a wide space, not a margin, so where one wraps to a line of its
-   own it starts on the words' edge. */
+   own it starts on the words' edge. Before a tag the space is an ordinary one made wide (lk-apart): where the tag goes to the
+   next line the line lets go of it, as of any space; an en space was kept, and stood as a line of its own or an indent. */
+.lk-apart { word-spacing: .25em; }
 /* A run in another face or size inside the words (a tag, a value said after them, "no Topic?"), and the day and the count
    beside them, keep to the words' own line: they take no more height than the words do, so every row is one height. */
 .lk-words :is(.lk-tag, .lk-why, .lk-tell, .lk-lacks) { line-height: 1; }
@@ -236,6 +238,9 @@ a.lk-tag:hover { color: var(--lk-text); }
   .lk-day-end > :where(.lk-rows) > .lk-row.lk-row > .lk-day.lk-day { grid-column: 3; grid-row: 1; padding: 2px 0 0 0; margin-top: 0; line-height: 24px; font-size: var(--lk-small); }   /* said twice over, past the rule that steps a task's day in under its circle */
   .lk-row[data-open="1"] { padding-left: 0; }
   .lk-more { margin-left: calc(18px + var(--lk-mark-box) + var(--lk-mark-gap)); }
+  /* A name breaks only between its words, and a tag goes whole to the next line, on the words' edge; only a word longer than
+     the whole line breaks (at 700 with both sidebars open the words have 65): let run on, its letters were cut at the pane's edge. */
+  .lk-words, .lk-words > .lk-tag { overflow-wrap: break-word; word-break: normal; }   /* Logseq's block says word-break: break-word, which is anywhere's */
   .lk-open > .lk-rel { margin-left: 8px; }
 }
 /* Narrower still (both sidebars open in a small window): a day beside the words left them a column a letter wide. The day goes
