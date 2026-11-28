@@ -52,8 +52,6 @@
      write.moveIn(uuid)             a bullet set in under the bullet before it; write.moveOut(uuid) sets it out, after the one it
                                     sat under. Each answers how many writes it took (0: there was nowhere to move it)
      write.restore(uuid), write.deleteForGood(uuid)   Logseq's Recycle: a page brought back; deleted for good
-     write.setValue(uuid, ident, raw, { ref }), write.clearValue(uuid, ident)   old names of setNode or setText, and of clear,
-                                    kept until the places that call them are changed
      write.refused(what, error, then, { quiet })   the one way to say a refusal: a notice that says what was not done (what),
                                     why in everyday words, and what to do (then, a whole sentence, where the place knows
                                     it). Logseq's own error words go to the console, never into the notice. Answers the
@@ -311,8 +309,6 @@ G.write = {
     return 1;
   },
   // Old names, kept until the places that call them are changed: one value is setNode (a node, a day, a set choice) or setText.
-  setValue: (uuid, ident, raw, { ref = false } = {}) => ref ? G.write.setNode(uuid, ident, raw) : G.write.setText(uuid, ident, raw),
-  clearValue: (uuid, ident) => G.write.clear(uuid, ident),
   /* A day's journal page, made when the graph has none. Making it is a write of its own, which Logseq's Undo keeps as a step:
      steps says whether that step was made, so the change the page was made for is taken back whole. */
   async dayPage(day) {
