@@ -441,7 +441,7 @@ function recentGroups(kinds) {
 }
 // The nodes an opened node's values name; and the sheet that says, after each of them, what that node is.
 const valued = editor => [...new Set([...editor.querySelectorAll(VALUE)].filter(a => a.closest('.lk-editor') === editor).map(a => a.dataset.uuid.toLowerCase()))];
-const valueTags = said => [...said].map(([uuid, tag]) => `.lk-editor ${VALUE.replace('[data-uuid]', `[data-uuid="${uuid}" i]`)}::after { content: "${String(tag).replace(/[\\"\n]/g, ' ')}"; display: inline-block; text-indent: 0; margin-left: .5em; font-family: var(--lk-tag-face); font-size: var(--lk-tag-size); color: var(--lk-quiet); }`).join('\n');
+const valueTags = said => [...said].map(([uuid, tag]) => `.lk-editor ${VALUE.replace('[data-uuid]', `[data-uuid="${uuid}" i]`)}::after { content: "${String(tag).replace(/[\\"\n]/g, ' ')}"; display: inline-block; text-indent: 0; margin-left: 0; font-family: var(--lk-tag-face); font-size: var(--lk-tag-size); color: var(--lk-quiet); }`).join('\n');
 
 /* Logseq lends its editor (Experiments.Components.Editor) only inside a tree it hosts itself. Its guide (experiments_api_guide.md)
    gives it `page`, a page's name; the plugin hands it any node's uuid instead, a bullet's too, and Logseq 2.0.2 draws that node
@@ -1700,6 +1700,7 @@ const OPENED = `
    sidebar and you need to account for that"). */
 @container lk-list (max-width: 300px) {
   .lk-editor :is(.bottom-property-pill, .property-pair.property-panel-row) { grid-template-columns: minmax(0, 1fr) !important; }
+  .lk-editor :is(.bottom-property-pill, .property-pair) .property-k { white-space: normal !important; width: auto !important; max-width: 100% !important; overflow-wrap: break-word; text-overflow: clip; }   /* a name on its own line goes on at its spaces, never cut at the node's edge ("Payment S") */
   .lk-editor :is(.bottom-property-pill, .property-pair) .property-key-inner { max-width: none; }
   .lk-editor :is(.bottom-property-pill, .property-pair.property-panel-row) > :last-child { padding-left: 0 !important; }   /* a value on its own line starts on its name's edge (26 November 2026: "the text must be aligned"); a node's arrow hangs before it, clear of the line, which stands further out here (node.js) */
 }
@@ -1739,8 +1740,13 @@ const OPENED = `
    that does not fit there goes on between its words, its tag whole, never cut with an ellipsis (F203, F186: "Chase Checking…" at 204
    of 220, its tag Bank Account cut away). */
 .lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] { width: calc(100% + 16px) !important; }
-.lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref { white-space: normal !important; overflow-wrap: break-word; padding-left: 16px; text-indent: -16px; }   /* its next lines start where its words do, past the arrow */
-.lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref::before { content: ""; display: inline-block; width: 12px; height: 14px; margin: 0 4px 0 0; vertical-align: -2px; background: var(--lk-off); -webkit-mask: ${ARROW} center / 8px 11px no-repeat; mask: ${ARROW} center / 8px 11px no-repeat; transition: transform .14s ease; cursor: pointer; }
+/* The arrow stands in its own room before the name, and the name and its tag are two pieces on the value's line: the tag beside
+   the name where it fits, else on the next line, whole, on the name's edge (it stood .5em in); the name's next lines on that edge
+   too. Only the name is underlined, as a link is. */
+:is(#lk-none, .lk-editor) :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref { display: flex !important; flex-wrap: wrap; align-items: baseline; column-gap: .5em; white-space: normal !important; overflow-wrap: break-word; padding-left: 16px !important; text-decoration: none !important; }
+:is(#lk-none, .lk-editor) :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref > * { min-width: 0; text-decoration: underline; text-decoration-color: var(--lk-link); text-decoration-thickness: var(--lk-link-width); text-underline-offset: 3px; }
+:is(#lk-none, .lk-editor) :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref:hover > * { text-decoration-color: currentColor; }
+.lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref::before { content: ""; display: inline-block; position: absolute; left: 0; top: 3px; width: 12px; height: 14px; margin: 0; background: var(--lk-off); -webkit-mask: ${ARROW} center / 8px 11px no-repeat; mask: ${ARROW} center / 8px 11px no-repeat; transition: transform .14s ease; cursor: pointer; }
 .lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref:hover::before { background: var(--lk-text); }
 @container lk-list (max-width: 300px) {
   .lk-editor .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container > .block-control-wrap { transform: translateX(-8px); }   /* the node's own dot, with the row's (node.js) */
