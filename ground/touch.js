@@ -1591,6 +1591,11 @@ function addresses(base) {
 /* Where the plugin's lists stand, Logseq's own for the same thing are taken away: its Linked references and its two-way
    property tabs. Only where the plugin's stand (:has), so a plugin that failed to draw leaves Logseq's in place. */
 const HIDES_TAGS = `.ls-page-title .ls-block:has(> .lk-place:not(:empty)) > .is-page-title-row .block-tags, .ls-block-right:has(> .lk-place:not(:empty)) > .block-tags { display: none !important; }
+/* A journal day's title says no tag, as a page whose place is drawn says none at its title (the owner's screenshot, 27 November
+   2026: Logseq's own "Journal" at the date's right end, under the pointer, lower than the date and nearly its size). The journals
+   feed draws no place, so the tag Journal is left out there and on a day's own page in every state; a tag the person gave the
+   day stays. */
+${PAGE}.is-journals .ls-page-title .ls-block-right :is(.block-tag:has(a.tag[data-ref="journal"]), .block-tags:has(> .block-tag:only-child a.tag[data-ref="journal"])) { display: none !important; }
 .ls-block-right > .lk-place { align-self: flex-start; }
 /* The title and the path at its right end stand on one level, the path's middle on the title's, for as long as both fit (the
    owner, 27 November 2026); where they do not, the path drops under the title and starts on its edge. Logseq stacks the row by

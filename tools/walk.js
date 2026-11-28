@@ -167,6 +167,13 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await page.evaluate(() => window.LSPluginCore.reload('logseq-plugin')); await wait(5000);
       return is([(await lists()).map(l => l.lists.length), await page.evaluate(() => { const ids = [...document.querySelectorAll('style[id^="lk-style"]')].map(el => el.id); return ids.length - new Set(ids).size; }), await count('.lk-place')], [[1, 0], 0, 1]);
     });
+    await step('a journal day says no tag at its date in the journals feed, the pointer on the date or not', async () => {   // F142, the owner's screenshot of 27 November 2026
+      await page.evaluate(() => window.logseq.api.push_state('all-journals')); await wait(1800);
+      await page.locator('.journal-item .ls-page-title .block-title-wrap').first().hover(); await wait(400);
+      const shown = await page.evaluate(() => { const tag = document.querySelector('.journal-item .ls-page-title a.tag[data-ref="journal"]'); return !!tag && tag.getClientRects().length > 0 && getComputedStyle(tag.closest('.block-tags')).opacity !== '0'; });
+      await page.mouse.move(5, 300);
+      return is(shown, false);
+    });
     await goto(CHEN);
     await step('at rest the plugin changes nothing on the page, and loaded again it draws the page in one step', async () => {   // F140
       /* Before: the page's place was made under the title and taken away again at every frame, and as the plugin was loaded
