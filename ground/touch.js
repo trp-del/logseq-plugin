@@ -1803,7 +1803,7 @@ ${IN} ${VROWS}:is(:hover, :focus-within) :is(${BLANK})::after { color: var(--lk-
 ${IN} a.page-ref { color: var(--lk-text) !important; text-decoration: underline !important; text-decoration-color: var(--lk-link) !important; text-decoration-thickness: var(--lk-link-width) !important; text-underline-offset: 3px; }
 ${IN} a.page-ref:hover { text-decoration-color: currentColor !important; }
 ${IN} .page-reference > .bracket { display: none !important; }
-${IN} a.tag { font-family: var(--lk-tag-face) !important; font-size: var(--lk-tag-size); color: var(--lk-quiet) !important; text-decoration: none !important; }
+${IN} a.tag { font-family: var(--lk-tag-face) !important; font-size: var(--lk-tag-size); color: var(--lk-quiet) !important; text-decoration: none !important; opacity: 1; }   /* the quiet grey whole, as a tag in a list's line: Logseq lays .7 over it (2.57 : 1) */
 ${IN} a.tag:hover { color: var(--lk-text) !important; }
 ${IN} .block-tag a.hash-symbol { opacity: 0; }
 /* Three tags or more: Logseq folds them to two and a count, and writes each of the two with its # among its letters. The name
