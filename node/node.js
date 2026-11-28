@@ -62,23 +62,27 @@ function mount(holder, uuid, from = '', bare = false) {   // bare: without what 
     tagRule.textContent = G.touch.valueTags(nodes.map(node => [node.uuid, lines.get(node.id)?.tag]).filter(([, tag]) => tag));
   };
   const dugs = new Map();   // the uuid of a value -> the holder of the node dug into
+  const shut = new Set();   // the rows a node dug into has just rolled up under: their room is shut at once, never eased shut after
   const place = () => {
     if (!holder.isConnected) return;
     const wide = G.touch.names(page), col = wide ? Math.min(150, Math.max(56, wide)) + 'px' : '';
     if (page.style.getPropertyValue('--lk-keycol') !== col) page.style.setProperty('--lk-keycol', col);
     sayTags();
     let css = '';
+    for (const row of shut) css += `.lk-open[data-k="${k}"] > .lk-editor ${row} { margin-bottom: 0 !important; transition: none !important; }\n`;
     for (const [value, dug] of dugs) {
       const seat = G.touch.seat(page, value);
       dug.classList.toggle('lk-flow', !seat);
       if (!seat) { dug.style.top = dug.style.left = ''; continue; }
       dug.style.top = Math.round(page.offsetTop + seat.top) + 'px'; dug.style.left = Math.round(page.offsetLeft + seat.left) + 'px';
       css += `.lk-open[data-k="${k}"] > .lk-editor ${seat.mark}::before { transform: rotate(90deg); }\n`;
-      /* Room only once the node has come to rest: one move, not a stutter. The room eases open only as the node first comes in;
-         once it is to change (a node dug further in rolling out or up, words written, the node itself rolling up) it follows the
-         node exactly, frame by frame: eased, it began its move again at every frame and fell behind (the page's title block,
-         which holds every room, stood still and then shrank by hundreds of px at once). */
+      /* Room only once the node has come to rest: one move, not a stutter. The node then rolls out from nothing under its value,
+         and the room follows it exactly, frame by frame, as it does whenever it changes after (a node dug further in rolling out or
+         up, words written, the node itself rolling up). Eased on its own, the room fell behind: the node stood at its whole height
+         over the rows still gliding out of its way, letters over letters (F184), and the page's title block, which holds every
+         room, stood still and then shrank by hundreds of px at once. */
       if (dug.dataset.whole) {
+        if (dug.lkRoom == null) { dug.lkFollows = true; rollIn(dug); }
         const room = dug.offsetHeight;
         if (dug.lkRoom == null) dug.lkRoom = room;
         if (dug.lkClosing || room !== dug.lkRoom) dug.lkFollows = true;
@@ -102,14 +106,21 @@ function mount(holder, uuid, from = '', bare = false) {   // bare: without what 
      by frame (place() follows its height while it rolls), and only then is it taken away. */
   const undig = value => {
     const dug = dugs.get(value); if (!dug || dug.lkClosing) return;
-    const gone = () => { dugs.delete(value); sized?.unobserve(dug); dug.lkOff?.(); dug.remove(); place(); };
+    /* Gone, the room under its value is shut in that same frame: the last of it, which the room had not yet followed down (a slow
+       frame), eased shut after the roll in a second move (F185: 5 to 29 px, then a 1 px jump). */
+    const gone = () => {
+      const seat = G.touch.seat(page, value);
+      if (seat) { shut.add(seat.row); view.setTimeout(() => { shut.delete(seat.row); place(); }, 400); }
+      dugs.delete(value); sized?.unobserve(dug); dug.lkOff?.(); dug.remove(); place();
+    };
     if (!dug.dataset.whole || !holder.isConnected || still(dug)) return gone();
     /* Closed while it still rolls out (Escape a moment after the press): it rolls up from the room it has come to, never first
        opened to its full height (F131: the page pushed 969 px down in one frame, then rolled back up). */
     const seat = G.touch.seat(page, value), row = seat && page.querySelector(seat.row);
-    const room = row ? parseFloat(view.getComputedStyle(row).marginBottom) || 0 : dug.offsetHeight;
+    const room = row ? parseFloat(view.getComputedStyle(row).marginBottom) || 0 : dug.offsetHeight, from = Math.min(room, dug.offsetHeight);
     dug.lkClosing = true;
-    const up = rollUp(dug, 0, Math.min(room, dug.offsetHeight));
+    dug.style.paddingBottom = '0px';   // it rolls up to nothing, its own 6 under it too, so the room under the value closes with it in the one move (a last 6 to 10 eased shut after it: F185)
+    const up = rollUp(dug, 0, from);
     place(); up.then(gone);
   };
   holder.lkDig = value => {
@@ -134,6 +145,18 @@ function roll(holder, from) {
   void holder.offsetHeight;
   holder.style.transition = 'height .16s ease-out'; holder.style.height = `${full}px`;
   holder.addEventListener('transitionend', done);
+}
+// A node dug into rolls out under its value from nothing, its own room under it with it (the place's room follows it, frame by frame).
+function rollIn(dug) {
+  const view = dug.ownerDocument.defaultView, full = dug.offsetHeight, pad = view.getComputedStyle(dug).paddingBottom;
+  if (!full || still(dug)) return;
+  const names = ['height', 'padding-bottom', 'overflow', 'transition'];
+  const done = event => { if (event && (event.target !== dug || event.propertyName !== 'height')) return; dug.removeEventListener('transitionend', done); view.clearTimeout(cap); if (!dug.lkClosing) for (const name of names) dug.style.removeProperty(name); };
+  const cap = view.setTimeout(done, 400);
+  dug.style.height = '0px'; dug.style.paddingBottom = '0px'; dug.style.overflow = 'hidden';
+  void dug.offsetHeight;
+  dug.style.transition = 'height .16s ease-out, padding-bottom .16s ease-out'; dug.style.height = `${full}px`; dug.style.paddingBottom = pad;
+  dug.addEventListener('transitionend', done);
 }
 // The same motion back up, before a thing is taken away: to nothing, or to a height (an opened node rolls up to its line's).
 // Answers once it is up (at once where less motion is asked for, or where nothing of it shows yet).
