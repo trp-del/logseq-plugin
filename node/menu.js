@@ -45,6 +45,8 @@
      G.outline.ARROW             the fold arrow's markup (lk-outline-fold): down while the tag is open, shown under the pointer and
                                  always once folded, as Logseq's own
    A line keeps what it shows; what is folded is folded in every place, by the tag's name (G.folds).
+   opts.keys: a name for a list standing for one of Logseq's own (the class lk-<name>; Escape goes on to close Logseq's); opts.open:
+   an outline with every tag shown, none folded away; item.path: a tag shown only so that what is under it is seen in its place.
    opts.quiet: a list offered while a bullet is being written, as Logseq offers its own: the keys stay in the bullet, nothing is
    lit until an arrow is pressed, Enter takes only a lit line, Escape lets go, and any other key lets go and goes on into the
    bullet, so carrying on writing is the answer no. opts.lit: the line of a quiet list that is lit from the start. */
@@ -76,14 +78,14 @@ G.outline = {
 G.menu = (at, items, opts = {}) => { close?.(); return make(at, items, opts, null); };
 function make(at, items, opts, parent) {
   const from = at.from || at, doc = from.ownerDocument, win = doc.defaultView;
-  const menu = doc.createElement('div'); menu.className = 'lk-menu'; menu.setAttribute('role', 'menu');
+  const menu = doc.createElement('div'); menu.className = 'lk-menu' + (opts.keys ? ' lk-' + opts.keys : ''); menu.setAttribute('role', 'menu');
   const tree = items.some(item => item.depth != null);   // tags as an outline: each a bullet, a line down from it along the tags under it
   if (tree) menu.classList.add('lk-menu-tree');
   menu.innerHTML = (opts.find ? `<input class="lk-menu-find" type="text" placeholder="${G.esc(opts.find === true ? 'Find' : opts.find)}" aria-label="${G.esc(opts.find === true ? 'Find' : opts.find)}" spellcheck="false" autocomplete="off">` : '') + items.map((item, i) => item.gap ? '<div class="lk-gap"></div>' : item.group ? `<div class="lk-group">${G.esc(item.group)}</div>`
-    : `<button type="button" class="lk-item${item.sub ? ' lk-has-sub' : ''}${item.on ? ' on' : ''}${item.goes ? ' lk-goes' : ''}" role="menuitem" data-i="${i}" data-also="${G.esc(item.also || '')}" data-face="${item.face || ''}" style="${tree ? `padding-left: ${(item.depth || 0) * STEP}px; ` : ''}--lk-d: ${item.depth || 0}"${opts.quiet ? ' tabindex="-1"' : ''}><span class="lk-item-icon">${item.icon || ''}</span>${tree ? `${G.outline.ARROW}<span class="lk-item-bul" aria-hidden="true"></span>` : ''}<span class="lk-item-word">${G.esc(item.word)}</span>${item.value && !item.sub ? `<span class="lk-item-value">${G.esc(item.value)}</span>` : ''}${item.on ? `<span class="lk-item-on">${G.touch.icon('check', 14)}</span>` : ''}${item.sub ? `<span class="lk-item-sub">${G.touch.icon('chevron-right', 14)}</span>` : ''}</button>`).join('');
+    : `<button type="button" class="lk-item${item.sub ? ' lk-has-sub' : ''}${item.on ? ' on' : ''}${item.goes ? ' lk-goes' : ''}${item.path ? ' lk-path' : ''}" role="menuitem" data-i="${i}" data-also="${G.esc(item.also || '')}" data-face="${item.face || ''}" style="${tree ? `padding-left: ${(item.depth || 0) * STEP}px; ` : ''}--lk-d: ${item.depth || 0}"${opts.quiet ? ' tabindex="-1"' : ''}><span class="lk-item-icon">${item.icon || ''}</span>${tree ? `${G.outline.ARROW}<span class="lk-item-bul" aria-hidden="true"></span>` : ''}<span class="lk-item-word">${G.esc(item.word)}</span>${item.value && !item.sub ? `<span class="lk-item-value">${G.esc(item.value)}</span>` : ''}${item.on ? `<span class="lk-item-on">${G.touch.icon('check', 14)}</span>` : ''}${item.sub ? `<span class="lk-item-sub">${G.touch.icon('chevron-right', 14)}</span>` : ''}</button>`).join('');
   doc.body.appendChild(menu);
   const outline = tree ? [...menu.querySelectorAll('.lk-item')] : [], nameOf = row => items[Number(row.dataset.i)].word;
-  const foldUp = () => G.outline.fold(outline, outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: nameOf(row) })));
+  const foldUp = () => opts.open ? null : G.outline.fold(outline, outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: nameOf(row) })));
   const fold = (row, on = !row.classList.contains('lk-shut')) => { if (!row?.classList.contains('lk-kids')) return false; G.folds.set(nameOf(row), on); foldUp(); lightUnder(row); return true; };
   // A key that folds: Cmd-Up and Cmd-Down as in Logseq's outline; Left and Right where the keys are not typing.
   const foldKey = (event, row, plain) => {
@@ -199,7 +201,7 @@ function make(at, items, opts, parent) {
     if (event.key === 'ArrowDown') light(lit + 1);
     else if (event.key === 'ArrowUp') light(lit < 0 ? -1 : lit - 1);
     else if ((event.key === 'Enter' || event.key === 'Tab') && lit >= 0) take(rows()[lit]);
-    else if (event.key === 'Escape') done(false);
+    else if (event.key === 'Escape') { done(false); if (opts.keys) return; }   // a list standing for Logseq's own: Escape goes on, to close that one too
     else { if (!/^(Shift|Control|Alt|Meta|CapsLock)$/.test(event.key)) done(false); return; }   // writing on: let go, and the key goes on into the bullet
     event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.();
   };

@@ -26,7 +26,7 @@ Each layer uses only the layers under it. `node tools/layers.js` fails if a file
 | 1 The node | `node/` | One line for any node. A press opens the node in place as Logseq's own editor, with the lists of what points at it underneath, each row a line that opens in turn. What the plugin changes carries a small faint Undo arrow right after its words. One table, its rows sorted by a press on a column's name and held in groups that fold (Ontology's properties). |
 | 2 The node's page | `page/` | Relations: under a page, one list for each property that points at it, then where it is mentioned. At the right end of a page's title, its tags and the tags above them; on a tag's page, its parent above the title. |
 | 3 Arriving | `arrive/` | Search: a section of the right sidebar to reach any node by its words, a kind or a value, opening in the main view. Todo: your open tasks by day, on a page of its own and in the right sidebar. |
-| 4 Writing | `write/` | Sure values: on leaving a bullet, what its words say for certain is written into its empty properties. Where a tag sits: Logseq's own list of tags says the tags each one sits under. A new tag asks where it goes, and a new page asks what it is. Not built yet: guessed values. |
+| 4 Writing | `write/` | Sure values: on leaving a bullet, what its words say for certain is written into its empty properties. Typing # shows your tags as an outline. A new tag asks where it goes, and a new page asks what it is. Not built yet: guessed values. |
 | 5 Tending | `tend/` | Ontology: your tags as an outline and your properties as a table, on a page of its own and in the right sidebar; a press on a name goes to its page. Move values: the values of one property put into another. |
 | Beside the stack | `beside/` | Two pages side by side: ⌘-click a link and its page opens beside the one you are on. Focusing into a bullet and out glides. The key sheet: Option held alone shows the keys. Export: a page or some bullets out as a printed page (PDF) or as Markdown, with a preview whose words can be changed first. Update plugins: two keys bring every plugin to its newest: Logseq's own updater for those it installed (from its marketplace or a GitHub release), a reload for those from a folder. Alfred: the plugin answers the Alfred workflow (`alfred/`), so a node is found, seen whole and changed from Alfred as on its own page. |
 
@@ -453,11 +453,11 @@ or a / after. Mail addresses, file names, code, page names and a property's valu
 in are touched, and never one you are writing in at that moment: gone back into at once, a bullet gets its link when you
 next leave it.
 
-### Where a tag sits (`write/where.js`)
+### Tags as an outline on # (`write/where.js`)
 
-In Logseq's own list of tags, the one that opens when you type `#`, each of your tags is followed by the tags it sits under, up
-to the top ("Purchase  Payment Event / Occurrent"). The list, its order and its keys stay Logseq's. A name two of your tags
-share gets no path.
+Typing `#` while writing shows your tags as their outline, each under the tags it sits under, in place of Logseq's flat list.
+Words typed narrow it to the tags Logseq's list finds, those they sit under shown in a quieter ink; Logseq's other lines
+(Task, Card, New tag and the rest) follow. Up and Down walk, Enter or Tab or a press takes, Escape lets go.
 
 ### A new tag asks where it goes (`write/place.js`)
 

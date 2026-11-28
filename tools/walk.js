@@ -642,13 +642,13 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
     });
     // ---- Writing: where a tag sits, and where a new tag goes
     const tagged = await box.frame().evaluate(async u => (await logseq.Editor.appendBlockInPage(u, '')).uuid, OCT7);
-    await step('Logseq\'s own list of tags says where each tag sits', async () => {
+    await step('typing # shows the tags as an outline, the found ones with those they sit under', async () => {
       await wait(600); await box.frame().evaluate(u => logseq.Editor.editBlock(u), tagged); await wait(700);
       await page.keyboard.type('Scan #Hosp', { delay: 50 }); await wait(900);
-      const where = await page.evaluate(() => [...document.querySelectorAll('.ui__popover-content a.menu-link')].filter(a => /^Hospital/.test(a.innerText)).map(a => a.querySelector('.lk-where')?.innerText));
+      const shown = await page.locator('.lk-menu.lk-tagging .lk-item:visible').allInnerTexts();
       for (let i = 0; i < 4; i++) await page.keyboard.press('Backspace');
       await wait(500);
-      return is(where, ['Organization / Entity', 'Occurrence']);   // Hospital, and Hospitalization
+      return is([['Organization', 'Hospital'].every(name => shown.some(line => line.trim() === name)), shown.some(line => line.trim() === 'Consultation')], [true, false]);
     });
     await step('a tag made while writing asks where it goes: an arrow and Enter put it there, and the keys stay in the bullet', async () => {
       await page.keyboard.type('Zzward', { delay: 50 }); await wait(900); await page.keyboard.press('Enter'); await wait(1500);

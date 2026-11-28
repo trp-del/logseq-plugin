@@ -54,7 +54,7 @@
                               are what its box held when it was left, as a person reads them (a link by its name, where
                               the graph keeps its id). Gives back what stops it. Only looks on: nothing of Logseq's editor is
                               touched while it is written in
-     touch.tagList(say)       words after each tag's name in Logseq's own list of tags (the one on "#"): say(name) -> words
+     touch.tagList(show)      Logseq's own list of tags (the one on "#") drawn out of sight, what it holds handed to show
      touch.key(combo, fn)     a key taken before Logseq sees it ('mod+k', 'mod+.'), matched by its place on the keyboard; gives
                               back what lets it go. fn answers false to leave the press to Logseq after all
      touch.glide              focusing into a bullet and out, in the main view (beside/glide.js decides, this draws):
@@ -1036,25 +1036,28 @@ function key(combo, fn) {
   host().addEventListener('keydown', onKey, true);
   return () => host().removeEventListener('keydown', onKey, true);
 }
-/* Logseq's own list of tags, the one that opens on "#" in a bullet. say(name) answers the words to stand after a tag's name
-   there, or ''. Logseq draws the rows again at every letter, so each pass sets the words anew. Gives back what takes them out. */
-function tagList(say) {
-  const LIST = '.ui__popover-content[data-editor-popup-ref="page-search-hashtag"]';
+const TAG_LIST = '.ui__popover-content[data-editor-popup-ref="page-search-hashtag"]';
+// Logseq's list of tags out of sight, its holder and all in it, which would catch the presses meant for ours.
+const TAGGING = `${TAG_LIST}, [data-base-ui-portal]:has(${TAG_LIST}) { opacity: 0 !important; } ${TAG_LIST}, ${TAG_LIST} *, [data-base-ui-portal]:has(${TAG_LIST}), [data-base-ui-portal]:has(${TAG_LIST}) * { pointer-events: none !important; }`;
+/* Logseq's list of tags, the one that opens on "#" while writing. It stays Logseq's, drawn out of sight, and what it holds is
+   handed on: show({ rows: [{ name, press() }], typed, at }) at every change of it, and show(null) as it goes;
+   press() takes that line as a press on it does, and at is the field being typed in. show() answers whether its own list stands, so that one let go while
+   Logseq's is still open is asked for again. Gives back what takes it away. */
+function tagList(show) {
+  const doc = host();
+  let last = '', open = false;
   const off = watch(() => {
-    const list = host().querySelector(LIST);
-    if (!list) return;
-    for (const row of list.querySelectorAll('a.menu-link')) {
-      const line = row.querySelector('.flex-row.items-start');
-      if (!line) continue;
-      let note = [...line.children].find(child => child.classList.contains('lk-where')) || null;
-      const name = [...line.childNodes].filter(node => node !== note).map(node => node.textContent).join('').trim();
-      let words = ''; try { words = String(say(name) || ''); } catch (error) { words = ''; }
-      if (!words) { note?.remove(); continue; }
-      if (!note) { note = host().createElement('span'); note.className = 'lk-where'; line.appendChild(note); }
-      if (note.textContent !== words) note.textContent = words;
-    }
+    const list = doc.querySelector(TAG_LIST);
+    if (!list) { if (open) { open = false; last = ''; show(null); } return; }
+    const rows = [...list.querySelectorAll('a.menu-link')].map(el => ({ name: (el.querySelector('.flex-row.items-start') || el).textContent.trim(), press: () => el.click() })).filter(row => row.name);
+    const from = doc.activeElement, words = typeof from?.value === 'string' ? from.value.slice(0, from.selectionStart) : '', typed = words.slice(words.lastIndexOf('#') + 1);
+    const now = rows.map(row => row.name).join('\n') + '|' + typed;
+    open = true;
+    if (!rows.length) return;
+    if (now === last && show()) return;
+    if (show({ rows, typed, at: from || list })) last = now;
   });
-  return () => { off(); for (const note of host().querySelectorAll(`${LIST} .lk-where`)) note.remove(); };
+  return () => { off(); show(null); };
 }
 /* A press on a node's cell under "Tags" in one of Logseq's tables (a click, or Enter on the cell) calls open(cell, uuid) in
    place of Logseq's flat list of tags. A tag in the cell is Logseq's own: a press on it goes where it went. Gives back what
@@ -2674,5 +2677,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
