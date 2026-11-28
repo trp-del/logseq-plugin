@@ -265,7 +265,8 @@ again: a sidebar the key had opened is shut, and the keys go back to the bullet 
   its nodes hold ("mei" lights Dr. Mei Chen under Provider). Tab takes the lit choice as a piece of the line.
 - A node named exactly the words typed is found even when Logseq's own search misses it (its index can lack older notes;
   "Rebuild search index" among Logseq's commands mends it). The corner's search finds it the same way.
-- Plain words: Logseq's own search answers: what holds the words first, then what holds them in a value (said after the words),
+- Plain words: Logseq's own search answers: what holds the words first, then what holds them in a value (said after the words, a link in it read by
+  the node's name),
   then the rest Logseq found; grouped by kind, the kinds among them offered above. The typed letters are marked a step heavier.
 - A kind taken: its nodes (and those of the kinds under it), newest first, and above them what they hold to narrow by, each
   value with how many hold it, then the months. A value or month pressed becomes a piece; words narrow further. Of many
@@ -762,17 +763,23 @@ What it reads, writing nothing:
   as an outline (each bullet with every tag it has), and what points at it, as Relations lists it. A property set to "Hide by
   default" in Logseq is not among them, as it is not on the node's own page.
 - `candidates` (what a node property can hold), `tags` (your tags as an outline), `markdown` (a bullet with those under it, or a
-  node whole, written by `core/markdown.js`), `todoList` (your open tasks, grouped as Todo's sidebar section groups them).
+  node whole, written by `core/markdown.js`), `todoList` (your open tasks, grouped as Todo's sidebar section groups them),
+  `todoRead` (what `todoAdd` would write: the words, and the day they say). A link to another node reads by that node's name,
+  a link to a bullet as much as a link to a page.
 - For files: `check` (each file's name, and the node it already is in the graph) and `progress` (how far the last `add` is).
-- `show` writes nothing either: it sends Logseq to a node, a page or a bullet.
+- `show` sends Logseq to a node: a page is shown; a bullet is shown on its page, scrolled to, as Logseq's own
+  `scrollToBlockInPage` does, and the bullets it is folded under are unfolded first (each unfold is a step of Logseq's Undo, as
+  one by hand is).
 
 What it writes, each through the same writes as in Logseq:
 
 - `setWords` (a bullet's words, as they were read and changed: every link and tag the bullet already held stays the link it
   is), `newBullet`, `move` (a bullet in or out, as Tab and Shift-Tab), `remove` (a bullet, with those under it), `tag` (a tag
-  put on, or taken off where it is on), `status` and `todoStatus` (a task's status).
+  put on, or taken off where it is on), `status` and `todoStatus` (a task's status). A node no longer in the graph is refused
+  before anything is written, so no step of Undo is counted for it; `todoStatus` leaves a node that is not a task as it is
+  (Home lights pages too).
 - `setValue`: a property's value: a set choice or a node picked, words, a number, a day (its journal page made if there is
-  none), a tick box turned over; asked to clear, it empties a property of any kind. A change the ground refuses because a value
+  none, and taken back with the value by `undo`), a tick box turned over; asked to clear, it empties a property of any kind. A change the ground refuses because a value
   has bullets written under it is answered in the plugin's words, with what to do.
 - `todoAdd`: a task at the end of today's journal; a day said in its words becomes its Deadline.
 - `append`: a bullet at the end of a page. `note`: a note from outside at the end of today's journal, of the page open in
@@ -783,7 +790,7 @@ What it writes, each through the same writes as in Logseq:
   bullets an `add` made.
 
 Every change answers the node read afresh and how many steps of Logseq's Undo it took. Every refusal reaches a panel in
-the plugin's words, never Logseq's, and shows no notice in Logseq. `undo` (and Todo's `todoUndo`) takes
+the plugin's words, never Logseq's, and shows no notice in Logseq; an answer that only reads says only what could not be read. `undo` (and Todo's `todoUndo`) takes
 back only what Alfred changed last on the node it names, in as many steps as that change took, and refuses, taking nothing
 back, once anything else has changed in the graph: Logseq's Undo would then take back that later change. A day typed as words
 ("nov 18", "2026-11-18", "tomorrow") is read by `core/days.js`; what it cannot read is refused, never guessed. The part can

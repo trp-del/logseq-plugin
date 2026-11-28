@@ -61,6 +61,9 @@
      write.day(day)                 a day's journal page, made if there is none; answers its uuid
      write.dayPage(day)             the same, answered as { uuid, steps }: steps is 1 where the page had to be made (a step
                                     of Logseq's Undo of its own), else 0
+     write.unfold(uuid)             the bullets a bullet is folded under, unfolded, so it can be shown on its page; answers how
+                                    many: each is a step of Logseq's Undo, as an unfold by hand is (tried in Logseq 2.0.2, 28
+                                    November 2026: one Undo folded the bullet again and left the change made before it)
      write.undo()                   Logseq's Undo
    Logseq's calls as the running Logseq takes them (2.0.2, tried 27 November 2026), where its documentation says otherwise or
    nothing: deletePage and renamePage take a page's uuid (renamePage refuses a name: "Invalid page uuid"); several values go in
@@ -374,6 +377,17 @@ G.write = {
     const words = [`${String(what).replace(/[\s.:]+$/, '')}: ${why(error)}.`, error?.left, error?.then, then].filter(Boolean).join(' ');
     if (!quiet) G.say(words, 'warning');
     return words;
+  },
+  async unfold(uuid) {
+    const at = await logseq.Editor.getBlock(sure(uuid)), page = at?.page?.id;
+    let steps = 0;
+    for (let up = at?.parent?.id, seen = 0; up && up !== page && seen < 100; seen++) {
+      const above = await logseq.Editor.getBlock(up);
+      if (!above) break;
+      if (above['collapsed?']) { await logseq.Editor.setBlockCollapsed(above.uuid, false); steps++; }
+      up = above.parent?.id;
+    }
+    return steps;
   },
   undo: () => logseq.App.invokeExternalCommand('logseq.editor/undo'),
 };

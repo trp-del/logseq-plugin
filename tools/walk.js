@@ -1429,6 +1429,68 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       }
       return is(got, []);
     });
+    /* Alfred's answers (28 November 2026, round rundown-070: F201, F217, F130, F221, F60, F235), each asked as the workflow asks
+       it. What a step makes is named Zza… and taken away at the end. */
+    const ask = (name, request) => page.evaluate(([name, request]) => window.logseq.api.invoke_external_plugin_cmd('logseq-plugin', 'models', name, [request]), [name, request]);
+    const todayOf = () => box.frame().evaluate(async () => (await logseq.Editor.createJournalPage(new Date().toLocaleDateString('en-CA'))).uuid);
+    const titleOf = uuid => box.frame().evaluate(async u => { const b = await logseq.Editor.getBlock(u); return b ? String(b.title ?? '') : null; }, uuid);
+    await step('Alfred\'s Done on a task deleted since writes nothing, and its Undo then takes nothing back: the words typed in Logseq stay', async () => {   // F201
+      const gone = (await ask('todoAdd', { words: 'Zza a task deleted in Logseq' })).uuid, today = await todayOf();
+      await wait(900); await box.frame().evaluate(u => logseq.Editor.removeBlock(u), gone); await wait(900);
+      const typed = (await box.frame().evaluate(u => logseq.Editor.appendBlockInPage(u, 'Zza typed after the task went'), today)).uuid; await wait(900);
+      const done = await ask('todoStatus', { uuid: gone, status: 'done' }), back = await ask('todoUndo', { uuid: gone }); await wait(1200);
+      const words = await titleOf(typed);
+      await box.frame().evaluate(u => logseq.Editor.removeBlock(u), typed); await wait(600);
+      return is([done.ok, back.ok, words], [false, false, 'Zza typed after the task went']);
+    });
+    await step('Home\'s Done with a page lit leaves the page as it is', async () => {   // F217
+      const status = () => page.evaluate(async u => (await window.logseq.api.datascript_query(`[:find ?s :where [?b :block/uuid #uuid "${u}"] [?b :logseq.property/status ?s]]`)).length, CHEN);
+      const got = await ask('todoStatus', { uuid: CHEN, status: 'done' }); await wait(900);
+      return is([got.ok, got.task, await status()], [true, false, 0]);
+    });
+    await step('a day set from Alfred whose journal page had to be made is taken back whole by Alfred\'s Undo, the page with it', async () => {   // F130
+      const REPORT = '5a000000-0000-4000-8000-00000000000c', day = '00000001-2031-0715-0000-000000000000';
+      const pageThere = () => page.evaluate(async u => (await window.logseq.api.datascript_query(`[:find ?b :where [?b :block/uuid #uuid "${u}"] (not [?b :logseq.property/deleted-at])]`)).length, day);
+      const before = await pageThere(), node = (await ask('node', { uuid: REPORT })).node, prop = node.props.find(one => one.kind === 'date' && !one.many), was = prop.values.map(v => v.text);
+      const set = await ask('setValue', { node: REPORT, ident: prop.ident, text: '2031-07-15' }); await wait(1600);
+      const made = await pageThere(), back = await ask('undo', { node: REPORT }); await wait(1600);
+      const now = (await ask('node', { uuid: REPORT })).node.props.find(one => one.ident === prop.ident).values.map(v => v.text);
+      return is([before, set.steps, made, back.steps, await pageThere(), JSON.stringify(now) === JSON.stringify(was)], [0, 2, 1, 2, 0, true]);
+    });
+    await step('a node whole reads a link to a bullet by the bullet\'s words, and writing the words back keeps the link', async () => {   // F221
+      const VIDEO = '6a000000-0000-4000-8000-00000000001b', today = await todayOf();
+      const made = (await box.frame().evaluate(([u, v]) => logseq.Editor.appendBlockInPage(u, `Zza see [[${v}]] again`), [today, VIDEO])).uuid; await wait(1200);
+      const line = (await ask('node', { uuid: today })).node.lines.find(one => one.uuid === made);
+      const read = [line.words.includes(VIDEO), /^Zza see \[\[.*Dr\. Mei Chen.*\]\] again$/.test(line.words)];
+      await ask('setWords', { node: today, uuid: made, words: line.words + ' and more' }); await wait(1200);
+      const kept = await titleOf(made);
+      await box.frame().evaluate(u => logseq.Editor.removeBlock(u), made); await wait(600);
+      return is([...read, kept], [false, true, `Zza see [[${VIDEO}]] again and more`]);
+    });
+    await step('Show in Logseq on a task folded under its bullet shows its page, unfolded, with the task on screen', async () => {   // F60
+      const TASK = '8a000000-0000-4000-8000-000000000080', PARENT = '6a000000-0000-4000-8000-00000000001c';
+      await box.frame().evaluate(u => logseq.Editor.setBlockCollapsed(u, true), PARENT); await goto('home');
+      const got = await ask('show', { uuid: TASK }); await wait(2200);
+      const shown = await page.evaluate(u => { const el = document.querySelector(`#main-content-container .ls-block[blockid="${u}"]`), box = el && el.getBoundingClientRect(); return [!!el, !!box && box.top >= 0 && box.bottom <= innerHeight]; }, TASK);
+      const at = await page.evaluate(() => window.logseq.api.get_current_page().then(p => p && p.uuid));
+      return is([got.ok, at, ...shown], [true, OCT7, true, true]);
+    });
+    await step('Todo in Alfred says before ↩ the words and the day it will write', async () => is(await ask('todoRead', { words: 'Call the clinic by friday' }).then(got => [got.words, !!got.day]), ['Call the clinic', true]));   // F235
+    await step('Search reads a link in a value by the node\'s name, as Logseq draws it, never by its id', async () => {   // F230, one reading with F221 (read.linksNamed)
+      const made = await box.frame().evaluate(async ([chen]) => {
+        const G = window.PluginDoor, prop = await G.write.newProperty('Zza notes', 'default', false), pg = await logseq.Editor.createPage('Zza mention', {}, { redirect: false });
+        const one = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zza recheck mention'); await new Promise(r => setTimeout(r, 900)); G.read.forget();
+        await G.write.setText(one.uuid, prop.ident, `ask [[${chen}]] about the dosagezzq`);
+        return { page: pg.uuid, prop: prop.uuid };
+      }, [CHEN]);
+      await wait(1200); await page.keyboard.press('Escape'); await goto(OCT7);
+      await page.keyboard.press('Meta+k'); await wait(1500); await page.locator('.lk-search .lk-field').fill(''); await page.keyboard.type('dosagezzq', { delay: 30 }); await wait(1800);
+      const why = await page.evaluate(() => [...document.querySelectorAll('.lk-search .lk-row')].filter(r => /Zza recheck/.test(r.textContent)).map(r => [...r.querySelectorAll('.lk-why')].map(el => el.textContent).join(' ')));
+      await page.locator('.lk-search .lk-field').fill(''); await page.keyboard.press('Escape'); await wait(400);
+      await box.frame().evaluate(async ({ page, prop }) => { await logseq.Editor.deletePage(page); await logseq.Editor.deletePage(prop).catch(() => {}); }, made); await wait(600);
+      return is(why, ['ask Dr. Mei Chen about the dosagezzq']);
+    });
+    /* end of Alfred's answers */
     /* The ground's writes, each asked of the plugin as a part asks it (27 November 2026: six faults found by reading, mended
        in ground/, each a step here that fails on the plugin as it was). What a step makes is named Zzg… and taken away at
        the end. A refusal is asked for on purpose in three of them: what Logseq itself says of it then is not counted

@@ -28,13 +28,15 @@ wrote. When it did not (Logseq refused, the plugin is off or does not answer), t
   opened last. Typing finds as Logseq's search does and lights a kind whose name starts with the letters: ⇥ or a press takes
   the kind, which then stands before the line with its nodes under it, newest first, narrowed by what you type; ⌘⌫ lets it go.
   ↩ reads the lit node here, ⌘↩ opens it in Logseq. The last row takes the words typed to Add. With a task lit, ⌘D is done, ⌘G
-  doing, and ⌘Z takes that back.
+  doing, and ⌘Z takes that back; with a page or a bullet that is no task lit, they do nothing.
 - **Add**, `lt` (today) and `la` (the page open in Logseq): the tag line above the words reads none until you pick a tag: ⌘T
   lists all your tags in their tree, filtered as you type, and ↩ takes the lit one. No tag is guessed. ↩ writes the note with
   its tag, ⌥↩ the words alone. The destination is a menu at the foot. Once added: where it was written, Undo (⌘Z, which brings
   the words back to try again), Show in Logseq (⌘O), Add another (↩).
-- **Todo**, `ltd`: the Todo page's list, grouped as it is there. Typing filters; ↩ with words adds a task ("by friday" is its
-  Deadline); ⌘D done, ⌘G doing, ⌘Z takes back what the panel changed last, ⌘O shows the task in Logseq.
+- **Todo**, `ltd`: the Todo page's list, grouped as it is there. Typing filters, and the line under the field says what ↩ will
+  add: the words, and the day they say as its Deadline ("Call the clinic by friday" adds "Call the clinic", deadline Friday);
+  ⌘D done, ⌘G doing, ⌘Z takes back what the panel changed last, ⌘O shows the task on its page in Logseq, unfolded and scrolled
+  to. A task deleted in Logseq since the list was drawn is said to be gone, and nothing is written.
 - **Search**, `ls`: Logseq's own search, each node with its kind and day. The lit one shows whole in the pane beside the
   list: its name and tags, what it holds, the start of its outline, how much points at it. ↩ opens it here, ⌘↩ opens it in
   Logseq, ⌘C copies it whole as Markdown.
@@ -68,7 +70,8 @@ wrote. When it did not (Logseq refused, the plugin is off or does not answer), t
   it, and where it goes (today, the open page, a page named after the source). Undo takes the quote and your words back together.
   Files go to the files tray.
 - `lp Name [#Tag]` lists the pages with that name as you type; ↩ shows the lit one in Logseq, and the last row makes a page of
-  the words typed when no page has that very name. `lpic` adds the picture on the clipboard, and **Add to Logseq as a page** puts
+  the words typed when no page has that very name. A tag runs from its # to the next # or the end, so `#Symptom Log` is one
+  tag; a tag that does not exist is refused before anything is made. `lpic` adds the picture on the clipboard, and **Add to Logseq as a page** puts
   a selection on a page of its own.
 
 The toast says what was added, or what went wrong, for the commands without a panel.
@@ -86,7 +89,7 @@ Everything is asked of the plugin through the API's `logseq.App.invokeExternalPl
 `["logseq-plugin", "models", "<name>", [request]]`, one way (`ask` in `logseq.js`): no answer, and an answer of
 `{ ok: false, said }`, are both errors with words to show, so nothing is read as done that was not. Add and a selection ask
 `note` (the words, where they go, the picked tag, your own words under them) and `tags`; Todo asks `todoList`, `todoAdd`,
-`todoStatus` and `todoUndo`; Home asks `browse`; Show in Logseq asks `show`; files ask `check`, `add`, `progress` and `unadd`.
+`todoStatus`, `todoUndo` and `todoRead`; Home asks `browse`; Show in Logseq asks `show`; files ask `check`, `add`, `progress` and `unadd`.
 Words and links added without a panel go to `append`, which sets down a bullet being written in Logseq for the moment, so Logseq
 makes no tag named by an id out of a #tag in it. Without the plugin, words and pages go through Logseq's HTTP API
 (`appendBlockInPage`, `createPage`, `addBlockTag`).

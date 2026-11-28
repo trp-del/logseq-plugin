@@ -127,19 +127,24 @@ function openPage() {
   return page;
 }
 
-// A page by its name, made when there is none. A "#Tag" at the end of the words is an existing tag put on the page.
+/* A page's name and its tags, as typed after lp: a # after a space starts a tag, which runs to the next # or the end, so a tag
+   of several words is one tag (#Made Up Tag, or #[[Made Up Tag]]). Logseq reads a # in a page's name so too, and would make
+   the tag: every tag is read here, so none is ever left in the name. */
+function nameAndTags(words) {
+  const typed = String(words || "").trim(), at = typed.search(/(^|\s)#/);
+  if (at < 0) return { name: typed, tags: [] };
+  const tags = typed.slice(at).trim().split(/(?:^|\s+)#/).map(function (t) { return t.trim().replace(/^\[\[(.*)\]\]$/, "$1").trim(); }).filter(Boolean);
+  return { name: typed.slice(0, at).trim(), tags: tags };
+}
+const told = text => Object.assign(new Error(text), { told: true });   // words that already say what was not done
+// A page by its name, made when there is none. The tags typed after it are tags of yours put on the page.
 function pageNamed(words) {
-  let name = String(words || "").trim();
-  const tags = [];
-  const tagged = /^(.*?)((?:\s+#[^\s#]+)+)\s*$/.exec(name);
-  if (tagged) {
-    name = tagged[1].trim();
-    tagged[2].trim().split(/\s+/).forEach(function (t) { tags.push(t.slice(1)); });
-  }
-  if (!name) throw new Error("Give the page a name");
-  tags.forEach(function (tag) {   // before the page is made, so a wrong tag leaves nothing behind
+  const typed = nameAndTags(words), name = typed.name, tags = typed.tags;
+  if (!name) throw told(tags.length ? "Give the page a name before its tag" : "Give the page a name");
+  const ids = tags.map(function (tag) {   // before the page is made, so a wrong tag leaves nothing behind
     const found = safeCall(function () { return api("logseq.Editor.getTagsByName", [tag]); }) || [];
-    if (!found.length) throw new Error("There is no tag named " + tag);
+    if (!found.length || !nodeUuid(found[0])) throw told("There is no tag named " + tag + ". Make the tag in Logseq first.");
+    return nodeUuid(found[0]);
   });
   let page = api("logseq.Editor.getPage", [name]);
   let made = false;
@@ -147,10 +152,15 @@ function pageNamed(words) {
     page = api("logseq.Editor.createPage", [name, {}, { redirect: false, createFirstBlock: false }]);
     made = true;
   }
-  if (!page || !nodeUuid(page)) throw new Error("The page “" + name + "” could not be made");
-  tags.forEach(function (tag) {
-    try { api("logseq.Editor.addBlockTag", [nodeUuid(page), tag]); }
-    catch (error) { if (/Not a tag/i.test(error.logseq || messageFrom(error))) throw new Error("There is no tag named " + tag); throw error; }
+  if (!page || !nodeUuid(page)) throw told("The page “" + name + "” could not be made.");
+  tags.forEach(function (tag, i) {
+    try { api("logseq.Editor.addBlockTag", [nodeUuid(page), ids[i]]); }
+    catch (error) {
+      // The page stands, found or made: what was not done is the tag alone, said with why.
+      const logseqs = String(error.logseq || messageFrom(error));
+      const why = /Not a tag/i.test(logseqs) ? "there is no tag named " + tag : /built-in/i.test(logseqs) ? "it is one of Logseq’s own pages, which take no tag" : "Logseq refused it";
+      throw told((made ? "Made the page “" + nodeTitle(page) + "”, but #" : "#") + tag + " was not put on " + (made ? "it" : "the page “" + nodeTitle(page) + "”") + ": " + why + ".");
+    }
   });
   return { page: page, made: made, tags: tags };
 }
@@ -741,7 +751,7 @@ function homeUntake(words, state, index) {
 function homeStatus(go, status, words, state) {
   if (go.indexOf("read:") !== 0) return JSON.stringify({});
   const uuid = go.slice(5);
-  try { ask("todoStatus", { uuid: uuid, status: status }); }
+  try { if (ask("todoStatus", { uuid: uuid, status: status }).task === false) return JSON.stringify({}); }   // a page or a bullet lit: nothing is done
   catch (error) { return redOn("hCount", error); }
   const out = JSON.parse(homeAnswerFind(words, homeState(state), go, (status === "done" ? "Done" : "Set to " + status) + ".   Undo ⌘Z"));
   out.variables.h_last = uuid;
@@ -755,9 +765,9 @@ function homeUndo(uuid, words, state) {
   out.variables.h_last = "";
   return JSON.stringify(out);
 }
-/* A node shown in Logseq, a page or a bullet, by the plugin ("show"): Logseq goes to it as a press on its name does there.
-   Logseq 2.0.2 has no call from outside that scrolls to a bullet (the documented scrollToBlockInPage is carried out inside a
-   plugin). Without the plugin Logseq's own pushState shows it. */
+/* A node shown in Logseq, a page or a bullet, by the plugin ("show"): a page is shown; a bullet is shown on its page, scrolled
+   to and unfolded, by Logseq's scrollToBlockInPage, which is carried out inside a plugin (Logseq 2.0.2's HTTP server has no
+   such call). Without the plugin Logseq's own pushState shows it. */
 function showInLogseq(uuid) {
   if (!uuid) return;
   try { ask("show", { uuid: uuid }); }
@@ -800,9 +810,11 @@ function todoAnswer(note, lit) {
   return JSON.stringify(out);
 }
 function todoRead(words) {
-  // What ↩ would add, said before it is added: the words and the day read from them.
+  // What ↩ would add, said before it is added: the words and the day read from them, read by the plugin as todoAdd reads them.
   if (!words.trim()) return JSON.stringify({ update: { ids: { tNote: { text: "" } } } });
-  return JSON.stringify({ update: { ids: { tNote: { text: "↩ adds “" + words.trim() + "” as a task on today's journal", colour: SECONDARY } } } });
+  let task = { words: words.trim(), day: "" };
+  try { task = ask("todoRead", { words: words }); } catch (_) { /* the words as typed */ }
+  return JSON.stringify({ update: { ids: { tNote: { text: "↩ adds “" + task.words + "” as a task on today's journal" + (task.day ? ", deadline " + task.day : ""), colour: SECONDARY } } } });
 }
 function todoAdd(words) {
   if (!words.trim()) return JSON.stringify({});
@@ -818,7 +830,7 @@ function todoAdd(words) {
 function todoStatus(uuid, status) {
   if (!uuid) return JSON.stringify({});
   try {
-    ask("todoStatus", { uuid: uuid, status: status });
+    if (ask("todoStatus", { uuid: uuid, status: status }).task === false) return redOn("tNote", "That is no longer a task.");
     const out = JSON.parse(todoAnswer((status === "done" ? "Done" : "Set to " + status) + ".   Undo ⌘Z", uuid));
     out.variables = { last_uuid: uuid };
     return JSON.stringify(out);
@@ -855,7 +867,8 @@ function todoUndo(uuid) {
 const LINE = 30, MOST = 16, LEAD = 18, EM = " ", MONO = { size: 13, name: "Menlo" }, SERIF = size => ({ size: size, name: "New York" });
 const leadOf = name => { const s = String(name || ""), cut = s.length > LEAD - 2 ? s.slice(0, LEAD - 3) + "…" : s; return cut + " ".repeat(LEAD - cut.length); };
 const markOf = line => (line.task === "done" ? "✓" : line.task ? "○" : "•");
-const oneLine = words => String(words || "").split("\n")[0].replace(/#\[\[([^\[\]]+)\]\]/g, "#$1").replace(/\[\[([^\[\]]+)\]\]/g, "$1");
+// A link inside a link (a bullet's words that link a page) is written out from the inside, until no brackets are left.
+const oneLine = words => { let text = String(words || "").split("\n")[0], was; do { was = text; text = text.replace(/#\[\[([^\[\]]+)\]\]/g, "#$1").replace(/\[\[([^\[\]]+)\]\]/g, "$1"); } while (text !== was); return text; };
 const bulletText = line => EM.repeat(line.depth * 2) + markOf(line) + "  " + oneLine(line.words);
 const listOf = text => String(text || "").split("¦").filter(Boolean);
 const GAP = "      ";
@@ -1388,8 +1401,8 @@ function panel(command, items) {
    Logseq, as lp always did for a page that exists; the last row makes a page by the words typed, when no page has that very
    name. Words ended with #Tag tag the page taken, as before. Answered as Alfred's Script Filter JSON.   filter-page <words> */
 function pageFilter(words) {
-  const typed = String(words || "").trim(), tagged = /^(.*?)((?:\s+#[^\s#]+)+)\s*$/.exec(typed);
-  const name = (tagged ? tagged[1] : typed).trim(), tags = tagged ? tagged[2].trim() : "";
+  const typed = String(words || "").trim(), read = nameAndTags(typed);
+  const name = read.name, tags = read.tags.map(function (t) { return "#" + t; }).join(", "), typedTags = read.tags.map(function (t) { return "#" + t; }).join(" ");
   const row = (title, subtitle, arg) => ({ title: title, subtitle: subtitle, arg: arg, valid: !!arg });
   if (!name) return JSON.stringify({ items: [row("Logseq page", "A page's name: ↩ shows it in Logseq, or makes it; end with #Tag to tag it", "")] });
   let pages = [];
@@ -1404,7 +1417,7 @@ function pageFilter(words) {
     if (seen[key]) return;   // lp reaches a page by its name, so two pages of one name are one row
     seen[key] = true;
     if (key === name.toLowerCase()) exact = true;
-    items.push(row(p.title, [p.kind, tags ? "↩ shows it in Logseq and tags it " + tags : ""].filter(Boolean).join(" · "), p.title + (tags ? " " + tags : "")));
+    items.push(row(p.title, [p.kind, tags ? "↩ shows it in Logseq and tags it " + tags : ""].filter(Boolean).join(" · "), p.title + (typedTags ? " " + typedTags : "")));
   });
   // The page of that very name stands first; Logseq's search orders the rest.
   items.sort((x, y) => (y.title.toLowerCase() === name.toLowerCase()) - (x.title.toLowerCase() === name.toLowerCase()));
@@ -1436,7 +1449,7 @@ function main(argv) {
     if (command === "page") {
       const named = pageNamed(words);
       showPage(named.page);
-      const tagged = named.tags.length ? " with #" + named.tags.join(" #") : "";
+      const tagged = named.tags.length ? " with #" + named.tags.join(", #") : "";
       return (named.made ? "Made the page “" : "Found the page “") + nodeTitle(named.page) + "”" + tagged;
     }
     if (command === "picture") {
