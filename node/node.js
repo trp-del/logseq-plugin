@@ -727,6 +727,11 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
 /* Where a found node holds the words: the property and its values under its line, on the words' own edge. */
 .lk-row > .lk-found { grid-column: 3; min-width: 0; padding: 0 6px 4px 20px; font-size: 14px; line-height: 21px; }
 .lk-list:has(> .lk-rows > .lk-row > .lk-line > .lk-dayin) > .lk-rows > .lk-row > .lk-found { padding-left: calc(20px + var(--lk-dayin, 54px) + 12px); }
+/* Where the day stands at the right end, the line spans the arrow's column to the day's, and so does this: it stood in the day's
+   column, one word a line (F187). Its words end where the line's do, short of the day. */
+.lk-day-end > :where(.lk-rows) > .lk-row > .lk-found { grid-column: 2 / -1; padding-right: calc(var(--lk-daycol, 0px) + 6px); }
+.lk-row:has(> .lk-line > .lk-status) > .lk-found { padding-left: 44px; }   /* a task's words start past its circle (20 and the gap) */
+@container lk-list (max-width: 200px) { .lk-day-end > :where(.lk-rows) > .lk-row > .lk-found { padding-right: 6px; } }   /* the day stands under the words there, not beside them */
 .lk-row[data-open] > .lk-found { display: none; }
 .lk-found .lk-found-rest { display: block; margin: 0; }
 .lk-rows > .lk-more.lk-more-group { display: block; }
@@ -747,6 +752,7 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
   .lk-list[data-viewed]:has(> .lk-rows > .lk-row > .lk-line > .lk-dayin) > .lk-rows > .lk-row > .lk-open { --lk-open-shift: -2px; padding-left: 0; }   /* measured: the opened node's words stand where its line's words stood */
   .lk-list[data-viewed]:has(> .lk-rows > .lk-row > .lk-line > .lk-dayin) > .lk-rows > .lk-row[data-open="1"] > .lk-day { display: none; }
   .lk-list:has(> .lk-rows > .lk-row > .lk-line > .lk-dayin) > .lk-rows > .lk-row > .lk-found { padding-left: 20px; }
+  .lk-row:has(> .lk-line > .lk-status) > .lk-found { padding-left: 44px; }
   .lk-list[data-viewed] .lk-draft .lk-dayin { display: none; }
   .lk-list[data-viewed] > .lk-more.lk-more-link, .lk-list[data-viewed] > .lk-rows > .lk-more.lk-more-link { margin-left: calc(var(--lk-mark-box) + var(--lk-mark-gap)); }
   .lk-list[data-viewed] > .lk-draft { margin-left: -18px; }
