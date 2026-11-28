@@ -289,9 +289,10 @@ test('Update plugins says which plugin now runs another version, which are up to
   assert.equal(update.said(was, [{ id: 'a', title: 'Logseq Plugin', version: '0.9.1' }, { id: 'b', title: 'Other', version: '1.0.0' }]), 'Plugins updated: Logseq Plugin 0.9.0 to 0.9.1. Up to date: Other 1.0.0');
   assert.equal(update.said(was, was), 'Plugins up to date: Logseq Plugin 0.9.0, Other 1.0.0');
   assert.equal(update.said([], [was[0]]), '');
+  // what Logseq's updater says itself is not said again (the owner, 28 November 2026: "i get 2 notices")
   const market = { updated: [{ title: 'Calendar', version: '1.0.0', to: '1.2.0' }], same: [{ title: 'Tabs', version: '2.0.0' }], failed: [{ title: 'Heatmap', why: 'GitHub did not answer' }] };
-  assert.equal(update.said([was[0]], [was[0]], market), 'Plugins updated: Calendar 1.0.0 to 1.2.0. Up to date: Logseq Plugin 0.9.0, Tabs 2.0.0. Could not be updated: Heatmap (GitHub did not answer)');
-  assert.equal(update.said([], [], { same: [{ title: 'Tabs', version: '2.0.0' }] }), 'Plugins up to date: Tabs 2.0.0');
+  assert.equal(update.said([was[0]], [was[0]], market), 'Plugins up to date: Logseq Plugin 0.9.0. Could not be updated: Heatmap (GitHub did not answer)');
+  assert.equal(update.said([], [], { same: [{ title: 'Tabs', version: '2.0.0' }] }), '');
 });
 test('a plugin that could not be updated is said in plain words, never in Logseq\'s own error words', () => {   // the owner, 24 November 2026, of Logseq's own words in a notice: "what is this"
   const failed = why => update.said([], [], { failed: [{ title: 'Tabs', why }] });

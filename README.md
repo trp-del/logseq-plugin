@@ -715,8 +715,10 @@ palette, brings every plugin Logseq runs to its newest:
 
 A notice says at once that it has begun ("Updating plugins…"): Logseq's updater can take up to a minute for a plugin, and the
 keys pressed again meanwhile are told the same and start nothing.
-One line then says what that brought, in that notice's place: "Plugins updated: Calendar 1.2.0 to 1.3.0. Up to date: Tabs 1.0.4", that every
-plugin was up to date, or which could not be updated and why (GitHub did not answer, or the plugin is not in Logseq's list).
+Logseq itself says of each marketplace or release plugin that it was updated or is up to date, so the plugin does not say it
+again. One line of its own then says only the rest, in that first notice's place: what the folder plugins brought ("Plugins
+updated: Calendar 1.2.0 to 1.3.0. Up to date: Tabs 1.0.4"), and which plugin could not be updated and why (GitHub did not
+answer, or Logseq could not update it). With nothing of its own to say, the first notice goes by itself.
 The keys do nothing while you write in a bullet, and can be changed in Logseq's own keyboard settings. A folder is not fetched
 from anywhere: the key loads what the folder holds.
 

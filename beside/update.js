@@ -12,15 +12,19 @@ const G = window.PluginDoor;
    brought never stand together. */
 const say = (words, status) => G.say(words, status, false, 'update');
 const noted = market => { for (const one of market?.failed || []) if (one.why && G.update.plain(one.why) !== one.why) console.warn(`Logseq Plugin: ${one.title} could not be updated, in Logseq’s own words:`, one.why); return market; };
+/* What Logseq has not said takes the place of "Updating plugins…". With nothing left to say, that notice goes by itself:
+   closing it here took Logseq's own notice with it as it appeared (tried by hand, 28 November 2026). */
+const brought = (before, now, market) => {
+  const words = G.update.said(before, now, noted(market));
+  if (words) say(words, market.failed?.length ? 'warning' : 'success');
+};
 G.part({
   key: 'update', title: 'Update plugins', about: 'u p: every plugin is brought to its newest: those Logseq installed (from its marketplace or a GitHub release) are updated by Logseq\'s own updater, those from a folder are loaded again.',
   start() {
     const kept = G.touch.plugins.took();   // left by the reload that started this very run: what came before it
     if (kept) {
       // This plugin was updated from its release (Logseq loaded the new copy) or loaded again from its folder: say what came.
-      const market = kept.market || {};
-      if (kept.own) market.updated = [...(market.updated || []), { ...kept.own, to: G.touch.plugins.now(kept.own.id)?.version || '' }];
-      const words = G.update.said(kept.list || [], G.touch.plugins.mine(), noted(market)); if (words) say(words, market.failed?.length ? 'warning' : 'success');
+      brought(kept.list || [], G.touch.plugins.mine(), kept.market || {});
     }
     let running = false;
     G.touch.command('lk-update-plugins', 'Update plugins', async () => {
@@ -30,7 +34,7 @@ G.part({
       try {
         const fromRelease = await G.touch.plugins.market(), market = await G.touch.plugins.updates(fromRelease);
         const mine = G.touch.plugins.mine().filter(one => !fromRelease.some(other => other.id === one.id));
-        if (!mine.length) { const words = G.update.said([], [], noted(market)); say(words || 'No plugin to update.', market.failed.length ? 'warning' : 'success'); return; }
+        if (!mine.length) { if (!fromRelease.length) say('No plugin to update.', 'success'); else brought([], [], market); return; }
         G.touch.plugins.keep({ list: mine, market });
         await G.touch.plugins.reload(mine.map(one => one.id));
       } catch (error) { console.error('Logseq Plugin: the plugins could not be updated', error); say('The plugins could not be updated.', 'error'); }

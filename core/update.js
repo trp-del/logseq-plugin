@@ -1,8 +1,9 @@
-/* What Update plugins brought, said in one line, and which of two versions is newer. No Logseq here.
+/* What Update plugins brought that Logseq has not said itself, in one line, and which of two versions is newer. No Logseq here.
    said(before, now, market) takes the plugins loaded from a folder as they were and as they are, each { id, title, version },
-   and what Logseq's own updater did for the plugins it installed from its marketplace: { updated: [{ title, version, to }],
-   same: [{ title, version }], failed: [{ title, why }] }. It answers the notice: which plugins now run another version, which
-   are up to date, which could not be updated. '' when there is nothing to say.
+   and those Logseq's own updater could not update: { failed: [{ title, why }] }. It answers the notice: which folder plugins
+   now run another version, which are up to date, which plugin could not be updated. '' when there is nothing to say. Of a
+   marketplace plugin that was updated or was up to date nothing is said: Logseq's updater says each itself (the owner, 28
+   November 2026: "i get 2 notices").
    plain(why) why a plugin could not be updated, in everyday words: the ground's own reasons as they are, the refusals of
    Logseq's updater that are known said plainly, anything else "Logseq could not update it". Logseq's own error words never
    reach the notice (the owner, 24 November 2026, of such words: "what is this"); the part writes them to the console.
@@ -20,9 +21,8 @@ function plain(why) {
 function said(before = [], now = [], market = {}) {
   const was = new Map(before.map(one => [one.id, one.version || '']));
   const here = now.filter(one => was.has(one.id));
-  const changed = here.filter(one => (one.version || '') !== was.get(one.id)).map(one => `${one.title} ${was.get(one.id) || 'no version'} to ${one.version || 'no version'}`)
-    .concat((market.updated || []).map(one => `${one.title} ${one.version || 'no version'} to ${one.to || 'no version'}`));
-  const same = here.filter(one => (one.version || '') === was.get(one.id)).map(at).concat((market.same || []).map(at));
+  const changed = here.filter(one => (one.version || '') !== was.get(one.id)).map(one => `${one.title} ${was.get(one.id) || 'no version'} to ${one.version || 'no version'}`);
+  const same = here.filter(one => (one.version || '') === was.get(one.id)).map(at);
   const failed = (market.failed || []).map(one => `${one.title}${plain(one.why) ? ' (' + plain(one.why) + ')' : ''}`);
   const parts = [];
   if (changed.length) parts.push('Plugins updated: ' + changed.join(', '));

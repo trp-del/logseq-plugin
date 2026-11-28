@@ -1395,14 +1395,13 @@ const plugins = {
     return listed(one => release.has(one.id) && !one.disabled).map(one => { const entry = release.get(one.id); return { ...one, repo: repoOf(entry), name: entry.name, theme: !!entry.theme, effect: !!entry.effect }; });
   },
   mine: () => listed(one => !one.isInstalledInLocalDotRoot && !one.isWebPlugin),
-  now: id => listed(one => one.id === id)[0] || null,
   async updates(list) {
     const out = { updated: [], same: [], failed: [] }, apis = host().defaultView.apis, own = logseq.baseInfo.id;
     if (!list.length) return out;
     if (!apis?.doAction) { out.failed = list.map(one => ({ ...one, why: 'this Logseq lends plugins no updater' })); return out; }
     for (const one of [...list.filter(p => p.id !== own), ...list.filter(p => p.id === own)]) {
       if (!one.repo) { out.failed.push({ ...one, why: 'it names no GitHub repository to update from' }); continue; }
-      if (one.id === own) plugins.keep({ list: [], market: out, own: one });   // a newer copy of this plugin ends this code: the next run says it
+      if (one.id === own) plugins.keep({ list: [], market: out });   // a newer copy of this plugin ends this code: the next run says it
       const said = await asked(apis, { id: one.id, repo: one.repo, version: one.version, title: one.title, name: one.name, theme: one.theme, effect: one.effect });
       const payload = said?.payload || {}, code = String(payload['error-code'] || payload.errorCode || '');
       if (one.id === own && said?.status !== 'completed') plugins.took();   // no newer copy came: nothing waits to be said
