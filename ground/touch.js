@@ -2209,7 +2209,8 @@ function titleEnd(el, name) {
    press is made for the person whenever they are shut: never while one of Logseq's own lists or menus is open (a press would
    close the list under a bullet being written), and at most twice a minute for one section. Gives back what stops it. */
 /* Each notice is timed as it comes: after stay ms its own x is pressed, Logseq's way out, an error too. It is held while the
-   pointer or the keys are on the notices, and while it waits behind the ones Logseq shows. -> off() */
+   pointer or the keys are on the notices, and while it waits behind the ones Logseq shows. A notice the plugin asked to keep
+   until it is closed (G.say with stays, its words in G.say.kept) is never timed: it waits for the person. -> off() */
 function notices({ stay }) {
   const doc = host(), win = doc.defaultView, timed = new WeakSet(), timers = new Set();
   const time = toast => {
@@ -2221,7 +2222,8 @@ function notices({ stay }) {
     }, stay);
     timers.add(id);
   };
-  const off = watch(() => { for (const toast of doc.querySelectorAll(TOAST)) if (!timed.has(toast)) { timed.add(toast); time(toast); } });
+  const kept = toast => { const words = toast.textContent; return [...G.say.kept].some(one => words.includes(one)); };
+  const off = watch(() => { for (const toast of doc.querySelectorAll(TOAST)) if (!timed.has(toast)) { timed.add(toast); if (!kept(toast)) time(toast); } });
   return () => { off(); for (const id of timers) win.clearTimeout(id); timers.clear(); };
 }
 function sidePages(within = SIDE_PAGE) {
