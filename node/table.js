@@ -215,6 +215,7 @@ G.table.CSS = `
 .lk-td .lk-change::after { width: 1.05em; height: 1.05em; margin-left: 0; }   /* the ▾ at the size of the cell's words, as 0.5.17 drew it */
 .lk-td a[data-to] { cursor: pointer; }
 .lk-td a.lk-tag { font-size: inherit; }
+.lk-td > .lk-words a.lk-tag { display: inline; }   /* inside the cell's words, not a box of its own, so a tag cut at the cell's edge ends in "…" with them (a tag in a line is kept whole, node/line.js) */
 .lk-td .lk-sep { color: var(--lk-quiet); }
 .lk-td .lk-off { color: var(--lk-quiet); }
 .lk-table > .lk-tgrid > .lk-none { padding: 8px 4px; color: var(--lk-quiet); }

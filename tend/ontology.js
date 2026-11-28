@@ -91,17 +91,19 @@ G.part({
 .lk-ontology .lk-list[data-face="tag"] > .lk-rows > .lk-row { padding-left: calc(var(--lk-depth, 0) * ${G.outline.STEP}px); }   /* the one outline of tags (G.outline): Logseq's own step between levels, so a fold arrow stands clear of the guide line of the tag above (the owner, 26 November 2026) */
 .lk-ontology .lk-list[data-face="tag"] > .lk-rows > .lk-row:not([style*="--lk-depth: 0;"]) { background: ${G.outline.guides(25.5)} 0 0 / calc(var(--lk-depth, 0) * ${G.outline.STEP}px - 3px) 100% no-repeat; }   /* one hairline under each tag the row sits under, through its bullet's middle (25.5 in, a step) */
 .lk-ontology .lk-line .lk-words { cursor: pointer; }
-/* Where the outline is narrow (the right sidebar, as every list there, node/line.js), it steps in less: G.outline.NARROW, so a
-   tag's name keeps its words whole beside its count (F194, F182, F249 of the rundown). The bullet and the words stand on the
-   edge the arrow's gutter ends on, as every narrow list's bullet does, the words as near their bullet as on the page, and the
-   hairline under each tag above runs through that tag's bullet (18 in, a narrow step apart). A name gives way only between its
-   words. The page and its areas keep Logseq's own step, as do a menu of tags and Search's kinds. */
+/* Where the outline is narrow (the right sidebar, as every list there, node/line.js), it steps in less: G.outline.NARROW, the
+   least step at which a fold arrow still stands clear of the hairline of the tag above (the owner, 26 November 2026), so a tag's
+   name has more room beside its count (F194, F182, F249 of the rundown). The arrow, the bullet and the words keep the page's
+   distances to each other, the three standing on the edge the arrow's gutter ends on, as every narrow list's bullet does, and the
+   hairline under each tag above runs through that tag's bullet (18 in from its row's edge). A name gives way between its words;
+   a word longer than the whole line is cut with "…", never broken. The page and its areas keep Logseq's own step, as do a menu of tags and
+   Search's kinds. */
 @container lk-list (max-width: 300px) {
   .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row { padding-left: calc(var(--lk-depth, 0) * ${G.outline.NARROW}px); }
-  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row:not([style*="--lk-depth: 0;"]) { background: ${G.outline.guides(6, G.outline.NARROW)} ${G.outline.NARROW}px 0 / calc(var(--lk-depth, 0) * ${G.outline.NARROW}px - 5px) 100% no-repeat; }
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row:not([style*="--lk-depth: 0;"]) { background: ${G.outline.guides(18, G.outline.NARROW)} 0 0 / calc(var(--lk-depth, 0) * ${G.outline.NARROW}px - ${G.outline.NARROW - 19}px) 100% no-repeat; }
   .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line { margin-left: -8px; }
   .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line > .lk-bul { left: 0; }
-  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] .lk-words { overflow-wrap: break-word; word-break: normal; }
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] .lk-words { overflow-wrap: normal; word-break: normal; overflow: hidden; text-overflow: ellipsis; }   /* a word longer than the whole line ends in "…", never broken (F249) */
 }
 .lk-page { padding: 0 0 48px; }
 .lk-page-title { font-size: var(--ls-page-title-size, 2rem); font-weight: 600; line-height: 1.25; margin: 0 0 18px; color: var(--lk-text); }
@@ -136,7 +138,7 @@ G.part({
 /* A tick box on every row, in one column at the area's left edge whatever the row's depth, on show at rest (the owner, 17 November
    2026, found nothing on the map looked tickable when the boxes were hidden); drawn as the library's tick box (lk-tick). */
 .lk-ontology .lk-rows > .lk-row { position: relative; }
-.lk-ontology .lk-rows > .lk-row > input.lk-tick[type=checkbox] { position: absolute; grid-area: auto; left: -20px; top: 0; margin: 7px 0 0; }   /* grid-area auto: placed against the row's own edge, not its indented column */
+.lk-ontology .lk-rows > .lk-row > input.lk-tick[type=checkbox] { position: absolute; grid-area: auto; left: -20px; top: ${G.outline.PAD + G.outline.LEAD / 2}px; margin: 0; transform: translateY(-50%); }   /* grid-area auto: placed against the row's own edge, not its indented column; its middle on the middle of the row's first line, whatever the tick box's size */
 .lk-ontology .lk-rel { padding-left: 20px; }
 /* A name renamed in place: the line gives way to a field with the name in it. */
 .lk-row.lk-renaming > .lk-line { display: none; }
@@ -428,12 +430,13 @@ G.part({
             ? set(row.range.filter(id => id !== tag.id), [['', 'Let '], ['prop', row.title], ['', ' hold nodes of '], ...(row.range.length > 1 ? names(row.range.filter(id => id !== tag.id).map(id => tagIndex.get(id)?.title || ''), 'tag') : [['', 'any tag']])])
             : set([...row.range, tag.id], [['', 'Let '], ['prop', row.title], ['', ' hold nodes of '], ...names([...row.range, tag.id].map(id => tagIndex.get(id)?.title || ''), 'tag')]) }))], { find: 'A tag' });
       };
-      // The least widths add up to what the page leaves the table at the owner's window (700 wide, the left sidebar open: 340
-      // past the tick boxes), so every column is in view there and a long name in a cell ends in "…" (F204 of the rundown).
+      // The least widths add up to the least the page leaves the table at the owner's window with one sidebar open (700 wide: 340
+      // past the tick boxes with the left sidebar, 306 with the right), so every column is in view there and a long name in a cell
+      // ends in "…" (F204 of the rundown).
       const COLUMNS = [
-        { key: 'name', word: 'Property', width: 'minmax(90px, 1fr)', min: 90, by: row => row.title.toLowerCase(), cell: row => `<span class="lk-words"><a class="lk-prop" data-to="${row.uuid}">${G.esc(row.title)}</a></span>` },
-        { key: 'on', word: 'On tags', width: 'minmax(90px, 1.5fr)', min: 90, by: row => row.on.length ? (tagIndex.get(row.on[0])?.title || '').toLowerCase() : '￿', cell: row => `<span class="lk-words">${row.on.length ? tagList(row.on) : '<span class="lk-off">No tag</span>'}</span><button type="button" class="lk-change" data-cell="on" aria-label="Tags that give ${G.esc(row.title)}" title="Put ${G.esc(row.title)} on a tag…"></button>` },
-        { key: 'holds', word: 'Holds', width: 'minmax(76px, 1.5fr)', min: 76, by: row => holdsWords(row).toLowerCase(), cell: row => `<span class="lk-words">${holds(row)}</span>${row.type === 'node' ? `<button type="button" class="lk-change" data-cell="holds" aria-label="What ${G.esc(row.title)} holds" title="Node tags of ${G.esc(row.title)}…"></button>` : ''}` },
+        { key: 'name', word: 'Property', width: 'minmax(78px, 1fr)', min: 78, by: row => row.title.toLowerCase(), cell: row => `<span class="lk-words"><a class="lk-prop" data-to="${row.uuid}">${G.esc(row.title)}</a></span>` },
+        { key: 'on', word: 'On tags', width: 'minmax(78px, 1.5fr)', min: 78, by: row => row.on.length ? (tagIndex.get(row.on[0])?.title || '').toLowerCase() : '￿', cell: row => `<span class="lk-words">${row.on.length ? tagList(row.on) : '<span class="lk-off">No tag</span>'}</span><button type="button" class="lk-change" data-cell="on" aria-label="Tags that give ${G.esc(row.title)}" title="Put ${G.esc(row.title)} on a tag…"></button>` },
+        { key: 'holds', word: 'Holds', width: 'minmax(66px, 1.5fr)', min: 66, by: row => holdsWords(row).toLowerCase(), cell: row => `<span class="lk-words">${holds(row)}</span>${row.type === 'node' ? `<button type="button" class="lk-change" data-cell="holds" aria-label="What ${G.esc(row.title)} holds" title="Node tags of ${G.esc(row.title)}…"></button>` : ''}` },
         { key: 'filled', word: 'Filled', width: 'minmax(84px, 100px)', min: 84, end: true, by: row => row.of ? row.filled / row.of : 0, cell: row => row.of ? `${row.filled} of ${row.of}` : plural(row.held, 'node') },
       ];
       const tableOpts = { columns: COLUMNS, read: readProps, face: 'prop', none: NONE.props, sort: sortOf[place], sorted: sort => { sortOf[place] = tableOpts.sort = sort; }, tie: row => row.title,   // none: what the table says with no rows, set at each reading
