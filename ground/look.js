@@ -41,21 +41,34 @@ G.look = {
   --lk-mark-box: 16px; --lk-mark-gap: 4px;   /* a mark before words (a bullet, a fold arrow, a list's mark) stands in a box 16 wide that ends 4 before them */
   --lk-answers-gap: 4px;   /* a question's presses (lk-answers, node/ask.js) stand this much further under what is above them than the question's other lines do */
   --lk-fade: .12s ease;   /* the short fade: a fold arrow turning, a hairline darkening under the pointer (written after what changes: transition: transform var(--lk-fade)) */
+  --lk-fade-show: .28s ease;   /* a press that comes only under the pointer, fading in and out where the eye can follow it (the owner, 28 November 2026: "the filter should be on left side and fade in and out") */
   --lk-bullet: var(--lx-gray-08, var(--ls-block-bullet-color, var(--rx-gray-08, color-mix(in srgb, var(--lk-text) 28%, transparent))));
   --lk-bullet-ring: var(--lx-gray-04-alpha, var(--ls-block-bullet-border-color, var(--rx-gray-04-alpha, color-mix(in srgb, var(--lk-text) 7%, transparent))));   /* Logseq's bullet and the ring of a folded one, by Logseq's own names */
   --lk-coming: var(--rx-green-11, #18794e); --lk-going: var(--rx-red-10, #dc3e42);
   --lk-tick-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.2 6.5 11.2 12.5 5.2'/%3E%3C/svg%3E");   /* the check in a ticked box (lk-tick, and Logseq's own box where the plugin shows a node) */
   /* What a page is, in a mark before its name (the owner, 28 November 2026: "have page as diamon, property as two circle, one
-     inside the other, and tag as hashtag", then "make property just P"): a page a diamond, a property a P, a tag a #. Each is
-     drawn in the mark box, thin, in the faint grey, all three the same size so the names after them stand on one edge. A
+     inside the other, and tag as hashtag", then "make property just P", and "make diamond smaller"): a page a small diamond, a property a P, a tag a #. Each is
+     drawn in the mark box, thin, in the faint grey, so the names after them stand on one edge. A
      piece marks what it lists with data-lk-kind ('page', 'property' or 'tag') and draws the mark with look.kind(). */
-  --lk-kind-page: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2.2 13.8 8 8 13.8 2.2 8Z'/%3E%3C/svg%3E");
+  --lk-kind-page: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3.6 12.4 8 8 12.4 3.6 8Z'/%3E%3C/svg%3E");
   --lk-kind-property: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.6 13.2V2.8h3.5a3.2 3.2 0 0 1 0 6.4H5.6'/%3E%3C/svg%3E");
-  --lk-kind-tag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.7 2.8 5.5 13.2M10.5 2.8 9.3 13.2M3.2 6.2h9.8M3 9.8h9.8'/%3E%3C/svg%3E"); }
-[data-lk-kind="page"] { --lk-kind: var(--lk-kind-page); } [data-lk-kind="property"] { --lk-kind: var(--lk-kind-property); } [data-lk-kind="tag"] { --lk-kind: var(--lk-kind-tag); }`,
+  --lk-kind-tag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.7 2.8 5.5 13.2M10.5 2.8 9.3 13.2M3.2 6.2h9.8M3 9.8h9.8'/%3E%3C/svg%3E");
+  /* The places at the top of the left sidebar, each with its mark the same way (the owner, 28 November 2026: "add the date for
+     journals sidebar then hashtags for tasks, a rectangle for pages, a box for assets", and on 27 November: flashcards a card
+     lying down, the graph two circles that meet): Journals today's day of the month in figures (look.kind draws a
+     data-lk-day as words), Pages a standing rectangle, Flashcards a lying one, Graph view two circles, Tasks the tag's #,
+     Assets a box; the plugin's Ontology a small tree and Todo Logseq's open task circle. */
+  --lk-kind-pages: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.2' y='2.2' width='7.6' height='11.6' rx='1.4'/%3E%3C/svg%3E");
+  --lk-kind-flashcards: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.2' y='4.2' width='11.6' height='7.6' rx='1.4'/%3E%3C/svg%3E");
+  --lk-kind-graph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5.9' cy='8' r='3.7'/%3E%3Ccircle cx='10.1' cy='8' r='3.7'/%3E%3C/svg%3E");
+  --lk-kind-assets: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='10' height='10' rx='1.4'/%3E%3C/svg%3E");
+  --lk-kind-ontology: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='3.6' r='1.5'/%3E%3Ccircle cx='4' cy='12.4' r='1.5'/%3E%3Ccircle cx='12' cy='12.4' r='1.5'/%3E%3Cpath d='M8 5.1V8M4 10.9V8h8v2.9'/%3E%3C/svg%3E");
+  --lk-kind-todo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='5.2'/%3E%3C/svg%3E"); }
+[data-lk-kind="page"] { --lk-kind: var(--lk-kind-page); } [data-lk-kind="property"] { --lk-kind: var(--lk-kind-property); } [data-lk-kind="tag"] { --lk-kind: var(--lk-kind-tag); }
+${['pages', 'flashcards', 'graph', 'assets', 'ontology', 'todo'].map(kind => `[data-lk-kind="${kind}"] { --lk-kind: var(--lk-kind-${kind}); }`).join(' ')} [data-lk-kind="tasks"] { --lk-kind: var(--lk-kind-tag); }`,
   /* The kind mark (above) drawn before what at names, inside something marked with data-lk-kind: one box, ending a gap
-     before the words. */
-  kind: at => `${at}::before { content: ""; flex: none; display: inline-block; width: var(--lk-mark-box); height: var(--lk-mark-box); margin-right: var(--lk-mark-gap); background: var(--lk-off); -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; }`,
+     before the words; where what at names carries data-lk-day, those figures in the box instead. */
+  kind: at => `${at}::before { content: ""; flex: none; display: inline-block; width: var(--lk-mark-box); height: var(--lk-mark-box); margin-right: var(--lk-mark-gap); background: var(--lk-off); -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; } ${at}[data-lk-day]::before { content: attr(data-lk-day); background: none; -webkit-mask: none; mask: none; color: var(--lk-off); font-size: var(--lk-label); font-weight: 600; line-height: var(--lk-mark-box); text-align: center; font-variant-numeric: tabular-nums; }`,
   /* What is pressed, and what a change will do. One kind for each job: the yes that decides (filled), a plain press (a quiet
      capsule), a third-level press (no ground), Delete in red with its bin, a word that opens a
      menu, a tick box, a key told and the return sign after the word plain Enter takes; a small picture before a press's word where its job has one. What a change brings is green text; what it takes away is struck

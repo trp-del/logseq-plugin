@@ -116,6 +116,9 @@
      touch.sideKinds(lists)   each line of the left sidebar's Favorites and Recent marked with what it is, asked of
                               lists.favorite() and lists.recent() (read.favoriteKinds, read.recentKinds); the sheet
                               (CALM.left) then draws its mark and stands Recent in groups. Gives back what stops it
+     touch.sideNav(lines)     the left sidebar's top rows marked with what they are, a row after them for each of the plugin's
+                              places (lines { key, word, open, side, path }), and a line for each in Logseq's list of what
+                              the top shows. Gives back what stops it
      touch.graphs             Logseq's graphs: list() their addresses, current() the open one's, open(url) opens one by
                               pressing its line in Logseq's own list of graphs; answers whether the line was there
      touch.file(path)         a file of this Mac read whole: { path, name, title, type, size, bytes, sum } (title and type as
@@ -578,6 +581,76 @@ function sideKinds(lists) {
 }
 // The sheet that leaves the named tags off the title of one opened node (its holder's number), and of no node under it.
 const hushTags = (k, titles) => titles.map(title => `:is(#lk-none, .lk-open)[data-k="${k}"] > .lk-editor :is(.ls-page-title-container, .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container) .block-row > .ls-block-right .block-tag:has(a.tag[data-ref="${String(title).replace(/["\\\n]/g, '\\$&')}" i]) { display: none !important; }`).join('\n');
+/* The places at the top of the left sidebar (Logseq's "Navigations"): each of Logseq's rows marked with what it is, so the
+   sheet (CALM.left) draws its mark, Journals with today's day; after them a row for each of the plugin's own places
+   (lines: { key, word, open(), side(), path }), drawn as Logseq draws its rows: a press opens the place, Shift-press opens
+   it in the right sidebar, and the row is lit while the place is open. Logseq's own list of what to show (its filter press
+   over the rows) gets a line for each of them too, ticked while shown; what is left out is kept on this Mac. Gives back what
+   stops it. */
+const NAV = '.left-sidebar-inner .sidebar-navigations';
+const NAV_KINDS = [['journals-nav', 'day'], ['flashcards-nav', 'flashcards'], ['all-pages-nav', 'pages'], ['graph-view-nav', 'graph'], ['tasks', 'tasks'], ['assets', 'assets']];
+const NAV_LINES = ['Flashcards', 'Pages', 'Graph view', 'Tasks', 'Assets'];
+function sideNav(lines) {
+  const doc = host(), win = doc.defaultView, hidden = kept('lk.side-nav-hidden', []);
+  const out = () => { const list = hidden.get(); return new Set(Array.isArray(list) ? list : []); };
+  const lit = line => win.location.hash.split('?')[0] === '#/' + line.path;
+  const row = line => {
+    const box = doc.createElement('div'), a = doc.createElement('a'), word = doc.createElement('span');
+    box.className = 'lk-nav'; box.dataset.lkNav = line.key;
+    a.className = 'item group flex items-center text-sm rounded-md font-medium'; a.dataset.lkKind = line.key;
+    word.className = 'flex-1'; word.textContent = line.word;
+    a.append(word); box.append(a);
+    a.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); (event.shiftKey ? line.side : line.open)(); });
+    return box;
+  };
+  // A line's tick, drawn as Logseq draws its own: the check copied from one of its ticked lines, nothing where unticked.
+  const tick = (el, on, items) => {
+    el.setAttribute('aria-checked', String(on)); el.toggleAttribute('data-checked', on);
+    const box = el.querySelector(':scope > span'), like = items.find(one => one.getAttribute('aria-checked') === 'true')?.querySelector(':scope > span');
+    if (box) box.innerHTML = on && like ? like.innerHTML : '';
+  };
+  const pass = () => {
+    const nav = doc.querySelector(NAV);
+    if (nav) {
+      const day = String(new Date().getDate());
+      for (const [cls, kind] of NAV_KINDS) for (const a of nav.querySelectorAll(`:scope > .${cls} > a.item`)) { if (a.dataset.lkKind !== kind) a.dataset.lkKind = kind; if (kind === 'day' && a.dataset.lkDay !== day) a.dataset.lkDay = day; }
+      const gone = out();
+      for (const line of lines) {
+        let el = nav.querySelector(`:scope > [data-lk-nav="${line.key}"]`);
+        if (gone.has(line.key)) { el?.remove(); continue; }
+        if (!el) { el = row(line); nav.append(el); }
+        else if (el !== nav.lastElementChild && !lines.slice(lines.indexOf(line) + 1).some(next => el.nextElementSibling?.dataset.lkNav === next.key)) nav.append(el);   // Logseq drew a row of its own after ours: ours go back to the end
+        const on = lit(line);
+        if (el.classList.contains('active') !== on) { el.classList.toggle('active', on); el.firstElementChild.classList.toggle('active', on); }
+      }
+    }
+    // Logseq's list of what the top shows: the menu holding its lines; ours under them.
+    for (const menu of doc.querySelectorAll('.ui__dropdown-menu-content')) {
+      const items = [...menu.querySelectorAll(':scope > [role="menuitemcheckbox"]:not(.lk-navline)')];
+      if (!items.length || !NAV_LINES.every(word => items.some(one => one.textContent.trim() === word))) continue;
+      const gone = out();
+      for (const line of lines) {
+        let el = menu.querySelector(`:scope > [data-lk-navline="${line.key}"]`);
+        if (!el) {
+          el = items[items.length - 1].cloneNode(true); el.removeAttribute('id'); el.classList.add('lk-navline'); el.dataset.lkNavline = line.key;
+          el.lastChild.textContent = line.word;
+          el.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); const now = out(); if (now.has(line.key)) now.delete(line.key); else now.add(line.key); hidden.set([...now]); pass(); });
+          el.addEventListener('pointerenter', () => el.setAttribute('data-highlighted', '')); el.addEventListener('pointerleave', () => el.removeAttribute('data-highlighted'));
+          menu.append(el);
+        }
+        const on = !gone.has(line.key);
+        if ((el.getAttribute('aria-checked') === 'true') !== on || (on && !el.querySelector(':scope > span svg') && items.some(one => one.getAttribute('aria-checked') === 'true'))) tick(el, on, items);   // never again and again where Logseq shows no tick to copy
+      }
+    }
+  };
+  const offs = [watch(() => pass()), watch(() => pass(), { at: '.ui__dropdown-menu-content' })];   // the one watcher: after Logseq redraws, and the moment a menu opens
+  win.addEventListener('hashchange', pass);
+  pass();
+  return () => { for (const off of offs) off(); win.removeEventListener('hashchange', pass); for (const el of doc.querySelectorAll('.lk-nav, .lk-navline')) el.remove(); for (const a of doc.querySelectorAll(`${NAV} a[data-lk-kind]`)) { delete a.dataset.lkKind; delete a.dataset.lkDay; } };
+}
+// The nodes an opened node's values name; and the sheet that says, after each of them, what that node is.
+const valued = editor => [...new Set([...editor.querySelectorAll(VALUE)].filter(a => a.closest('.lk-editor') === editor).map(a => a.dataset.uuid.toLowerCase()))];
+const valueTags = said => [...said].map(([uuid, tag]) => `.lk-editor ${VALUE.replace('[data-uuid]', `[data-uuid="${uuid}" i]`)}::after { content: "${String(tag).replace(/[\\"\n]/g, ' ')}"; display: inline-block; text-indent: 0; margin-left: 0; font-family: var(--lk-tag-face); font-size: var(--lk-tag-size); color: var(--lk-quiet); }`).join('\n');
 
 /* Logseq lends its editor (Experiments.Components.Editor) only inside a tree it hosts itself. Its guide (experiments_api_guide.md)
    gives it `page`, a page's name; the plugin hands it any node's uuid instead, a bullet's too, and Logseq 2.0.2 draws that node
@@ -2401,9 +2474,11 @@ ${AREA} .ls-view-head { flex-wrap: wrap !important; row-gap: 2px; }
 ${AREA} .ls-view-head .views { flex-wrap: wrap; row-gap: 2px; }
 ${AREA} .ls-view-head .view-actions { flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 ${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `${AREA} .ls-table[data-lk-less="${n}"] :is(.ls-table-header, .ls-table-row) > .flex-row:not(.sticky-columns) > :nth-child(${n})`).join(', ')} { display: none !important; }`,
-  /* The left sidebar as words alone (the owner, on "A Leaner Logseq", 26 November 2026): no picture before Journals, Pages, a
-     favourite or a recent page; no word over the top rows, a gap between the groups instead; the graph’s
-     name alone, its up-down mark under the pointer. The words stand on one edge.
+  /* The left sidebar quiet (the owner, on "A Leaner Logseq", 26 November 2026): no word over the top rows, a gap between the
+     groups instead; the graph’s name alone, its up-down mark under the pointer. Where Logseq drew a picture before a line, the
+     line has its mark (look.kind): the top rows (touch.sideNav) and the lines of Favorites and Recent. Logseq's press that
+     chooses what the top rows show stands without its word at the top left of the rows, fading in under the pointer and out after it (the owner, 28
+     November 2026: "how can you choose to show or hide the items now since you gor rid of the filter button", then "the filter should be on left side and fade in and out").
      Recent stands in three groups, Pages, Properties and Tags (the owner, 27 November 2026: "we could split up recents by page,
      property, tag"); inside a group Logseq's own order holds. No word over a group: each line of Favorites and Recent has its
      kind's mark before its name instead, where Logseq drew its picture (the owner, 28 November 2026: "remove the sub headers and
@@ -2420,6 +2495,12 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `${AREA} .ls-table[data-lk-less="${n}"] :is(
 .left-sidebar-inner li.recent-item[data-lk-kind="tag"] { order: 3; }
 ${G.look.kind('.left-sidebar-inner :is(.recent-item, .favorite-item)[data-lk-kind] > a')}
 .left-sidebar-inner .sidebar-content-group:not(.favorites, .recent) > .sidebar-content-group-inner > .hd { display: none !important; }
+${G.look.kind('.left-sidebar-inner .sidebar-navigations a.item[data-lk-kind]')}
+.left-sidebar-inner .sidebar-content-group:has(.sidebar-navigations) > .sidebar-content-group-inner > .hd { display: flex !important; position: relative; height: 0; min-height: 0; padding: 0 !important; margin: 0 !important; overflow: visible; }
+.left-sidebar-inner .sidebar-content-group:has(.sidebar-navigations) > .sidebar-content-group-inner > .hd > .a { display: none; }
+.left-sidebar-inner .sidebar-content-group:has(.sidebar-navigations) > .sidebar-content-group-inner > .hd > .b { position: absolute; left: 4px; right: auto; top: -8px; opacity: 0; transition: opacity var(--lk-fade-show); }
+.left-sidebar-inner .sidebar-content-group:has(.sidebar-navigations):hover > .sidebar-content-group-inner > .hd > .b { opacity: 1; }
+.lk-navline[data-highlighted] { background-color: hsl(var(--muted)); }
 .left-sidebar-inner .sidebar-content-group { margin-top: 14px; }
 .left-sidebar-inner .sidebar-content-group:is(.favorites, .recent) { margin-top: 24px; }
 .left-sidebar-inner .sidebar-content-group:is(.favorites, .recent):not(.has-children) { display: none; }
@@ -2689,5 +2770,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

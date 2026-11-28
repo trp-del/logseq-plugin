@@ -1,9 +1,9 @@
 /* BESIDE: Logseq's own screens, quieted, each as the plugin drew them before the rebuild (the owner chose each, 25 November
    2026), each switched off on its own in the settings (SAID). Stylesheets written in the ground (touch.CALM); beside them only
-   the press that opens a sidebar page's properties, the timing of a notice and the kinds of Favorites and Recent in the left sidebar. */
+   the press that opens a sidebar page's properties, the timing of a notice, the kinds of Favorites and Recent in the left sidebar and the plugin's places at its top. */
 (function () {
 const G = window.PluginDoor;
-const SAID = { floats: 'Logseq’s menus, pop-ups and windows on the plugin’s glass', bar: 'The top bar: fewer buttons', title: 'A page’s title: a step smaller', add: '“Add property” as quiet words', actions: 'A page’s title without “Add icon” and “Set property” under the pointer', pills: 'A bullet’s properties as one quiet line', side: 'The right sidebar flat on the page’s ground, a page in it with its properties open', table: 'Logseq’s tables, quieter' , left: 'The left sidebar quiet: a mark for a page, a property and a tag, Recent in their groups', chrome: 'Logseq’s search button and its ? left out (Search and the corner stand in)', today: 'A journal day without Logseq’s DOING and Scheduled and Deadline lists', times: 'A task without the time spent at the end of its line', notices: 'A notice as a small capsule at the bottom, gone after four seconds' };
+const SAID = { floats: 'Logseq’s menus, pop-ups and windows on the plugin’s glass', bar: 'The top bar: fewer buttons', title: 'A page’s title: a step smaller', add: '“Add property” as quiet words', actions: 'A page’s title without “Add icon” and “Set property” under the pointer', pills: 'A bullet’s properties as one quiet line', side: 'The right sidebar flat on the page’s ground, a page in it with its properties open', table: 'Logseq’s tables, quieter' , left: 'The left sidebar quiet: a mark before each line, Ontology and Todo at the top, Recent in its groups', chrome: 'Logseq’s search button and its ? left out (Search and the corner stand in)', today: 'A journal day without Logseq’s DOING and Scheduled and Deadline lists', times: 'A task without the time spent at the end of its line', notices: 'A notice as a small capsule at the bottom, gone after four seconds' };
 G.part({
   key: 'calm', title: 'Logseq, quieted', about: 'Logseq’s own top bar, titles, properties and tables drawn more quietly.',
   settings: Object.entries(SAID).map(([key, title]) => ({ key: 'calm-' + key, type: 'boolean', default: true, title, description: '' })),
@@ -13,6 +13,11 @@ G.part({
     if (G.setting('calm-side') !== false) base.onStop(G.touch.sidePages());
     if (G.setting('calm-notices') !== false) base.onStop(G.touch.notices(G.look.NOTICE));
     if (G.setting('calm-left') !== false) base.onStop(G.touch.sideKinds({ favorite: G.read.favoriteKinds, recent: G.read.recentKinds }));
+    // The top rows of the left sidebar marked, and the plugin's Ontology and Todo after Logseq's own (the owner, 28 November 2026:
+    // "then put ontology, todos in that section as well"), each where its part is on.
+    const run = name => () => G.touch.commands().find(one => one.name === name)?.run();
+    const places = [{ key: 'ontology', word: 'Ontology', open: run('lk-ontology'), side: run('lk-ontology-side'), path: 'lk-ontology' }, { key: 'todo', word: 'Todo', open: run('lk-todo'), side: run('lk-todo-side'), path: 'lk-todo-page' }];
+    if (G.setting('calm-left') !== false) base.onStop(G.touch.sideNav(places.filter(place => G.on(place.key))));
   },
 });
 })();
