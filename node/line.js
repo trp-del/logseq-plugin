@@ -241,5 +241,8 @@ a.lk-tag:hover { color: var(--lk-text); }
   /* A name breaks only between its words, and a tag goes whole to the next line, on the words' edge; only a word longer than
      the whole line breaks (at 700 with both sidebars open the words have 65): let run on, its letters were cut at the pane's edge. */
   .lk-words, .lk-words > .lk-tag { overflow-wrap: break-word; word-break: normal; }   /* Logseq's block says word-break: break-word, which is anywhere's */
+  /* The words take the room first (F222, F227: 41 to 65 at 700 with both sidebars): the bullet, which stands 8 out into the arrow's
+     column, gives that room to the words instead of leaving it empty before them (node.js), and the line ends where the list ends. */
+  .lk-line, .lk-day-end > :where(.lk-rows) > .lk-row > .lk-line { padding-right: 0; }
 }`;
 })();

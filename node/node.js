@@ -732,7 +732,7 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
    column, one word a line (F187). Its words end where the line's do, short of the day. */
 .lk-day-end > :where(.lk-rows) > .lk-row > .lk-found { grid-column: 2 / -1; padding-right: calc(var(--lk-daycol, 0px) + 6px); }
 .lk-row:has(> .lk-line > .lk-status) > .lk-found { padding-left: 44px; }   /* a task's words start past its circle (20 and the gap) */
-@container lk-list (max-width: 200px) { .lk-day-end > :where(.lk-rows) > .lk-row > .lk-found { padding-right: 6px; } }   /* the day stands under the words there, not beside them */
+
 .lk-row[data-open] > .lk-found { display: none; }
 .lk-found .lk-found-rest { display: block; margin: 0; }
 .lk-rows > .lk-more.lk-more-group { display: block; }
@@ -761,6 +761,7 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
 .lk-plus { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 4px; padding: 0; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-quiet); opacity: .55; cursor: pointer; }
 .lk-plus:hover, .lk-plus:focus-visible { opacity: 1; background: var(--lk-wash); outline: none; }
 @container lk-list (max-width: 300px) { .lk-span { display: none; } }
+}
 /* Show more stands on the edge of the rows' words: the arrow's column, the bullet's box and its gap, then (in Relations) the day with its own margins and the gap after it. */
 .lk-more.lk-more-link { margin-left: calc(18px + var(--lk-mark-box) + var(--lk-mark-gap) + 6px + var(--lk-dayin, 54px) + 2px + var(--lk-mark-gap)); font-size: inherit; line-height: 24px; text-decoration: underline; text-decoration-color: var(--lk-link); text-decoration-thickness: var(--lk-link-width); text-underline-offset: 3px; }
 .lk-list:not(:has(.lk-dayin)) > .lk-more.lk-more-link { margin-left: calc(18px + var(--lk-mark-box) + var(--lk-mark-gap)); }
@@ -793,5 +794,16 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
 .lk-open > .lk-relhead:not(:has(+ .lk-rel > .lk-list)) { display: none; }
 .lk-dugopen > .lk-relhead { margin-left: 0; }
 .lk-row > .lk-open > .lk-rel { margin: 2px 0 6px 40px; }   /* one step in under the word Relations, so a head's mark stands where the word starts */
-.lk-dugopen > .lk-rel { margin: 2px 0 0 18px; }`;
+.lk-dugopen > .lk-rel { margin: 2px 0 0 18px; }
+/* Narrower still (both sidebars open in a small window) the words take the room first (F222, F227): the bullet, which stands 8 out
+   into the arrow's column, gives up the room it left empty before the words, and what stands on the words' edge (what a found node
+   holds, Show more) follows them there. */
+@container lk-list (max-width: 200px) {
+  .lk-row > .lk-line > .lk-bul { left: 0; margin-left: -8px; }
+  .lk-day-end > :where(.lk-rows) > .lk-row.lk-row > .lk-day.lk-day { padding-left: calc(var(--lk-mark-box) + var(--lk-mark-gap) - 8px); }   /* the day under the words, on their edge */
+  .lk-day-end > :where(.lk-rows) > .lk-row > .lk-found { padding-right: 0; }   /* the day stands under the words there, not beside them */
+  .lk-rows > .lk-row > .lk-found, .lk-list:has(> .lk-rows > .lk-row > .lk-line > .lk-dayin) > .lk-rows > .lk-row > .lk-found { padding-left: 12px; }
+  .lk-row:has(> .lk-line > .lk-status) > .lk-found { padding-left: 36px; }
+  .lk-day-end > .lk-more, .lk-day-end > :where(.lk-rows) > .lk-more, .lk-list[data-viewed]:not(:has(.lk-dayin)) > :is(.lk-more, .lk-rows > .lk-more).lk-more-link { margin-left: calc(18px + var(--lk-mark-box) + var(--lk-mark-gap) - 8px); }
+}`;
 })();
