@@ -113,8 +113,9 @@
      touch.search(words, limit)   Logseq's own search: the ids of what it finds, in its order; null where it does not answer
      touch.makeProperty(name, type, many), touch.makeTag(name)   a property, a tag of the person's own, made by the calls
                               Logseq's documentation leaves out (ground/write.js newProperty and newTag are what a part calls)
-     touch.recentGroups(kinds) each line of the left sidebar's Recent marked with what it is, asked of kinds()
-                              (read.recentKinds); the sheet (CALM.left) then stands them in groups. Gives back what stops it
+     touch.sideKinds(lists)   each line of the left sidebar's Favorites and Recent marked with what it is, asked of
+                              lists.favorite() and lists.recent() (read.favoriteKinds, read.recentKinds); the sheet
+                              (CALM.left) then draws its mark and stands Recent in groups. Gives back what stops it
      touch.graphs             Logseq's graphs: list() their addresses, current() the open one's, open(url) opens one by
                               pressing its line in Logseq's own list of graphs; answers whether the line was there
      touch.file(path)         a file of this Mac read whole: { path, name, title, type, size, bytes, sum } (title and type as
@@ -551,28 +552,30 @@ function lessColumn(el, title) {
     if ((table.dataset.lkLess || '0') !== String(at)) { if (at) table.dataset.lkLess = String(at); else delete table.dataset.lkLess; }
   }
 }
-/* The left sidebar's Recent in groups. Logseq's rows are not moved or added to: each is marked with its kind (a row's own
-   picture cannot say it, since a picked icon replaces the tag's or the property's), and the sheet orders them. A row is found
-   in Logseq's list by its place, else by its name. Asked again when the names on screen change, or the graph does. */
-const RECENT = '.left-sidebar-inner li.recent-item';
-function recentGroups(kinds) {
-  let asked = '', stopped = false;
-  const rows = () => [...host().querySelectorAll(RECENT)];
+/* What each line of the left sidebar's Favorites and Recent is. Logseq's rows are not moved or added to: each is marked with its
+   kind (a row's own picture cannot say it, since a picked icon replaces the tag's or the property's), and the sheet (CALM.left)
+   draws the kind's mark before its name and stands Recent in its groups. A row is found in Logseq's list by its place, else by
+   its name. Asked again when the names on screen change, or the graph does. */
+const SIDE_LISTS = { favorite: '.left-sidebar-inner li.favorite-item', recent: '.left-sidebar-inner li.recent-item' };
+function sideKinds(lists) {
+  const asked = {}; let stopped = false;
+  const rows = at => [...host().querySelectorAll(at)];
   const name = row => row.querySelector('.page-title')?.textContent.trim() || '';
-  const pass = async () => {
-    const now = rows(), names = now.map(name).join('\n');
-    if (!now.length || (names === asked && now.every(row => row.dataset.lkKind))) return;
-    asked = names;
+  const passOne = async (key, kinds) => {
+    const now = rows(SIDE_LISTS[key]), names = now.map(name).join('\n');
+    if (!now.length || (names === asked[key] && now.every(row => row.dataset.lkKind))) return;
+    asked[key] = names;
     const list = await kinds().catch(() => []);
     if (stopped) return;
-    rows().forEach((row, i) => {
+    rows(SIDE_LISTS[key]).forEach((row, i) => {
       const said = name(row), found = list[i]?.title.trim() === said ? list[i] : list.find(one => one.title.trim() === said);
       const kind = found?.kind || 'page';
       if (row.dataset.lkKind !== kind) row.dataset.lkKind = kind;
     });
   };
-  const offs = [watch(pass), changed(() => { asked = ''; pass(); })];
-  return () => { stopped = true; for (const off of offs) off(); for (const row of rows()) delete row.dataset.lkKind; };
+  const pass = () => { for (const [key, kinds] of Object.entries(lists)) if (SIDE_LISTS[key]) passOne(key, kinds); };
+  const offs = [watch(pass), changed(() => { for (const key of Object.keys(asked)) asked[key] = ''; pass(); })];
+  return () => { stopped = true; for (const off of offs) off(); for (const at of Object.values(SIDE_LISTS)) for (const row of rows(at)) delete row.dataset.lkKind; };
 }
 // The nodes an opened node's values name; and the sheet that says, after each of them, what that node is.
 const valued = editor => [...new Set([...editor.querySelectorAll(VALUE)].filter(a => a.closest('.lk-editor') === editor).map(a => a.dataset.uuid.toLowerCase()))];
@@ -2382,9 +2385,11 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `${AREA} .ls-table[data-lk-less="${n}"] :is(
   /* The left sidebar as words alone (the owner, on "A Leaner Logseq", 26 November 2026): no picture before Journals, Pages, a
      favourite or a recent page; no word over the top rows, a gap between the groups instead; the graph’s
      name alone, its up-down mark under the pointer. The words stand on one edge.
-     Recent stands in three groups, Pages, Properties and Tags, each under a small grey word (the owner, 27 November 2026: "we
-     could split up recents by page, property, tag with subtle headers and have no icons"; chosen from pictures: "small grey
-     word"); inside a group Logseq's own order holds. Above them all, Logseq's own heads Favorites and Recent, the names' size and bold; a press folds one, as in Logseq (the owner,
+     Recent stands in three groups, Pages, Properties and Tags (the owner, 27 November 2026: "we could split up recents by page,
+     property, tag"); inside a group Logseq's own order holds. No word over a group: each line of Favorites and Recent has its
+     kind's mark before its name instead, where Logseq drew its picture (the owner, 28 November 2026: "remove the sub headers and
+     have page as diamon, property as two circle, one inside the other, and tag as hashtag", then "make property just P"; the marks are look.kind). Above
+     them all, Logseq's own heads Favorites and Recent, the names' size and bold; a press folds one, as in Logseq (the owner,
      27 November 2026: "add favorite section", "should there be a Recents larger header for the other ones?", chosen from pictures: 3). */
   left: `
 .left-sidebar-inner :is(.sidebar-navigations .item, .recent-item, .favorite-item) :is(.ui__icon, svg, .page-icon) { display: none !important; }
@@ -2394,19 +2399,13 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `${AREA} .ls-table[data-lk-less="${n}"] :is(
 .left-sidebar-inner li.recent-item { order: 1; }
 .left-sidebar-inner li.recent-item[data-lk-kind="property"] { order: 2; }
 .left-sidebar-inner li.recent-item[data-lk-kind="tag"] { order: 3; }
-${['page', 'property', 'tag'].map(kind => `.left-sidebar-inner li.recent-item[data-lk-kind="${kind}"]:not(li.recent-item[data-lk-kind="${kind}"] ~ li)::before`).join(', ')} { display: block; padding: 18px 8px 4px; font-size: var(--lk-label); font-weight: 400; line-height: 16px; color: var(--lk-off); pointer-events: none; cursor: default; }
-.left-sidebar-inner li.recent-item[data-lk-kind="page"]:not(li.recent-item[data-lk-kind="page"] ~ li)::before { content: "Pages"; padding-top: 0; }
-.left-sidebar-inner li.recent-item[data-lk-kind="property"]:not(li.recent-item[data-lk-kind="property"] ~ li)::before { content: "Properties"; }
-.left-sidebar-inner li.recent-item[data-lk-kind="tag"]:not(li.recent-item[data-lk-kind="tag"] ~ li)::before { content: "Tags"; }
-.left-sidebar-inner ul:not(:has(> li[data-lk-kind="page"])) > li.recent-item[data-lk-kind="property"]::before { padding-top: 0; }
-.left-sidebar-inner ul:not(:has(> li:is([data-lk-kind="page"], [data-lk-kind="property"]))) > li.recent-item[data-lk-kind="tag"]::before { padding-top: 0; }
+${G.look.kind('.left-sidebar-inner :is(.recent-item, .favorite-item)[data-lk-kind] > a')}
 .left-sidebar-inner .sidebar-content-group > .sidebar-content-group-inner > .hd { display: none !important; }
 .left-sidebar-inner .sidebar-content-group { margin-top: 14px; }
 .left-sidebar-inner .sidebar-content-group:is(.favorites, .recent) { margin-top: 24px; }
 .left-sidebar-inner .sidebar-content-group:is(.favorites, .recent):not(.has-children) { display: none; }
 .left-sidebar-inner .sidebar-content-group:is(.favorites, .recent) > .sidebar-content-group-inner > .hd { display: flex !important; padding: 4px 8px !important; margin: -4px 0 0 !important; min-height: 0; height: auto; line-height: 20px; opacity: 1; }
 .left-sidebar-inner .sidebar-content-group:is(.favorites, .recent) > .sidebar-content-group-inner > .hd :is(.a, a, strong) { font-size: var(--lk-line-size); font-weight: 700; color: var(--lk-text) !important; opacity: 1 !important; }
-.left-sidebar-inner .sidebar-content-group.recent > .sidebar-content-group-inner > .hd { margin-bottom: 8px !important; }
 .left-sidebar-inner .sidebar-content-group:is(.favorites, .recent) > .sidebar-content-group-inner > .hd > .b { opacity: 0; }
 .left-sidebar-inner .sidebar-content-group:is(.favorites, .recent) > .sidebar-content-group-inner > .hd:hover > .b { opacity: 1; }
 .left-sidebar-inner .cp__graphs-selector .thumb { display: none !important; }
@@ -2675,5 +2674,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

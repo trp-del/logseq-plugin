@@ -185,11 +185,12 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
 
 - The top bar keeps Logseq's own menu and the sidebar button. Home, back, forward, the plugins button and Logseq's search go;
   Ontology and Todo are in the corner.
-- The left sidebar is words alone: no picture before Journals, Pages, a favourite or a recent page, no word over the top
-  rows, a gap between the groups, the graph's name alone. Recent stands in three groups, Pages
-  (journal days among them), Properties and Tags, each under a small grey word, the one opened last first in each; a group
-  with nothing in it has no word. Favorites and Recent have Logseq's own heads over them, the names'
-  size and bold; a press folds one, and one with nothing in it is left out. Logseq's ? at the bottom right goes.
+- The left sidebar is quiet: no picture before Journals or Pages, no word over the top rows, a gap between the groups, the
+  graph's name alone. Each line of Favorites and Recent has a small faint mark before its name, where Logseq drew its picture: a
+  diamond for a page (journal days among them), a P for a property, a # for a tag. Recent stands in three groups, pages first,
+  then properties, then tags, with no word over a group, the one opened last first in each. Favorites keep Logseq's order.
+  Favorites and Recent have Logseq's own heads over them, the names' size and bold; a press folds one, and one with nothing in
+  it is left out. Logseq's ? at the bottom right goes.
 - A page's title is a step smaller and tighter.
 - The pointer on a page's title brings up no **Add icon** or **Set property**; a tag's and a property's page keep Logseq's.
 - Logseq's own menus, pop-ups and lists to choose from stand on the plugin's glass, their lines the menu's size and their keys

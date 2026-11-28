@@ -56,6 +56,7 @@
      read.recent(n)           the pages opened last, newest first: [node] (Logseq's own list of them; else the pages changed last)
      read.recentKinds()       Logseq's list of the pages opened last, in its order: [{ title, kind }] (kind: 'page', 'property'
                               or 'tag')
+     read.favoriteKinds()     Logseq's Favorites, in their order, the same way
      read.pageNames()         every page of the person's own by name, journal days left out: [{ id, uuid, title }]
      read.folded(uuids)       what each folded node holds under it: uuid -> { task, done, image, pdf, file, due } (tasks open
                               and done at any depth, files right under it, the nearest day an open task is due)
@@ -650,13 +651,16 @@ async function recent(n = 8) {
   const rows = await q(`[:find ?b ?u ?at :where [?b :block/name _] [?b :block/uuid ?u] [?b :block/updated-at ?at] (not [?b :block/journal-day _]) (not [?b :logseq.property/built-in? true]) (not [?b :block/tags :logseq.class/Property]) (not [?b :block/tags :logseq.class/Tag]) ${LIVE}]`);
   return byUuids(rows.sort((a, b) => Number(b[2]) - Number(a[2])).slice(0, n).map(([, uuid]) => String(uuid).toLowerCase()));
 }
-async function recentKinds() {
-  const got = await Promise.resolve(logseq.App.getCurrentGraphRecent?.()).catch(() => null);
-  return (Array.isArray(got) ? got : []).map(one => {
-    const of = (Array.isArray(one?.tags) ? one.tags : []).map(tag => bare(tag?.ident || ''));
-    return { title: String(one?.title || one?.originalName || one?.name || ''), kind: of.includes('logseq.class/Property') ? 'property' : of.includes('logseq.class/Tag') ? 'tag' : 'page' };
-  });
-}
+/* What each page in one of Logseq's own lists is. Logseq hands a page's tags as whole tags (Recent) or as their ids with the
+   tags themselves among its refs (Favorites); either way a property's page carries logseq.class/Property, a tag's
+   logseq.class/Tag. */
+const kindsOf = list => (Array.isArray(list) ? list : []).map(one => {
+  const refs = new Map((Array.isArray(one?.refs) ? one.refs : []).map(ref => [ref?.id, ref?.ident]));
+  const of = (Array.isArray(one?.tags) ? one.tags : []).map(tag => bare(typeof tag === 'object' ? tag?.ident : refs.get(tag) || ''));
+  return { title: String(one?.title || one?.originalName || one?.name || ''), kind: of.includes('logseq.class/Property') ? 'property' : of.includes('logseq.class/Tag') ? 'tag' : 'page' };
+});
+const recentKinds = async () => kindsOf(await Promise.resolve(logseq.App.getCurrentGraphRecent?.()).catch(() => null));
+const favoriteKinds = async () => kindsOf(await Promise.resolve(logseq.App.getCurrentGraphFavorites?.()).catch(() => null));
 const pageNames = () => once('pageNames', async () => (await q(`[:find ?b ?u ?title :where [?b :block/name _] [?b :block/uuid ?u] [?b :block/title ?title] (not [?b :block/journal-day _]) (not [?b :logseq.property/built-in? true]) ${LIVE}]`))
   .map(([id, uuid, title]) => ({ id, uuid: String(uuid).toLowerCase(), title: String(title) })).filter(page => page.title));
 
@@ -876,5 +880,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { gives, rangeOf, linksNamed, recentKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

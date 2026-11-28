@@ -44,7 +44,18 @@ G.look = {
   --lk-bullet: var(--lx-gray-08, var(--ls-block-bullet-color, var(--rx-gray-08, color-mix(in srgb, var(--lk-text) 28%, transparent))));
   --lk-bullet-ring: var(--lx-gray-04-alpha, var(--ls-block-bullet-border-color, var(--rx-gray-04-alpha, color-mix(in srgb, var(--lk-text) 7%, transparent))));   /* Logseq's bullet and the ring of a folded one, by Logseq's own names */
   --lk-coming: var(--rx-green-11, #18794e); --lk-going: var(--rx-red-10, #dc3e42);
-  --lk-tick-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.2 6.5 11.2 12.5 5.2'/%3E%3C/svg%3E");   /* the check in a ticked box (lk-tick, and Logseq's own box where the plugin shows a node) */ }`,
+  --lk-tick-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.2 6.5 11.2 12.5 5.2'/%3E%3C/svg%3E");   /* the check in a ticked box (lk-tick, and Logseq's own box where the plugin shows a node) */
+  /* What a page is, in a mark before its name (the owner, 28 November 2026: "have page as diamon, property as two circle, one
+     inside the other, and tag as hashtag", then "make property just P"): a page a diamond, a property a P, a tag a #. Each is
+     drawn in the mark box, thin, in the faint grey, all three the same size so the names after them stand on one edge. A
+     piece marks what it lists with data-lk-kind ('page', 'property' or 'tag') and draws the mark with look.kind(). */
+  --lk-kind-page: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2.2 13.8 8 8 13.8 2.2 8Z'/%3E%3C/svg%3E");
+  --lk-kind-property: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.6 13.2V2.8h3.5a3.2 3.2 0 0 1 0 6.4H5.6'/%3E%3C/svg%3E");
+  --lk-kind-tag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.7 2.8 5.5 13.2M10.5 2.8 9.3 13.2M3.2 6.2h9.8M3 9.8h9.8'/%3E%3C/svg%3E"); }
+[data-lk-kind="page"] { --lk-kind: var(--lk-kind-page); } [data-lk-kind="property"] { --lk-kind: var(--lk-kind-property); } [data-lk-kind="tag"] { --lk-kind: var(--lk-kind-tag); }`,
+  /* The kind mark (above) drawn before what at names, inside something marked with data-lk-kind: one box, ending a gap
+     before the words. */
+  kind: at => `${at}::before { content: ""; flex: none; display: inline-block; width: var(--lk-mark-box); height: var(--lk-mark-box); margin-right: var(--lk-mark-gap); background: var(--lk-off); -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; }`,
   /* What is pressed, and what a change will do. One kind for each job: the yes that decides (filled), a plain press (a quiet
      capsule), a third-level press (no ground), Delete in red with its bin, a word that opens a
      menu, a tick box, a key told and the return sign after the word plain Enter takes; a small picture before a press's word where its job has one. What a change brings is green text; what it takes away is struck
