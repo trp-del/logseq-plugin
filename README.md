@@ -70,7 +70,7 @@ On every page Logseq shows (the main page, a page in the right sidebar):
   line's right end, as it comes; **Date**, then **Beginning of the line**, in the list's menu puts it right after the bullet
   instead, in a column of its own (in a narrow place too), kept for the property on every page;
 - a long list shows ten rows, then **Show 43 more**, saying how many wait;
-- what a list's head says of its nodes ("4 Transfers", the kinds with their counts) is a size under the lines it heads; the
+- what a list's head says of its nodes ("All 53", then each kind with its count, "Bill payment 27") is a size under the lines it heads; the
   chosen kind is underlined across its word and count, and the span of the list's days ("Jul 8 to Aug 20") stands at the head's
   right end, as before the rebuild;
 - Logseq's own Linked references and two-way tabs are taken away where these lists stand, and its Unlinked references under
@@ -114,7 +114,7 @@ Everything the plugin's Relations did before the rebuild, built again on the reb
 | | Hide where it points (a property's list) | The list is no longer shown on the pages the property points to |
 | | Pick nodes | A tick box before each node and one on the head for all; Space picks the node the keys are on. The bar: Open in sidebar, Set tag, Set property, More (Select all, Clear a property, Take out this page, Change this page, and Make it… for mentions), Delete, which asks first and says where each thing picked goes (a bullet comes back with Undo, a page goes to the Recycle, today's journal loses its bullets, which only Undo brings back; tags and properties picked alone get the one question that counts what goes, and among other things they are left). The bar rolls in above the rows and out again without moving them: the rows stay where they stood, and what is above them gives way. One line then says what was done, with an Undo: the Undo arrow's own, for the steps that were made; the line and its Undo go at the next change to the graph (Cmd-Z among them), as the arrow does. Set property asks for the value by the property's kind: its set choices where it has them, a node (found by typing its name, however many there are), yes or no, a day ("Oct 7" is this year's), a day and a time ("Oct 7 14:30"), a number, words |
 | | Move up, Move down | The list's place among the page's lists, kept for the page. A list's name can also be dragged above or below another |
-| The timeline | Click a dot, or drag across | A dot for each dated node from the first node's month to today. A dot narrows the list to its week; Left and Right walk the dots, Enter opens the node; a drag narrows to any span. By a property: a lane for each of its three most held values and one for the others; a lane's name narrows to it. Taller piles a week's dots. Escape lets go of the lane, then of the span |
+| The timeline | Click a dot, or drag across | A dot for each dated node from the first node's month to today. A dot narrows the list to its week; Left and Right walk the dots, Enter opens the node; a drag narrows to any span. By a property: a lane for each of its three most held values and one for the others; a lane's name narrows to it. Taller piles a week's dots. Where the months' names would run into each other, only every second, third or more is named, each month keeping its tick. Escape lets go of the lane, then of the span |
 | A node's line | Right-click | Open, Open in sidebar, Tags…, Set property…, the statuses of a task, what the place itself offers, Delete (Delete… on a page, which asks first). Words alone, Delete in red (the owner chose the short menu, 25 November 2026) |
 | | Right, Left | Right opens the node in place and the keys rest on it; Left closes it. Once you go into the node the keys are Logseq's, and Escape closes it |
 | | Drag onto another list's head | The node gets that list's property, pointing here, with the Undo arrow after its words |
@@ -415,7 +415,7 @@ or status, and sorts each group by day or by name. All of it is kept for the nex
 grouping is not built.
 
 The same list stands on a page of its own, in the middle of the window, at a reading width: **Todo** in the command palette,
-or g then d outside a bullet. **Todo in the sidebar** and the corner open the section.
+or g then d outside a bullet.
 
 A day said in the words of a new task becomes its Deadline and leaves the words: today, tomorrow, a weekday ("friday", "by
 friday", "next friday"), "next week" (its Monday), "nov 20", "20 november" (this year, or the next when that day has passed),
@@ -530,7 +530,7 @@ down its left side.
 ### A list's head, and + on it
 
 In Relations the head of a property's list is two lines. The first is the fold arrow, the property's mark and name. The second
-says how many nodes the list holds and of what ("4 Transfers", or "53 nodes" where their tags differ) and, at its right end,
+says how many nodes the list holds ("All 53") and of which kinds, each named by its tag with its count ("Bill payment 27"), and, at its right end,
 from when to when. Only the arrow folds the list, and a folded list keeps only the first line. A list of one node has nothing
 to count: its head is the first line alone.
 
@@ -697,8 +697,8 @@ and more), measured on one line and wrapped.
 
 **Ontology in the sidebar** in the command palette, or **In the sidebar** on Ontology's page, opens a section of the right sidebar
 with the same three tabs: your tags as an outline, each under the tag it sits under; your properties as a table; History.
-There as on the page, nothing opens under a tag or a property: a press on its name goes to its page, where Logseq's own page
-for it says what it keeps (the tag it extends, its properties, a property's kind and what it takes).
+It works there as on the page; Logseq's own page
+for a tag or a property says what it keeps (the tag it extends, its properties, a property's kind and what it takes).
 
 ### Update plugins (`beside/update.js`, its words in `core/update.js`)
 
