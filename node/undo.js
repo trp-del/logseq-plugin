@@ -1,6 +1,6 @@
 /* NODE: what has just changed, and the way back. After a change the plugin makes to a node that a list shows as a line, a
    small faint arrow stands right after that line's words: a press takes the change back with Logseq's own Undo. Nothing
-   lights (the owner, 25 November 2026, chose the arrow as it was before 0.9 over a lit line with the arrow at its end).
+   lights (the owner, 25 November 2026, chose the arrow as it was before the rebuild over a lit line with the arrow at its end).
    The arrow stands only for a change that was made: a write that answers no steps of Undo draws none, and leaves the arrow
    that stands (a press on an arrow for nothing would take back the person's last change instead).
    One arrow at a time. A new change's arrow takes the last one's place, and the arrow goes at the next change to the graph

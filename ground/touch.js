@@ -1942,7 +1942,7 @@ function here() {
   const off = logseq.App.onRouteChanged(() => set());
   return () => { try { off?.(); } catch (error) { /* gone with the plugin */ } offTags(); el.remove(); };
 }
-/* Logseq's own screens, quieted, as the plugin drew them before 0.9 (the owner, 25 November 2026, choosing each from a
+/* Logseq's own screens, quieted, as the plugin drew them before the rebuild (the owner, 25 November 2026, choosing each from a
    picture of both). One sheet for each thing, so each can be switched off on its own. Nothing here is inside an opened node:
    those rows are laid out by OPENED. */
 const AREA = ':is(#main-content-container, #right-sidebar)', OUT = ':not(.lk-editor *)';
@@ -2060,7 +2060,7 @@ ${AREA} .ls-new-property${OUT} button { background: none !important; box-shadow:
 ${AREA} .ls-new-property${OUT} button:hover { color: var(--lk-text) !important; }`,
   /* A bullet's properties under its words: one quiet line of names and values, wrapping, with space between them and no
      outline; the one being written has a capsule round it. Every one that holds something shows, so Logseq's Expand press
-     goes; an empty one stays out of the line, as before 0.9. */
+     goes; an empty one stays out of the line, as before the rebuild. */
   pills: `
 ${PILLS}${OUT}, ${PILLS}${OUT} .bottom-properties-row { height: auto !important; max-height: none !important; overflow: visible !important; }
 ${PILLS}${OUT} .bottom-properties-row > :not(.bottom-properties-pills-strip) { display: none !important; }
@@ -2073,7 +2073,7 @@ ${PILLS}${OUT} .bottom-property-pill:has(.empty-value):not(:focus-within) { disp
 ${PILLS}${OUT} .bottom-property-pill input.ui__input { field-sizing: content; width: auto !important; min-width: 3ch; max-width: 40ch; height: 24px !important; padding: 0 2px !important; border: 0 !important; box-shadow: none !important; outline: none !important; background: transparent !important; }
 ${AREA} .ls-block .bottom-property-edit-icon${OUT} { display: none !important; }
 ${valueMark(`${PILLS}${OUT} .bottom-property-pill`, DAY, 'calendar', 'last')}`,
-  /* The right sidebar, as it was before 0.9 (the owner, 25 November 2026: "the sidebar is not correctlt styled like pre 0.9
+  /* The right sidebar, as it was before the rebuild (the owner, 25 November 2026: "the sidebar is not correctlt styled like pre 0.9
      version"; "you can keep same content of section in sidebar but remove asthetic stuff like shadow spacing lines, etc").
      What a section holds is Logseq's own, untouched. What goes is the dress: Logseq's row on top (Contents, Page graph, Help),
      the grey ground, each section's card (its shadow, its rounded corners, the band behind its head) and the room Logseq
@@ -2104,7 +2104,7 @@ ${PLAIN_SIDE} .lk-relwrap { padding-left: 0; margin-left: 18px; }
 ${PLAIN_SIDE} .lk-place { margin-left: 10px !important; padding-left: 0 !important; }
 ${PLAIN_SIDE} .sidebar-panel-content > .page { margin-left: 0 !important; }   /* as much room on the left as on the right (26 November 2026: "the margins on right and left are not even") */
 ${PLAIN_SIDE} .ls-sidebar-page-properties .ls-new-property { margin-left: -2px; }
-/* Where the sidebar is narrow a property has its name on one line and its values under it, as before 0.9: beside a name
+/* Where the sidebar is narrow a property has its name on one line and its values under it, as before the rebuild: beside a name
    150 wide a value would be broken into pieces. Wider, a property reads as it does on the page. */
 ${SIDE_PAGE} .sidebar-panel-content { container: lk-side / inline-size; }
 @container lk-side (max-width: 420px) {

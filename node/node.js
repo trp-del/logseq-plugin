@@ -49,7 +49,7 @@ function mount(holder, uuid, from = '', bare = false) {   // bare: without what 
   const tagRule = doc.createElement('style');
   holder.append(rule, tagRule, page);
   if (!bare) holder.append(head, rel);
-  // After a value that is a node, what that node is: its tag, as a line says it (before 0.9; the owner, 25 November 2026). Said
+  // After a value that is a node, what that node is: its tag, as a line says it (as before the rebuild; the owner, 25 November 2026). Said
   // by a rule of this holder's own, so nothing is put into Logseq's rows.
   let saidFor = '';
   const sayTags = async () => {
@@ -772,7 +772,7 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
    through, its rows starting where the value's words start, with a guide line down from the value's arrow. It takes its room
    in one move, once Logseq has drawn it. */
 .lk-row > .lk-open { background: color-mix(in srgb, var(--lk-text) 3.5%, transparent); border-radius: var(--lk-corner); padding: 0 8px 6px 0; }   /* a soft band and the hairline down its side (the owner, 26 November 2026, of a picture with both: "have it look like this") */
-/* A line down the left side of the node opened from a row, from under its own line to its foot, as before 0.9. */
+/* A line down the left side of the node opened from a row, from under its own line to its foot, as before the rebuild. */
 /* ... under the row's dot, as Logseq draws a bullet's line down to its children: the dot's box is the mark's box at the band's start. */
 .lk-row > .lk-open::before { content: ""; position: absolute; left: calc(var(--lk-mark-box) / 2 - .5px - var(--lk-open-shift)); top: 28px; bottom: 8px; width: 1px; background: var(--lk-line); pointer-events: none; }
 .lk-dugopen { position: absolute; right: 0; margin: 0; padding: 0 0 6px 14px; opacity: 0; pointer-events: none; container: lk-list / inline-size; }   /* a dug node is measured by its own width, so where it is narrow its rows take the narrow layout (name over value) */
