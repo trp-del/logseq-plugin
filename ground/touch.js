@@ -1843,7 +1843,10 @@ ${valueMark('.lk-editor .bottom-property-pill', DAY, 'calendar', 'last')}
    the choice (the owner, 26 November 2026: "this doesn't seem to work or actually change things when you use it"). */
 const MENDS = `
 .ls-property-ui-position-sub-pane [data-value] * { pointer-events: none !important; }
-`;
+${PAGE} .ls-page-title .is-page-title-row :is(.flex-col, .block-main-content, .block-content-or-editor-wrap, .block-content-or-editor-inner, .block-row, .block-content-wrapper, .block-content) { min-width: 0 !important; }
+`;   /* and a page's title stays inside its pane however narrow: Logseq's title row holds its words in boxes as wide as their longest
+        word, which ran 11 px past the title's own edge and, with the right sidebar open and the main page 174 px wide, across the
+        sidebar's edge line; let shrink, the words wrap inside, as Logseq already breaks a word too long for a line */
 /* A node's empty properties where they are kept out of sight: a bullet's quiet line of properties, and the rows of a node
    opened in place. The rows stay Logseq's own; nothing is put among them.
      touch.emptiesAt(target)  the node under the pointer, when it keeps empty properties hidden: { uuid, x, y, rows: [{ name,
