@@ -153,9 +153,10 @@ function act(event, row, more) {
 }
 G.line = { html, act, menu, mark, ended, addProperty, pickTags };
 G.line.CSS = `
-/* A row: its day, the fold arrow, the line. A list of Relations says the day inside the line, after the bullet (lk-dayin), and
-   keeps no column for it. A list whose day stands at the right end says so on its box (lk-day-end; each list's menu puts the
-   day there or in front); the line then reaches under the day, so its wash holds both. A day that has passed is red. */
+/* A row: its day, the fold arrow, the line. A row's day stands at the line's right end, as it comes, and the list's box says so
+   (lk-day-end); the line then reaches under the day, so its wash holds both. Each list's menu can put the day in front instead:
+   a list of Relations then says it inside the line, after the bullet (lk-dayin), and keeps no column for it. A day that has
+   passed is red. */
 .lk-row { display: grid; grid-template-columns: var(--lk-daycol, 0px) 18px minmax(0, 1fr); align-items: start; padding-left: calc(var(--lk-depth, 0) * 18px); }
 .lk-row > .lk-day { grid-column: 1; overflow: hidden; white-space: nowrap; font-size: var(--lk-small); color: var(--lk-quiet); font-variant-numeric: tabular-nums; line-height: 24px; padding-top: 2px; }
 .lk-row > .lk-day.lk-late { color: var(--lk-going); }
