@@ -164,8 +164,9 @@ a node it points at is opened under it, is under "An opened node, and digging" b
   Undo, Restore, Move values).
 - Where tags are chosen from a menu, they stand as an outline as in Logseq: a bullet before each, and a hairline down from
   each tag through the tags under it. Words typed keep each tag found under the tags it sits under, those greyed and passed over
-  by the arrows, with the typed letters heavier. One highlight, from the line a tag hangs from to the menu's edge, glides from tag to tag
-  under the pointer and the arrows.
+  by the arrows, with the typed letters heavier. One highlight, from the tag's bullet to the menu's edge, in the same quiet wash as
+  Ontology's lines, glides from tag to tag under the pointer and the arrows. A line to type in at a menu's head stands on the
+  menu's glass, and the lines scroll under it.
 - What floats (a menu, a list to choose from) stands on the Mac's glass: the page shows through, a 10-point corner, a hair-thin
   edge, one shadow; a window in the middle of the screen is on the page's paper with a hairline.
 - A key is told only where it is not a common one, as the Mac writes it, with no box. The one exception is the key sheet,

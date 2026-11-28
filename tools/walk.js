@@ -588,6 +588,12 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await open(); const again = await seen(); await row().locator('.lk-outline-fold').click(); await wait(300); const back = await seen(); await page.keyboard.press('Escape'); await wait(300);
       return is([before, folded, again, back], [1, [0, 'false'], 0, 1]);
     });
+    await step('a menu\'s line to type in stands on the menu\'s glass, above the lines that scroll, never a white box', async () => {   // the owner, 28 November 2026
+      await box.frame().evaluate(async u => window.PluginDoor.line.pickTags({ x: 200, y: 120, from: window.PluginDoor.host().body }, u, true), typed); await wait(700);
+      const got = await page.evaluate(() => { const m = document.querySelector('.lk-menu'), f = m?.querySelector('.lk-menu-find'); return f ? [getComputedStyle(f).backgroundColor, !!f.closest('.lk-menu-list'), getComputedStyle(m.querySelector('.lk-menu-list')).overflowY] : null; });
+      await page.keyboard.press('Escape'); await wait(300);
+      return is(got, ['rgba(0, 0, 0, 0)', false, 'auto']);
+    });
     await step('a node named exactly the words typed is found even when Logseq\'s own search misses it', async () => {   // the owner, 27 November 2026: "quick search could not even find a page with exact same name"
       const got = await box.frame().evaluate(async () => {
         const was = logseq.App.search; logseq.App.search = async () => ({ blocks: [] });
@@ -614,10 +620,10 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       const found = await lit(); await page.keyboard.press('Escape'); await wait(300);
       return is([plain.length, found], [1, ['Note']]);
     });
-    await step('in a list of tags one highlight starts at the line a tag hangs from, and glides with the pointer to the next', async () => {   // the owner, 27 November 2026: "only extend to its vertical line"
+    await step('in a list of tags one highlight starts at the tag\'s bullet, as Ontology\'s, and glides with the pointer to the next', async () => {   // the owner, 28 November 2026: the highlight's "length/placement" as Ontology's outline
       await box.frame().evaluate(async u => window.PluginDoor.line.pickTags({ x: 200, y: 120, from: window.PluginDoor.host().body }, u, true), typed); await wait(700);
       const read = name => page.evaluate(n => { const rows = [...document.querySelectorAll('.lk-menu .lk-item')], row = rows.find(r => r.textContent.trim() === n), glow = document.querySelector('.lk-menu .lk-glow').getBoundingClientRect(), at = row.getBoundingClientRect(), s = getComputedStyle(row);
-        return [Math.round(glow.left - at.left) === Number(row.style.getPropertyValue('--lk-d')) * 29, Math.abs(glow.top - at.top) < 1, s.backgroundColor === 'rgba(0, 0, 0, 0)', document.querySelectorAll('.lk-menu .lk-item.lit').length]; }, name);
+        return [Math.round(glow.left - at.left) === Number(row.style.getPropertyValue('--lk-d')) * 29 + 16, Math.abs(glow.top - at.top) < 1, s.backgroundColor === 'rgba(0, 0, 0, 0)', document.querySelectorAll('.lk-menu .lk-item.lit').length]; }, name);
       const got = [];
       for (const name of ['Hospital', 'Organization']) { await page.locator('.lk-menu .lk-item', { hasText: new RegExp(`^${name}$`) }).hover(); await wait(400); got.push(await read(name)); }
       await page.keyboard.press('Escape'); await wait(300);

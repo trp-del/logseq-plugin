@@ -62,7 +62,7 @@ G.folds = {
   shut: name => kept().has(name),
   set(name, on) { if (on) kept().add(name); else kept().delete(name); keep.set([...kept()]); },
 };
-const STEP = 29, NARROW = 24;
+const STEP = 29, NARROW = 24, ARROW_W = 16;   // ARROW_W: the fold arrow's width; the outline's highlight starts after it, at the bullet, as Ontology's does
 G.outline = {
   STEP, NARROW, SIZE: 'var(--lk-small)', LEAD: 24, PAD: 1,
   state: items => G.tags.folds(items, G.folds.shut),
@@ -81,9 +81,10 @@ function make(at, items, opts, parent) {
   const menu = doc.createElement('div'); menu.className = 'lk-menu' + (opts.keys ? ' lk-' + opts.keys : ''); menu.setAttribute('role', 'menu');
   const tree = items.some(item => item.depth != null);   // tags as an outline: each a bullet, a line down from it along the tags under it
   if (tree) menu.classList.add('lk-menu-tree');
-  menu.innerHTML = (opts.find ? `<input class="lk-menu-find" type="text" placeholder="${G.esc(opts.find === true ? 'Find' : opts.find)}" aria-label="${G.esc(opts.find === true ? 'Find' : opts.find)}" spellcheck="false" autocomplete="off">` : '') + items.map((item, i) => item.gap ? '<div class="lk-gap"></div>' : item.group ? `<div class="lk-group">${G.esc(item.group)}</div>`
-    : `<button type="button" class="lk-item${item.sub ? ' lk-has-sub' : ''}${item.on ? ' on' : ''}${item.goes ? ' lk-goes' : ''}${item.path ? ' lk-path' : ''}" role="menuitem" data-i="${i}" data-also="${G.esc(item.also || '')}" data-face="${item.face || ''}" style="${tree ? `padding-left: ${(item.depth || 0) * STEP}px; ` : ''}--lk-d: ${item.depth || 0}"${opts.quiet ? ' tabindex="-1"' : ''}><span class="lk-item-icon">${item.icon || ''}</span>${tree ? `${G.outline.ARROW}<span class="lk-item-bul" aria-hidden="true"></span>` : ''}<span class="lk-item-word">${G.esc(item.word)}</span>${item.value && !item.sub ? `<span class="lk-item-value">${G.esc(item.value)}</span>` : ''}${item.on ? `<span class="lk-item-on">${G.touch.icon('check', 14)}</span>` : ''}${item.sub ? `<span class="lk-item-sub">${G.touch.icon('chevron-right', 14)}</span>` : ''}</button>`).join('');
+  menu.innerHTML = (opts.find ? `<input class="lk-menu-find" type="text" placeholder="${G.esc(opts.find === true ? 'Find' : opts.find)}" aria-label="${G.esc(opts.find === true ? 'Find' : opts.find)}" spellcheck="false" autocomplete="off">` : '') + '<div class="lk-menu-list">' + items.map((item, i) => item.gap ? '<div class="lk-gap"></div>' : item.group ? `<div class="lk-group">${G.esc(item.group)}</div>`
+    : `<button type="button" class="lk-item${item.sub ? ' lk-has-sub' : ''}${item.on ? ' on' : ''}${item.goes ? ' lk-goes' : ''}${item.path ? ' lk-path' : ''}" role="menuitem" data-i="${i}" data-also="${G.esc(item.also || '')}" data-face="${item.face || ''}" style="${tree ? `padding-left: ${(item.depth || 0) * STEP}px; ` : ''}--lk-d: ${item.depth || 0}"${opts.quiet ? ' tabindex="-1"' : ''}><span class="lk-item-icon">${item.icon || ''}</span>${tree ? `${G.outline.ARROW}<span class="lk-item-bul" aria-hidden="true"></span>` : ''}<span class="lk-item-word">${G.esc(item.word)}</span>${item.value && !item.sub ? `<span class="lk-item-value">${G.esc(item.value)}</span>` : ''}${item.on ? `<span class="lk-item-on">${G.touch.icon('check', 14)}</span>` : ''}${item.sub ? `<span class="lk-item-sub">${G.touch.icon('chevron-right', 14)}</span>` : ''}</button>`).join('') + '</div>';
   doc.body.appendChild(menu);
+  const list = menu.querySelector(':scope > .lk-menu-list');   // the lines scroll here, under the line to type in and above the last line, which stay put on the menu's own glass
   const outline = tree ? [...menu.querySelectorAll('.lk-item')] : [], nameOf = row => items[Number(row.dataset.i)].word;
   const foldUp = () => opts.open ? null : G.outline.fold(outline, outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: nameOf(row) })));
   const fold = (row, on = !row.classList.contains('lk-shut')) => { if (!row?.classList.contains('lk-kids')) return false; G.folds.set(nameOf(row), on); foldUp(); lightUnder(row); return true; };
@@ -105,7 +106,7 @@ function make(at, items, opts, parent) {
     const field = menu.firstElementChild, said = doc.createElement('span'), look = win.getComputedStyle(field);
     said.textContent = field.placeholder; said.style.cssText = `position: absolute; visibility: hidden; white-space: pre; font: ${look.font}; letter-spacing: ${look.letterSpacing}`;
     menu.appendChild(said);
-    const need = Math.ceil(said.getBoundingClientRect().width + parseFloat(look.paddingLeft) + parseFloat(look.paddingRight) + (menu.offsetWidth - menu.clientWidth) + 10 + 2);   // the field's own room, the glass's 5 each side, a scroll bar, a pixel to spare
+    const need = Math.ceil(said.getBoundingClientRect().width + parseFloat(look.paddingLeft) + parseFloat(look.paddingRight) + (list.offsetWidth - list.clientWidth) + 10 + 2);   // the field's own room, the glass's 5 each side, a scroll bar, a pixel to spare
     said.remove();
     if (need > menu.offsetWidth) menu.style.minWidth = need + 'px';
   }
@@ -126,13 +127,13 @@ function make(at, items, opts, parent) {
   const rows = () => [...menu.querySelectorAll('.lk-item')].filter(row => !row.hidden);
   // An outline's one highlight, laid under the line it is on. It appears where it is wanted and glides from there.
   let glow = null;
-  if (tree) { glow = doc.createElement('div'); glow.className = 'lk-glow'; glow.setAttribute('aria-hidden', 'true'); menu.insertBefore(glow, outline[0]); }
+  if (tree) { glow = doc.createElement('div'); glow.className = 'lk-glow'; glow.setAttribute('aria-hidden', 'true'); list.insertBefore(glow, outline[0]); }
   const lightUnder = row => {
     if (!glow) return;
     if (!row || row.hidden || !row.isConnected) return void glow.classList.remove('on');
     const fresh = !glow.classList.contains('on'), depth = items[Number(row.dataset.i)]?.depth || 0;
     if (fresh) glow.style.transition = 'none';
-    Object.assign(glow.style, { left: row.offsetLeft + depth * STEP + 'px', top: row.offsetTop + 'px', height: row.offsetHeight + 'px' });
+    Object.assign(glow.style, { left: row.offsetLeft + depth * STEP + ARROW_W + 'px', top: row.offsetTop + 'px', height: row.offsetHeight + 'px' });
     glow.classList.add('on');
     if (fresh) { void glow.offsetWidth; glow.style.transition = ''; }
   };
@@ -233,7 +234,7 @@ function make(at, items, opts, parent) {
        is lit). opts.make(words) answers a line for words no line has ("+ New option: …", Logseq's own words); opts.enter(words)
        takes the words themselves where the list has nothing to light. */
     const field = menu.firstElementChild, extra = doc.createElement('button');
-    extra.type = 'button'; extra.className = 'lk-item lk-item-make'; extra.hidden = true; menu.appendChild(extra);
+    extra.type = 'button'; extra.className = 'lk-item lk-item-make'; extra.hidden = true; list.appendChild(extra);
     let hint = null;
     if (opts.alt) {
       hint = doc.createElement('button'); hint.type = 'button'; hint.className = 'lk-item lk-item-make lk-item-alt'; hint.hidden = true; menu.classList.add('lk-menu-alt'); menu.appendChild(hint);
@@ -262,8 +263,8 @@ function make(at, items, opts, parent) {
       if (opts.rank) {   // the closest first: the words as typed at a word's start, then anywhere, then apart; the shorter before the longer
         const phrase = want.join(' '), score = row => { const text = row.querySelector('span:not(.lk-item-icon)').textContent.toLowerCase(); return (text.startsWith(phrase) || text.includes(' ' + phrase) ? 0 : text.includes(phrase) ? 1 : 2) * 1000 + text.length; };
         const order = want.length ? [...first].sort((a, b) => (a.hidden - b.hidden) || score(a) - score(b)) : first;
-        for (const row of order) menu.insertBefore(row, extra);
-        if (!want.length) for (const el of rest) menu.insertBefore(el, first[rest.at.get(el)] || extra);
+        for (const row of order) list.insertBefore(row, extra);
+        if (!want.length) for (const el of rest) list.insertBefore(el, first[rest.at.get(el)] || extra);
       }
       made = opts.make && field.value.trim() && !exact ? opts.make(field.value.trim()) : null;
       extra.hidden = !made; if (made) extra.innerHTML = `<span class="lk-item-icon">${G.touch.icon('plus', 14)}</span><span>${G.esc(made.word)}</span>`;
@@ -287,15 +288,15 @@ function make(at, items, opts, parent) {
         if (!found.length) { if (entered) press(); return; }
         for (const el of menu.querySelectorAll('.lk-found-line, .lk-item-found')) el.remove();
         const same = opts.searchName === '';   // more of the same list: lines like the others, under no name
-        if (!same) { const head = doc.createElement('div'); head.className = 'lk-group lk-found-line'; head.textContent = 'In your notes'; menu.insertBefore(head, extra); }
+        if (!same) { const head = doc.createElement('div'); head.className = 'lk-group lk-found-line'; head.textContent = 'In your notes'; list.insertBefore(head, extra); }
         for (const item of found) {
           const row = doc.createElement('button'); row.type = 'button'; row.className = same ? 'lk-item lk-item-found' : 'lk-item lk-found-line'; row.setAttribute('role', 'menuitem'); row.dataset.i = items.length; items.push(item);
           const want = words.toLowerCase().split(/\s+/).filter(Boolean);
-          if (same) { row.innerHTML = `<span class="lk-item-icon">${item.icon || ''}</span><span class="lk-item-word">${G.esc(item.word)}</span>${item.value ? `<span class="lk-item-value">${G.esc(item.value)}</span>` : ''}`; G.node.hit(row.querySelector('.lk-item-word'), want); menu.insertBefore(row, extra); continue; }
+          if (same) { row.innerHTML = `<span class="lk-item-icon">${item.icon || ''}</span><span class="lk-item-word">${G.esc(item.word)}</span>${item.value ? `<span class="lk-item-value">${G.esc(item.value)}</span>` : ''}`; G.node.hit(row.querySelector('.lk-item-word'), want); list.insertBefore(row, extra); continue; }
           const { tag, page } = item.under || {};
           row.innerHTML = `<span class="lk-item-icon">${item.icon || ''}</span><span class="lk-found-text"><span class="lk-found-first"><span class="lk-found-words">${G.esc(item.word)}</span>${tag ? `<a class="lk-tag" data-to="${G.esc(tag.to)}">${G.esc(tag.name)}</a>` : ''}</span>${page ? `<span class="lk-sits"><a class="lk-step" data-to="${G.esc(page.to)}">${G.esc(page.name)}</a></span>` : ''}</span>`;
           G.node.hit(row.querySelector('.lk-found-words'), want);
-          menu.insertBefore(row, extra);
+          list.insertBefore(row, extra);
         }
         if (!walked) lightIn(0);   // the first line, which is the first note found where no command has the words
         if (entered) press();
@@ -345,7 +346,7 @@ G.menu.CSS = `
 /* A menu's glass and lines are Logseq's own menus' as Calm lays them on the same glass (touch.CALM.floats): 5 of glass round
    the lines, each line 28 high (14 px words on 21, 3 over and 4 under) with its words 14 in from the glass's edge, a rule
    between groups 5 from the lines and 9 in. One step and one inset for every menu, the plugin's and Logseq's. */
-.lk-menu { position: fixed; z-index: 9999; min-width: 11rem; max-width: min(22rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: 5px; border-radius: var(--lk-corner-float);
+.lk-menu { position: fixed; z-index: 9999; display: flex; flex-direction: column; min-width: 11rem; max-width: min(22rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: hidden; padding: 0; border-radius: var(--lk-corner-float);
   background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); color: var(--lk-text); }
 .lk-menu .lk-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--lk-line-h); padding: 3px 9px 4px; border: 0; border-radius: var(--lk-corner); background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); text-align: left; cursor: default; }
 .lk-menu .lk-item:focus, .lk-menu .lk-item.lit, .lk-menu .lk-item.lk-under { background: var(--lk-lit); outline: none; }   /* one line lit: the keys' line, which the pointer moves; never a second under the pointer */
@@ -376,14 +377,15 @@ G.menu.CSS = `
 .lk-menu .lk-group { padding: 4px 9px 2px; font-size: var(--lk-label); color: var(--lk-quiet); }
 .lk-menu .lk-gap { height: 1px; margin: 5px 9px; background: var(--lk-hair); }
 .lk-menu [hidden] { display: none !important; }
-.lk-menu .lk-item-alt { position: sticky; bottom: -5px; margin-top: 9px; background: var(--lk-paper); }
-.lk-menu .lk-item-alt::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 9px; background: linear-gradient(var(--lk-hair), var(--lk-hair)) center / calc(100% - 18px) 1px no-repeat, var(--lk-paper); pointer-events: none; }   /* set apart by the menu's own hairline, which stays with it over a long list */
+.lk-menu-list { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 5px; }   /* the lines scroll inside the glass: the line to type in and the last line stand on the glass itself, never a white box over it (the owner, 28 November 2026: "the input for the tag outline and other parts is just a white rectangle") */
+.lk-menu-find + .lk-menu-list { padding-top: 0; }
+.lk-menu > .lk-item-alt { flex: none; width: auto; margin: 4px 5px 5px; }
+.lk-menu .lk-item-alt { position: relative; }
+.lk-menu .lk-item-alt::before { content: ""; position: absolute; left: 9px; right: 9px; top: -4px; height: 1px; background: var(--lk-hair); pointer-events: none; }   /* set apart by the menu's own hairline, which stays with it over a long list */
 .lk-menu .lk-item-alt .lk-item-icon { color: var(--lk-text); }
-.lk-menu .lk-item-alt:is(:focus, .lit) { background: linear-gradient(var(--lk-lit), var(--lk-lit)), var(--lk-paper); }
-.lk-menu-alt .lk-item { scroll-margin-bottom: var(--lk-line-h); }
+.lk-menu .lk-item-alt:is(:focus, .lit) { background: var(--lk-lit); }
 .lk-menu .lk-item-alt .lk-item-value { margin-left: auto; }
-.lk-menu-find { display: block; width: 100%; box-sizing: border-box; margin: 0 0 4px; padding: 4px 9px; border: 0; border-bottom: 1px solid var(--lk-hair); outline: 0; background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); box-shadow: none; border-radius: 0; }
-.lk-menu-find { position: sticky; top: -5px; z-index: 1; background: var(--lk-paper); }   /* solid: lines scrolled under it never read through its words */
+.lk-menu-find { display: block; flex: none; width: auto; box-sizing: border-box; margin: 5px 5px 4px; padding: 4px 9px; border: 0; border-bottom: 1px solid var(--lk-hair); outline: 0; background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); box-shadow: none; border-radius: 0; }
 /* A menu of tags as an outline: its lines as Ontology's (the owner, 27 November 2026: "the tag selector should copy the width of
    highligh selector, remove the small header so it can move closer to edge of left edge and be wider overall if necessary"):
    the small size on a lead of 24 with 1 over and under, the fold arrow at the menu's edge, and room for a long name deep down. */
@@ -401,6 +403,8 @@ G.menu.CSS = `
 .lk-shut > .lk-outline-fold > * { transform: none; }
 :is(.lk-menu .lk-item, .lk-outline-line).lk-shut > .lk-item-bul::before { box-shadow: 0 0 0 4.8px var(--lk-bullet-ring); }   /* folded: the ring Logseq puts round a folded bullet */
 .lk-menu-tree.lk-narrowed .lk-outline-fold { visibility: hidden !important; }
+.lk-outline-line.lk-outline-line:is(:hover, :focus-visible, .lit) { background: none; isolation: isolate; }
+.lk-outline-line.lk-outline-line:is(:hover, :focus-visible, .lit)::before { content: ""; position: absolute; z-index: -1; left: calc(var(--lk-d, 0) * ${STEP}px + ${ARROW_W}px); right: 0; top: 0; bottom: 0; border-radius: var(--lk-corner); background: var(--lk-wash); pointer-events: none; }   /* the highlight of Ontology's line: from the bullet, in its quiet wash (the owner, 28 November 2026) */
 .lk-menu-tree.lk-narrowed .lk-item.lk-shut > .lk-item-bul::before { box-shadow: none; }
 :is(.lk-menu, .lk-outline-line) .lk-item-bul { flex: none; width: 16px; margin-right: 4px; display: inline-flex; align-items: center; justify-content: center; align-self: stretch; }
 :is(.lk-menu, .lk-outline-line) .lk-item-bul::before { content: ""; width: 6.4px; height: 6.4px; border-radius: 50%; background: var(--lk-bullet); opacity: .8; }
@@ -408,7 +412,7 @@ G.menu.CSS = `
    (the owner, 26 November 2026: "menus that have you select tags should probably have bullet outline too"). */
 :is(.lk-menu-tree .lk-item, .lk-outline-line)::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--lk-d, 0) * ${STEP}px); pointer-events: none; background: ${G.outline.guides(24)}; }   /* Logseq's step between levels, so a fold arrow stands clear of the line */
 .lk-menu-tree .lk-item:is(:focus, .lit, .lk-under) { background: none; }   /* the outline's one highlight is drawn under the line instead */
-.lk-menu .lk-glow { position: absolute; right: 5px; border-radius: var(--lk-corner); background: var(--lk-lit); pointer-events: none; opacity: 0; transition: left .14s ease-out, top .14s ease-out, height .14s ease-out, opacity .1s ease-out; }
+.lk-menu .lk-glow { position: absolute; right: 5px; border-radius: var(--lk-corner); background: var(--lk-wash); pointer-events: none; opacity: 0; transition: left .14s ease-out, top .14s ease-out, height .14s ease-out, opacity .1s ease-out; }
 .lk-menu .lk-glow.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .lk-menu .lk-glow { transition: none; } }
 .lk-menu .lk-item.lk-path { color: var(--lk-quiet); }   /* a tag shown only so that what is under it is seen in its place */
