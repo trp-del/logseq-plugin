@@ -400,6 +400,13 @@ async function load(state) {
     if (turn !== state.turn || !state.el.isConnected) return;
     for (const list of made) for (const row of list.rows) row.holds = holds.has(row.id);
     if (state.leaves && state.last && !(await finished(state, made, statuses, turn))) return;
+    /* A row the person has open whose node no longer belongs to its list (they changed that in it) stays where it is; the list
+       around it takes the row that comes in its place with its own roll, not in one frame (F189: the row after the tenth came in
+       at the foot and everything under it jumped 28 down, a second after the change, with nothing pressed). */
+    if (state.last && !state.rolls) for (const open of state.el.querySelectorAll(':scope > .lk-list > .lk-rows > .lk-row[data-open]')) {
+      const list = made.find(one => one.key === open.closest('.lk-list').dataset.key);
+      if (!list || !list.rows.some(one => one.uuid === open.dataset.uuid)) { state.rolls = true; break; }
+    }
     state.last = [made, names, statuses];
     if (state.rolls) { state.rolls = false; moved(state.el, () => draw(state, made, names, statuses)); } else draw(state, made, names, statuses);
     state.el.dispatchEvent(new (state.el.ownerDocument.defaultView.CustomEvent)('lk-drawn'));
