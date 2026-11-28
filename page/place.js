@@ -23,8 +23,9 @@ G.part({
 .lk-parent > button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0 4px; margin-left: -4px; border-radius: var(--lk-corner); color: var(--lk-text); font: inherit; font-family: var(--lk-tag-face); font-size: inherit; cursor: pointer; }
 .lk-parent > button:hover, .lk-parent > button:focus-visible { background: var(--lk-wash); outline: none; }
 .lk-parent > button::after { content: ""; width: 5px; height: 5px; margin: -3px 2px 0 2px; border: solid var(--lk-quiet); border-width: 0 1.2px 1.2px 0; transform: rotate(45deg); }
-/* At the right end of the title's line on the main page. */
-.lk-place.lk-place-end { margin: 4px 0; padding-left: 0; max-width: min(24em, 100%, 100cqw); font-size: var(--lk-words-size); line-height: 24px; letter-spacing: normal; }
+/* At the right end of the title's line on the main page; through the 4 Logseq keeps after the title, to the right edge the line after
+   Relations, a list's days and every row's day end on (F58: it ended 4 short). */
+.lk-place.lk-place-end { position: relative; left: 4px; margin: 4px 0; padding-left: 0; max-width: min(24em, 100%, 100cqw); font-size: var(--lk-words-size); line-height: 24px; letter-spacing: normal; }
 .lk-place a { color: inherit; cursor: pointer; }
 .lk-place a:hover { color: var(--lk-text); }
 .lk-place .lk-up { color: var(--lk-off); margin: 0 .4em; }
