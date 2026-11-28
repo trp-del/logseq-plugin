@@ -2170,6 +2170,9 @@ const PLAIN_SIDE = '#right-sidebar:not([data-lk-split]) .sidebar-item.item-type-
 const PILLS = `${AREA} .ls-block .positioned-properties.block-below`;
 const TOASTS = '.ui__toaster-viewport', TOAST = `${TOASTS} .ui__toast`;
 const CALM = {
+  /* Logseq's time spent at the right end of a task's line ("16d1h"), left out (the owner, 28 November 2026: "remove the times"). */
+  times: `
+.time-spent { display: none !important; }`,
   /* Logseq's two lists under a journal day: today's queries (DOING) and Scheduled and Deadline (the owner, 27 November 2026). */
   today: `
 #today-queries, .scheduled-or-deadlines { display: none !important; }`,

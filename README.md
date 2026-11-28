@@ -202,6 +202,7 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   Oct 19", "was due Oct 12"). Only while it is folded.
 - **Add property** is quiet words, a little apart from the rows.
 - A journal day has no **DOING** list and no **Scheduled and Deadline** list of Logseq's under it.
+- A task's line says no time spent ("16d1h") at its right end.
 - A bullet's properties under its words are one quiet line of names and values, wrapping, with no outline; the one being
   written has a capsule round it; one with nothing in it stays out of the line.
 - The right sidebar is flat, as before the rebuild: no row of Logseq's own on top (Contents, Page graph, Help), no grey ground, no
