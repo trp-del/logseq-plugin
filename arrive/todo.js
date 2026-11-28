@@ -23,8 +23,8 @@ G.part({
 /* On its own page the list keeps a reading width and stands in the middle. */
 .lk-page[data-page="lk-todo-page"] { max-width: 720px; margin-inline: auto; }
 /* What is listed and how it is grouped: two quiet words at the end of the line on top, since they change every group. */
-.lk-todo-view { flex: none; margin-left: auto; }
-.lk-todo-view > div { display: flex; gap: 2px; }
+.lk-todo-view { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; }
+.lk-todo-view > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }   /* where the two do not fit side by side (both sidebars open in a small window), the second goes under the first, inside the page (F222: By day ran 6 past the main page) */
 .lk-todo-view .lk-change.on { color: var(--lk-text); }   /* a choice other than the usual one is in the words' ink */
 .lk-todo .lk-add .lk-field { padding-left: 22px; background: linear-gradient(var(--lk-off), var(--lk-off)) no-repeat 3px 50% / 11px 1.2px, linear-gradient(var(--lk-off), var(--lk-off)) no-repeat 8px 50% / 1.2px 11px; }`);
     const PRIORITIES = ['Urgent', 'High', 'Medium', 'Low'];
