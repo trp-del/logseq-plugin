@@ -29,7 +29,9 @@ const CSS = `
 .lk-xp-row:hover, .lk-xp-row:focus-visible, .lk-xp-row:focus-within { background: var(--lk-wash); outline: none; }
 .lk-xp-value { display: inline-flex; align-items: center; min-height: var(--lk-line-lead); color: var(--lk-quiet); white-space: nowrap; }
 label.lk-xp-row { cursor: text; }
-.lk-xp-row > .lk-field { flex: 0 1 11em; width: 11em; min-width: 3em; height: auto; margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--lk-hair); border-radius: 0; background: none; box-shadow: none; outline: 0; color: inherit; font: inherit; text-align: right; }
+label.lk-xp-turn { justify-content: flex-start; gap: 8px; cursor: pointer; }   /* the tick on the edge of the properties' ticks under it */
+label.lk-xp-row:not(.lk-xp-turn) > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* a label on one line */
+.lk-xp-row > .lk-field { flex: none; width: 10em; height: auto; margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--lk-hair); border-radius: 0; background: none; box-shadow: none; outline: 0; color: inherit; font: inherit; text-align: right; }   /* every field as wide as the next: their left edges on one line */
 .lk-xp-row > .lk-field:focus { border-bottom-color: var(--lk-line); box-shadow: none; }
 .lk-xp-row > .lk-field::placeholder { color: var(--lk-off); }
 .lk-xp-whose { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0 0 8px; color: var(--lk-quiet); font-size: var(--lk-small); }
@@ -42,7 +44,7 @@ label.lk-xp-row { cursor: text; }
 .lk-xp-desk > iframe.lk-xp-text { background: ${G.sheets.PAPER.white}; box-shadow: ${G.sheets.PAPER.shadow}; }
 .lk-xp-desk > iframe.lk-xp-coming { position: absolute; visibility: hidden; pointer-events: none; left: -10000px; }`;
 
-const lookOf = chosen => ({ paper: chosen.paper, margins: chosen.margins, size: chosen.size, footer: chosen.footer, pageNumbers: chosen.pageNumbers });
+const lookOf = chosen => ({ paper: chosen.paper, margins: chosen.margins, size: chosen.size, footer: chosen.footer, pageNumbers: chosen.pageNumbers, faces: G.look.faces() });   // faces: a property's name in the plugin's mono on the paper
 const optionsOf = (sheet, chosen) => E.options(sheet, chosen, today());
 const markdown = (sheet, chosen) => G.markdown.sheet(sheet, optionsOf(sheet, chosen));
 async function paperBody(sheet, chosen) {
@@ -75,7 +77,7 @@ function open(sheet, what) {
   root.className = 'lk-xp'; root.tabIndex = -1; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', `Export ${what}`);
   const offered = key => E.OFFERED[key];
   const pick = (key, name) => `<button type="button" class="lk-xp-row" data-pick="${key}" aria-haspopup="menu"><span>${name}</span><span class="lk-xp-value"></span></button>`;
-  const turn = (key, name) => `<button type="button" class="lk-xp-row" data-switch="${key}" role="checkbox"><span>${name}</span><span class="lk-xp-value"></span></button>`;
+  const turn = (key, name) => `<label class="lk-xp-row lk-xp-turn"><input type="checkbox" class="lk-tick" data-switch="${key}"><span>${name}</span></label>`;   // a yes or no: the library's tick box before its words, as in Plugin settings
   const field = (key, name, value) => `<label class="lk-xp-row"><span>${name}</span><input type="text" class="lk-field" data-field="${key}" value="${esc(value)}" placeholder="None" spellcheck="false" autocomplete="off"></label>`;
   const group = (name, rows, target = '') => `<div class="lk-xp-group" role="group" aria-label="${name}"${target ? ` data-for="${target}"` : ''}><div class="lk-xp-head">${name}</div>${rows}</div>`;
   const blocks = sheet.kind === 'blocks';
@@ -113,7 +115,7 @@ function open(sheet, what) {
     for (const tab of root.querySelectorAll('[data-target]')) { const on = tab.dataset.target === chosen.target; tab.classList.toggle('on', on); tab.setAttribute('aria-selected', String(on)); }
     for (const el of root.querySelectorAll('[data-pick]')) { const name = offered(el.dataset.pick).find(([key]) => key === chosen[el.dataset.pick])[1];
       if (el.dataset.pick === 'zoom') el.textContent = name; else el.lastElementChild.textContent = name; }
-    for (const el of root.querySelectorAll('[data-switch]')) { const on = chosen[el.dataset.switch]; el.setAttribute('aria-checked', String(on)); el.lastElementChild.innerHTML = on ? icon('check', 14) : ''; }
+    for (const el of root.querySelectorAll('input[data-switch]')) el.checked = !!chosen[el.dataset.switch];
     q('.lk-xp-side').hidden = !chosen.side; q('.lk-xp-column').setAttribute('aria-pressed', String(chosen.side));
   }
   // The preview's size: the sheet at its true size, larger, or shrunk to the window when that is narrower.
@@ -202,7 +204,6 @@ function open(sheet, what) {
     if (press.dataset.do === 'close') close();
     else if (press.dataset.do) go(press.dataset.do);
     else if (press.dataset.target) take({ target: press.dataset.target });
-    else if (press.dataset.switch) take({ [press.dataset.switch]: !chosen[press.dataset.switch] });
     else if (press.dataset.pick) {
       const key = press.dataset.pick, at = (press.querySelector('.lk-xp-value') || press).getBoundingClientRect();
       G.menu({ x: at.left, y: at.bottom, from: press }, offered(key).map(([value, word]) => ({ word, on: chosen[key] === value, take: () => { if (key === 'zoom') { chosen = { ...chosen, zoom: value }; remember(); describe(); fit(); } else take({ [key]: value }); press.focus({ preventScroll: true }); } })));
@@ -217,7 +218,7 @@ function open(sheet, what) {
     const ticked = [...root.querySelectorAll(`input[data-list="${key}"]`)].filter(box => box.checked).map(box => box.value);
     take(E.ticks(sheet, lists.find(one => one.key === key).role, chosen, ticked));
   }
-  root.addEventListener('change', event => { if (event.target.dataset.list) boxed(event.target.dataset.list); });
+  root.addEventListener('change', event => { if (event.target.dataset.list) boxed(event.target.dataset.list); else if (event.target.dataset.switch) take({ [event.target.dataset.switch]: event.target.checked }); });
   root.addEventListener('input', event => {
     const key = event.target.dataset?.field;
     if (!key) return;

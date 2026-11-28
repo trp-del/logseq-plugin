@@ -293,6 +293,16 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await page.keyboard.press('Meta+Shift+p'); await wait(400);
       return is([open?.slice(0, 2), open?.[3], narrowed, await box()], [[12, 12], false, open, null]);
     });
+    await step('the corner\'s New page, for a name whose page lies in the Recycle, makes nothing and says it is in the Recycle', async () => {   // F247 of the rundown, 28 November 2026: Enter did nothing and said nothing
+      await box.frame().evaluate(async () => { await logseq.Editor.createPage('Zzrecycled name', {}, { redirect: false }); await logseq.Editor.deletePage('Zzrecycled name'); }); await wait(1200);
+      const where = await page.evaluate(() => location.hash);
+      await page.keyboard.press('Meta+Shift+p'); await wait(700); await page.keyboard.type('Zzrecycled name', { delay: 20 }); await wait(900);
+      await page.locator('.lk-menu .lk-item-make', { hasText: 'New page' }).click(); await wait(1500);
+      const got = [await page.locator('.ui__toast', { hasText: 'is in the Recycle' }).count() > 0, await page.evaluate(() => location.hash) === where,
+        (await box.frame().evaluate(() => logseq.DB.datascriptQuery('[:find ?b :where [?b :block/title "Zzrecycled name"]]'))).length];
+      await box.frame().evaluate(async () => { const one = await logseq.Editor.getPage('Zzrecycled name'); if (one?.uuid) await logseq.Editor.deleteRecycledPagePermanently(one.uuid); }); await wait(800);   // the graph as it was
+      return is(got, [true, true, 1]);
+    });
     await step('every command of the plugin has a line in Logseq\'s keyboard settings, those without a key too', async () => {   // 27 November 2026: "add plugin features to that keyboard shortcuts"
       const want = await box.frame().evaluate(() => window.PluginDoor.touch.commands().map(one => one.name).sort());
       const got = await page.evaluate(() => (window.logseq.api.get_state_from_store('command-palette/commands') || []).filter(one => /\/lk-/.test(one.id) && one.shortcut != null).map(one => String(one.id).split('/').pop()).sort());
