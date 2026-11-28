@@ -1846,6 +1846,7 @@ ${valueMark('.lk-editor .bottom-property-pill', DAY, 'calendar', 'last')}
 const MENDS = `
 .ls-property-ui-position-sub-pane [data-value] * { pointer-events: none !important; }
 ${PAGE} .ls-page-title .is-page-title-row :is(.flex-col, .block-main-content, .block-content-or-editor-wrap, .block-content-or-editor-inner, .block-row, .block-content-wrapper, .block-content) { min-width: 0 !important; }
+.lk-page > .lk-page-title { padding: 2px 0 0 10px; }   /* a page of the plugin's own (Todo, Ontology, Plugin settings, the Recycle list) titled on Logseq's title edge and baseline, Calm or not: Logseq's page stands 8 in, its title row 2 more, its words 2 lower */
 `;   /* and a page's title stays inside its pane however narrow: Logseq's title row holds its words in boxes as wide as their longest
         word, which ran 11 px past the title's own edge and, with the right sidebar open and the main page 174 px wide, across the
         sidebar's edge line; let shrink, the words wrap inside, as Logseq already breaks a word too long for a line */
@@ -2048,7 +2049,7 @@ ${AREA} .ls-page-title-container${OUT} { font-size: 30px !important; line-height
 ${AREA} .ls-page-title-container${OUT} .block-content-or-editor-inner { font-size: inherit !important; line-height: inherit !important; }
 ${AREA} .ls-page-title-container${OUT} :is(.block-title-wrap, .editor-inner textarea) { font-weight: 600 !important; letter-spacing: -.015em; }
 /* The plugin's own pages (Ontology, Todo, the Recycle list) title the same way as Logseq's. */
-.lk-page > .lk-page-title { font-size: 30px; line-height: 1.3; letter-spacing: -.015em; padding: 2px 0 0 10px; }   /* on Logseq's title edge and baseline: its page stands 8 in, its title row 2 more, and its words 2 lower */
+.lk-page > .lk-page-title { font-size: 30px; line-height: 1.3; letter-spacing: -.015em; }
 #journals .journal-item { border-bottom-color: transparent !important; }`,
   /* A page's title without the two presses Logseq shows over it under the pointer, "Add icon" and "Set property" (the owner,
      27 November 2026: "hide add property and set icon on a page"). A tag's and a property's page keep theirs. */
