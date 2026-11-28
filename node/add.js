@@ -201,7 +201,7 @@ G.adding.CSS = `
 .lk-draft input.lk-draft-field::placeholder { color: var(--lk-quiet); opacity: 1; }
 .lk-draft .lk-draft-tag { flex: none; padding: 0; border: 0; background: none; cursor: pointer; white-space: nowrap; }
 .lk-draft .lk-draft-tag:hover, .lk-draft .lk-draft-tag:focus-visible { color: var(--lk-text); outline: none; }
-.lk-draft-props { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 16px; min-height: 21px; font-size: var(--lk-line-size); line-height: 21px; }
+.lk-draft-props { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 16px; min-height: 21px; font-size: 14px; line-height: 21px; }
 .lk-draft-value { color: var(--lk-text); }
 /* A group's own + shows under the pointer, as it did. */
 .lk-group-head > .lk-plus { opacity: 0; width: 18px; height: 18px; }

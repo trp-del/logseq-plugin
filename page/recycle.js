@@ -32,14 +32,11 @@ G.part({
       const still = async list => { const now = await G.read.recycled().catch(() => null); return now ? list.filter(row => now.some(one => one.uuid === row.uuid)) : list; };
       // Restore: said only when the bullet or page is back. Logseq brings nothing back when the page a bullet was on is itself in
       // the Recycle.
-      // A line that leaves rolls up first, the lines under it gliding up with it, and only then is the list drawn again (F246: it
-      // vanished and every line under it jumped 35 px up in one frame).
-      const leave = async row => { const holder = el.querySelector(`.lk-recycle-row[data-uuid="${CSS.escape(row.uuid)}"]`)?.parentElement; if (holder) { holder.inert = true; await G.node.rollUp(holder, 0); } };
       const restore = async row => {
         let back = false, failed;
         try { back = !!(await G.write.restore(row.uuid)); } catch (error) { failed = error; }
         if (!back) back = !(await still([row])).length;
-        if (back) { G.say(`“${said(row)}” is back.`); await leave(row); }
+        if (back) G.say(`“${said(row)}” is back.`);
         else if (!row.isPage && row.from && rows.some(one => one.isPage && one.words === row.from)) G.say(`“${said(row)}” was not brought back: the page it was on, “${row.from}”, is in the Recycle too. Restore that page first, then this bullet.`, 'warning');
         else G.write.refused(`“${said(row)}” was not brought back`, failed, 'It is still in the Recycle.');
         draw(el);
@@ -49,7 +46,6 @@ G.part({
         let kept = [], failed;
         for (const row of list) { try { if (!(await G.write.deleteForGood(row.uuid))) kept.push(row); } catch (error) { kept.push(row); failed ||= error; } }
         if (kept.length) kept = await still(kept);
-        if (list.length === 1 && !kept.length) await leave(list[0]);
         if (kept.length) G.write.refused(`${kept.length === 1 ? `“${said(kept[0])}” was` : `${kept.length} of ${list.length} were`} not deleted`, failed, `${kept.length === 1 ? 'It is' : 'They are'} still in the Recycle; press Delete again to try once more.`);
         draw(el);
       };
@@ -60,12 +56,6 @@ G.part({
         const box = holder.querySelector(':scope > .lk-ask-gone'), view = el.ownerDocument.defaultView;
         const left = event => { if (event.type === 'keydown' ? event.key === 'Escape' : !!event.target.closest('[data-do="no"]')) view.setTimeout(() => { if (!box.isConnected && press.isConnected) press.focus({ preventScroll: true }); }, 0); };
         box?.addEventListener('keydown', left, true); box?.addEventListener('click', left, true);
-      };
-      // Enter on a press under the keys does what a press does, as Space does (F241: Logseq's own ears took Enter, and nothing happened).
-      el.onkeydown = event => {
-        const press = event.key === 'Enter' && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey && event.target.closest?.('.lk-recycle-row [data-do], .lk-recycle-top [data-do]');
-        if (!press || press !== event.target) return;
-        event.preventDefault(); event.stopPropagation(); press.click();
       };
       el.onclick = event => {
         const press = event.target.closest('[data-do]'), line = press?.closest('.lk-recycle-row'), what = press?.dataset.do;

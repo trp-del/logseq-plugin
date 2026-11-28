@@ -8,8 +8,8 @@ const G = window.PluginDoor;
 const CSS = `.lk-plus.lk-empty-plus { position: fixed; z-index: 9; margin: 0; }`;
 function start(base) {
   const doc = G.host();
-  let button = null, at = null, last = null, under = null;   // under: the element the pointer was on, and where it stood, when the + came
-  const hide = () => { button?.remove(); button = at = last = under = null; };
+  let button = null, at = null, last = null;
+  const hide = () => { button?.remove(); button = at = last = null; };
   const list = () => {
     const spot = at;
     G.menu(button, [{ group: 'Empty here' }, ...spot.rows.map(one => ({ word: one.name, face: 'prop', take: () => setTimeout(() => { hide(); G.touch.fillEmpty(one.row); }, 0) }))]);
@@ -29,13 +29,10 @@ function start(base) {
   base.listen(doc, ['pointermove'], event => {
     if (event.buttons || menuOpen() || event.target === last || event.target.closest?.('.lk-empty-plus')) return;
     const spot = G.touch.busy() ? null : G.touch.emptiesAt(event.target);
-    if (spot) { show(spot); under = { el: event.target, top: event.target.getBoundingClientRect().top }; } else hide();
+    if (spot) show(spot); else hide();
     last = event.target;
   }, { passive: true });
-  base.listen(doc, ['keydown'], () => { if (!menuOpen()) hide(); }, { capture: true, passive: true });
-  /* A scroll that moved what the + stands by takes it away; one that moved nothing of it (a scroll told a frame late, after the +
-     came, or a place scrolled elsewhere) leaves it: it went at once, and the press meant for it found nothing (F268 in the walk). */
-  base.listen(doc, ['scroll'], () => { if (!menuOpen() && (!under || !under.el.isConnected || Math.abs(under.el.getBoundingClientRect().top - under.top) > .5)) hide(); }, { capture: true, passive: true });
+  base.listen(doc, ['keydown', 'scroll'], () => { if (!menuOpen()) hide(); }, { capture: true, passive: true });
   base.listen(doc.documentElement, ['pointerleave'], () => { if (!menuOpen()) hide(); });
   base.listen(doc, ['pointerdown'], event => { if (!menuOpen() && !event.target.closest?.('.lk-empty-plus')) hide(); }, true);   // a press may go to another page: nothing is left standing there
   base.onStop(hide);

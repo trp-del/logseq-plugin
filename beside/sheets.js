@@ -8,9 +8,6 @@
      sheets.paginate(doc, look)     deals the page (its .x-doc) onto sheets; look as core/paper.js takes it, with sizes
      sheets.gather(doc)             the page back in one piece, what went on over several sheets joined (a copy, for the export)
      sheets.repaginate(doc, look)   the sheets dealt again after writing, the caret kept
-     sheets.flows(doc, look)        marks x-flows on each paragraph of the page (its .x-doc) taller than a sheet, measured at the
-                                    sheet's width: kept whole on paper, it would be carried to the next sheet and leave one
-                                    mostly blank, so it starts where it stands (core/paper.js), on the sheets and in print alike
      sheets.PAPER                   the paper's white and the shadow it lies under, for whatever shows the paper */
 (function () {
 const G = window.PluginDoor;
@@ -92,27 +89,9 @@ function slice(picture, limit) {
   again.style.setProperty('margin-top', `${-(limit - picture.getBoundingClientRect().top)}px`, 'important');
   return again;
 }
-/* The lines of a block of words (a paragraph, an item's words), each { top, bottom }, or null for a block that holds blocks. */
-function linesOf(el) {
-  const view = el.ownerDocument.defaultView;
-  if (view.getComputedStyle(el).display === 'inline' || [...el.children].some(kid => !/^inline/.test(view.getComputedStyle(kid).display) && kid.tagName !== 'BR')) return null;
-  const range = el.ownerDocument.createRange(); range.selectNodeContents(el);
-  const lines = [];
-  for (const box of range.getClientRects()) { if (!box.height) continue; const same = lines.find(line => Math.abs(line.bottom - box.bottom) < 2); if (same) same.top = Math.min(same.top, box.top); else lines.push({ top: box.top, bottom: box.bottom }); }
-  return lines.sort((a, b) => a.top - b.top);
-}
 function cut(el, limit, full) {
   if (el.matches(WHOLE) || el.matches(PICTURE)) return null;
   if (el.tagName === 'TR') return cutRow(el, limit, full);
-  /* As the print does (orphans and widows: 2, Chromium's own): a block's first line never stands alone at a sheet's foot (the
-     block goes over whole), and its last line never stands alone at the next sheet's top (a line more goes with it, where
-     two stay). */
-  const lines = linesOf(el);
-  if (lines) {
-    const above = lines.filter(line => line.bottom <= limit + NEAR).length;
-    if (above === 1 && lines.length > 1) return null;
-    if (lines.length - above === 1 && above >= 3) limit = lines[above - 1].top + 1;
-  }
   const doc = el.ownerDocument, view = doc.defaultView, range = doc.createRange(), kids = [...el.childNodes];
   const box = node => { if (node.nodeType === 1) return node.getBoundingClientRect(); if (node.nodeType !== 3) return null; range.selectNodeContents(node); return range.getBoundingClientRect(); };
   const takes = node => !(node.nodeType === 1 && node.tagName === 'THEAD') && (box(node)?.height || 0) > 0;
@@ -144,22 +123,10 @@ function cut(el, limit, full) {
   if (!more) for (let last = lastOf(el); last; last = lastOf(last)) last.dataset.cut ||= '1';
   return rest;
 }
-function flows(doc, look) {
-  const page = doc.querySelector('.x-doc');
-  if (!page) return 0;
-  const size = G.paper.sizes(look), high = size.height - size.top - size.bottom, was = page.style.width;
-  page.style.width = `${size.width - 2 * size.side}px`;   // as wide as a sheet's body (the paper's own most width still holds)
-  let marked = 0;
-  for (const p of page.querySelectorAll(':scope > .x-p')) { const tall = p.getBoundingClientRect().height > high; p.classList.toggle('x-flows', tall); marked += tall; }
-  page.style.width = was;
-  if (!page.getAttribute('style')) page.removeAttribute('style');
-  return marked;
-}
 function paginate(doc, look) {
   const source = doc.querySelector('.x-doc');
   if (!source) return 0;
   const size = G.paper.sizes(look);
-  flows(doc, look);
   if (!doc.getElementById('sheet-style')) { const style = el(doc, 'style'); style.id = 'sheet-style'; style.textContent = CSS; doc.head.appendChild(style); }
   const all = pieces(source);
   cuts.clear();
@@ -196,8 +163,7 @@ function paginate(doc, look) {
       const lone = back === on, full = body.clientHeight;   // nothing but headings before it on this sheet
       /* Higher than a sheet, with nothing before it to break after: it begins here, and what goes over the foot is the next
          piece, first on the next sheet. After anything else it goes to the next sheet first, as it prints. */
-      const flowing = all[i].el.classList.contains('x-flows');   // a paragraph taller than a sheet: broken where it stands, after whatever is before it
-      const rest = lone || flowing ? cut(all[i].el, body.getBoundingClientRect().bottom, full) : null;
+      const rest = lone && (on === 1 || all[i].el.getBoundingClientRect().height > full) ? cut(all[i].el, body.getBoundingClientRect().bottom, full) : null;
       if (rest) { if (all[i].wrap) wrap.dataset.cut = '1'; all.splice(i + 1, 0, { ...all[i], el: rest, more: true }); i += 1; next(); continue; }
       if (on === 1) { i += 1; continue; }   // it cannot be broken: it stays, cut at the foot
       if (lone) back = 1;   // nothing but headings before it: moved too, the same sheet would come again and again
@@ -248,5 +214,5 @@ function repaginate(doc, look) {
   if (caret?.node?.isConnected) { try { selection.collapse(caret.node, caret.at); } catch (error) { /* the caret is lost */ } }
   return n;
 }
-G.sheets = { paginate, gather, repaginate, flows, PAPER };
+G.sheets = { paginate, gather, repaginate, PAPER };
 })();

@@ -13,6 +13,7 @@ G.part({
 .lk-set-line { display: flex; align-items: center; gap: 10px; min-height: var(--lk-line-h); border-top: 1px solid var(--lk-hair); }
 .lk-set-line > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lk-set-line small { color: var(--lk-quiet); font-size: var(--lk-small); white-space: nowrap; }
+.lk-set-line input.lk-tick { margin: 0; opacity: 1; }
 label.lk-set-line { cursor: pointer; }
 .lk-set-note { color: var(--lk-quiet); padding: 4px 0; }`);
     let changed = false;

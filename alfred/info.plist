@@ -778,7 +778,7 @@ exit 0</string>
 				<key>keyword</key>
 				<string>{var:home_keyword}</string>
 				<key>subtext</key>
-				<string>Add to today, Todo, find in your graph</string>
+				<string>Add, tag what came in, find a page</string>
 				<key>text</key>
 				<string>Logseq</string>
 				<key>withspace</key>

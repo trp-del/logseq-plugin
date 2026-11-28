@@ -1,8 +1,6 @@
 /* Where a tag sits among the tags: the path from it up to the top. No Logseq here.
    path(id, tags) answers [tag, its parent, the parent's parent, …]; tags: id -> { id, title, uuid, parents: [id] }.
    A tag under several parents follows the first by name; a loop among parents ends the path where it would repeat.
-   parent(tag, tags) answers the one tag it is shown under (the first parent by name), null at the top: every place that
-   moves a tag by where it stands asks this (Move up a level, a merge, a page's place)
    above(id, tags) answers the ids of the tag and of every tag above it, by every parent.
    tree(tags)          the tags as an outline: [{ tag, depth }], tops by name, each tag's children under it by name
    under(id, tags)     the ids of a tag and of every tag below it
@@ -22,17 +20,14 @@
                        or 'property', title, nodes, kids, bullets }]: nodes, how many hold it (a tag: itself, not the tags
                        below it; a property: a value under it); kids, a tag's child tags that are not deleted with it;
                        bullets, the bullets written on its page. nodes: how many nodes together, where the caller counted a
-                       node once that holds two of them. Answers { words, note, yes, whole }; whole: an Undo brings back
-                       all that went: a tag with nothing going with it, and always a property, whose values and tags come
-                       back with it (ground/write.js dropProperty, F220 of the rundown, 28 November 2026) */
+                       node once that holds two of them. Answers { words, note, yes, whole }; whole: nothing goes with it,
+                       so an Undo brings back all that went (never so for a property: its Undo brings back another item) */
 (function (root) {
-// The one tag a tag is shown under: of several parents, the first by name; null at the top.
-const parentOf = (tag, tags) => (tag?.parents || []).map(id => tags.get(id)).filter(Boolean).sort((a, b) => a.title.localeCompare(b.title))[0] || null;
 function path(id, tags) {
   const out = [], seen = new Set();
   for (let at = tags.get(id); at && !seen.has(at.id); ) {
     out.push(at); seen.add(at.id);
-    at = parentOf(at, tags);
+    at = at.parents.map(parent => tags.get(parent)).filter(Boolean).sort((a, b) => a.title.localeCompare(b.title))[0];
   }
   return out;
 }
@@ -42,6 +37,7 @@ function above(id, tags) {
   while (todo.length) { const at = todo.pop(), tag = tags.get(at); if (!tag || out.has(at)) continue; out.add(at); todo.push(...tag.parents); }
   return out;
 }
+const parentOf = (tag, tags) => tag.parents.map(id => tags.get(id)).filter(Boolean).sort((a, b) => a.title.localeCompare(b.title))[0] || null;
 function tree(tags) {
   const kids = new Map(), tops = [];
   for (const tag of tags.values()) { const parent = parentOf(tag, tags); if (parent) { if (!kids.has(parent.id)) kids.set(parent.id, []); kids.get(parent.id).push(tag); } else tops.push(tag); }
@@ -114,20 +110,18 @@ function step(id, tags, out) {
 }
 function going(things, nodes = things.reduce((n, one) => n + (one.nodes || 0), 0)) {
   const kind = things[0]?.kind === 'property' ? 'property' : 'tag', one = things.length === 1, sum = name => things.reduce((n, thing) => n + (thing[name] || 0), 0);
-  // A property comes back whole with Undo, its values and the tags that gave it with it (ground/write.js dropProperty, F220).
-  const kids = kind === 'tag' ? sum('kids') : 0, bullets = sum('bullets'), whole = kind === 'property' || (!nodes && !kids && !bullets);
-  const lost = kind === 'tag' ? ', for good' : '';
+  const kids = kind === 'tag' ? sum('kids') : 0, bullets = sum('bullets'), whole = kind === 'tag' && !nodes && !kids && !bullets;
   const it = one ? 'it' : 'them', its = one ? 'its' : 'their', said = [];
   if (kind === 'tag') {
     if (nodes) said.push(`${nodes} ${nodes === 1 ? 'node holds' : 'nodes hold'} ${it}. ${one ? 'It is' : 'They are'} taken off ${nodes === 1 ? 'that node' : 'every one of them'}.`);
     if (kids) said.push(`${one ? 'Its' : 'Their'} ${kids === 1 ? 'child tag stays' : `${kids} child tags stay`}, without ${it} as ${kids === 1 ? 'its parent' : 'their parent'}.`);
-  } else said.push(nodes ? `${nodes} ${nodes === 1 ? 'node holds' : 'nodes hold'} a value under ${it}. ${nodes === 1 && one ? 'That value is' : 'Those values are'} deleted with ${it}.` : `No node holds a value under ${it}.`);
-  if (bullets) said.push(`The ${bullets === 1 ? 'bullet written on' : `${bullets} bullets written on`} ${its} ${one ? 'page' : 'pages'} ${bullets === 1 ? 'is' : 'are'} deleted with ${it}${lost}.`);
-  if (whole && kind === 'tag') said.push(`No node holds ${it}, ${one ? 'it has' : 'they have'} no child tags and nothing is written on ${its} ${one ? 'page' : 'pages'}.`);
+  } else said.push(nodes ? `${nodes} ${nodes === 1 ? 'node holds' : 'nodes hold'} a value under ${it}. ${nodes === 1 && one ? 'That value is' : 'Those values are'} deleted with ${it}, for good.` : `No node holds a value under ${it}.`);
+  if (bullets) said.push(`The ${bullets === 1 ? 'bullet written on' : `${bullets} bullets written on`} ${its} ${one ? 'page' : 'pages'} ${bullets === 1 ? 'is' : 'are'} deleted with ${it}, for good.`);
+  if (whole) said.push(`No node holds ${it}, ${one ? 'it has' : 'they have'} no child tags and nothing is written on ${its} ${one ? 'page' : 'pages'}.`);
   const name = one ? `the ${kind} “${things[0].title}”` : `${things.length} ${kind === 'tag' ? 'tags' : 'properties'}`;
   return { words: `Delete ${name}?${whole ? '' : ' This cannot be undone.'}`, note: said.join(' '), yes: one ? `Delete the ${kind}` : `Delete ${name}`, whole };
 }
-const api = { path, parent: parentOf, above, tree, under, folds, found, counts, filled, step, going };
+const api = { path, above, tree, under, folds, found, counts, filled, step, going };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).tags = api;
 })(typeof window !== 'undefined' ? window : globalThis);

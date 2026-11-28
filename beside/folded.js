@@ -67,8 +67,7 @@ G.part({
       draw();
     };
     base.onStop(G.touch.watch(draw));
-    // What a folded bullet holds (statuses, days, files) is not changed by bullets' words alone (F88).
-    base.onStop(G.touch.changed(what => { if (what?.words) return; held.clear(); draw(); }));
+    base.onStop(G.touch.changed(() => { held.clear(); draw(); }));
     base.onStop(() => { stopped = true; for (const el of G.host().querySelectorAll('.lk-held-note')) el.remove(); });
   },
 });

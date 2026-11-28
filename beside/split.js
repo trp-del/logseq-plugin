@@ -173,8 +173,7 @@ body > .lk-split-tools > button:is(:hover, :focus-visible) { opacity: 1 !importa
     }));
     base.listen(view, 'resize', layout);
     base.onStop(G.touch.watch(watch));
-    base.onStop(G.touch.changed(async what => {   // the page beside renamed: its title follows
-      if (what?.words) return;   // a page's own name is never a change of words alone (F88)
+    base.onStop(G.touch.changed(async () => {   // the page beside renamed: its title follows
       const now = split.node, node = now && await G.read.opened(now.uuid);
       if (node && split.node === now && node.id === now.id) { split.node = node; draw(); }
     }));

@@ -15,8 +15,7 @@
                                               tag: a tag's uuid, put on it; own: words of the person's own, a bullet under it.
                                               Answered { ok, uuid, page, tag, said }: said names what could not be done after the
                                               bullet was written
-     show({ uuid })                           Logseq goes to that node: a page shown; a bullet shown on its page, scrolled to,
-                                              the bullets it is folded under unfolded first
+     show({ uuid })                           Logseq goes to that node, as a press on its name does there
      setWords({ node, uuid, words })          a bullet's words, as read in the node's lines and changed: a link or a tag the
                                               bullet already held stays the link it is; what is typed anew is written as typed
      newBullet({ node, after, words })        a new bullet after the bullet `after`, or last in the node when there is none
@@ -27,9 +26,6 @@
                                               them a tick box turns over
      tag({ node, uuid, tag })                 a tag put on, or taken off where it is on
      status({ node, uuid, to })               a task's status by Logseq's name for it ('done', 'doing')
-     todoStatus({ uuid, status })             the same for a task of Todo or Home: { ok, task }. A node that is not a task is
-                                              left as it is (task: false); one no longer in the graph is refused
-     todoRead({ words })                      what todoAdd would write, read before it is written: { words, day }
      undo({ node })  or  undo({ uuid })       what Alfred changed last on that node (or the note it added) taken back with
                                               Logseq's Undo, as many steps as that change took. Refused, with nothing taken
                                               back, when it was not the last change to the graph: Logseq's Undo would then take
@@ -45,7 +41,6 @@
      progress()                               how far the last add is: { total, done, now, made, linked, failed, page }
      unadd({ made })                          the bullets an add made ("uuid,uuid"), taken away again
    A refusal is answered { ok: false, said }, said in the plugin's words: Logseq's own go to the console (write.refused, quiet).
-   An answer that only reads says, when it fails, only what could not be read: no change was asked for.
    A node whole: { uuid, title, isPage, day, task, tags: [{ uuid, title }],
      props: [{ ident, name, kind, many, values: [{ raw, text, uuid }], choices: [{ raw, text }] }],   kind: node, date, choice, number, checkbox, text
      lines: [{ uuid, depth, words, task, tag, tags: [{ uuid, title }], under }],   its bullets; words as a person reads them, a link as [[its name]];
@@ -58,13 +53,6 @@ const FEW = 5;
 // is said as the ground says a refusal, in everyday words after what was not done, with no notice in Logseq (plainly, below).
 const fail = said => { throw Object.assign(new Error(said), { mine: true, plain: true }); };
 const plainly = (what, error) => (error?.mine ? String(error.message) : Wr.refused(what, error, '', { quiet: true }));
-// A read that failed: what could not be read, and why only where the plugin's own words say it; Logseq's go to the console.
-const unread = (what, error) => {
-  if (error?.mine) return String(error.message);
-  if (!error?.plain) console.warn(`Logseq Plugin: ${what}, in Logseq’s own words:`, error);
-  const said = String(what).replace(/[\s.:]+$/, '');
-  return error?.plain ? `${said}: ${String(error.message).replace(/[\s.:]+$/, '')}.` : `${said}.`;
-};
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 /* What Alfred changed last, and may still take back: { key, steps, until, stale }. key: the node a panel will name when it asks
    (the node it shows, the task, the note); steps: how many steps of Logseq's Undo the change took. Any change to the graph after
@@ -121,7 +109,6 @@ const changed = async (node, steps, said, lit = '') => { did(node, Number(steps)
 const shown = async request => (await whole(request.node)) || fail('That node is no longer in the graph.');
 const lineOf = (node, uuid) => node.lines.find(line => line.uuid === String(uuid || '').toLowerCase()) || fail('That bullet is no longer under this node.');
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const taskOf = words => { const text = String(words || '').trim(), read = text ? G.todo.dayIn(text, D.number(new Date())) : null; return read ? { words: read.words, day: read.day } : { words: text, day: 0 }; };
 
 /* Where something from outside goes: today's journal, the page open in Logseq, or a page by its name, made if there is none.
    steps: the step of Logseq's Undo a page made here took (1), else 0. */
@@ -169,12 +156,6 @@ async function addFiles({ files, where, linkTwins }) {
     now.now = '';
   } catch (error) {
     steps += Number(error?.steps) || 0;   // what a write refused halfway left standing
-    /* A page made by name for these files, with nothing gone into it: taken away again, from the Recycle too, so a refused file
-       leaves nothing behind (F262). Only while it holds no words: what the person wrote there meanwhile stays. */
-    if (where && typeof where === 'object' && to.steps && !now.made.length) {
-      try { if (!(await R.outline(to.uuid, true)).some(line => String(line.words).trim())) { await Wr.remove(to.uuid, true); await Wr.deleteForGood(to.uuid); steps -= to.steps; } }
-      catch (failed) { console.warn('Logseq Plugin: the page made for the files could not be taken away again', failed); }
-    }
     const before = now.made.length ? ` What went in before it stays on ${to.title}.` : '';
     now.failed = (error?.mine ? String(error.message) : Wr.refused(doing || 'The files were not added', error, '', { quiet: true })) + before;
     fail(now.failed);
@@ -242,12 +223,11 @@ const answers = {
        Its refusal carries the plugin's own words (why, and what to do), and Logseq's refusal is said in everyday words: either
        after what was not done. */
     const written = async write => { try { return await write(); } catch (error) { fail(Wr.refused(`${prop.name} was not changed`, error, '', { quiet: true })); } };
-    // made: the steps of Undo already taken for this change (a day's journal page made for it), counted with the value's.
-    const put = async (raw, ref, reads, made = 0) => {
-      if (!prop.many) { await written(() => (ref ? Wr.setNode(node.uuid, prop.ident, raw) : Wr.setText(node.uuid, prop.ident, raw))); return changed(node.uuid, 1 + made, `${prop.name} is now ${reads}`, lit); }
+    const put = async (raw, ref, reads) => {
+      if (!prop.many) { await written(() => (ref ? Wr.setNode(node.uuid, prop.ident, raw) : Wr.setText(node.uuid, prop.ident, raw))); return changed(node.uuid, 1, `${prop.name} is now ${reads}`, lit); }
       // One of several: the ground writes the whole set in one step and answers the steps it made (none where nothing changed).
       const on = has.includes(raw), next = on ? has.filter(one => one !== raw) : [...has, raw];
-      const steps = await written(() => Wr.setValues(node.uuid, prop.ident, next, { ref, many: true })) + made;
+      const steps = await written(() => Wr.setValues(node.uuid, prop.ident, next, { ref, many: true }));
       return steps ? changed(node.uuid, steps, on ? `${reads} taken off ${prop.name}` : `${reads} added to ${prop.name}`, lit) : { ok: true, steps: 0, said: '', lit, node };
     };
     const clear = async () => {
@@ -267,11 +247,8 @@ const answers = {
     if (!text && !request.pick) return clear();
     if (prop.kind === 'date') {
       const day = D.typed(text) || fail(`“${text}” is not a day I can read. Try “nov 18” or “2026-11-18”.`);
-      /* The day's journal page is made when the graph has none, a step of Logseq's Undo of its own (tried in Logseq 2.0.2, 28
-         November 2026): it is counted with the value's, so Undo takes the page back too, as a day set in a list does. */
-      if (!prop.many) return changed(node.uuid, await written(() => Wr.setDay(node.uuid, prop.ident, day)), `${prop.name} is now ${D.short(day)}`, lit);
-      const page = await written(() => Wr.dayPage(day)), at = await R.node(page.uuid) || fail('That day’s journal could not be found.');
-      return put(at.id, true, D.short(day), page.steps);
+      const page = await R.node(await Wr.day(day)) || fail('That day’s journal could not be found.');
+      return put(page.id, true, D.short(day));
     }
     if (prop.kind === 'number') { const n = Number(text.replace(/,/g, '')); if (!Number.isFinite(n)) fail(`“${text}” is not a number.`); return put(n, false, String(n)); }
     if (prop.kind === 'node') fail('Pick a node from the list.');
@@ -286,7 +263,6 @@ const answers = {
   async status(request) {
     const node = await shown(request), uuid = String(request.uuid || node.uuid).toLowerCase();
     const to = (await R.statuses()).find(one => one.name === String(request.to)) || fail('Logseq has no such status.');
-    await R.node(uuid) || fail('That bullet is no longer in the graph.');   // Logseq writes nothing to a node it no longer has, and does not refuse
     await Wr.setStatus(uuid, to.title);
     return changed(node.uuid, 1, `Marked ${to.title.toLowerCase()}`, uuid === node.uuid ? '' : uuid);
   },
@@ -298,26 +274,19 @@ const answers = {
     return { ok: true, parts: G.todo.groups(all, today).map(list => ({ head: list.name, rows: list.rows.map(task => { const at = (sits.get(task.id) || [])[0];
       return { uuid: task.uuid, words: W.plain(W.firstLine(task.words).line, names), status: key.get(task.status) || 'todo', day: D.short(task.day), page: at && !at.day ? W.plain(at.words, names) : '', late: !!task.late }; }) })) };
   },
-  /* A panel's row may stand for a task deleted since it was drawn: Logseq writes nothing to a node it no longer has, and does not
-     refuse, so the task is looked for first and no step of Undo is counted for a write that never was. Home lights pages and
-     bullets as well as tasks: a node that is not a task is left as it is ({ task: false }). */
   async todoStatus({ uuid, status }) {
     const one = (await R.statuses()).find(s => s.name === String(status) || s.title.toLowerCase() === String(status).toLowerCase()) || fail('Logseq has no such status.');
-    const at = await R.node(uuid) || fail('That task is no longer in the graph.');
-    if (!(await R.describe([at.id])).get(at.id)?.status) return { ok: true, task: false };
-    await Wr.setStatus(at.uuid, one.title);
-    did(at.uuid, 1);
-    return { ok: true, task: true };
+    await Wr.setStatus(uuid, one.title);
+    did(uuid, 1);
+    return { ok: true };
   },
   async todoUndo({ uuid }) { await back(uuid); return { ok: true }; },
-  // What todoAdd writes, read the one way: the words, and the day they say, which becomes the Deadline and leaves the words.
-  async todoRead({ words }) { const task = taskOf(words); return { ok: true, words: task.words, day: task.day ? D.short(task.day) : '' }; },
   async todoAdd({ words }) {
-    const task = taskOf(words);
-    const uuid = await Wr.addTask(task.words, task.day);
+    const read = G.todo.dayIn(words, D.number(new Date())), text = read ? read.words : String(words || '').trim();
+    const uuid = await Wr.addTask(text, read ? read.day : 0);
     if (!uuid) fail('Logseq made no task.');
     did(uuid, 1);
-    return { ok: true, uuid, words: task.words, day: task.day ? D.short(task.day) : '' };
+    return { ok: true, uuid, words: text, day: read ? D.short(read.day) : '' };
   },
   /* A bullet with these words at the end of a page, for what Alfred adds itself (today, the open page, a selection): written here
      so the bullet being written in Logseq is set down first, as for every addition of the plugin's. { uuid } */
@@ -343,13 +312,10 @@ const answers = {
     did(uuid, steps);
     return { ok: true, uuid, page: to.title, tag: picked && !/^The tag/.test(said) ? picked.title : '', said };
   },
-  /* Logseq goes to a node: a page shown; a bullet shown on its own page, scrolled to, as Logseq's scrollToBlockInPage does. A
-     bullet folded under another is unfolded first, or there would be nothing on the page to scroll to. */
+  // Logseq goes to a node, as a press on its name does in Logseq: a page shown, a bullet shown as a page of its own.
   async show({ uuid }) {
     const at = await R.node(uuid) || fail('That node is no longer in the graph.');
-    if ((await R.describe([at.id])).get(at.id)?.isPage) { await G.touch.open(at.uuid); return { ok: true }; }
-    await Wr.unfold(at.uuid);
-    await G.touch.inPage(at.uuid);
+    await G.touch.open(at.uuid);
     return { ok: true };
   },
   /* Alfred's Home finds as Search does. { kinds: [{ id, title, count }], rows, choices: [], months: [] }
@@ -382,7 +348,7 @@ const answers = {
       try {
         const file = await G.touch.file(path), twin = await R.fileTwin(file), gone = twin && twin.gone;
         out.push({ path, name: file.name, title: file.title, type: String(file.type || '').toUpperCase(), size: file.size, twin: twin && !gone ? twin.title : '', said: gone ? twinSaid(file, twin) : '' });
-      } catch (error) { out.push({ path, name, title: name, type: '', size: 0, twin: '', said: error?.plain ? String(error.message) : unread(`${name} could not be read`, error) }); }
+      } catch (error) { out.push({ path, name, title: name, type: '', size: 0, twin: '', said: error?.plain ? String(error.message) : Wr.refused(`${name} could not be read`, error, '', { quiet: true }) }); }
     }
     return { ok: true, files: out };
   },
@@ -412,14 +378,12 @@ const NOT_DONE = {
   find: 'Nothing could be found', node: 'The node could not be read', tags: 'Your tags could not be read', candidates: 'The list could not be read',
   markdown: 'Nothing was copied', setWords: 'The words were not changed', newBullet: 'The bullet was not added', move: 'The bullet was not moved',
   remove: 'The bullet was not deleted', setValue: 'The property was not changed', tag: 'The tag was not changed', status: 'The status was not set',
-  todoList: 'The tasks could not be read', todoStatus: 'The status was not set', todoUndo: 'Nothing was taken back', todoAdd: 'The task was not added', todoRead: 'The task could not be read',
+  todoList: 'The tasks could not be read', todoStatus: 'The status was not set', todoUndo: 'Nothing was taken back', todoAdd: 'The task was not added',
   append: 'Nothing was added', note: 'The note was not added', show: 'Logseq could not go there', browse: 'Nothing could be found',
   check: 'The files could not be read', add: 'The files were not added', progress: 'How far the files are could not be read',
   unadd: 'The files were not taken out of the page', undo: 'Nothing was taken back',
 };
-// The answers that only read (show writes nothing either): what could not be read, said alone, for no change was asked for.
-const READS = new Set(['find', 'node', 'tags', 'candidates', 'markdown', 'todoList', 'todoRead', 'browse', 'check', 'progress', 'show']);
-for (const [name, run] of Object.entries(answers)) answers[name] = async request => { try { return await run(request); } catch (error) { return fail(READS.has(name) ? unread(NOT_DONE[name], error) : plainly(NOT_DONE[name] || 'It was not done', error)); } };
+for (const [name, run] of Object.entries(answers)) answers[name] = async request => { try { return await run(request); } catch (error) { return fail(plainly(NOT_DONE[name] || 'It was not done', error)); } };
 
 G.part({
   key: 'outside', title: 'Alfred', about: 'Answers the Alfred workflow: its search, a node whole with its bullets and properties, and the changes made there. Needs Logseq’s HTTP APIs server switched on.',

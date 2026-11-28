@@ -7,10 +7,7 @@ A plugin for Logseq DB graphs (Logseq 2.0 and later, a DB graph open).
 press Install). The plugin draws on Logseq's own page, and Logseq lets an installed plugin do that only when that box was
 ticked, whatever the plugin itself asks for: installed without it, the plugin starts nothing and says so in one notice that
 stays until you close it. Each part can be switched off in the plugin's settings, and a change there takes effect when the
-plugin is reloaded. As the plugin starts, the page you are on changes once: its look and everything it adds to the page come
-in together, once what it reads for them is in (at most a second and a half), never piece by piece. Loaded again (a release,
-Update plugins), the page stays as it was while the plugin loads, Logseq's own references and tags never showing in between,
-and the new plugin takes its place in one frame.
+plugin is reloaded.
 
 **A note is a node. The plugin shows any node whole, and lets it be changed wherever it appears.**
 Whole means four things: what the node is (its tags), what it says (its words and bullets), its facts (its properties), and
@@ -56,9 +53,7 @@ On every page Logseq shows (the main page, a page in the right sidebar):
   hold after the kinds. A tag only some rows hold is said after those rows' words, and a list of one node, whose head names
   no kind, says its node's tags on the row. A node's kind is the tag it was given first: a tag put on it later stands after
   its kind, the further tags by name, the same order on every row. A row that shows a status circle never also says Task;
-- while a bullet is being written in, the lists do not read the graph at each pause: they read once, when the bullet is left,
-  and then only a list that shows that bullet; a change of a bullet's words alone (its tags and links as they were) reads
-  nothing else again: not the tags, the properties, a page's place, Ontology's tables or what a folded bullet holds;
+- while a bullet is being written in, the lists do not read the graph at each pause: they read once, when the bullet is left;
 - a row you have open stays open, where it is, until you close it, also when its node no longer belongs to the list (you
   changed in it the very value that pointed here): it leaves when it is closed;
 - the lists stand under the quiet word **Relations** and a hairline, each list's name on that word's edge, its fold arrow
@@ -70,13 +65,12 @@ On every page Logseq shows (the main page, a page in the right sidebar):
   line's right end, as it comes; **Date**, then **Beginning of the line**, in the list's menu puts it right after the bullet
   instead, in a column of its own (in a narrow place too), kept for the property on every page;
 - a long list shows ten rows, then **Show 43 more**, saying how many wait;
-- what a list's head says of its nodes ("All 53", then each kind with its count, "Bill payment 27") is a size under the lines it heads; the
+- what a list's head says of its nodes ("4 Transfers", the kinds with their counts) is a size under the lines it heads; the
   chosen kind is underlined across its word and count, and the span of the list's days ("Jul 8 to Aug 20") stands at the head's
   right end, as before the rebuild;
-- Logseq's own Linked references and two-way tabs are taken away where these lists stand, and its Unlinked references under
-  every page;
-- as a page opens in the main view, the page waits, unseen, until its place, Logseq's property rows and its Relations above
-  the bullets are in (at most half a second), and then shows whole in one frame, so nothing pushes anything down (a journal day, whose lists stand at its
+- Logseq's own Linked references and two-way tabs are taken away where these lists stand;
+- as a page opens in the main view, its own bullets wait, unseen, until the page's place and its Relations above them are in
+  (at most half a second), and then show where they stay, so nothing pushes them down (a journal day, whose lists stand at its
   foot, does not wait).
 
 A row:
@@ -90,7 +84,7 @@ A row:
 | ⌘-click | In the main view, opens the node beside the page you are on (Two pages side by side) |
 | Click a link in the line | Goes to that node |
 | Click a task's circle | Lists Logseq's statuses; a press sets one |
-| Right-click | Open, Open in sidebar, Tags…, Set property… (the property, then its value, as Pick nodes asks for them), the statuses of a task, Delete (in red): words alone, a status with its circle |
+| Right-click | Open, Open in sidebar, Tags…, the statuses of a task, Delete (in red): words alone, a status with its circle |
 | Arrow up and down | Walk the lines and list names |
 | Space | Picks the node, for the bar of what is done to several |
 | Click the arrow before a list's name, or Enter or Space on its head | Folds the list; it stays folded on every page. Only the arrow folds a list to a press: the rest of its head is for reading and choosing |
@@ -112,10 +106,10 @@ Everything the plugin's Relations did before the rebuild, built again on the reb
 | The ⋯ on a head, or a right-click anywhere on it (one menu) | Group by, Sort by, Timeline, Date | Group by (tag, month, or a property whose groups hold two nodes each on the whole; a group shows twelve nodes, then **Show more**), Sort by (day, last changed, name, tag), Timeline, Date (which day the list goes by: its own, the day written, any date its nodes hold, Deadline, Scheduled, or none; and **Date position**, the beginning or the end of the line). What is not the default is said quietly on the head, and a press on it opens the same menu. Kept for the property on every page |
 | | Reads back as… (a property's list) | How the property reads on the pages it points to. By grammar unless you type a name: "Prescribed by" reads "Prescribed", "Symptom of" reads "Symptoms", "Provider" reads "Provider of", a plain noun keeps its name |
 | | Hide where it points (a property's list) | The list is no longer shown on the pages the property points to |
-| | Pick nodes | A tick box before each node and one on the head for all; Space picks the node the keys are on. The bar: Open in sidebar, Set tag, Set property, More (Select all, Clear a property, Take out this page, Change this page, and Make it… for mentions), Delete, which asks first and says where each thing picked goes (a bullet comes back with Undo, a page goes to the Recycle, today's journal loses its bullets, which only Undo brings back; tags and properties picked alone get the one question that counts what goes, and among other things they are left). The bar rolls in above the rows and out again without moving them: the rows stay where they stood, and what is above them gives way. One line then says what was done, with an Undo: the Undo arrow's own, for the steps that were made; the line and its Undo go at the next change to the graph (Cmd-Z among them), as the arrow does. Set property asks for the value by the property's kind: its set choices where it has them, a node (found by typing its name, however many there are), yes or no, a day ("Oct 7" is this year's), a day and a time ("Oct 7 14:30"), a number, words |
+| | Pick nodes | A tick box before each node and one on the head for all; Space picks the node the keys are on. The bar: Open in sidebar, Set tag, Set property, More (Select all, Clear a property, Take out this page, Change this page, and Make it… for mentions), Delete, which asks first and says where each thing picked goes (a bullet comes back with Undo, a page goes to the Recycle, today's journal loses its bullets, which only Undo brings back; tags and properties picked alone get the one question that counts what goes, and among other things they are left). One line then says what was done, with an Undo: the Undo arrow's own, for the steps that were made, and gone at the next change to the graph as the arrow is. Set property asks for the value by the property's kind: its set choices where it has them, a node (found by typing its name, however many there are), yes or no, a day ("Oct 7" is this year's), a day and a time ("Oct 7 14:30"), a number, words |
 | | Move up, Move down | The list's place among the page's lists, kept for the page. A list's name can also be dragged above or below another |
-| The timeline | Click a dot, or drag across | A dot for each dated node from the first node's month to today. A dot narrows the list to its week; Left and Right walk the dots, Enter opens the node; a drag narrows to any span. By a property: a lane for each of its three most held values and one for the others; a lane's name narrows to it. Taller piles a week's dots. Where the months' names would run into each other, only every second, third or more is named, each month keeping its tick. Escape lets go of the lane, then of the span |
-| A node's line | Right-click | Open, Open in sidebar, Tags…, Set property…, the statuses of a task, what the place itself offers, Delete (Delete… on a page, which asks first). Words alone, Delete in red (the owner chose the short menu, 25 November 2026) |
+| The timeline | Click a dot, or drag across | A dot for each dated node from the first node's month to today. A dot narrows the list to its week; Left and Right walk the dots, Enter opens the node; a drag narrows to any span. By a property: a lane for each of its three most held values and one for the others; a lane's name narrows to it. Taller piles a week's dots. Escape lets go of the lane, then of the span |
+| A node's line | Right-click | Open, Open in sidebar, Tags…, the statuses of a task, what the place itself offers, Delete (Delete… on a page, which asks first). Words alone, Delete in red (the owner chose the short menu, 25 November 2026) |
 | | Right, Left | Right opens the node in place and the keys rest on it; Left closes it. Once you go into the node the keys are Logseq's, and Escape closes it |
 | | Drag onto another list's head | The node gets that list's property, pointing here, with the Undo arrow after its words |
 | "no Topic?" after a node | Click | A property four in five of the list hold and this node lacks: asks its value there; the value written gets the Undo arrow |
@@ -157,8 +151,8 @@ a node it points at is opened under it, is under "An opened node, and digging" b
   the page goes, as Logseq deals with it: a page goes to Logseq's Recycle with its bullets and can be restored from there;
   today's journal keeps its page and loses every bullet on it, which only Undo brings back. A tag or a property is deleted one way from every
   place (Ontology, Search, a page's Relations): the question counts what truly goes (the nodes that hold the tag itself, its
-  child tags, the bullets on its page; for a property the nodes that hold a value under it, which go with it), and the Undo
-  arrow follows a property, bringing back its values and the tags that gave it, and a tag that took nothing with it. A bullet is deleted at the press, with the Undo arrow.
+  child tags, the bullets on its page; for a property the nodes that hold a value under it), and the Undo arrow follows only a
+  tag that took nothing with it. A bullet is deleted at the press, with the Undo arrow.
 - The presses are drawn as before the rebuild: the yes that decides filled in the ink, a plain press a quiet capsule, a
   third-level press with no ground, Delete in red on no ground with its bin; a small picture before a press's word where its job has one (Open in sidebar, Set tag, Set property,
   Undo, Restore, Move values).
@@ -269,8 +263,7 @@ again: a sidebar the key had opened is shut, and the keys go back to the bullet 
   its nodes hold ("mei" lights Dr. Mei Chen under Provider). Tab takes the lit choice as a piece of the line.
 - A node named exactly the words typed is found even when Logseq's own search misses it (its index can lack older notes;
   "Rebuild search index" among Logseq's commands mends it). The corner's search finds it the same way.
-- Plain words: Logseq's own search answers: what holds the words first, then what holds them in a value (said after the words, a link in it read by
-  the node's name),
+- Plain words: Logseq's own search answers: what holds the words first, then what holds them in a value (said after the words),
   then the rest Logseq found; grouped by kind, the kinds among them offered above. The typed letters are marked a step heavier.
 - A kind taken: its nodes (and those of the kinds under it), newest first, and above them what they hold to narrow by, each
   value with how many hold it, then the months. A value or month pressed becomes a piece; words narrow further. Of many
@@ -308,8 +301,8 @@ right end, and under its words, for what is not a page, the page it is on. A cli
 last moved over: the node stands beside the list as an opened node does (its words, bullets and properties, all Logseq's
 own, so it can be written in; no Relations). The arrows move the look along; Shift or Escape closes it. Shift held for a
 capital does nothing. The commands: the plugin's commands
-first (Search, Todo, Ontology, Ontology in the sidebar, New page…, Recycle, Update plugins and the rest; Todo opens in the sidebar and is found by Todo in the sidebar too), then every command of Logseq's own with its
-key. Letters narrow it, the closest line first, the letters typed marked in every line, the notes found included, as in every list; Enter does the lit line; words no command has offer a new page of that name, and words that name a command never do. Where a page of that name lies in the Recycle nothing is made, and a notice says so and where to restore it.
+first (Search, Todo, Ontology, New page…, Recycle, Update plugins and the rest), then every command of Logseq's own with its
+key. Letters narrow it, the closest line first; Enter does the lit line; words no command has offer a new page of that name.
 **Option-Enter** adds the words typed as a new bullet at the end of today's journal, whichever line is lit. While words are
 typed, a last line **Add to Today ⌥↩**, with a calendar mark and a hairline above it, says so and stays in view; a press on it does the same. The list
 closes, you stay where you were, a notice says **Added to Today**, and Cmd-Z takes the bullet back. With nothing typed the
@@ -362,7 +355,7 @@ the plugin's settings.
 
 Hold Option on its own for a moment (0.7 seconds) and a sheet of keys fills most of the window: **Writing**, **Arranging
 bullets**, **Finding**, **Moving around** and **Two letters, outside a bullet** (Logseq's and the plugin's, such as g j and
-g d). Each line is its words, then each key in a small box in mono, the Mac's marks (⌘⇧P); keys that do not fit beside their words go under them, on the words' edge. The columns share the sheet's width, and where the window is too low for every line the sheet scrolls down. Every key is read as it is when
+g d). Each line is its words, then each key in a small box in mono, the Mac's marks (⌘⇧P). Every key is read as it is when
 the sheet comes, a key changed in Logseq's keyboard settings included; a line with no key is left out, and so are Search's
 lines while Search is switched off. While Cmd-K opens Search, Logseq's own search is not listed with it. The page is not
 dimmed.
@@ -404,18 +397,15 @@ than a page's. A task's day stands at the right end of its line, red once it has
 todo**, narrows the list to the tasks holding every word typed, and Return adds what is typed as a task on today's journal. A task set Done or Canceled shows its circle ticked, waits a
 moment, then leaves the list, the lines under it closing up; Undo rolls it back.
 
-Under that line, from five tasks with a day among those listed, stands a strip of time: a hairline from the first task's month to
-today (or to the last task's day), a dot for each listed task that has a day, a late one in red, today a short upright line, and
-under it one row of words: the months, the first with its year, and today. Where the months' names would run into each other
-only every second, third or more is named (a later year's first one with its year); each month keeps its tick. The dot under
-the pointer is named at once: its day, then its words, cut where the line ends. A press on a dot goes to its task. At the end
+Under that line, from five tasks with a day, stands a strip of time: a hairline from the first task's month to today, a dot for
+each listed task that has a day, a late one in red, today a short upright line. A press on a dot goes to its task. At the end
 of the line on top, two quiet words: **All open** lists the open statuses, each ticked or left out (the last one listed cannot be left out; Show
 all brings them back), and **By day** groups the tasks by day, page, parent (the node a task is written under), tag, priority
 or status, and sorts each group by day or by name. All of it is kept for the next time, on this Mac. A second level of
 grouping is not built.
 
 The same list stands on a page of its own, in the middle of the window, at a reading width: **Todo** in the command palette,
-or g then d outside a bullet.
+or g then d outside a bullet. **Todo in the sidebar** and the corner open the section.
 
 A day said in the words of a new task becomes its Deadline and leaves the words: today, tomorrow, a weekday ("friday", "by
 friday", "next friday"), "next week" (its Monday), "nov 20", "20 november" (this year, or the next when that day has passed),
@@ -530,7 +520,7 @@ down its left side.
 ### A list's head, and + on it
 
 In Relations the head of a property's list is two lines. The first is the fold arrow, the property's mark and name. The second
-says how many nodes the list holds ("All 53") and of which kinds, each named by its tag with its count ("Bill payment 27"), and, at its right end,
+says how many nodes the list holds and of what ("4 Transfers", or "53 nodes" where their tags differ) and, at its right end,
 from when to when. Only the arrow folds the list, and a folded list keeps only the first line. A list of one node has nothing
 to count: its head is the first line alone.
 
@@ -570,11 +560,7 @@ areas, in the gaps and over the band above the areas, never over a name. Propert
 were before the rebuild (below). History lists what was changed from Ontology (a move, a merge, a rename, a deletion, a move of values),
 newest first, each with its day and time, kept on this computer for 30 days; "Nothing has been changed yet." when there is
 nothing. The newest line carries the Undo arrow after its words while that change is still the last change to the graph; the
-arrow goes at the next change, as every arrow does. Every other line has an Undo of its own where its change still stands whole:
-a move, a rename, a property put on a tag or taken off, the tags a property's values must have; a press writes back what was, and
-the line goes. Where something it touched was changed again since, the line says "changed again since" in place of its Undo; a
-merge and a property deleted say "taken back only while it is the last change", a tag deleted with what it held "what it held
-cannot be brought back", and a move of values "taken back from Move values' own line". A change taken back whole with its arrow (after
+arrow goes at the next change, as every arrow does, and no older line has an Undo. A change taken back whole with its arrow (after
 its row, on this line or at the bottom right) loses its line: History says what was changed and still stands. Under the tabs stand one line to type in (**New tag** on Tags; on Properties the same line reads **Find a property**
 and narrows the table to the properties whose name holds what is typed, Escape emptying it), **Move values…** (the box, with
 the property still to choose; there, and in the right-click menus, only while the part Move values is switched on) and
@@ -632,9 +618,7 @@ the notice says so:
 - Delete asks under the row first, with a red yes and Cancel, and counts what goes: the nodes that hold the tag itself (it is
   taken off them), its child tags (they stay, without it as their parent) and the bullets written on its page (deleted with
   it, for good). Logseq deletes a tag's page for good and its Undo does not bring those back, so the question then says "This
-  cannot be undone." and no Undo arrow is offered afterwards; only a tag that took nothing with it gets the arrow. A property
-  deleted takes every value held under it with it, leaving no bullet behind, and gets the arrow: its Undo brings back the
-  property, its values and its place on the tags that gave it. The
+  cannot be undone." and no Undo arrow is offered afterwards; only a tag that took nothing with it gets the arrow. The
   right-click Delete… on a tag or a property asks the same question as the row of actions, in every place that shows one
   (Ontology's rows, Search, a list of Relations), and a tag or a property deleted from any of them is said in History.
 - Merge… opens a box under the row of actions that says the change once: "Merge test into Hospital", the tags as tags, then up
@@ -647,9 +631,8 @@ the notice says so:
   one most nodes hold) and has the tags that gave them give it, shown first as Move values shows a move. With three or more, a
   node that holds a value under two of the merged properties gets both; where the kept property takes one value and a node
   would get a second, that node keeps its own under the property it stood under, and so does a value that has bullets written
-  under it: the box says how many of each. The merged property stays, empty, as before the rebuild. One Undo takes the whole merge back, however many nodes
-  it reached (250 in about ten seconds), the arrow faint while it works: the merged tag comes back under its own parent, and
-  every node, value, link and bullet that went over goes back to it.
+  under it: the box says how many of each. The merged property stays, empty, as before the rebuild. One Undo takes the whole merge back. A tag that Logseq deletes and its Undo brings back comes back
+  also under Logseq's own Root Tag.
 
 Nothing opens under a tag or a property: a press on its name goes to its page (Shift: in the sidebar; Enter too), and a
 press beside the name, or the arrow keys, selects the row, which shows a tag's lines until another row is selected. Tab and
@@ -697,8 +680,8 @@ and more), measured on one line and wrapped.
 
 **Ontology in the sidebar** in the command palette, or **In the sidebar** on Ontology's page, opens a section of the right sidebar
 with the same three tabs: your tags as an outline, each under the tag it sits under; your properties as a table; History.
-It works there as on the page; Logseq's own page
-for a tag or a property says what it keeps (the tag it extends, its properties, a property's kind and what it takes).
+There as on the page, nothing opens under a tag or a property: a press on its name goes to its page, where Logseq's own page
+for it says what it keeps (the tag it extends, its properties, a property's kind and what it takes).
 
 ### Update plugins (`beside/update.js`, its words in `core/update.js`)
 
@@ -731,9 +714,7 @@ the button that does the export (**Save PDF…**, or **Copy Markdown** beside **
 preview: for PDF the sheets as they will print, with the margins, footer and page numbers chosen, broken where the print
 breaks (a bullet with more under it than a sheet holds, or a paragraph longer than a sheet, goes on over the next sheets, the
 items under it one by one, its words line by line; so does a table's row, cell by cell, and a picture higher than a sheet,
-cut straight through as the print cuts it; what begins a sheet stands at its top edge; a paragraph that fits a sheet is kept
-whole, one taller than a sheet starts where it stands, so no sheet is left mostly blank before it; a heading never ends a
-sheet, and a paragraph's first or last line never stands alone at a sheet's foot or top); for Markdown the text. Over the preview, at the right, how large it is drawn. **Press into the words of the preview
+cut straight through as the print cuts it; what begins a sheet stands at its top edge); for Markdown the text. Over the preview, at the right, how large it is drawn. **Press into the words of the preview
 to change them for this export**; your notes do not change. The changed words stay through a change of paper, margins, text
 size or footer, and while you look at the other tab; when something changes what is written (a property, the tags, a title
 line, the links) the preview is drawn again from the page and a notice says the changed words went. Cmd-Enter presses the
@@ -742,7 +723,7 @@ button; Escape closes an open list, then the window.
 **The column**, put away until asked for, holds the choices: **Page** (paragraphs or bullets, paper A4 or Letter, margins, text size, page numbers, a
 footer) or **Markdown** (page links as words, as `[[wikilinks]]` or as links to `.md` files; the page's properties as front
 matter), **Title** (today's date, a line above, a subtitle, "Prepared by"; the two lines are kept for each page), and **Show**
-(tags, task marks, and the page's properties and the nodes' own, each ticked or left out, with all and none). A yes or no (page numbers, front matter, today's date, tags, task marks) is the plugin's tick box before its words. A row that holds
+(tags, task marks, and the page's properties and the nodes' own, each ticked or left out, with all and none). A row that holds
 one of several opens the plugin's menu; Up and Down walk the rows. Every choice is remembered; a property left out stays left
 out on later exports. A property set to "Hide by default" in Logseq starts unticked; ticked on purpose, it stays ticked.
 
@@ -754,7 +735,7 @@ carrying the tag follow. A property's words kept as a bullet of their own, and t
 page's shape: a short line with lines under it reads as a heading, and bullets begin one level further in.
 
 There is one paper template, the old **Paper**: black on white with greys and hairlines, a serif, a centred title, the page's
-properties on one line (each name in the mono, a tag in a sans), wide margins unless another is chosen. It writes the page as running text: only a bullet started with
+properties on one line, wide margins unless another is chosen. It writes the page as running text: only a bullet started with
 `#`, `##` or `###` is a heading; every other line is a paragraph, and the lines under it become its further sentences (a full
 stop added where one is missing); numbered lines, tasks, pictures, code, quotations and tables stand by themselves. A citation
 in the words, `([[Page]], p. 3)`, `([title](address))` or `(*words*, p. 2)`, becomes a raised number with its note at the end
@@ -779,35 +760,28 @@ What it reads, writing nothing:
   as an outline (each bullet with every tag it has), and what points at it, as Relations lists it. A property set to "Hide by
   default" in Logseq is not among them, as it is not on the node's own page.
 - `candidates` (what a node property can hold), `tags` (your tags as an outline), `markdown` (a bullet with those under it, or a
-  node whole, written by `core/markdown.js`), `todoList` (your open tasks, grouped as Todo's sidebar section groups them),
-  `todoRead` (what `todoAdd` would write: the words, and the day they say). A link to another node reads by that node's name,
-  a link to a bullet as much as a link to a page.
+  node whole, written by `core/markdown.js`), `todoList` (your open tasks, grouped as Todo's sidebar section groups them).
 - For files: `check` (each file's name, and the node it already is in the graph) and `progress` (how far the last `add` is).
-- `show` sends Logseq to a node: a page is shown; a bullet is shown on its page, scrolled to, as Logseq's own
-  `scrollToBlockInPage` does, and the bullets it is folded under are unfolded first (each unfold is a step of Logseq's Undo, as
-  one by hand is).
+- `show` writes nothing either: it sends Logseq to a node, a page or a bullet.
 
 What it writes, each through the same writes as in Logseq:
 
 - `setWords` (a bullet's words, as they were read and changed: every link and tag the bullet already held stays the link it
   is), `newBullet`, `move` (a bullet in or out, as Tab and Shift-Tab), `remove` (a bullet, with those under it), `tag` (a tag
-  put on, or taken off where it is on), `status` and `todoStatus` (a task's status). A node no longer in the graph is refused
-  before anything is written, so no step of Undo is counted for it; `todoStatus` leaves a node that is not a task as it is
-  (Home lights pages too).
+  put on, or taken off where it is on), `status` and `todoStatus` (a task's status).
 - `setValue`: a property's value: a set choice or a node picked, words, a number, a day (its journal page made if there is
-  none, and taken back with the value by `undo`), a tick box turned over; asked to clear, it empties a property of any kind. A change the ground refuses because a value
+  none), a tick box turned over; asked to clear, it empties a property of any kind. A change the ground refuses because a value
   has bullets written under it is answered in the plugin's words, with what to do.
 - `todoAdd`: a task at the end of today's journal; a day said in its words becomes its Deadline.
 - `append`: a bullet at the end of a page. `note`: a note from outside at the end of today's journal, of the page open in
   Logseq or of a page by its name (made if there is none), with the tag picked and the person's own words under it.
 - `add`: files put into the graph as Logseq puts a dropped file (a node of its own, the file copied into the graph's `assets`
   folder), at the end of today's journal, of the open page or of a page by its name; a file already in the graph is refused,
-  or linked instead where asked, and one whose node lies on a page in the Recycle is left out. A page made by name for files
-  that are then refused is taken away again, so nothing is left behind. `unadd` deletes again the
+  or linked instead where asked, and one whose node lies on a page in the Recycle is left out. `unadd` deletes again the
   bullets an `add` made.
 
 Every change answers the node read afresh and how many steps of Logseq's Undo it took. Every refusal reaches a panel in
-the plugin's words, never Logseq's, and shows no notice in Logseq; an answer that only reads says only what could not be read. `undo` (and Todo's `todoUndo`) takes
+the plugin's words, never Logseq's, and shows no notice in Logseq. `undo` (and Todo's `todoUndo`) takes
 back only what Alfred changed last on the node it names, in as many steps as that change took, and refuses, taking nothing
 back, once anything else has changed in the graph: Logseq's Undo would then take back that later change. A day typed as words
 ("nov 18", "2026-11-18", "tomorrow") is read by `core/days.js`; what it cannot read is refused, never guessed. The part can
@@ -818,7 +792,7 @@ be switched off in the plugin's settings like any other.
 Only what you do, where you do it. Into the graph:
 
 - **On a line, in any list** (Relations, Search, Todo): a task's status, from its circle or its right-click; a tag put on or
-  taken off with **Tags…**; a value given with **Set property…**, the Undo arrow after the line; a bullet deleted, or a page sent to Logseq's Recycle once the question is answered; the value asked for by "no Topic?"; a node dragged onto another list's head given
+  taken off with **Tags…**; a bullet deleted, or a page sent to Logseq's Recycle once the question is answered; the value asked for by "no Topic?"; a node dragged onto another list's head given
   that list's property.
 - **A list of Relations**: the + on its head makes a node with its tag and the list's property, as a bullet (on today's
   journal, this page or a page chosen) or as a page (a page of that name lying in the Recycle is brought back instead). The
@@ -844,8 +818,9 @@ Only what you do, where you do it. Into the graph:
   a task added to today), and a page named as the place for a note or files from Alfred, made if there is none.
 
 Each is made through Logseq's own calls, so **Undo is Logseq's own Undo** (Cmd-Z), the same as on the node's own page, with
-these exceptions: Delete for good and Delete all in the Recycle list cannot be taken back; a tag deleted with nodes, child tags
-or bullets that go with it cannot be taken back either, and the question before it says so ("This cannot be undone."); and Move values is taken back with the Undo on the line of the move, the plugin's own, which lasts until Done,
+these exceptions: Delete for good and Delete all in the Recycle list cannot be taken back; a property deleted, and a tag deleted
+with nodes, child tags or bullets that go with it, cannot be taken back either, and the question before it says so ("This cannot
+be undone."); and Move values is taken back with the Undo on the line of the move, the plugin's own, which lasts until Done,
 Logseq closed and opened again. Export writes nothing to the graph; the only file it writes is the one you save.
 
 Outside the graph, the plugin keeps:
@@ -856,8 +831,7 @@ Outside the graph, the plugin keeps:
 - **In Logseq's window, on this Mac** (its local storage): the lists and groups you fold, and the Relations you fold on a page;
   what each property's list was set to in its menu (grouped, sorted, its timeline, its day and where the day stands), how a
   property reads back, the lists hidden where they point, and the order of a page's lists; when each page was last opened, for
-  "2 new" (the 300 last opened); the tags folded in every outline of tags, Ontology's among them; Ontology's History, for 30 days; Ontology's property groups for each graph (their names, how they nest
-  and which properties each holds); the lines of Move
+  "2 new"; the tags folded in every outline of tags, Ontology's among them; Ontology's History, for 30 days; the lines of Move
   values, with what each node held before the move, until Done; how Todo is grouped and sorted, the statuses it leaves out and
   where a task's day stands; where a result's day stands in Search; the order your graphs were last opened in, for the graph
   switcher; and, for one minute while Update plugins reloads this plugin, what to say once it is back.

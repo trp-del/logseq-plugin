@@ -27,7 +27,6 @@ G.look = {
   },
   TOKENS: `
 :root { --lk-text: var(--ls-primary-text-color, hsl(var(--foreground))); --lk-paper: var(--ls-primary-background-color, hsl(var(--background)));
-  --lk-page: var(--lx-gray-01, var(--lk-paper));   /* the ground a page stands on, as Logseq paints it (a shade off --lk-paper in light), for a piece that stays in view while the page scrolls under it */
   --lk-quiet: color-mix(in srgb, var(--lk-text) 70%, transparent); --lk-off: color-mix(in srgb, var(--lk-text) 46%, transparent);
   --lk-hair: color-mix(in srgb, var(--lk-text) 12%, transparent); --lk-line: color-mix(in srgb, var(--lk-text) 26%, transparent);
   --lk-link: color-mix(in srgb, var(--lk-text) 45%, transparent); --lk-link-width: .5px;
@@ -36,10 +35,9 @@ G.look = {
   --lk-tag-face: "LK Commissioner", system-ui, sans-serif; --lk-tag-size: .92em;
   --lk-prop-face: "LK Fragment", Menlo, Monaco, monospace; --lk-prop-weight: 400;
   --lk-words-size: 16px; --lk-small: 13px; --lk-label: 12px; --lk-prop-size: .87em;   /* the sizes: a page's words (a window's and a menu's are --lk-line-size), small, a label; a property's name a touch under the words beside it */
-  --lk-corner: 6px; --lk-corner-float: 10px; --lk-corner-round: 999px; --lk-corner-tick: 4px;   /* the corners: a lit line, a field and a small box; what floats; a press; a tick box, Logseq's own box's */
+  --lk-corner: 6px; --lk-corner-float: 10px; --lk-corner-round: 999px;   /* three corners: a lit line, a field and a small box; what floats; a press */
   --lk-line-size: 14px; --lk-line-lead: 21px; --lk-line-h: 28px;
   --lk-mark-box: 16px; --lk-mark-gap: 4px;   /* a mark before words (a bullet, a fold arrow, a list's mark) stands in a box 16 wide that ends 4 before them */
-  --lk-answers-gap: 4px;   /* a question's presses (lk-answers, node/ask.js) stand this much further under what is above them than the question's other lines do */
   --lk-fade: .12s ease;   /* the short fade: a fold arrow turning, a hairline darkening under the pointer (written after what changes: transition: transform var(--lk-fade)) */
   --lk-bullet: var(--lx-gray-08, var(--ls-block-bullet-color, var(--rx-gray-08, color-mix(in srgb, var(--lk-text) 28%, transparent))));
   --lk-bullet-ring: var(--lx-gray-04-alpha, var(--ls-block-bullet-border-color, var(--rx-gray-04-alpha, color-mix(in srgb, var(--lk-text) 7%, transparent))));   /* Logseq's bullet and the ring of a folded one, by Logseq's own names */
@@ -47,7 +45,7 @@ G.look = {
   --lk-tick-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.2 6.5 11.2 12.5 5.2'/%3E%3C/svg%3E");   /* the check in a ticked box (lk-tick, and Logseq's own box where the plugin shows a node) */ }`,
   /* What is pressed, and what a change will do. One kind for each job: the yes that decides (filled), a plain press (a quiet
      capsule), a third-level press (no ground), Delete in red with its bin, a word that opens a
-     menu, a tick box, a key told and the return sign after the word plain Enter takes; a small picture before a press's word where its job has one. What a change brings is green text; what it takes away is struck
+     menu, a tick box; a small picture before a press's word where its job has one. What a change brings is green text; what it takes away is struck
      through in red; both read where they will happen, before the change is made. */
   PRESS: `
 .lk-btn, .lk-accent, .lk-del { appearance: none; border: 0; font: inherit; cursor: pointer; border-radius: var(--lk-corner-round); display: inline-flex; align-items: center; gap: .35em; padding: 4px 12px; margin: 0; line-height: 1.35; white-space: nowrap; color: var(--lk-text); }
@@ -100,18 +98,15 @@ G.look = {
 :is(.lk-btn, .lk-accent, .lk-del)[class*="lk-i-"] { gap: 0; }
 /* A key is told only where it is not a common one, as the Mac writes it, with no box round it (the owner, 25 November 2026). */
 .lk-key { color: var(--lk-off); font-size: var(--lk-small); letter-spacing: .04em; white-space: nowrap; }
-/* The return sign after the word of the one press plain Enter takes (lk-enter, the grammar's): faint, as a key told, in the
-   system face, which draws the Mac's marks whole. Where a question waits on Cancel, Cancel carries it (8 November 2026). */
-.lk-enter::after { content: "↩"; color: var(--lk-off); font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-size: var(--lk-small); }
 /* The one place keys are what is read, the key sheet: each key in a small box in mono, in the text colour (the owner, 12 and
    26 November 2026); the Mac's marks in the system face, which draws them whole. */
 .lk-keycap { display: inline-block; padding: 0 6px; border: 1px solid var(--lk-line); border-radius: var(--lk-corner); font-family: var(--lk-prop-face); font-size: var(--lk-line-size); font-weight: var(--lk-prop-weight); line-height: 1.35; }
 .lk-keymark { font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
-input.lk-tick[type=checkbox] { appearance: none; -webkit-appearance: none; position: relative; box-sizing: border-box; width: var(--lk-mark-box); height: var(--lk-mark-box); margin: 0; padding: 0; flex: none; border: 1px solid var(--lk-text); border-radius: var(--lk-corner-tick); background: none; color: inherit; cursor: pointer; vertical-align: -1px; box-shadow: none; outline: none; }
-input.lk-tick[type=checkbox]:is(:checked, :indeterminate, :focus, :hover) { background: none; box-shadow: none; outline: none; }   /* the box of Logseq's own table: 16 square, a 1 px edge in the text colour, corner 4 */
+input.lk-tick[type=checkbox] { appearance: none; -webkit-appearance: none; position: relative; box-sizing: border-box; width: 14px; height: 14px; margin: 0; padding: 0; flex: none; border: 1.5px solid var(--lk-line); border-radius: 4px; background: none; color: inherit; cursor: pointer; vertical-align: -1px; box-shadow: none; outline: none; }
+input.lk-tick[type=checkbox]:is(:checked, :indeterminate, :focus, :hover) { border-color: currentColor; background: none; box-shadow: none; outline: none; }
 input.lk-tick[type=checkbox]:checked { background: var(--lk-paper); border-color: var(--lk-text); }   /* ticked: the page's ground, the tick and the edge in the text colour: a black tick on white in light, a white tick on dark in dark (the owner, 27 November 2026, evening: "the check boxes are inverted") */
-input.lk-tick[type=checkbox]:checked::before { content: ""; position: absolute; inset: 0; background: var(--lk-text); -webkit-mask: var(--lk-tick-mark) center / 9px 9px no-repeat; mask: var(--lk-tick-mark) center / 9px 9px no-repeat; }
-input.lk-tick[type=checkbox]:indeterminate::before { content: ""; position: absolute; left: 3px; right: 3px; top: 6.25px; height: 1.5px; border-radius: 1px; background: currentColor; }
+input.lk-tick[type=checkbox]:checked::before { content: ""; position: absolute; inset: 0; background: var(--lk-text); -webkit-mask: var(--lk-tick-mark) center / 8px 8px no-repeat; mask: var(--lk-tick-mark) center / 8px 8px no-repeat; }
+input.lk-tick[type=checkbox]:indeterminate::before { content: ""; position: absolute; left: 2.5px; right: 2.5px; top: 4.75px; height: 1.5px; border-radius: 1px; background: currentColor; }
 /* lk-window: a window in the middle of the screen, the page dimmed behind it (lk-clear leaves the page as it is); lk-pop: what
    floats beside the thing pressed, on the Mac's glass. As before the rebuild (the owner chose them back, 26 November 2026). */
 .lk-window { background: var(--lk-paper); color: var(--lk-text); border: 1px solid var(--lk-hair); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.14); font-size: var(--lk-line-size); line-height: 1.5; text-align: left; }

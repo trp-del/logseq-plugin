@@ -14,7 +14,7 @@ async function offer(box, head, skip, take, done, failed) {
   const tags = new Map([...(await G.read.tags())].filter(([id]) => id !== skip));
   if (!tags.size || G.touch.writing() !== box) return;
   close = G.menu(box, [{ group: head }, ...G.tags.tree(tags).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag',
-    take: () => take(tag).then(() => G.say(done(tag))).catch(error => G.write.refused(failed(tag), error, 'Try again, or do it in Ontology.')) }))], { quiet: true });
+    take: () => take(tag).then(() => G.say(done(tag))).catch(error => G.say(`${failed(tag)}: ${error?.message || 'Logseq refused'}`, 'warning')) }))], { quiet: true });
 }
 const fail = error => console.error('Logseq Plugin: what was just made could not be asked about', error);
 // One look at a time, in the order the changes came. A look never steps aside for a newer one, so what it found is never lost.

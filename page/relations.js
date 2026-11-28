@@ -9,9 +9,8 @@
 (function () {
 const G = window.PluginDoor;
 const SHUT = 'lk.rel-shut';
-const keep = G.touch.kept(SHUT, []);   // through the one keeper (ground/touch.js)
-const shut = { read() { const was = keep.get(); return new Set(Array.isArray(was) ? was : []); },
-  flip(uuid) { const set = shut.read(); if (!set.delete(uuid)) set.add(uuid); keep.set([...set]); return set.has(uuid); } };
+const shut = { read() { try { return new Set(JSON.parse(G.host().defaultView.localStorage.getItem(SHUT) || '[]')); } catch (error) { return new Set(); } },
+  flip(uuid) { const set = shut.read(); if (!set.delete(uuid)) set.add(uuid); try { G.host().defaultView.localStorage.setItem(SHUT, JSON.stringify([...set])); } catch (error) { /* this sitting only */ } return set.has(uuid); } };
 G.part({
   key: 'relations', title: 'Relations', about: 'Under a page: every node that points at it, one list for each property, and where it is mentioned. Any row opens in place.',
   start(base) {

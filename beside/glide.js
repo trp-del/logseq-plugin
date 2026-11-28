@@ -49,9 +49,8 @@ G.part({
       held?.(); held = null;
       const view = T.view();
       before = view && { ...view, at: Date.now(), uuid: shown ?? T.route(), address: at, pushed };
-      /* The old view stands until the new one is ready: leaving a focused bullet, and leaving any view for a page, which is shown
-         whole only once what stands above its bullets is in (F42): the two change in one frame, never an empty view between. */
-      if (before) T.cover(before);
+      // Leaving a focused bullet the old view stands until the new one is ready.
+      if (before?.focused) T.cover(before);
       if (pushed) { if (pressed && Date.now() - pressed.at < 1500) cameFrom.set(pressed.root, pressed.from); pressed = null; }
     }
     // A newer change takes the place of one still waited for. The wait is by time: Logseq may take a quarter of a second or more.
@@ -74,8 +73,6 @@ G.part({
       const late = Date.now() - was.at > wait;
       if (late && !(was.home && T.has(was.uuid))) return letGo();
       T.stay(was);
-      // The same page asked for again (Logseq draws nothing new): the old view, covering it, goes at once.
-      if (!was.focused && !was.home && T.route() === was.uuid && !G.touch.unshown()) { waiting = null; unwatch?.(); unwatch = null; return T.uncover(was); }
       if (!T.replaced(was)) return;
       // Back in the journal: scrolled to where it was, and the bullet brought to its height, before anything is shown.
       if (was.home && !late) {
@@ -89,7 +86,6 @@ G.part({
       if (!into && was.focused && was.uuid && was.uuid !== now && !T.has(was.uuid)) { was.late = true; return; }
       const out = !into && !!was.uuid && was.uuid !== now && T.has(was.uuid), uuid = into ? now : out ? was.uuid : null;
       if (out && was.late && !atRest(was, uuid)) return;
-      if (!uuid && G.touch.unshown()) return;   // the new page still unseen: the old view stays over it (at most the wait)
       waiting = null; unwatch?.(); unwatch = null;
       if (!uuid) return T.uncover(was);
       T.play(was, uuid, out);

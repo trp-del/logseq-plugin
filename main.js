@@ -24,35 +24,25 @@ async function main() {
     G.say('Logseq Plugin is not running: Logseq installed it without letting it draw on Logseq’s own page. Uninstall it, then install it again with “Install plugin from GitHub release”, and tick the box named “effect” in that window before you press Install.', 'error', true);
     return;
   }
-  // Loaded again, a still copy of the look and the pieces stands until the new start shows its own (F140, touch.leave).
-  logseq.beforeunload(async () => { G.touch.leave(); for (const base of bases.splice(0).reverse()) await base.stop(); });
-  /* Everything the start draws comes in at once (F140): the sheets wait unapplied, each piece put into Logseq's window waits out
-     of sight, and once the parts have started and every piece they read for is in (at most 1.5 s), all of it is shown in one
-     frame. */
-  G.styles.wait();
-  const begun = G.touch.starting();
-  try {
-    // What stands whichever parts run: the look's ground, the pieces of the node, and Logseq's editor asked for.
-    const root = G.base('ground'); bases.push(root);
-    root.style('look', G.look.faces() + G.look.TOKENS + G.look.PRESS + G.menu.CSS + G.undo.CSS + G.ask.CSS + G.line.CSS + G.node.CSS + G.listview.CSS + G.adding.CSS + G.pick.CSS + G.timeline.CSS + G.table.CSS + G.touch.OPENED + G.touch.MARKS + G.touch.MENDS + G.touch.FILL + G.empty.CSS);
-    if (!(await graphReady())) G.say('Logseq Plugin needs a DB graph open. It starts its parts anyway; if they stay empty, reload the plugin once the graph is open.', 'warning');
-    // A promise the plugin let fall is said in the console with the plugin's name, never as a red box over the page.
-    root.listen(window, 'unhandledrejection', event => { console.error('Logseq Plugin: a step failed', event.reason); event.preventDefault(); });
-    G.touch.editor.start(); root.onStop(() => G.touch.editor.stop());
-    root.onStop(G.touch.here());
-    root.onStop(G.touch.handOver());
-    G.empty.start(root);
-    G.node.once(root);
-    root.onStop(G.touch.goes());
-    G.touch.addresses(root);
-    for (const part of G.parts) {
-      if (!G.on(part.key)) continue;
-      const base = G.base(part.key); bases.push(base);
-      try { await part.start(base); if (part.stop) base.onStop(() => part.stop()); G.started.push(part); }
-      catch (error) { console.error(`Logseq Plugin: ${part.title} could not start`, error); G.say(`${part.title} could not start. The other parts run.`, 'warning'); await base.stop(); }
-    }
-    await begun.settle();
-  } finally { begun.show(() => G.styles.show()); }   // whatever failed, nothing stays out of sight
+  logseq.beforeunload(async () => { for (const base of bases.splice(0).reverse()) await base.stop(); });
+  // What stands whichever parts run: the look's ground, the pieces of the node, and Logseq's editor asked for.
+  const root = G.base('ground'); bases.push(root);
+  root.style('look', G.look.faces() + G.look.TOKENS + G.look.PRESS + G.menu.CSS + G.undo.CSS + G.ask.CSS + G.line.CSS + G.node.CSS + G.listview.CSS + G.adding.CSS + G.pick.CSS + G.timeline.CSS + G.table.CSS + G.touch.OPENED + G.touch.MARKS + G.touch.MENDS + G.touch.FILL + G.empty.CSS);
+  if (!(await graphReady())) G.say('Logseq Plugin needs a DB graph open. It starts its parts anyway; if they stay empty, reload the plugin once the graph is open.', 'warning');
+  // A promise the plugin let fall is said in the console with the plugin's name, never as a red box over the page.
+  root.listen(window, 'unhandledrejection', event => { console.error('Logseq Plugin: a step failed', event.reason); event.preventDefault(); });
+  G.touch.editor.start(); root.onStop(() => G.touch.editor.stop());
+  root.onStop(G.touch.here());
+  G.empty.start(root);
+  G.node.once(root);
+  root.onStop(G.touch.goes());
+  G.touch.addresses(root);
+  for (const part of G.parts) {
+    if (!G.on(part.key)) continue;
+    const base = G.base(part.key); bases.push(base);
+    try { await part.start(base); if (part.stop) base.onStop(() => part.stop()); G.started.push(part); }
+    catch (error) { console.error(`Logseq Plugin: ${part.title} could not start`, error); G.say(`${part.title} could not start. The other parts run.`, 'warning'); await base.stop(); }
+  }
 }
 logseq.ready(main).catch(error => console.error('Logseq Plugin: could not start', error));
 })();

@@ -1,6 +1,7 @@
 /* What a bullet's own words already say for certain about its properties. No Logseq here, and no guessing: a value is
    answered only where exactly one thing can be meant.
    sure(facts) answers [{ ident, value, why }]; value is the id of the node to put under the property.
+     facts.tags      the ids of the bullet's own tags
      facts.tagIndex  id -> { id, parents: [id] }: every tag of the person's
      facts.props     the properties the bullet's tags give it, inherited ones included: [{ ident, type, range: [tag id], many }]
      facts.held      the idents the bullet already holds a value under: those are never touched
@@ -16,7 +17,7 @@
 (function (root) {
 const T = typeof module !== 'undefined' && module.exports ? require('./tags.js') : root.PluginDoor.tags;
 function sure(facts) {
-  const { tagIndex = new Map(), props = [], held = new Set(), linked = [], page = null, dated = new Map() } = facts || {};
+  const { tags = [], tagIndex = new Map(), props = [], held = new Set(), linked = [], page = null, dated = new Map() } = facts || {};
   const open = props.filter(prop => !held.has(prop.ident));
   const fits = (node, prop) => (prop.range || []).length > 0 && (node.tags || []).some(tag => { const up = T.above(tag, tagIndex); return prop.range.some(id => up.has(id)); });
   const nodeProps = open.filter(prop => prop.type === 'node');
@@ -40,6 +41,7 @@ function sure(facts) {
       if (seen && seen.same >= 3 && !seen.other) out.push({ ident: prop.ident, value: page.id, why: 'day' });
     }
   }
+  void tags;
   return out;
 }
 /* A web address typed without http:// in front. Logseq makes a link only of an address with one, so the words are written as

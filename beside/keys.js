@@ -12,31 +12,27 @@
 const G = window.PluginDoor;
 const HOLD = 700;   // ms of Option alone before the sheet comes; typing é takes a fraction of it
 // The words first, each key right after them in a small box (the owner, 12 November 2026); nothing greyed, the page not dimmed.
-// A line's lead is the library's, as a line of a menu (G.outline.LEAD, 24): with 4 over and under, a pitch of 32.
 const CSS = `
 .lk-sheet { position: fixed; left: 50%; top: 50%; z-index: 9999; pointer-events: none; box-sizing: border-box; width: 94vw; max-width: 1500px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;
-  border-radius: var(--lk-corner-float); background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); color: var(--lk-text); font-size: var(--lk-words-size); line-height: ${G.outline.LEAD}px;
+  border-radius: var(--lk-corner-float); background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); color: var(--lk-text); font-size: var(--lk-words-size); line-height: 24px;
   opacity: 0; transform: translate(-50%, -50%) scale(.985); transition: opacity var(--lk-fade), transform var(--lk-fade); }
 .lk-sheet.on { opacity: 1; transform: translate(-50%, -50%); }
 .lk-sheet.stays { pointer-events: auto; }
 .lk-sheet .lk-field { flex: none; margin: 22px 36px 0; padding: 2px 0; border: 0; border-bottom: 1px solid var(--lk-line); border-radius: 0; outline: 0; box-shadow: none; background: none; color: inherit; font: inherit; }
 .lk-sheet .lk-field::placeholder { color: var(--lk-off); }
 .lk-sheet:not(.stays) .lk-field { visibility: hidden; }
-/* The body scrolls down; the columns inside it stand as tall as their lines, so they share the sheet's width and never run on
-   past its right edge (at 700 wide the lines stood in five columns, three of them out of view). */
-.lk-sheet-body { padding: 22px 36px 6px; overflow: auto; min-height: 0; }
-.lk-sheet-cols { columns: 3; column-gap: 56px; }
+.lk-sheet-body { padding: 22px 36px 6px; columns: 3; column-gap: 56px; overflow: auto; min-height: 0; }
 .lk-sheet-group { break-inside: avoid; padding-bottom: 32px; }   /* a line's pitch is 32: every line of every column on one grid */
 .lk-sheet-group.lk-long { break-inside: auto; }
 .lk-sheet-body.finding .lk-sheet-group { break-inside: avoid; }   /* a few lines found: each group whole, under its heading */
-.lk-sheet-head { break-after: avoid; margin: 0; padding: 4px 0; font-size: var(--lk-line-size); font-weight: 600; line-height: ${G.outline.LEAD}px; }   /* drawn as high as a line, so the columns stay on the grid */
-.lk-sheet-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; margin: 0 -6px; padding: 4px 6px; border-radius: var(--lk-corner); break-inside: avoid; }   /* keys that go under their words start on the words' edge */
+.lk-sheet-head { break-after: avoid; margin: 0; padding: 4px 0; font-size: var(--lk-line-size); font-weight: 600; line-height: 24px; }   /* drawn as high as a line, so the columns stay on the grid */
+.lk-sheet-line { margin: 0 -6px; padding: 4px 6px; border-radius: var(--lk-corner); break-inside: avoid; }
 .lk-sheet-line.lit { background: var(--lk-wash); }
-.lk-sheet-keys { white-space: nowrap; }
+.lk-sheet-keys { margin-left: 10px; white-space: nowrap; }
 .lk-sheet-keys .lk-keycap + .lk-keycap { margin-left: 6px; }
 .lk-sheet-none { margin: 0 0 20px; color: var(--lk-quiet); }
 .lk-sheet [hidden] { display: none !important; }
-@media (max-width: 1000px) { .lk-sheet { font-size: var(--lk-line-size); } .lk-sheet-cols { columns: 2; } }
+@media (max-width: 1000px) { .lk-sheet { font-size: var(--lk-line-size); } .lk-sheet-body { columns: 2; } }
 @media (prefers-reduced-motion: reduce) { .lk-sheet { transition: none; transform: translate(-50%, -50%); } }`;
 G.part({
   key: 'keys', title: 'The key sheet', about: 'Hold Option on its own for a moment and a sheet of keys comes: let go and it stays, to type into.',
@@ -70,7 +66,7 @@ G.part({
       win.clearTimeout(timer); timer = 0;
       if (windowOpen()) return;
       box = doc.createElement('div'); box.className = 'lk-sheet'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Keys');
-      box.innerHTML = `<input class="lk-field" type="text" placeholder="Find a key" aria-label="Find a key" spellcheck="false" autocomplete="off"><div class="lk-sheet-body"><div class="lk-sheet-cols">${body()}</div></div>`;
+      box.innerHTML = `<input class="lk-field" type="text" placeholder="Find a key" aria-label="Find a key" spellcheck="false" autocomplete="off"><div class="lk-sheet-body">${body()}</div>`;
       doc.body.appendChild(box);
       box.getBoundingClientRect();   // laid out first, so it fades in
       box.classList.add('on');

@@ -36,7 +36,7 @@ function statusHtml(node, statuses) {
 function tagsHtml(node, tagShown, circle, said = []) {
   if (!node.tag) return '';
   const rest = (node.tags || []).map(tag => tag.title).filter(title => title && title !== node.tag);
-  return [...(tagShown ? [node.tag] : []), ...rest].filter(title => !(title === 'Task' && circle) && !said.includes(title)).map(title => `<span class="lk-apart"> </span><span class="lk-tag">${G.esc(title)}</span>`).join('');   // a wide space the line lets go of where a tag starts a line (an en space stayed, as a line of its own or an indent)
+  return [...(tagShown ? [node.tag] : []), ...rest].filter(title => !(title === 'Task' && circle) && !said.includes(title)).map(title => `\u2002<span class="lk-tag">${G.esc(title)}</span>`).join('');
 }
 function html(node, { names, statuses, tagShown, day, said }) {
   const circle = statusHtml(node, statuses);
@@ -70,39 +70,40 @@ async function fresh(uuid, words) {
   return 2;
 }
 // The person's tags as an outline, the node's own ticked: a press puts a tag on the node or takes it off.
-// typing: the list has a line to type in, and words no tag has make a new one, as Logseq's own list of tags does (a row's
-// Tags… and a table's Tags cell both type: the same list, started the same way, in every place).
+// typing: the list has a line to type in, and words no tag has make a new one, as Logseq's own list of tags does.
 async function pickTags(at, uuid, typing = false) {
   const node = await G.read.node(uuid), failed = error => G.write.refused('The tag could not be changed', error);
   if (!node) return;
   const [tags, own] = await Promise.all([G.read.tags(), G.read.tagsOf(node.id)]), has = new Set(own);
-  G.menu(at, [...G.tags.tree(tags).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag', on: has.has(tag.id),
+  G.menu(at, [{ group: 'Tags' }, ...G.tags.tree(tags).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag', on: has.has(tag.id),
     take: () => G.undo.after(uuid, has.has(tag.id) ? G.write.untag(uuid, tag.uuid) : G.write.tag(uuid, tag.uuid)).catch(failed) }))],
   typing ? { find: 'Set Tags', make: words => ({ word: `New tag: ${words}`, take: () => G.undo.after(uuid, fresh(uuid, words)).catch(failed) }) } : {});
 }
-/* A property's value asked for and written on one node, as Pick nodes asks for it (G.pick.value): the value written gets the
-   Undo arrow after the line's words, as a status or a tag does. before: the steps a new option's page took. */
-/* The row stays where it was pressed while the list is drawn anew for the change (F237: a day given through "no Completed?" sent it
-   967 px up, out of sight, with its arrow): it asks its list to hold it there (lk-hold, node/node.js). */
-const hold = at => { const row = at?.from?.closest?.('.lk-row'); if (row) row.dispatchEvent(new (row.ownerDocument.defaultView.CustomEvent)('lk-hold', { bubbles: true })); };
-const writeOne = (at, uuid) => prop => G.pick.value(at, prop, (set, before = 0) => G.undo.after(uuid, (hold(at), set(uuid)).then(made => made + before)).catch(error => {
-  const left = before + (Number(error?.steps) || 0);   // what the refusal left standing: a new option's page, a journal page made for a day
-  if (left) G.undo.mark(uuid, left);
-  G.write.refused('The value could not be written', error, before ? 'The new page was made all the same; the Undo arrow takes it away.' : '');
-})).catch(error => G.write.refused('The choices could not be read', error));
-// Set property… on a line's own menu: the list of properties Pick nodes' Set property gives (G.pick.askProperty), then the value.
-const setProperty = (at, uuid) => G.pick.askProperty(at, 'Set property', writeOne(at, uuid)).catch(error => G.write.refused('The properties could not be read', error));
 // A property given to a node, as Logseq's own Add property gives one to a bullet: the properties its tags give and it has not
 // filled first, then every other; then the value, asked for by the property's kind.
 async function addProperty(at, uuid, only = '') {
   const node = await G.read.node(uuid);
   if (!node) return;
   const [{ props, byTag }, own, held] = await Promise.all([G.read.schema(), G.read.tagsOf(node.id), G.read.held([node.id])]), has = held.get(node.id) || {};
-  const write = writeOne(at, uuid);
+  // The value written gets the Undo arrow after the line's words, as a status or a tag does. before: the steps a new option's page took.
+  const write = prop => G.pick.value(at, prop, (set, before = 0) => G.undo.after(uuid, set(uuid).then(made => made + before)).catch(error => {
+    const left = before + (Number(error?.steps) || 0);   // what the refusal left standing: a new option's page, a journal page made for a day
+    if (left) G.undo.mark(uuid, left);
+    G.write.refused('The value could not be written', error, before ? 'The new page was made all the same; the Undo arrow takes it away.' : '');
+  })).catch(error => G.write.refused('The choices could not be read', error));
   if (only) { const prop = [...props.values()].find(one => one.title === only); if (prop) write(prop); return; }
   const given = [...new Set(own.flatMap(tag => byTag.get(tag) || []))].map(ident => props.get(ident)).filter(prop => prop && !has[prop.title]), first = new Set(given.map(prop => prop.ident));
   const rest = [...props.values()].filter(prop => !first.has(prop.ident)).sort((a, b) => a.title.localeCompare(b.title));
   G.menu(at, [...(given.length ? [{ group: 'From its tags' }, ...given.map(prop => ({ word: prop.title, face: 'prop', take: () => write(prop) })), { gap: true }] : []), ...rest.map(prop => ({ word: prop.title, face: 'prop', value: has[prop.title] ? 'has one' : '', take: () => write(prop) }))], { find: 'A property' });
+}
+// A new line at the end of what a node keeps: the node opens in place and the caret stands in the new line.
+async function addLine(row) {
+  try {
+    const made = String(await G.write.addLine(row.dataset.uuid, row.dataset.page === '1') || '').toLowerCase();
+    if (!row.dataset.open) G.node.open(row);
+    const page = row.querySelector(':scope > .lk-open > .lk-editor');
+    if (page && made) G.touch.editor.whole(page, () => G.touch.edit(made));
+  } catch (error) { G.write.refused('The line could not be added', error); }
 }
 async function menu(at, row, more) {
   const uuid = row.dataset.uuid, statuses = row.dataset.status ? await G.read.statuses() : [], now = Number(row.dataset.status) || 0, face = row.closest('.lk-list, .lk-table')?.dataset.face || '';
@@ -113,7 +114,7 @@ async function menu(at, row, more) {
   G.menu(at, [
     { word: 'Open', take: () => G.touch.open(uuid) },
     { word: 'Open in sidebar', take: () => G.touch.open(uuid, true) },
-    ...(kind ? [] : [{ gap: true }, { word: 'Tags…', take: () => pickTags(at, row.dataset.uuid, true) }, { word: 'Set property…', take: () => setProperty(at, row.dataset.uuid) }]),   // not on a tag or a property itself
+    ...(kind ? [] : [{ gap: true }, { word: 'Tags…', take: () => pickTags(at, row.dataset.uuid) }]),   // not on a tag or a property itself
     ...(statuses.length ? [{ gap: true }, { group: 'Status' }, ...statuses.map(s => ({ word: s.title, icon: G.touch.statusIcon(s.icon), on: s.id === now, take: () => setStatus(row, s) }))] : []),
     ...((more && more(row, at)) || []),   // what the place itself offers for this row
     { gap: true },
@@ -156,10 +157,9 @@ function act(event, row, more) {
 }
 G.line = { html, act, menu, mark, ended, addProperty, pickTags };
 G.line.CSS = `
-/* A row: its day, the fold arrow, the line. A row's day stands at the line's right end, as it comes, and the list's box says so
-   (lk-day-end); the line then reaches under the day, so its wash holds both. Each list's menu can put the day in front instead:
-   a list of Relations then says it inside the line, after the bullet (lk-dayin), and keeps no column for it. A day that has
-   passed is red. */
+/* A row: its day, the fold arrow, the line. A list of Relations says the day inside the line, after the bullet (lk-dayin), and
+   keeps no column for it. A list whose day stands at the right end says so on its box (lk-day-end; each list's menu puts the
+   day there or in front); the line then reaches under the day, so its wash holds both. A day that has passed is red. */
 .lk-row { display: grid; grid-template-columns: var(--lk-daycol, 0px) 18px minmax(0, 1fr); align-items: start; padding-left: calc(var(--lk-depth, 0) * 18px); }
 .lk-row > .lk-day { grid-column: 1; overflow: hidden; white-space: nowrap; font-size: var(--lk-small); color: var(--lk-quiet); font-variant-numeric: tabular-nums; line-height: 24px; padding-top: 2px; }
 .lk-row > .lk-day.lk-late { color: var(--lk-going); }
@@ -186,7 +186,7 @@ G.line.CSS = `
 .lk-line > .lk-bul:hover::before { opacity: 1; box-shadow: 0 0 0 4.8px var(--lk-bullet-ring); }   /* it goes to its node, as Logseq's own */
 .lk-bul { flex: none; width: 16px; height: 24px; display: inline-flex; align-items: center; justify-content: center; }
 .lk-bul::before { content: ""; width: 6.4px; height: 6.4px; border-radius: 50%; background: var(--lk-bullet); opacity: .8; }
-.lk-bul.lk-folded::before { box-shadow: 0 0 0 4.8px var(--lk-bullet-ring); }   /* it holds lines: the ring Logseq puts round a folded bullet, 16 across (the owner, 26 November 2026: the bullet as before the rebuild) */
+.lk-bul.lk-folded::before { box-shadow: 0 0 0 4.8px var(--lk-bullet-ring); }   /* it holds lines: the ring Logseq puts round a folded bullet, 16 across (the owner, 26 November 2026: the bullet as before 0.9) */
 .lk-status-icon { display: inline-flex; }
 .lk-status-icon > .ti { font-size: 18px; line-height: 1; }   /* an icon picked in Logseq comes from its icon font, sized as text: the circles' 18 (27 November 2026: "Errorrs with size") */
 /* A task carries one mark before its words, its status circle, standing where the bullet stands; its words keep the edge of every other line. */
@@ -207,9 +207,7 @@ a.lk-tag:hover { color: var(--lk-text); }
 .lk-tell { color: var(--lk-quiet); font-size: var(--lk-small); white-space: nowrap; }   /* kept whole: the wide space before it is where the line breaks */
 .lk-dayin { flex: none; line-height: 1; width: var(--lk-dayin, 54px); margin: 0 2px 0 6px; overflow: hidden; white-space: nowrap; font-size: var(--lk-small); color: var(--lk-quiet); font-variant-numeric: tabular-nums; }
 /* The tag and the value said after the words are set apart by a wide space, not a margin, so where one wraps to a line of its
-   own it starts on the words' edge. Before a tag the space is an ordinary one made wide (lk-apart): where the tag goes to the
-   next line the line lets go of it, as of any space; an en space was kept, and stood as a line of its own or an indent. */
-.lk-apart { word-spacing: .25em; }
+   own it starts on the words' edge. */
 /* A run in another face or size inside the words (a tag, a value said after them, "no Topic?"), and the day and the count
    beside them, keep to the words' own line: they take no more height than the words do, so every row is one height. */
 .lk-words :is(.lk-tag, .lk-why, .lk-tell, .lk-lacks) { line-height: 1; }
@@ -243,11 +241,5 @@ a.lk-tag:hover { color: var(--lk-text); }
   .lk-day-end > :where(.lk-rows) > .lk-row > .lk-line { grid-column: 2; padding-right: 6px; }
   .lk-day-end > :where(.lk-rows) > .lk-row.lk-row > .lk-day.lk-day { grid-column: 2; grid-row: 2; text-align: left; padding: 0 0 2px calc(var(--lk-mark-box) + var(--lk-mark-gap)); line-height: 18px; }
   .lk-day-end > :where(.lk-rows) > .lk-row > .lk-day:empty { display: none; }
-  /* A name breaks only between its words, and a tag goes whole to the next line, on the words' edge; only a word longer than
-     the whole line breaks (at 700 with both sidebars open the words have 65): let run on, its letters were cut at the pane's edge. */
-  .lk-words, .lk-words > .lk-tag { overflow-wrap: break-word; word-break: normal; }   /* Logseq's block says word-break: break-word, which is anywhere's */
-  /* The words take the room first (F222, F227: 41 to 65 at 700 with both sidebars): the bullet, which stands 8 out into the arrow's
-     column, gives that room to the words instead of leaving it empty before them (node.js), and the line ends where the list ends. */
-  .lk-line, .lk-day-end > :where(.lk-rows) > .lk-row > .lk-line { padding-right: 0; }
 }`;
 })();

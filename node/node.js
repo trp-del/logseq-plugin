@@ -18,23 +18,20 @@
                                                  more counts them, and pressed with every given row shown it calls next, which
                                                  brings more. Gives back { off(), again() }
      G.node.follow(fn)                           fn runs a moment after the graph changed, as the lists read again: not while a
-                                                 bullet is being written in, but once, when that bullet is left; gives back what stops it.
-                                                 fn(what): what those changes can have changed (touch.changed); a list is read again
-                                                 only when it shows a node whose words changed, or anything else changed
+                                                 bullet is being written in, but once, when that bullet is left; gives back what stops it
      G.node.adder(holder, name, add, failed)     a line at the head of holder that adds (a task, a tag); gives back what removes it.
                                                  add(words) answers the uuid of what it made, or { uuid, steps } with the steps of
                                                  Undo it made: 0 where the thing was there already, and then no Undo arrow is set
      G.node.lists(el, uuid)                      the listing of what points at a node; gives back what takes it away
-     G.node.once(base)                           keeps every opened node saying each property once (touch.once)
-     G.node.scroller(el)                         the place that scrolls el: the nearest above it that does, else the window's own */
+     G.node.once(base)                           keeps every opened node saying each property once (touch.once) */
 (function () {
 const G = window.PluginDoor, L = G.lists, D = G.days, W = G.words;
 const ARROW = '<svg viewBox="0 0 192 512" fill="currentColor" aria-hidden="true"><path d="M0 384.662V127.338c0-17.818 21.543-26.741 34.142-14.142l128.662 128.662c7.81 7.81 7.81 20.474 0 28.284L34.142 398.804C21.543 411.404 0 402.48 0 384.662z"/></svg>';
 // The thin arrow Relations' heads had before the rebuild: on the section's line, a list's head and a group's line.
 const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg>';
 const FOLDED = 'lk.folded';   // the lists the person keeps folded, by their key, kept across pages and restarts
-const folded = (() => { const keep = G.touch.kept(FOLDED, []); let set = null; const read = () => { if (!set) { const was = keep.get(); set = new Set(Array.isArray(was) ? was : []); } return set; };   // through the one keeper (ground/touch.js)
-  return { has: key => read().has(key), flip(key) { const s = read(); if (!s.delete(key)) s.add(key); keep.set([...s]); } }; })();
+const folded = (() => { let set = null; const read = () => { if (!set) { try { set = new Set(JSON.parse(G.host().defaultView.localStorage.getItem(FOLDED) || '[]')); } catch (error) { set = new Set(); } } return set; };
+  return { has: key => read().has(key), flip(key) { const s = read(); if (!s.delete(key)) s.add(key); try { G.host().defaultView.localStorage.setItem(FOLDED, JSON.stringify([...s])); } catch (error) { /* kept for this session only */ } } }; })();
 
 // ---- a node opened in place
 let within = null, offKeys = null, count = 0;   // the opened node the person is in (its holder); what stops the keys being watched
@@ -52,7 +49,7 @@ function mount(holder, uuid, from = '', bare = false) {   // bare: without what 
   const tagRule = doc.createElement('style');
   holder.append(rule, tagRule, page);
   if (!bare) holder.append(head, rel);
-  // After a value that is a node, what that node is: its tag, as a line says it (as before the rebuild; the owner, 25 November 2026). Said
+  // After a value that is a node, what that node is: its tag, as a line says it (before 0.9; the owner, 25 November 2026). Said
   // by a rule of this holder's own, so nothing is put into Logseq's rows.
   let saidFor = '';
   const sayTags = async () => {
@@ -63,35 +60,20 @@ function mount(holder, uuid, from = '', bare = false) {   // bare: without what 
     if (key !== saidFor || !holder.isConnected) return;
     tagRule.textContent = G.touch.valueTags(nodes.map(node => [node.uuid, lines.get(node.id)?.tag]).filter(([, tag]) => tag));
   };
-  // A value changed in place (Logseq's own list) gets its tag too, though the node keeps its size and nothing else asks (F240).
-  const offTags = G.touch.changed(() => { if (holder.isConnected) sayTags(); });
   const dugs = new Map();   // the uuid of a value -> the holder of the node dug into
-  const shut = new Set();   // the rows a node dug into has just rolled up under: their room is shut at once, never eased shut after
   const place = () => {
     if (!holder.isConnected) return;
     const wide = G.touch.names(page), col = wide ? Math.min(150, Math.max(56, wide)) + 'px' : '';
     if (page.style.getPropertyValue('--lk-keycol') !== col) page.style.setProperty('--lk-keycol', col);
     sayTags();
     let css = '';
-    for (const row of shut) css += `.lk-open[data-k="${k}"] > .lk-editor ${row} { margin-bottom: 0 !important; transition: none !important; }\n`;
     for (const [value, dug] of dugs) {
       const seat = G.touch.seat(page, value);
       dug.classList.toggle('lk-flow', !seat);
       if (!seat) { dug.style.top = dug.style.left = ''; continue; }
       dug.style.top = Math.round(page.offsetTop + seat.top) + 'px'; dug.style.left = Math.round(page.offsetLeft + seat.left) + 'px';
       css += `.lk-open[data-k="${k}"] > .lk-editor ${seat.mark}::before { transform: rotate(90deg); }\n`;
-      /* Room only once the node has come to rest: one move, not a stutter. The node then rolls out from nothing under its value,
-         and the room follows it exactly, frame by frame, as it does whenever it changes after (a node dug further in rolling out or
-         up, words written, the node itself rolling up). Eased on its own, the room fell behind: the node stood at its whole height
-         over the rows still gliding out of its way, letters over letters (F184), and the page's title block, which holds every
-         room, stood still and then shrank by hundreds of px at once. */
-      if (dug.dataset.whole) {
-        if (dug.lkRoom == null) { dug.lkFollows = true; rollIn(dug); }
-        const room = dug.offsetHeight;
-        if (dug.lkRoom == null) dug.lkRoom = room;
-        if (dug.lkClosing || room !== dug.lkRoom) dug.lkFollows = true;
-        css += `.lk-open[data-k="${k}"] > .lk-editor ${seat.row} { margin-bottom: ${room}px !important;${dug.lkFollows ? ' transition: none !important;' : ''} }\n`;
-      }
+      if (dug.dataset.whole) css += `.lk-open[data-k="${k}"] > .lk-editor ${seat.row} { margin-bottom: ${dug.offsetHeight}px !important;${dug.lkClosing ? ' transition: none !important;' : ''} }\n`;   // room only once the node has come to rest: one move, not a stutter; while it rolls up, the room follows it exactly
     }
     if (rule.textContent !== css) rule.textContent = css;
   };
@@ -110,21 +92,14 @@ function mount(holder, uuid, from = '', bare = false) {   // bare: without what 
      by frame (place() follows its height while it rolls), and only then is it taken away. */
   const undig = value => {
     const dug = dugs.get(value); if (!dug || dug.lkClosing) return;
-    /* Gone, the room under its value is shut in that same frame: the last of it, which the room had not yet followed down (a slow
-       frame), eased shut after the roll in a second move (F185: 5 to 29 px, then a 1 px jump). */
-    const gone = () => {
-      const seat = G.touch.seat(page, value);
-      if (seat) { shut.add(seat.row); view.setTimeout(() => { shut.delete(seat.row); place(); }, 400); }
-      dugs.delete(value); sized?.unobserve(dug); dug.lkOff?.(); dug.remove(); place();
-    };
+    const gone = () => { dugs.delete(value); sized?.unobserve(dug); dug.lkOff?.(); dug.remove(); place(); };
     if (!dug.dataset.whole || !holder.isConnected || still(dug)) return gone();
     /* Closed while it still rolls out (Escape a moment after the press): it rolls up from the room it has come to, never first
        opened to its full height (F131: the page pushed 969 px down in one frame, then rolled back up). */
     const seat = G.touch.seat(page, value), row = seat && page.querySelector(seat.row);
-    const room = row ? parseFloat(view.getComputedStyle(row).marginBottom) || 0 : dug.offsetHeight, from = Math.min(room, dug.offsetHeight);
+    const room = row ? parseFloat(view.getComputedStyle(row).marginBottom) || 0 : dug.offsetHeight;
     dug.lkClosing = true;
-    dug.style.paddingBottom = '0px';   // it rolls up to nothing, its own 6 under it too, so the room under the value closes with it in the one move (a last 6 to 10 eased shut after it: F185)
-    const up = rollUp(dug, 0, from);
+    const up = rollUp(dug, 0, Math.min(room, dug.offsetHeight));
     place(); up.then(gone);
   };
   holder.lkDig = value => {
@@ -135,7 +110,7 @@ function mount(holder, uuid, from = '', bare = false) {   // bare: without what 
     sized?.observe(dug); place(); within = dug;
     view.setTimeout(() => { if (dug.isConnected && !dug.dataset.whole) { dug.dataset.whole = '1'; place(); } }, 1500);
   };
-  holder.lkOff = () => { offTags(); whole(); view.clearTimeout(cap); sized?.disconnect(); for (const dug of dugs.values()) dug.lkOff?.(); dugs.clear(); offEditor(); offLists(); };
+  holder.lkOff = () => { whole(); view.clearTimeout(cap); sized?.disconnect(); for (const dug of dugs.values()) dug.lkOff?.(); dugs.clear(); offEditor(); offLists(); };
 }
 /* An opened node rolls out of its line: from the line's height to its own, in one short move, and nothing is held once it is
    there (the owner's pages of 25 November 2026: "Rolls out of its line"). Not where the person asks for less motion. */
@@ -149,18 +124,6 @@ function roll(holder, from) {
   void holder.offsetHeight;
   holder.style.transition = 'height .16s ease-out'; holder.style.height = `${full}px`;
   holder.addEventListener('transitionend', done);
-}
-// A node dug into rolls out under its value from nothing, its own room under it with it (the place's room follows it, frame by frame).
-function rollIn(dug) {
-  const view = dug.ownerDocument.defaultView, full = dug.offsetHeight, pad = view.getComputedStyle(dug).paddingBottom;
-  if (!full || still(dug)) return;
-  const names = ['height', 'padding-bottom', 'overflow', 'transition'];
-  const done = event => { if (event && (event.target !== dug || event.propertyName !== 'height')) return; dug.removeEventListener('transitionend', done); view.clearTimeout(cap); if (!dug.lkClosing) for (const name of names) dug.style.removeProperty(name); };
-  const cap = view.setTimeout(done, 400);
-  dug.style.height = '0px'; dug.style.paddingBottom = '0px'; dug.style.overflow = 'hidden';
-  void dug.offsetHeight;
-  dug.style.transition = 'height .16s ease-out, padding-bottom .16s ease-out'; dug.style.height = `${full}px`; dug.style.paddingBottom = pad;
-  dug.addEventListener('transitionend', done);
 }
 // The same motion back up, before a thing is taken away: to nothing, or to a height (an opened node rolls up to its line's).
 // Answers once it is up (at once where less motion is asked for, or where nothing of it shows yet).
@@ -325,18 +288,15 @@ function follow(fn) {
   const view = G.host().defaultView;
   let held = null, timer = 0;
   const same = () => { const box = G.touch.writing(); return !!box && box === held.box && box.id === held.id; };
-  // fn(what) is told what the changes can have changed (touch.changed), every change held while a bullet was written in as one.
-  const look = () => { timer = 0; if (!held) return; if (same()) { timer = view.setTimeout(look, 400); return; } const what = held.what; held = null; fn(what); };
-  const off = G.touch.changed(what => {
+  const look = () => { timer = 0; if (!held) return; if (same()) { timer = view.setTimeout(look, 400); return; } held = null; fn(); };
+  const off = G.touch.changed(() => {
     const box = G.touch.writing();
-    if (!box) { const all = G.touch.joined(held?.what, what); held = null; view.clearTimeout(timer); timer = 0; fn(all); return; }
-    held = { box, id: box.id, what: G.touch.joined(held?.what, what) };
+    if (!box) { held = null; view.clearTimeout(timer); timer = 0; fn(); return; }
+    held = { box, id: box.id };
     if (!timer) timer = view.setTimeout(look, 400);
   });
   return () => { off(); view.clearTimeout(timer); timer = 0; held = null; };
 }
-// The nodes a list shows words of: its rows, and the bullets its mentions sit under (read again only when one of them may have changed, F88).
-const shownIn = state => (state.last?.[0] || []).flatMap(list => list.rows.flatMap(row => [row.uuid, ...(row.where || []).map(step => step.uuid)])).filter(Boolean);
 function listing(el, read, opts = {}) {
   const state = { el, read, next: opts.next || null, all: new Set(), turn: 0, hits: 0, draft: null, ticks: opts.ticks || null, press: opts.press || null, leaves: opts.leaves || null, left: new Set(), rolls: false, dayStart: opts.dayStart || null, few: opts.few || 10, none: opts.none || '', add: !!opts.add, key: opts.key || null, more: opts.more || null, view: opts.view || null, last: null };
   state.redraw = () => { if (state.last && el.isConnected) draw(state, ...state.last); };
@@ -346,14 +306,9 @@ function listing(el, read, opts = {}) {
   for (const type of EVENTS) el.addEventListener(type, onEvent);
   const onClosed = event => { if (event.target.closest('.lk-rel') === el) { G.read.forget(); load(state); } };
   el.addEventListener('lk-closed', onClosed);
-  /* A row changed from its own line (a value given through "no Completed?" or Set property…) keeps its place among the rows while
-     the list is drawn anew for that change, after the row it stood after; the next press in the list lets it take its place (F237). */
-  const onHold = event => { const row = event.target.closest('.lk-row'); if (row?.parentElement?.closest('.lk-rel') !== el) return; state.hold = { key: row.dataset.key, after: row.previousElementSibling?.dataset.key ?? null, list: row.closest('.lk-list')?.dataset.key }; };
-  const letGo = event => { if (!event.target.closest?.('.lk-menu')) state.hold = null; };
-  el.addEventListener('lk-hold', onHold); el.addEventListener('pointerdown', letGo, true);
   watchKeys(el.ownerDocument);
   offDigs ||= G.touch.digs((editor, uuid) => { const holder = editor.parentElement; if (!holder?.lkDig) return false; holder.lkDig(uuid); return true; });
-  offChanged ||= follow(what => { for (const [one, s] of mounted) { if (!one.isConnected) mounted.delete(one); else if (!s.last || G.touch.mayShow(what, shownIn(s))) load(s); } });
+  offChanged ||= follow(() => { for (const [one, s] of mounted) { if (!one.isConnected) mounted.delete(one); else load(s); } });
   load(state);
   return {
     again: () => load(state),
@@ -361,7 +316,7 @@ function listing(el, read, opts = {}) {
       state.gone = true; state.turn++;   // a reading on its way is stopped: nothing of this list is drawn into what stands here next
       mounted.delete(el);
       for (const type of EVENTS) el.removeEventListener(type, onEvent);
-      el.removeEventListener('lk-closed', onClosed); el.removeEventListener('lk-hold', onHold); el.removeEventListener('pointerdown', letGo, true);
+      el.removeEventListener('lk-closed', onClosed);
       for (const row of el.querySelectorAll('.lk-row[data-open]')) close(row);
       G.adding.drop(state, false);
       el.replaceChildren();
@@ -377,25 +332,21 @@ function related(el, uuid, from = '') {
   const view = G.listview.state(uuid);
   let total = 0;
   const handle = listing(el, async () => {
-    /* As few rounds of reads as can be, each read asked as soon as what it needs is known (F244: Relations in before the page's
-       bullets show): the schema beside the node; what the nodes found hold and where they sit beside their own reading. */
-    const schema = G.read.schema(), node = await G.read.node(uuid);
+    const node = await G.read.node(uuid);
     if (!node) return [];
     view.own = node.day || 0;
-    const besides = ids => Promise.all([G.read.held(ids), G.read.where(ids), G.read.withLines(ids)]);
-    const [pointing, dues] = await Promise.all([G.read.pointingAt(node.id, besides), node.day ? G.read.dues(node.day) : []]);
+    const [pointing, dues] = await Promise.all([G.read.pointingAt(node.id), node.day ? G.read.dues(node.day) : []]);
     const hidden = new Set(G.listview.hidden()), named = G.listview.named();
     const made = L.lists({ ...pointing, dues, own: node.day || 0 }).filter(list => !(list.kind === 'property' && hidden.has(list.prop.ident)));
-    let [held, sits, lined] = pointing.also || [new Map(), new Map(), null];
-    const late = made.flatMap(list => list.rows.map(row => row.id)).filter(id => !held.has(id));   // what Logseq's dates put on a day
-    if (late.length) held = new Map([...held, ...await G.read.held(late)]);
-    const props = [...(await schema).props.values()], types = Object.fromEntries(props.map(prop => [prop.title, prop.type]));
+    const said = made.filter(list => list.kind === 'mentions').flatMap(list => list.rows.map(row => row.id));
+    const [held, sits] = await Promise.all([G.read.held(made.flatMap(list => list.rows.map(row => row.id))), G.read.where(said)]);
+    const props = [...(await G.read.schema()).props.values()], types = Object.fromEntries(props.map(prop => [prop.title, prop.type]));
     const quiet = props.filter(prop => prop.hidden).map(prop => prop.title);   // set to "Hide by default": not said after a line
     for (const list of made) {
       list.types = types; list.hidden = quiet; list.own_name = list.prop?.title || '';
       if (list.kind === 'property') list.name = G.reads.back(list.prop.title, named);   // read from this end: "Prescribed by" is "Prescribed" here
       if (from) list.rows = list.rows.filter(row => row.uuid !== from);   // never back to the node it was opened from (the owner's marked page, 26 Nov)
-      list.rows = list.rows.map(row => ({ ...row, held: held.get(row.id) || {}, where: list.kind === 'mentions' && !row.isPage ? (sits.get(row.id) || []) : [], ...(lined && !late.includes(row.id) ? { holds: lined.has(row.id), linesRead: true } : {}) }));
+      list.rows = list.rows.map(row => ({ ...row, held: held.get(row.id) || {}, where: list.kind === 'mentions' && !row.isPage ? (sits.get(row.id) || []) : [] }));
     }
     total = made.reduce((n, list) => n + list.rows.length, 0);
     return G.view.ordered(from ? made.filter(list => list.rows.length) : made, G.listview.order(uuid));   // a list that held only the way back is left out
@@ -410,20 +361,12 @@ async function load(state) {
   try {
     const [made, statuses] = await Promise.all([state.read(), G.read.statuses()]);
     // The names linked in a row's own words, and in the words of what it sits under (the line that says where a row sits reads a linked name as its name).
-    // The names linked in a row's words and which rows have lines under them, asked together; a place that read the second
-    // with its rows (Relations) is not asked it again.
-    const unknown = made.flatMap(list => list.rows.filter(row => !row.linesRead).map(row => row.id));
-    const [names, holds] = await Promise.all([G.read.names(made.flatMap(list => list.rows.flatMap(row => [...W.named(W.firstLine(row.words).line), ...(row.where || []).flatMap(step => W.named(String(step.words || '')))]))), G.read.withLines(unknown)]);
+    const names = await G.read.names(made.flatMap(list => list.rows.flatMap(row => [...W.named(W.firstLine(row.words).line), ...(row.where || []).flatMap(step => W.named(String(step.words || '')))])));
     if (turn !== state.turn || !state.el.isConnected) return;
-    for (const list of made) for (const row of list.rows) if (!row.linesRead) row.holds = holds.has(row.id);
+    const holds = await G.read.withLines(made.flatMap(list => list.rows.map(row => row.id)));
+    if (turn !== state.turn || !state.el.isConnected) return;
+    for (const list of made) for (const row of list.rows) row.holds = holds.has(row.id);
     if (state.leaves && state.last && !(await finished(state, made, statuses, turn))) return;
-    /* A row the person has open whose node no longer belongs to its list (they changed that in it) stays where it is; the list
-       around it takes the row that comes in its place with its own roll, not in one frame (F189: the row after the tenth came in
-       at the foot and everything under it jumped 28 down, a second after the change, with nothing pressed). */
-    if (state.last && !state.rolls) for (const open of state.el.querySelectorAll(':scope > .lk-list > .lk-rows > .lk-row[data-open]')) {
-      const list = made.find(one => one.key === open.closest('.lk-list').dataset.key);
-      if (!list || !list.rows.some(one => one.uuid === open.dataset.uuid)) { state.rolls = true; break; }
-    }
     state.last = [made, names, statuses];
     if (state.rolls) { state.rolls = false; moved(state.el, () => draw(state, made, names, statuses)); } else draw(state, made, names, statuses);
     state.el.dispatchEvent(new (state.el.ownerDocument.defaultView.CustomEvent)('lk-drawn'));
@@ -517,10 +460,6 @@ function draw(state, made, names, statuses) {
     head.hidden = !list.name; box.dataset.kind = list.kind; box.dataset.face = list.face || '';
     rowsEl.hidden = isFolded;
     const items = made ? G.listview.items(state, list, made, state.few) : L.shown(list.rows, state.all.has(list.key), state.few).map(row => ({ type: 'row', key: row.uuid, row }));
-    if (state.hold?.list === list.key) {   // the row changed from its own line stays after the row it stood after
-      const at = items.findIndex(item => item.key === state.hold.key), after = state.hold.after;
-      if (at >= 0) { const [held] = items.splice(at, 1), to = after == null ? 0 : items.findIndex(item => item.key === after) + 1; items.splice(after == null || to > 0 ? to : at, 0, held); }
-    }
     // The rows not shown: those the list was given and holds back, and those the place has not given yet (list.waits, where it has a next).
     const kept = made ? (items.hidden || 0) : list.rows.length - items.length, waits = !made && state.next ? Math.max(0, Number(list.waits) || 0) : 0, hidden = kept + waits;
     const dated = items.filter(item => item.type === 'row' && item.row.dayShown), long = dated.some(item => Math.floor(item.row.dayShown / 10000) !== Math.floor(today / 10000));
@@ -585,7 +524,6 @@ function draw(state, made, names, statuses) {
     more?.classList.toggle('lk-more-link', !!made);
     if (state.add) G.adding.keep(state, box, list);   // the line begun from the list's + stands at its end
   }, staysOpen);
-  G.undo.redress();
 }
 // The words being found, marked where they stand in a line's words.
 function hit(words, want) {
@@ -657,25 +595,16 @@ function pin(find, top) {
   step();
 }
 // A list folds: its lines roll up and then it is shut; opened, they roll out. A folded list keeps no kind chosen.
-/* One roll: the list itself is the one thing that rolls, from its whole height to its head's first line and back, so everything
-   under that line (the kinds, the days, the rows, Show more) goes and comes as one piece, as the whole section does by the word
-   Relations. Each rolled on its own, the rows slid over the head's lines, the kinds were cut through their letters and the days'
-   line went first and came last (F136). */
+/* One move: where the head has two lines (its name, then its kinds and days), the second line goes and comes with the rows,
+   over the same time, and the room under the head with them (it was taken away in one frame, 80 px, before the rows rolled). */
 function foldList(state, box) {
-  const key = box.dataset.key, head = box.firstElementChild;
+  const key = box.dataset.key, rows = box.querySelector(':scope > .lk-rows'), head = box.firstElementChild, second = head.querySelector(':scope > .lk-list-via:not(:empty) ~ .lk-list-name');
+  const parts = [rows, ...(second ? [second] : [])];
   const flip = () => { folded.flip(key); state.view?.kinds.delete(key); state.redraw(); };
   if (box.lkShutting) return;
-  const clear = () => { for (const name of ['height', 'overflow', 'transition']) box.style.removeProperty(name); }, view = el => el.ownerDocument.defaultView;
-  // The room under the head goes and comes inside the one roll, at once: eased on its own, the head's lines moved 6 inside the roll.
-  const still = () => { head.style.transition = 'none'; box.ownerDocument.defaultView.requestAnimationFrame(() => head.style.removeProperty('transition')); };
-  if (folded.has(key)) { const from = box.offsetHeight; still(); flip(); roll(box, from); return; }
-  // The height it will have folded: its head alone, as a folded head stands; read in the same frame, nothing drawn meanwhile.
-  const kids = [...box.children].filter(kid => kid !== head), was = kids.map(kid => kid.style.display);
-  head.style.transition = 'none'; kids.forEach(kid => { kid.style.display = 'none'; }); head.setAttribute('aria-expanded', 'false');
-  const to = box.offsetHeight;
-  kids.forEach((kid, i) => { kid.style.display = was[i]; }); head.setAttribute('aria-expanded', 'true'); void head.offsetHeight; head.style.removeProperty('transition');
-  box.lkShutting = true; head.dataset.rolling = '1'; head.style.paddingBottom = view(head).getComputedStyle(head).paddingBottom; head.setAttribute('aria-expanded', 'false');
-  rollUp(box, to).then(() => { box.lkShutting = false; delete head.dataset.rolling; still(); head.style.removeProperty('padding-bottom'); flip(); clear(); });
+  if (folded.has(key)) { flip(); for (const part of parts) roll(part, 0); return; }
+  box.lkShutting = true; head.dataset.rolling = '1'; head.setAttribute('aria-expanded', 'false');
+  Promise.all(parts.map(part => rollUp(part))).then(() => { box.lkShutting = false; delete head.dataset.rolling; flip(); for (const part of parts) for (const name of ['height', 'overflow', 'transition']) part.style.removeProperty(name); });
 }
 /* A line that adds: one field at the head of a place's list. Enter hands its words to add(words), which answers the uuid of what
    it made, or { uuid, steps }: the steps of Logseq's Undo it made, 0 where the thing was there already. The list then moves to
@@ -713,12 +642,11 @@ function once(base) {
   let placed = new Set();   // the names of the person's own properties that stand at a line's start or end
   const load = async () => { placed = new Set([...(await G.read.schema()).props.values()].filter(prop => /^block-(left|right)$/.test(prop.at)).map(prop => prop.title)); G.touch.once(placed); };
   load().catch(() => {});   // before the graph is up there is none; the next change brings them
-  base.onStop(G.touch.changed(what => { if (!what?.words) load().catch(() => {}); }));   // the properties' places change with the schema only
+  base.onStop(G.touch.changed(() => load().catch(() => {})));
   base.onStop(G.touch.watch(() => G.touch.once(placed)));
-  base.onStop(G.touch.endPresses());   // a press beside an opened node's words opens them at their end (F264)
   base.onStop(() => G.undo.clear());   // the Undo arrow goes with the plugin: this is the node's one piece main.js starts with a base
 }
-G.node = { peek, toggle, open, close, roll, rollUp, moved, scroller, back, listing, lists, related, adder, follow, folded, hit, once, ARROW, CHEV };
+G.node = { peek, toggle, open, close, roll, rollUp, moved, back, listing, lists, related, adder, follow, folded, hit, once, ARROW, CHEV };
 G.node.CSS = `
 /* The letters typed, where they are found: semibold in the words' own ink, no colour behind them, no line under them and no
    room of their own, so a word never comes apart. The one look of a match, in every list, menu and sheet (the grammar:
@@ -775,12 +703,12 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
 .lk-list-head[data-plain] > .lk-list-via > .lk-plain { font-size: var(--lk-line-size); }
 .lk-list[data-picking] .lk-row > .lk-fold { display: none; }
 .lk-row > .lk-tick { grid-column: 2; align-self: start; justify-self: center; position: relative; z-index: 1; }
-.lk-row > input.lk-tick[type=checkbox] { margin: calc(2px + (24px - var(--lk-mark-box)) / 2) 0 0; }   /* on the middle of the line's first line: its 2 above, its 24, the tick's 16 */
+.lk-row > input.lk-tick[type=checkbox] { margin: calc(2px + (24px - 14px) / 2) 0 0; }   /* on the middle of the line's first line: its 2 above, its 24, the tick's 14 */
 .lk-day-end > :where(.lk-rows) > .lk-row > .lk-tick { grid-column: 1; grid-row: 1; }   /* where the day is at the right, the box takes the arrow's place before the line (it had a row of its own under it) */
 /* The tick for all stands in the mark's box where the head's arrow stands, which gives way to it as a row's arrow does. */
-.lk-list-head > .lk-list-name > .lk-tick-all { margin: 0 var(--lk-mark-gap) 0 calc(0px - var(--lk-mark-box) - var(--lk-mark-gap)); align-self: center; }   /* the tick box fills the mark's box, 16 wide, 4 before the words */
+.lk-list-head > .lk-list-name > .lk-tick-all { margin: 0 calc(var(--lk-mark-gap) + (var(--lk-mark-box) - 14px) / 2) 0 calc((var(--lk-mark-box) - 14px) / 2 - var(--lk-mark-box) - var(--lk-mark-gap)); align-self: center; }
 .lk-list[data-picking] > .lk-list-head > .lk-fold { visibility: hidden; }
-.lk-row.lk-picked > .lk-line { background: var(--lk-wash); border-radius: var(--lk-corner); }
+.lk-row.lk-picked > .lk-line { background: var(--lk-wash); border-radius: 6px; }
 .lk-said { font-weight: 500; }
 /* What a list's head says of its nodes ("4 Transfers", the kinds with their counts) is a size under the lines it heads, in every place (the owner, 26 November 2026). */
 .lk-list-head .lk-said, .lk-list-head .lk-tabs { font-size: var(--lk-line-size); }
@@ -788,13 +716,8 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
 .lk-list-name .lk-tag { margin-left: .5em; font-size: var(--lk-small); }
 .lk-span { margin-left: auto; padding-left: 12px; font-size: var(--lk-small); color: var(--lk-off); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Where a found node holds the words: the property and its values under its line, on the words' own edge. */
-.lk-row > .lk-found { grid-column: 3; min-width: 0; padding: 0 6px 4px 20px; font-size: var(--lk-line-size); line-height: 21px; }
+.lk-row > .lk-found { grid-column: 3; min-width: 0; padding: 0 6px 4px 20px; font-size: 14px; line-height: 21px; }
 .lk-list:has(> .lk-rows > .lk-row > .lk-line > .lk-dayin) > .lk-rows > .lk-row > .lk-found { padding-left: calc(20px + var(--lk-dayin, 54px) + 12px); }
-/* Where the day stands at the right end, the line spans the arrow's column to the day's, and so does this: it stood in the day's
-   column, one word a line (F187). Its words end where the line's do, short of the day. */
-.lk-day-end > :where(.lk-rows) > .lk-row > .lk-found { grid-column: 2 / -1; padding-right: calc(var(--lk-daycol, 0px) + 6px); }
-.lk-row:has(> .lk-line > .lk-status) > .lk-found { padding-left: 44px; }   /* a task's words start past its circle (20 and the gap) */
-
 .lk-row[data-open] > .lk-found { display: none; }
 .lk-found .lk-found-rest { display: block; margin: 0; }
 .lk-rows > .lk-more.lk-more-group { display: block; }
@@ -815,7 +738,6 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
   .lk-list[data-viewed]:has(> .lk-rows > .lk-row > .lk-line > .lk-dayin) > .lk-rows > .lk-row > .lk-open { --lk-open-shift: -2px; padding-left: 0; }   /* measured: the opened node's words stand where its line's words stood */
   .lk-list[data-viewed]:has(> .lk-rows > .lk-row > .lk-line > .lk-dayin) > .lk-rows > .lk-row[data-open="1"] > .lk-day { display: none; }
   .lk-list:has(> .lk-rows > .lk-row > .lk-line > .lk-dayin) > .lk-rows > .lk-row > .lk-found { padding-left: 20px; }
-  .lk-row:has(> .lk-line > .lk-status) > .lk-found { padding-left: 44px; }
   .lk-list[data-viewed] .lk-draft .lk-dayin { display: none; }
   .lk-list[data-viewed] > .lk-more.lk-more-link, .lk-list[data-viewed] > .lk-rows > .lk-more.lk-more-link { margin-left: calc(var(--lk-mark-box) + var(--lk-mark-gap)); }
   .lk-list[data-viewed] > .lk-draft { margin-left: -18px; }
@@ -823,7 +745,6 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
 .lk-plus { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 4px; padding: 0; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-quiet); opacity: .55; cursor: pointer; }
 .lk-plus:hover, .lk-plus:focus-visible { opacity: 1; background: var(--lk-wash); outline: none; }
 @container lk-list (max-width: 300px) { .lk-span { display: none; } }
-}
 /* Show more stands on the edge of the rows' words: the arrow's column, the bullet's box and its gap, then (in Relations) the day with its own margins and the gap after it. */
 .lk-more.lk-more-link { margin-left: calc(18px + var(--lk-mark-box) + var(--lk-mark-gap) + 6px + var(--lk-dayin, 54px) + 2px + var(--lk-mark-gap)); font-size: inherit; line-height: 24px; text-decoration: underline; text-decoration-color: var(--lk-link); text-decoration-thickness: var(--lk-link-width); text-underline-offset: 3px; }
 .lk-list:not(:has(.lk-dayin)) > .lk-more.lk-more-link { margin-left: calc(18px + var(--lk-mark-box) + var(--lk-mark-gap)); }
@@ -842,7 +763,7 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
    through, its rows starting where the value's words start, with a guide line down from the value's arrow. It takes its room
    in one move, once Logseq has drawn it. */
 .lk-row > .lk-open { background: color-mix(in srgb, var(--lk-text) 3.5%, transparent); border-radius: var(--lk-corner); padding: 0 8px 6px 0; }   /* a soft band and the hairline down its side (the owner, 26 November 2026, of a picture with both: "have it look like this") */
-/* A line down the left side of the node opened from a row, from under its own line to its foot, as before the rebuild. */
+/* A line down the left side of the node opened from a row, from under its own line to its foot, as before 0.9. */
 /* ... under the row's dot, as Logseq draws a bullet's line down to its children: the dot's box is the mark's box at the band's start. */
 .lk-row > .lk-open::before { content: ""; position: absolute; left: calc(var(--lk-mark-box) / 2 - .5px - var(--lk-open-shift)); top: 28px; bottom: 8px; width: 1px; background: var(--lk-line); pointer-events: none; }
 .lk-dugopen { position: absolute; right: 0; margin: 0; padding: 0 0 6px 14px; opacity: 0; pointer-events: none; container: lk-list / inline-size; }   /* a dug node is measured by its own width, so where it is narrow its rows take the narrow layout (name over value) */
@@ -856,27 +777,5 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
 .lk-open > .lk-relhead:not(:has(+ .lk-rel > .lk-list)) { display: none; }
 .lk-dugopen > .lk-relhead { margin-left: 0; }
 .lk-row > .lk-open > .lk-rel { margin: 2px 0 6px 40px; }   /* one step in under the word Relations, so a head's mark stands where the word starts */
-.lk-dugopen > .lk-rel { margin: 2px 0 0 18px; }
-/* Narrower still (both sidebars open in a small window) the words take the room first (F222, F227): the bullet, which stands 8 out
-   into the arrow's column, gives up the room it left empty before the words, and what stands on the words' edge (what a found node
-   holds, Show more) follows them there. */
-@container lk-list (max-width: 200px) {
-  .lk-row > .lk-line > .lk-bul { left: 0; margin-left: -8px; }
-  .lk-rows > .lk-row > .lk-open, .lk-list[data-viewed][data-viewed][data-viewed] > .lk-rows > .lk-row > .lk-open { padding-left: 0; }   /* opened, its words stand where the line's stood */
-  .lk-day-end > :where(.lk-rows) > .lk-row.lk-row > .lk-day.lk-day { padding-left: calc(var(--lk-mark-box) + var(--lk-mark-gap) - 8px); }   /* the day under the words, on their edge */
-  .lk-day-end > :where(.lk-rows) > .lk-row > .lk-found { padding-right: 0; }   /* the day stands under the words there, not beside them */
-  .lk-rows > .lk-row > .lk-found, .lk-list:has(> .lk-rows > .lk-row > .lk-line > .lk-dayin) > .lk-rows > .lk-row > .lk-found { padding-left: 12px; }
-  .lk-row:has(> .lk-line > .lk-status) > .lk-found { padding-left: 36px; }
-  .lk-day-end > .lk-more, .lk-day-end > :where(.lk-rows) > .lk-more, .lk-list[data-viewed] > :is(.lk-more, .lk-rows > .lk-more).lk-more-link { margin-left: calc(18px + var(--lk-mark-box) + var(--lk-mark-gap) - 8px); }
-  /* A day put at the beginning of the line goes under the words too, as one at the end does: before them it took 54 to 90 of a line
-     that had 79 (the coordinator, 28 November 2026, after F222). */
-  .lk-list:not(.lk-day-end) > .lk-rows > .lk-row { grid-template-columns: 18px minmax(0, 1fr); }
-  .lk-list:not(.lk-day-end) > .lk-rows > .lk-row > :is(.lk-fold, .lk-tick) { grid-column: 1; grid-row: 1; }
-  .lk-list:not(.lk-day-end) > .lk-rows > .lk-row > :is(.lk-line, .lk-open) { grid-column: 2; grid-row: 1; }
-  .lk-list:not(.lk-day-end) > .lk-rows > .lk-row > .lk-line > .lk-dayin { display: none; }
-  .lk-list:not(.lk-day-end) > .lk-rows > .lk-row.lk-row > .lk-day.lk-day { display: block; position: static; grid-column: 2; grid-row: 2; width: auto; text-align: left; padding: 0 0 2px calc(var(--lk-mark-box) + var(--lk-mark-gap) - 8px); margin: 0; line-height: 18px; font-size: var(--lk-small); }
-  .lk-list:not(.lk-day-end) > .lk-rows > .lk-row.lk-row:is([data-open], :has(> .lk-day:empty)) > .lk-day.lk-day { display: none; }
-  .lk-list:not(.lk-day-end) > .lk-rows > .lk-row > .lk-found { grid-column: 2; }
-  .lk-list > .lk-rows > .lk-row.lk-row:has(> .lk-line > .lk-status) > .lk-day.lk-day { padding-left: calc(var(--lk-mark-box) + var(--lk-mark-gap) - 8px + 24px); }   /* a task's day under its words, past its circle (it stood under the circle) */
-}`;
+.lk-dugopen > .lk-rel { margin: 2px 0 0 18px; }`;
 })();
