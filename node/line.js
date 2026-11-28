@@ -81,7 +81,10 @@ async function pickTags(at, uuid, typing = false) {
 }
 /* A property's value asked for and written on one node, as Pick nodes asks for it (G.pick.value): the value written gets the
    Undo arrow after the line's words, as a status or a tag does. before: the steps a new option's page took. */
-const writeOne = (at, uuid) => prop => G.pick.value(at, prop, (set, before = 0) => G.undo.after(uuid, set(uuid).then(made => made + before)).catch(error => {
+/* The row stays where it was pressed while the list is drawn anew for the change (F237: a day given through "no Completed?" sent it
+   967 px up, out of sight, with its arrow): it asks its list to hold it there (lk-hold, node/node.js). */
+const hold = at => { const row = at?.from?.closest?.('.lk-row'); if (row) row.dispatchEvent(new (row.ownerDocument.defaultView.CustomEvent)('lk-hold', { bubbles: true })); };
+const writeOne = (at, uuid) => prop => G.pick.value(at, prop, (set, before = 0) => G.undo.after(uuid, (hold(at), set(uuid)).then(made => made + before)).catch(error => {
   const left = before + (Number(error?.steps) || 0);   // what the refusal left standing: a new option's page, a journal page made for a day
   if (left) G.undo.mark(uuid, left);
   G.write.refused('The value could not be written', error, before ? 'The new page was made all the same; the Undo arrow takes it away.' : '');

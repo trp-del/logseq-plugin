@@ -341,6 +341,11 @@ function listing(el, read, opts = {}) {
   for (const type of EVENTS) el.addEventListener(type, onEvent);
   const onClosed = event => { if (event.target.closest('.lk-rel') === el) { G.read.forget(); load(state); } };
   el.addEventListener('lk-closed', onClosed);
+  /* A row changed from its own line (a value given through "no Completed?" or Set property…) keeps its place among the rows while
+     the list is drawn anew for that change, after the row it stood after; the next press in the list lets it take its place (F237). */
+  const onHold = event => { const row = event.target.closest('.lk-row'); if (row?.parentElement?.closest('.lk-rel') !== el) return; state.hold = { key: row.dataset.key, after: row.previousElementSibling?.dataset.key ?? null, list: row.closest('.lk-list')?.dataset.key }; };
+  const letGo = event => { if (!event.target.closest?.('.lk-menu')) state.hold = null; };
+  el.addEventListener('lk-hold', onHold); el.addEventListener('pointerdown', letGo, true);
   watchKeys(el.ownerDocument);
   offDigs ||= G.touch.digs((editor, uuid) => { const holder = editor.parentElement; if (!holder?.lkDig) return false; holder.lkDig(uuid); return true; });
   offChanged ||= follow(() => { for (const [one, s] of mounted) { if (!one.isConnected) mounted.delete(one); else load(s); } });
@@ -351,7 +356,7 @@ function listing(el, read, opts = {}) {
       state.gone = true; state.turn++;   // a reading on its way is stopped: nothing of this list is drawn into what stands here next
       mounted.delete(el);
       for (const type of EVENTS) el.removeEventListener(type, onEvent);
-      el.removeEventListener('lk-closed', onClosed);
+      el.removeEventListener('lk-closed', onClosed); el.removeEventListener('lk-hold', onHold); el.removeEventListener('pointerdown', letGo, true);
       for (const row of el.querySelectorAll('.lk-row[data-open]')) close(row);
       G.adding.drop(state, false);
       el.replaceChildren();
@@ -502,6 +507,10 @@ function draw(state, made, names, statuses) {
     head.hidden = !list.name; box.dataset.kind = list.kind; box.dataset.face = list.face || '';
     rowsEl.hidden = isFolded;
     const items = made ? G.listview.items(state, list, made, state.few) : L.shown(list.rows, state.all.has(list.key), state.few).map(row => ({ type: 'row', key: row.uuid, row }));
+    if (state.hold?.list === list.key) {   // the row changed from its own line stays after the row it stood after
+      const at = items.findIndex(item => item.key === state.hold.key), after = state.hold.after;
+      if (at >= 0) { const [held] = items.splice(at, 1), to = after == null ? 0 : items.findIndex(item => item.key === after) + 1; items.splice(after == null || to > 0 ? to : at, 0, held); }
+    }
     // The rows not shown: those the list was given and holds back, and those the place has not given yet (list.waits, where it has a next).
     const kept = made ? (items.hidden || 0) : list.rows.length - items.length, waits = !made && state.next ? Math.max(0, Number(list.waits) || 0) : 0, hidden = kept + waits;
     const dated = items.filter(item => item.type === 'row' && item.row.dayShown), long = dated.some(item => Math.floor(item.row.dayShown / 10000) !== Math.floor(today / 10000));
