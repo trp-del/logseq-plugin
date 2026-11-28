@@ -394,7 +394,7 @@ function starting() {
     show(then) {
       if (begun === one) begun = null;
       observer.disconnect();
-      try { then?.(); } finally { for (const el of marked) el.removeAttribute('data-lk-start'); marked.clear(); sheet.remove(); for (const el of doc.querySelectorAll('[data-lk-left]')) el.remove(); }
+      try { then?.(); } finally { for (const el of marked) el.removeAttribute('data-lk-start'); marked.clear(); sheet.remove(); for (const el of doc.querySelectorAll('[data-lk-left]')) el.remove(); for (const el of doc.querySelectorAll('[data-lk-leaving]')) el.removeAttribute('data-lk-leaving'); }
     },
   };
   return one;
@@ -403,7 +403,7 @@ function starting() {
    and the new one brought them back 0.9 to 4 s later; in between Logseq drew its own Linked and Unlinked references, its tags and
    its title row, and the page changed shape eight times). Logseq says it is about to load the plugin again before it stops it
    (LSPluginCore's beforereload, outside the plugin API). Then, as the plugin stops, leave() puts a still copy of each of its sheets
-   and of each of its pieces where the piece stood, the copies' names turned (lk- to lkleft-, in the pieces and in the sheets alike,
+   and of each of its pieces just before the piece (kept out of sight, not moved), the copies' names turned (lk- to lkleft-, in the pieces and in the sheets alike,
    so the copies look the same and nothing of the new start takes one for its own), and the new start takes the copies away in
    the task that shows its own (starting, show): the page changes once, or not at all. A copy no start took away goes by itself
    after LEFT_MS. A plugin switched off or taken away leaves nothing: Logseq says nothing before that. */
@@ -428,13 +428,17 @@ function leave() {
   const tops = [];
   for (const el of doc.body.querySelectorAll('[class*="lk-"]')) if (ours(el) && !tops.some(top => top.contains(el))) tops.push(el);
   for (const sheet of doc.head.querySelectorAll('style[id^="lk-"]')) { const copy = doc.createElement('style'); copy.dataset.lkLeft = stamp; copy.textContent = turn(sheet.textContent); doc.head.append(copy); }
+  /* The copy stands before its piece, and the piece itself is kept out of sight until the new start shows its own: never put
+     out of its place, since some are Logseq's own elements (a sidebar section's holder, drawn by Logseq for the plugin), which
+     the new start fills again. */
+  const hide = doc.createElement('style'); hide.dataset.lkLeft = stamp; hide.textContent = '[data-lk-leaving] { display: none !important; }'; doc.head.append(hide);
   for (const top of tops) {
     const copy = top.cloneNode(true);
     for (const el of [copy, ...copy.querySelectorAll('[class], [id]')]) { turnClasses(el); el.removeAttribute('id'); }
     copy.dataset.lkLeft = stamp; copy.inert = true;
-    top.replaceWith(copy);
+    top.before(copy); top.setAttribute('data-lk-leaving', stamp);
   }
-  doc.defaultView.setTimeout(() => { for (const el of doc.querySelectorAll(`[data-lk-left="${stamp}"]`)) el.remove(); }, LEFT_MS);
+  doc.defaultView.setTimeout(() => { for (const el of doc.querySelectorAll(`[data-lk-left="${stamp}"]`)) el.remove(); for (const el of doc.querySelectorAll(`[data-lk-leaving="${stamp}"]`)) el.removeAttribute('data-lk-leaving'); }, LEFT_MS);
 }
 
 // Under the title and the page's properties, above the page's own bullets: the last thing inside the title's block. null where
