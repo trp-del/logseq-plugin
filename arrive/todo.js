@@ -18,10 +18,13 @@ G.part({
 /* The line's words are never cut: the line is at least as wide as they are, and where the two choices find no room beside it
    (the sidebar, a narrow window) they go under it, at its right end (F169: "Add or fin"). */
 .lk-todo .lk-add .lk-field { flex: 1 0 auto; field-sizing: content; max-width: 100%; }
+/* Narrower than 200 (both sidebars open in a small window) the words take the room first: a row reaches the page's own edge, over
+   the list's 4 of room at its right ("Vanguard", 58.9, broke inside the word on a line of 58). */
+@container lk-list (max-width: 200px) { .lk-todo .lk-rows > .lk-row { margin-right: -4px; } }
 .lk-todo-hint { flex: none; margin-left: 8px; color: var(--lk-off); font-size: var(--lk-small); white-space: nowrap; }
 .lk-todo-hint:empty { display: none; }
 /* On its own page the list keeps a reading width and stands in the middle. */
-.lk-page[data-page="lk-todo-page"] { max-width: 720px; margin-inline: auto; }
+.lk-page[data-page="lk-todo-page"] { max-width: 720px; margin-inline: auto; --lk-ground: var(--lx-gray-01, var(--lk-paper)); }   /* the line on top (Logseq paints the page in --lx-gray-01), which stays in view, on the page's own ground: the rows scrolled under it showed through it */
 /* What is listed and how it is grouped: two quiet words at the end of the line on top, since they change every group. */
 .lk-todo-view { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; }
 .lk-todo-view > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }   /* where the two do not fit side by side (both sidebars open in a small window), the second goes under the first, inside the page (F222: By day ran 6 past the main page) */
