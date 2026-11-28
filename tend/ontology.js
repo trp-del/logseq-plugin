@@ -95,15 +95,17 @@ G.part({
    least step at which a fold arrow still stands clear of the hairline of the tag above (the owner, 26 November 2026), so a tag's
    name has more room beside its count (F194, F182, F249 of the rundown). The arrow, the bullet and the words keep the page's
    distances to each other, the three standing on the edge the arrow's gutter ends on, as every narrow list's bullet does, and the
-   hairline under each tag above runs through that tag's bullet (18 in from its row's edge). A name gives way between its words;
-   a word longer than the whole line is cut with "…", never broken. The page and its areas keep Logseq's own step, as do a menu of tags and
+   hairline under each tag above runs through that tag's bullet (18 in from its row's edge). A name gives way between its words
+   and is never cut: where a word of it cannot stand beside its count, the count goes after it on the next line, at the count's
+   edge, as a wrapped tag goes to the next line. The page and its areas keep Logseq's own step, as do a menu of tags and
    Search's kinds. */
 @container lk-list (max-width: 300px) {
   .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row { padding-left: calc(var(--lk-depth, 0) * ${G.outline.NARROW}px); }
   .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row:not([style*="--lk-depth: 0;"]) { background: ${G.outline.guides(18, G.outline.NARROW)} 0 0 / calc(var(--lk-depth, 0) * ${G.outline.NARROW}px - ${G.outline.NARROW - 19}px) 100% no-repeat; }
   .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line { margin-left: -8px; }
   .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line > .lk-bul { left: 0; }
-  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] .lk-words { overflow-wrap: normal; word-break: normal; overflow: hidden; text-overflow: ellipsis; }   /* a word longer than the whole line ends in "…", never broken (F249) */
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line { flex-wrap: wrap; row-gap: 0; }
+  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line > .lk-words { flex: 1 1 min-content; overflow-wrap: normal; word-break: normal; }   /* a name is never cut nor broken inside a word: where its longest word cannot stand beside the count, the count goes to the next line (F249) */
 }
 .lk-page { padding: 0 0 48px; }
 .lk-page-title { font-size: var(--ls-page-title-size, 2rem); font-weight: 600; line-height: 1.25; margin: 0 0 18px; color: var(--lk-text); }
