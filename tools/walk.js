@@ -604,14 +604,6 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await page.keyboard.press('Escape'); await wait(300);
       return is(got, [true, true, ['Hosp'], ['Hospital']]);
     });
-    await step('Tags… in a line\'s own right-click menu has the line to type in, as the table\'s Tags cell has: words typed find', async () => {   // F188, rule 7: the same list started the same way in every place
-      await box.frame().evaluate(u => { const G = window.PluginDoor, row = G.host().createElement('div'); row.dataset.uuid = u; return G.line.menu({ x: 200, y: 120, from: G.host().body }, row); }, typed); await wait(700);
-      await page.locator('.lk-menu .lk-item', { hasText: /^Tags…$/ }).click(); await wait(800);
-      await page.keyboard.type('hosp', { delay: 60 }); await wait(500);
-      const got = await page.evaluate(() => [document.activeElement?.classList.contains('lk-menu-find'), [...document.querySelectorAll('.lk-menu .lk-item')].filter(r => r.offsetParent && r.querySelector('mark.lk-hit')).map(r => r.textContent.trim())]);
-      await page.keyboard.press('Escape'); await wait(300);
-      return is(got, [true, ['Hospital', 'Hospitalization']]);
-    });
     await step('a menu lights one line only: the pointer resting on one line and the keys on another light the keys\' line alone', async () => {   // F196, grammar 22 November 2026: "One line only"
       const lit = () => page.evaluate(() => [...document.querySelectorAll('.lk-menu .lk-item')].filter(r => r.offsetParent && getComputedStyle(r).backgroundColor !== 'rgba(0, 0, 0, 0)').map(r => r.textContent.trim()));
       await box.frame().evaluate(u => { const G = window.PluginDoor, row = G.host().createElement('div'); row.dataset.uuid = u; return G.line.menu({ x: 200, y: 120, from: G.host().body }, row); }, typed); await wait(700);

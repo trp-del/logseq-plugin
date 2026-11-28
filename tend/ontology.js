@@ -473,13 +473,12 @@ G.part({
             ? set(row.range.filter(id => id !== tag.id), [['', 'Let '], ['prop', row.title], ['', ' hold nodes of '], ...(row.range.length > 1 ? names(row.range.filter(id => id !== tag.id).map(id => tagIndex.get(id)?.title || ''), 'tag') : [['', 'any tag']])])
             : set([...row.range, tag.id], [['', 'Let '], ['prop', row.title], ['', ' hold nodes of '], ...names([...row.range, tag.id].map(id => tagIndex.get(id)?.title || ''), 'tag')]) }))], { find: 'A tag' });
       };
-      // The least widths add up to the least the page leaves the table at the owner's window with one sidebar open (700 wide: 340
-      // past the tick boxes with the left sidebar, 306 with the right), so every column is in view there and a long name in a cell
-      // ends in "…" (F204 of the rundown).
+      // Each column keeps room to read its names: where the page is narrower than the four, the table scrolls sideways (the owner,
+      // 28 November 2026: "tag columns in table disappeared").
       const COLUMNS = [
-        { key: 'name', word: 'Property', width: 'minmax(78px, 1fr)', min: 78, by: row => row.title.toLowerCase(), cell: row => `<span class="lk-words"><a class="lk-prop" data-to="${row.uuid}">${G.esc(row.title)}</a></span>` },
-        { key: 'on', word: 'On tags', width: 'minmax(78px, 1.5fr)', min: 78, by: row => row.on.length ? (tagIndex.get(row.on[0])?.title || '').toLowerCase() : '￿', cell: row => `<span class="lk-words">${row.on.length ? tagList(row.on) : '<span class="lk-off">No tag</span>'}</span><button type="button" class="lk-change" data-cell="on" aria-label="Tags that give ${G.esc(row.title)}" title="Put ${G.esc(row.title)} on a tag…"></button>` },
-        { key: 'holds', word: 'Holds', width: 'minmax(66px, 1.5fr)', min: 66, by: row => holdsWords(row).toLowerCase(), cell: row => `<span class="lk-words">${holds(row)}</span>${row.type === 'node' ? `<button type="button" class="lk-change" data-cell="holds" aria-label="What ${G.esc(row.title)} holds" title="Node tags of ${G.esc(row.title)}…"></button>` : ''}` },
+        { key: 'name', word: 'Property', width: 'minmax(120px, 1fr)', min: 120, by: row => row.title.toLowerCase(), cell: row => `<span class="lk-words"><a class="lk-prop" data-to="${row.uuid}">${G.esc(row.title)}</a></span>` },
+        { key: 'on', word: 'On tags', width: 'minmax(130px, 1.5fr)', min: 130, by: row => row.on.length ? (tagIndex.get(row.on[0])?.title || '').toLowerCase() : '￿', cell: row => `<span class="lk-words">${row.on.length ? tagList(row.on) : '<span class="lk-off">No tag</span>'}</span><button type="button" class="lk-change" data-cell="on" aria-label="Tags that give ${G.esc(row.title)}" title="Put ${G.esc(row.title)} on a tag…"></button>` },
+        { key: 'holds', word: 'Holds', width: 'minmax(110px, 1.5fr)', min: 110, by: row => holdsWords(row).toLowerCase(), cell: row => `<span class="lk-words">${holds(row)}</span>${row.type === 'node' ? `<button type="button" class="lk-change" data-cell="holds" aria-label="What ${G.esc(row.title)} holds" title="Node tags of ${G.esc(row.title)}…"></button>` : ''}` },
         { key: 'filled', word: 'Filled', width: 'minmax(84px, 100px)', min: 84, end: true, by: row => row.of ? row.filled / row.of : 0, cell: row => row.of ? `${row.filled} of ${row.of}` : plural(row.held, 'node') },
       ];
       const tableOpts = { columns: COLUMNS, read: readProps, face: 'prop', none: NONE.props, sort: sortOf[place], sorted: sort => { sortOf[place] = tableOpts.sort = sort; }, tie: row => row.title,   // none: what the table says with no rows, set at each reading

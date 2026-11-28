@@ -381,7 +381,7 @@ G.menu.CSS = `
 .lk-menu-alt .lk-item { scroll-margin-bottom: var(--lk-line-h); }
 .lk-menu .lk-item-alt .lk-item-value { margin-left: auto; }
 .lk-menu-find { display: block; width: 100%; box-sizing: border-box; margin: 0 0 4px; padding: 4px 9px; border: 0; border-bottom: 1px solid var(--lk-hair); outline: 0; background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); box-shadow: none; border-radius: 0; }
-.lk-menu-find { position: sticky; top: -5px; z-index: 1; background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); }
+.lk-menu-find { position: sticky; top: -5px; z-index: 1; background: var(--lk-paper); }   /* solid: lines scrolled under it never read through its words */
 /* A menu of tags as an outline: its lines as Ontology's (the owner, 27 November 2026: "the tag selector should copy the width of
    highligh selector, remove the small header so it can move closer to edge of left edge and be wider overall if necessary"):
    the small size on a lead of 24 with 1 over and under, the fold arrow at the menu's edge, and room for a long name deep down. */
