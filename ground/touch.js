@@ -33,6 +33,7 @@
      touch.hold(el, uuid, what) a page on the main view held still as it opens: the whole page unseen until each piece above
                               its bullets (what) is in and its title's block has come to rest, at most half a second; gives
                               back done(). touch.HELD the stylesheet for it
+     touch.unshown()          whether the main view's page is still to be shown whole (held, or not yet seen by the first pass)
      touch.starting()         the plugin's start drawn once: its pieces kept out of sight as they come, until { settle() } has
                               waited for every piece asked for by hold() (at most 1.5 s) and { show(then) } shows them all at once,
                               taking away in the same frame what a plugin loaded again left standing (leave)
@@ -426,6 +427,17 @@ function settle(el, one) {
     if (same >= 3) free(el); else view.requestAnimationFrame(look);
   };
   view.requestAnimationFrame(look);
+}
+/* Whether the page in the main view is still to be shown whole (held, or just put in and not yet seen by the parts' first pass,
+   which hold it): what stands over it until then (the view before, beside/glide.js) waits for it, so the two change in one frame. */
+const firstSeen = new WeakMap();
+function unshown() {
+  const page = pages().find(one => !one.feed && !one.side && one.el.closest('#main-content-container'));
+  if (!page) return false;
+  if (page.el.hasAttribute('data-lk-hold')) return true;
+  if (shownAs.get(page.el) === page.uuid || page.el.classList.contains('is-journals') || page.el.contains(writing())) return false;
+  if (!firstSeen.has(page.el) || firstSeen.get(page.el).uuid !== page.uuid) firstSeen.set(page.el, { uuid: page.uuid, at: Date.now() });
+  return Date.now() - firstSeen.get(page.el).at < 120;   // a frame or two for the first pass; a page no part holds is shown then
 }
 function free(el) {
   const one = holding.get(el);
@@ -2646,5 +2658,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined, endPresses };
+G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
