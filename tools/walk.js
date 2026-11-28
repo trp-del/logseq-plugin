@@ -1591,7 +1591,8 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       const tagged = await box.frame().evaluate(async chen => { const G = window.PluginDoor, tags = [...(await G.read.tags()).values()], row = G.host().querySelector(`#main-content-container .lk-relwrap[data-uuid="${chen}"] .lk-relpage .lk-row`); const put = [];
         for (const title of ['Hospitalization', 'Pharmacological Agent']) { const tag = tags.find(one => one.title === title); if (tag && !(await G.read.tagsOf((await G.read.node(row.dataset.uuid)).id)).includes(tag.id)) { await G.write.tag(row.dataset.uuid, tag.uuid); put.push(tag.uuid); } }
         return { uuid: row.dataset.uuid, put }; }, CHEN);
-      for (const at of [FATIGUE, CHEN]) {
+      // The two tags are taken off again whatever happens in between, so a step that fails leaves Dr. Mei Chen's rows as they were.
+      try { for (const at of [FATIGUE, CHEN]) {
         await goto(at); await rowsIn(at); await wait(800);
         const got = await page.evaluate(() => {
           const broken = [], indented = [], probe = document.createElement('span'); probe.style.cssText = 'position:fixed;left:-9999px;white-space:nowrap'; document.body.appendChild(probe);
@@ -1610,8 +1611,10 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
           return { width: Math.round(document.querySelector('#main-content-container').getBoundingClientRect().width), rows: document.querySelectorAll('#main-content-container .lk-relpage .lk-row').length, broken, indented };
         });
         seen.broken.push(...got.broken); seen.indented.push(...got.indented); seen.rows += got.rows; seen.width = got.width;
+      } } finally {
+        await box.frame().evaluate(async ({ uuid, put }) => { for (const tag of put) await window.PluginDoor.write.untag(uuid, tag); }, tagged);
+        await wait(600);
       }
-      await box.frame().evaluate(async ({ uuid, put }) => { for (const tag of put) await window.PluginDoor.write.untag(uuid, tag); }, tagged);
       await page.evaluate(() => { window.logseq.api.set_left_sidebar_visible(false); window.logseq.api.set_right_sidebar_visible(false); window.resizeTo(1100, 800); }); await wait(1500);
       const said = is([seen.rows > 0, [...new Set(seen.broken)], seen.indented.slice(0, 6)], [true, [], []]);
       return said === true ? true : `${said} (main view ${seen.width} wide)`;
