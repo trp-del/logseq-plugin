@@ -91,6 +91,14 @@ function make(at, items, opts, parent) {
      taller than the room under it (it stood from 8 px under the window's top where it was tall or opened upward). */
   const band = (G.touch.dragBand?.() || 48) + 4;
   if (!opts.dock) menu.style.maxHeight = Math.max(120, Math.min(opts.height || Infinity, win.innerHeight - band - 8)) + 'px';   // a long list scrolls under its line to type in
+  if (opts.find) {   // the words of an empty line to type in are read whole: the menu is at least as wide as they are, within its most
+    const field = menu.firstElementChild, said = doc.createElement('span'), look = win.getComputedStyle(field);
+    said.textContent = field.placeholder; said.style.cssText = `position: absolute; visibility: hidden; white-space: pre; font: ${look.font}; letter-spacing: ${look.letterSpacing}`;
+    menu.appendChild(said);
+    const need = Math.ceil(said.getBoundingClientRect().width + parseFloat(look.paddingLeft) + parseFloat(look.paddingRight) + (menu.offsetWidth - menu.clientWidth) + 10 + 2);   // the field's own room, the glass's 5 each side, a scroll bar, a pixel to spare
+    said.remove();
+    if (need > menu.offsetWidth) menu.style.minWidth = need + 'px';
+  }
   const w = menu.offsetWidth, h = menu.offsetHeight;
   if (parent) {   // beside the line it opens from, on the right where there is room, else on the left
     const side = parent.menu.getBoundingClientRect(), right = side.right - 2 + w <= win.innerWidth - 8;
@@ -236,6 +244,7 @@ function make(at, items, opts, parent) {
       menu.classList.toggle('lk-narrowed', want.length > 0);   // a narrowed outline stands open: no fold arrows
       if (!want.length) { foldUp(); for (const row of outline) { row.classList.remove('lk-path'); G.node.hit(row.querySelector('.lk-item-word'), []); } }
       if (want.length) for (const row of menu.querySelectorAll('.lk-item:not(.lk-item-make)')) { const text = `${row.textContent} ${row.dataset.also || ''}`.toLowerCase(); row.hidden = !want.every(word => text.includes(word)); if (row.textContent.toLowerCase().trim() === field.value.trim().toLowerCase()) exact = true; }
+      if (!tree) for (const row of menu.querySelectorAll('.lk-item:not(.lk-item-make)')) G.node.hit(row.querySelector('.lk-item-word'), row.hidden ? [] : want);   // the letters that found it, marked as every list marks them
       if (want.length && tree) {   // each tag found under the tags it sits under, and the letters that found it
         const state = G.tags.found(outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: row })), row => !row.hidden);
         outline.forEach((row, i) => { row.hidden = !state[i]; row.classList.toggle('lk-path', state[i] === 'path'); G.node.hit(row.querySelector('.lk-item-word'), state[i] === 'hit' ? want : []); });
@@ -244,7 +253,6 @@ function make(at, items, opts, parent) {
         const phrase = want.join(' '), score = row => { const text = row.querySelector('span:not(.lk-item-icon)').textContent.toLowerCase(); return (text.startsWith(phrase) || text.includes(' ' + phrase) ? 0 : text.includes(phrase) ? 1 : 2) * 1000 + text.length; };
         const order = want.length ? [...first].sort((a, b) => (a.hidden - b.hidden) || score(a) - score(b)) : first;
         for (const row of order) menu.insertBefore(row, extra);
-      if (!tree) for (const row of menu.querySelectorAll('.lk-item:not(.lk-item-make)')) G.node.hit(row.querySelector('.lk-item-word'), row.hidden ? [] : want);   // the letters that found it, marked as every list marks them
         if (!want.length) for (const el of rest) menu.insertBefore(el, first[rest.at.get(el)] || extra);
       }
       made = opts.make && field.value.trim() && !exact ? opts.make(field.value.trim()) : null;
@@ -276,6 +284,7 @@ function make(at, items, opts, parent) {
           if (same) { row.innerHTML = `<span class="lk-item-icon">${item.icon || ''}</span><span class="lk-item-word">${G.esc(item.word)}</span>${item.value ? `<span class="lk-item-value">${G.esc(item.value)}</span>` : ''}`; G.node.hit(row.querySelector('.lk-item-word'), want); menu.insertBefore(row, extra); continue; }
           const { tag, page } = item.under || {};
           row.innerHTML = `<span class="lk-item-icon">${item.icon || ''}</span><span class="lk-found-text"><span class="lk-found-first"><span class="lk-found-words">${G.esc(item.word)}</span>${tag ? `<a class="lk-tag" data-to="${G.esc(tag.to)}">${G.esc(tag.name)}</a>` : ''}</span>${page ? `<span class="lk-sits"><a class="lk-step" data-to="${G.esc(page.to)}">${G.esc(page.name)}</a></span>` : ''}</span>`;
+          G.node.hit(row.querySelector('.lk-found-words'), want);
           menu.insertBefore(row, extra);
         }
         if (!walked) lightIn(0);   // the first line, which is the first note found where no command has the words
@@ -284,7 +293,6 @@ function make(at, items, opts, parent) {
     };
     const press = () => { entered = false; const row = menu.querySelector('.lk-item.lit:not([hidden])') || seen()[lit]; const words = field.value.trim(); if (row === extra && made) { done(); made.take(); } else if (row && row === hint) other(); else if (row) take(row); else if (opts.enter && words) { done(); opts.enter(words); } };
     offs.push(() => win.clearTimeout(wait));
-          G.node.hit(row.querySelector('.lk-found-words'), want);
     if (!tree && !opts.peek) offs.push(on(menu, 'pointermove', event => {   // the pointer moves the one light (an outline and a list that peeks have their own, above and below)
       const row = pointed(event); if (!row || row.hidden || row.classList.contains('lit') || row.classList.contains('lk-path')) return;
       walked = true; lightIn(seen().indexOf(row));
