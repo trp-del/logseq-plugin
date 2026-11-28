@@ -16,7 +16,7 @@
                               also(ids), when given, is asked with the ids of every node found, beside their own reading, and
                               its answer comes back as also
      read.dues(day)           [{ which, node }]   what Logseq's Scheduled and Deadline put on a journal day
-     read.names(uuids)        uuid -> the node's name as plain words
+     read.names(uuids)        uuid -> the node's name as plain words (kept until the graph changes)
      read.properties()        ident -> { ident, title, uuid, type }   the person's own properties
      read.statuses()          Logseq's statuses in its order: [{ id, name, title, icon }]
      read.tags()              id -> { id, title, uuid, parents: [id] }   the person's own tags and what each sits under
@@ -45,7 +45,7 @@
      read.values(ids)         id -> [words]   what each node holds under the person's properties
      read.held(ids)           id -> { name: [words] }   the same, told apart by the property's name
      read.where(ids)          id -> [{ uuid, words, day }]   where a bullet sits: its page (day: a journal's, else 0), then the bullet it is under
-     read.withLines(ids)      which of these nodes keep lines under them
+     read.withLines(ids)      which of these nodes keep lines under them (kept until the graph changes)
      read.recycled()          Logseq's Recycle, newest first: [{ uuid, words, isPage, from, at }]
      read.tasks()             the open tasks, each a node whose day is the day it is due (Deadline, else Scheduled), with its priority's name
      read.journal(day)        the uuid of a day's journal page, or '' when the graph has none
@@ -101,8 +101,12 @@ const timeText = ms => { const at = new Date(ms), two = n => String(n).padStart(
 const kept = new Map();
 /* Let go of what is kept. Told by the ground what a change can have changed (touch.changed, F88): a change of bullets' words
    alone, their tags, links, parent and page as they were, changes nothing kept here (the schema, the tags, which node holds
-   what, the pages' names, a node's id), so nothing is let go; any other change, or none told, lets go of everything. */
-function forget(what) { if (what?.words) return; kept.clear(); }
+   what, the pages' names, a node's id, which nodes have lines under them), so nothing is let go but the names read of those
+   bullets; any other change, or none told, lets go of everything. */
+function forget(what) {
+  if (what?.words) { const named = kept.get('names by uuid'); if (named) for (const uuid of what.nodes) named.delete(uuid); return; }   // a name is a node's words
+  kept.clear();
+}
 const once = (name, ask) => { if (!kept.has(name)) { const asked = ask(); kept.set(name, asked); asked.catch(() => kept.delete(name)); } return kept.get(name); };
 
 const properties = () => once('properties', async () => {
@@ -321,12 +325,18 @@ async function dues(day) {
 }
 
 // Names as plain words. A name that itself links other nodes reads with their names (one level in; deeper links read as "…").
+// A name or a node's lines, once read, kept until the graph changes (F75: a list narrowed letter by letter asks nothing again).
+const keptBy = name => { if (!kept.has(name)) kept.set(name, new Map()); return kept.get(name); };
 async function names(uuids) {
-  const ask = async list => new Map((list.length ? await q(`[:find ?u ?t :where ${amongUuids('?u', list)} [?b :block/uuid ?u] [?b :block/title ?t]]`) : []).map(([u, t]) => [String(u).toLowerCase(), String(t ?? '')]));
-  const first = await ask([...uuids]);
-  const inner = await ask([...new Set([...first.values()].flatMap(W.named))].filter(u => !first.has(u)));
-  const known = new Map([...inner, ...first]);
-  return new Map([...first].map(([u, t]) => [u, W.plain(W.firstLine(t).line, new Map([...known].map(([k, v]) => [k, W.named(v).length ? '…' : v])))]));
+  const seen = keptBy('names by uuid'), want = [...new Set([...uuids].map(u => String(u).toLowerCase()))], missing = want.filter(u => !seen.has(u));
+  if (missing.length) {
+    const ask = async list => new Map((list.length ? await q(`[:find ?u ?t :where ${amongUuids('?u', list)} [?b :block/uuid ?u] [?b :block/title ?t]]`) : []).map(([u, t]) => [String(u).toLowerCase(), String(t ?? '')]));
+    const first = await ask(missing);
+    const inner = await ask([...new Set([...first.values()].flatMap(W.named))].filter(u => !first.has(u)));
+    const known = new Map([...inner, ...first]);
+    for (const u of missing) seen.set(u, first.has(u) ? W.plain(W.firstLine(first.get(u)).line, new Map([...known].map(([k, v]) => [k, W.named(v).length ? '…' : v]))) : null);
+  }
+  return new Map(want.filter(u => seen.get(u) != null).map(u => [u, seen.get(u)]));
 }
 
 async function search(words, limit = 40) {
@@ -413,10 +423,12 @@ async function where(ids) {
 }
 // Which of these nodes keep lines under them (their own bullets, never the values of their properties): a set of ids.
 async function withLines(ids) {
-  const list = [...new Set(ids)].filter(isId);
-  if (!list.length) return new Set();
-  const kids = await q(`[:find ?b ?c :where ${among('?b', list)} [?c :block/parent ?b] (not [?c :logseq.property/created-from-property]) (not [?c :logseq.property/deleted-at])]`);
-  return new Set(kids.map(([b]) => b));
+  const list = [...new Set(ids)].filter(isId), seen = keptBy('lines by id'), missing = list.filter(id => !seen.has(id));
+  if (missing.length) {
+    const kids = new Set((await q(`[:find ?b ?c :where ${among('?b', missing)} [?c :block/parent ?b] (not [?c :logseq.property/created-from-property]) (not [?c :logseq.property/deleted-at])]`)).map(([b]) => b));
+    for (const id of missing) seen.set(id, kids.has(id));
+  }
+  return new Set(list.filter(id => seen.get(id)));
 }
 // Logseq's Recycle: what was deleted and can still be brought back, newest first. [{ uuid, words, isPage, from, at }]
 async function recycled() {
