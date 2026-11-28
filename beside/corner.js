@@ -18,7 +18,7 @@ G.part({
   start(base) {
     base.style('corner', `
 .lk-corner { position: fixed; right: 0; bottom: 0; z-index: 9997; width: 64px; height: 64px; display: grid; place-items: center; pointer-events: none; }   /* only the ··· takes a press: what lies under the rest of the square stays the page's */
-.lk-corner > button { pointer-events: auto; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--lk-corner-round); background: none; color: var(--lk-quiet); cursor: pointer; opacity: 0; transition: opacity .12s ease; }
+.lk-corner > button { pointer-events: auto; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--lk-corner-round); background: none; color: var(--lk-quiet); cursor: pointer; opacity: 0; transition: opacity var(--lk-fade); }
 .lk-corner.lk-near > button, .lk-corner > button:focus-visible, .lk-corner > button[aria-expanded="true"] { opacity: 1; outline: none; }
 .lk-corner > button:hover, .lk-corner > button:focus-visible, .lk-corner > button[aria-expanded="true"] { background: var(--lk-wash); color: var(--lk-text); }
 .lk-corner > button svg { width: 18px; height: 18px; }
@@ -34,7 +34,13 @@ G.part({
     base.listen(doc, 'pointermove', event => { const win = doc.defaultView; nearNow(event.clientX >= win.innerWidth - 64 && event.clientY >= win.innerHeight - 64); }, { passive: true });
     base.listen(doc.documentElement, 'pointerleave', () => nearNow(false));
     const run = name => () => G.touch.commands().find(one => one.name === name)?.run();
-    const make = words => G.write.newPage(words).then(uuid => G.touch.open(uuid)).catch(error => G.say(`The page could not be made: ${error?.message || 'Logseq refused'}`, 'warning'));
+    // A page of that name lying in Logseq's Recycle still holds the name: nothing is made, and the notice says where it is.
+    const make = async words => {
+      try {
+        if ((await G.read.pageNamed(words))?.gone) return G.say(`“${words.trim()}” was not made: a page of that name is in the Recycle. Restore it there: Recycle, in the corner’s commands.`, 'warning');
+        G.touch.open(await G.write.newPage(words));
+      } catch (error) { G.say(`The page could not be made: ${error?.message || 'Logseq refused'}`, 'warning'); }
+    };
     // The words typed in the list, as a new bullet at the end of today's journal; you stay where you were, and Cmd-Z takes it back.
     const jot = async words => {
       try {
@@ -65,20 +71,26 @@ G.part({
       });
     };
     const open = () => {
-      const was = doc.activeElement, at = { x: 0, y: 0, from: was && was !== doc.body ? was : press };
+      // Closed, the list gives the keys back where they were. The ··· takes them back only where the keys had reached it (Tab):
+      // after a press of the pointer or Cmd-Shift-P it is left at rest, and fades as the pointer goes.
+      const was = doc.activeElement, keyed = was === press && press.matches(':focus-visible');
+      const at = { x: 0, y: 0, from: was && was !== doc.body && (was !== press || keyed) ? was : doc.body };
       const mine = G.touch.commands(), have = new Map(mine.map(one => [one.name, one])), items = [], used = new Set(['lk-corner']);
       const add = (name, word, value = '') => { if (have.has(name) && !used.has(name)) { used.add(name); items.push({ word, value: have.get(name).key || value, also: have.get(name).label, take: run(name) }); } };   // found by its command's name too
-      add('lk-search', 'Search', G.setting('searchTakesSearchKey') === false ? '' : '⌘K'); add('lk-todo-side', 'Todo'); add('lk-ontology', 'Ontology');
-      items.push({ word: 'New page…', take: () => G.menu(press, [], { find: 'The new page’s name', enter: make, dock: true }) });
+      add('lk-search', 'Search', G.setting('searchTakesSearchKey') === false ? '' : '⌘K'); add('lk-todo-side', 'Todo'); add('lk-ontology', 'Ontology'); add('lk-ontology-side', 'Ontology in the sidebar');
+      items.push({ word: 'New page…', take: () => G.menu(at, [], { find: 'The new page’s name', enter: make, dock: true }) });
       add('lk-recycle', 'Recycle'); add('lk-update-plugins', 'Update plugins'); add('lk-settings', 'Plugin settings');
-      for (const one of mine) if (!/^(lk-todo|lk-ontology-side)$/.test(one.name)) add(one.name, one.label);   // Todo and Ontology stand once, where they open
+      for (const one of mine) if (one.name !== 'lk-todo') add(one.name, one.label);   // Todo stands once, in the sidebar, where it opens; found by "Todo in the sidebar" too
       const theirs = G.touch.logseqCommands().filter(one => !(taken() && one.id === 'command-palette/toggle')).sort((a, b) => a.id.localeCompare(b.id));   // the ones of a kind together: editor, go, graph, ui
       if (theirs.length) items.push({ gap: true });
       for (const one of theirs) items.push({ word: one.label, value: taken() && one.key === '⌘⇧P' ? '' : one.key, take: () => Promise.resolve(one.run()).catch(error => G.say(`“${one.label}” could not be done: ${error?.message || 'Logseq refused'}`, 'warning')) });
+      // Words that name a command, by its line or its full name, are the command: they never offer a page of that name.
+      const names = new Set(items.flatMap(item => [item.word, item.also]).filter(Boolean).map(word => word.toLowerCase()));
+      const named = words => names.has(words.trim().toLowerCase());
       press.setAttribute('aria-expanded', 'true');
       // One list to type into, as Logseq's own command palette: the words narrow it, Enter does the lit line; words no line
       // has offer a new page of that name. Option-Enter puts the words on today's journal instead.
-      shut = G.menu(at, items, { find: 'Search or type a command', rank: true, alt: { word: 'Add to Today', icon: 'calendar-plus', key: '⌥↩', take: jot }, height: 420, dock: true, search: notes, peek: (holder, item, shut) => item.uuid ? G.node.peek(holder, item.uuid, shut) : null, make: name => ({ word: `New page “${name}”`, take: () => make(name) }) });
+      shut = G.menu(at, items, { find: 'Search or type a command', rank: true, alt: { word: 'Add to Today', icon: 'calendar-plus', key: '⌥↩', take: jot }, height: 420, dock: true, search: notes, peek: (holder, item, shut) => item.uuid ? G.node.peek(holder, item.uuid, shut) : null, make: name => named(name) ? null : { word: `New page “${name}”`, take: () => make(name) } });
       // The menu stands over the corner, opening up and to the left; the press keeps its look until the menu goes.
       const watch = doc.defaultView.setInterval(() => { if (!doc.querySelector('.lk-menu')) { press.setAttribute('aria-expanded', 'false'); doc.defaultView.clearInterval(watch); } }, 150);
     };

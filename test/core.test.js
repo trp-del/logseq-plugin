@@ -580,12 +580,21 @@ test('the paper as bullets: every line a bullet, nested as in Logseq, a citation
 });
 test('the paper: properties on one line, a tag, a heading, task circles, numbered lines, nothing unescaped', () => {
   const sheet = sheetOf(), got = paper.html(sheet, X.options(sheet, chosen({ kicker: '' }), 20261126, 'en-GB'));
-  for (const piece of ['<h1 class="x-title">Fatigue</h1>', '<span class="x-prop">Provider: Dr. Mei Chen</span>', '<span class="x-prop"><span class="x-tag">Symptom</span></span>', '<p class="x-p">How it went. Worse after Dr. Mei Chen,', 'x-task x-todo', 'x-task x-off', '<ol class="x-ol">', 'a &lt; b']) assert.ok(got.includes(piece), `${piece} not in\n${got}`);
+  for (const piece of ['<h1 class="x-title">Fatigue</h1>', '<span class="x-prop"><span class="x-name">Provider</span>: Dr. Mei Chen</span>', '<span class="x-prop"><span class="x-tag">Symptom</span></span>', '<p class="x-p">How it went. Worse after Dr. Mei Chen,', 'x-task x-todo', 'x-task x-off', '<ol class="x-ol">', 'a &lt; b']) assert.ok(got.includes(piece), `${piece} not in\n${got}`);
   const look = { paper: 'Letter', margins: 'wide', footer: 'My "notes"', pageNumbers: false };
   assert.ok(paper.css(look).includes('size: Letter; margin: 26mm 30mm 28mm; @bottom-left { content: "My \\"notes\\""'));
   assert.ok(!paper.css(look).includes('counter(page)'));
   assert.ok(!/-apple-system|system-ui|Literata/.test(paper.css({})));   // a variable face prints as outlines
   assert.deepEqual([paper.sizes({ paper: 'A4' }).width, paper.sizes({ paper: 'Letter' }).width], [794, 816]);
+});
+test('the paper: a property\'s name in the mono, a tag in a sans, as everywhere (F211); only static faces', () => {
+  const sheet = sheetOf(), got = paper.html(sheet, X.options(sheet, chosen({ kicker: '' }), 20261126, 'en-GB')), css = paper.css({});
+  assert.ok(got.includes('<span class="x-prop"><span class="x-name">Provider</span>: Dr. Mei Chen</span>'), got);
+  const rule = name => (css.match(new RegExp(`\\.${name} \\{[^}]*\\}`)) || [''])[0];
+  assert.ok(/font-family: "LK Fragment", Menlo/.test(rule('x-name')), rule('x-name'));
+  assert.ok(/font-family: "Helvetica Neue"/.test(rule('x-tag')) && !/Menlo/.test(rule('x-tag')), rule('x-tag'));
+  assert.ok(!/Commissioner/.test(css));   // a variable face prints as outlines: the tag's own face is not on the paper
+  assert.ok(paper.page('<p>x</p>', { faces: '@font-face { font-family: "LK Fragment"; }' }, 'T').includes('<style>@font-face { font-family: "LK Fragment"; }'));
 });
 test('the export\'s choices come back only as the window offers them, and lines are kept for each page', () => {
   assert.equal(X.choices('not json').paper, 'A4');
@@ -727,6 +736,14 @@ test('Tab and Shift-Tab on a tag are worked out from the tags, the same on the p
   assert.equal(tagTree.step(3, tags, true), 0);       // out of a top tag: to the top
   assert.equal(tagTree.step(1, tags, true), null);    // already at the top
 });
+// F95 of the rundown, 28 November 2026: a merge put the kept tag under the first parent in Logseq's order, where every other
+// place takes the first by name.
+test('a tag under two tags is shown, moved and merged under the first by name, one answer', () => {
+  const tags = new Map([[1, { id: 1, title: 'Zeta', parents: [] }], [2, { id: 2, title: 'Alpha', parents: [] }], [3, { id: 3, title: 'Both', parents: [1, 2] }]]);
+  assert.equal(tagTree.parent(tags.get(3), tags).title, 'Alpha');
+  assert.equal(tagTree.path(3, tags)[1].title, 'Alpha');
+  assert.equal(tagTree.parent(tags.get(1), tags), null);
+});
 test('the question before a delete counts what truly goes, and never calls a tag empty whose page holds bullets', () => {
   const scratch = tagTree.going([{ kind: 'tag', title: 'Scratch', nodes: 0, kids: 0, bullets: 2 }]);
   assert.equal(scratch.words, 'Delete the tag “Scratch”? This cannot be undone.');
@@ -737,9 +754,10 @@ test('the question before a delete counts what truly goes, and never calls a tag
   assert.deepEqual([empty.words, empty.whole, empty.yes], ['Delete the tag “Empty”?', true, 'Delete the tag']);
   const full = tagTree.going([{ kind: 'tag', title: 'Doctor', nodes: 12, kids: 2, bullets: 1 }]);
   assert.match(full.note, /^12 nodes hold it\. It is taken off every one of them\. Its 2 child tags stay, without it as their parent\. The bullet written on its page is deleted with it, for good\.$/);
-  const prop = tagTree.going([{ kind: 'property', title: 'Provider', nodes: 3, bullets: 0 }]);
-  assert.deepEqual([prop.words, prop.whole, prop.yes], ['Delete the property “Provider”? This cannot be undone.', false, 'Delete the property']);
-  assert.match(prop.note, /3 nodes hold a value under it\. Those values are deleted with it, for good/);
+  // F220 of the rundown, 28 November 2026: a property's delete takes its values with it, and Undo brings all of it back.
+  const prop = tagTree.going([{ kind: 'property', title: 'Provider', nodes: 3, bullets: 1 }]);
+  assert.deepEqual([prop.words, prop.whole, prop.yes], ['Delete the property “Provider”?', true, 'Delete the property']);
+  assert.equal(prop.note, '3 nodes hold a value under it. Those values are deleted with it. The bullet written on its page is deleted with it.');
   assert.equal(tagTree.going([{ kind: 'tag', title: 'A', nodes: 1, kids: 0, bullets: 0 }, { kind: 'tag', title: 'B', nodes: 0, kids: 0, bullets: 0 }]).words, 'Delete 2 tags? This cannot be undone.');
 });
 // F74 of the round rundown-070 (27 November 2026): "chen" typed in Todo's line took "Call [[Dr. Mei Chen]] back" out of the

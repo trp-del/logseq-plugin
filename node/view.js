@@ -14,15 +14,21 @@ const store = (key, fallback) => {   // through the one keeper (ground/touch.js)
   const read = () => { if (kept == null) kept = keep.get() ?? fallback; return kept; };
   return { get: read, set(value) { kept = value; keep.set(value); } };
 };
-const views = store('lk.views', {}), orders = store('lk.lists-order', {}), seen = store('lk.seen', {});
+const views = store('lk.views', {}), orders = store('lk.lists-order', {});
+/* When each node's lists were last shown, for "2 new": one part kept for each node, the 300 last shown, so what the window
+   keeps stays small however long the plugin is used and a showing writes its own part alone (G.touch.keptParts). The times the
+   plugin kept before as one whole list are taken over once, the latest first, and that list is let go. */
+const seen = G.touch.keptParts('lk.seen');
+{ const was = G.touch.kept('lk.seen'), old = was.get();
+  if (old && typeof old === 'object') { for (const [uuid, at] of Object.entries(old).filter(([, at]) => Number(at) > 0).sort((a, b) => a[1] - b[1]).slice(-270)) seen.set(uuid, Number(at)); was.drop(); } }
 const reads = store('lk.reads', {}), oneEnd = store('lk.one-end', []);   // how a property reads on the pages it points to, by the person; the properties not listed there at all
 const viewOf = key => views.get()[key] || {};
 const setView = (key, change) => { const next = { ...viewOf(key), ...change }; for (const name of Object.keys(next)) if (!next[name]) delete next[name]; const all = { ...views.get() }; if (Object.keys(next).length) all[key] = next; else delete all[key]; views.set(all); };
 const VIEWED = new Set(['property', 'mentions', 'due']);
 // What a place keeps for its lists while it stands: the kind in force in each, the words being found, what is being picked.
 function state(uuid) {
-  const last = seen.get()[uuid] || 0;
-  seen.set({ ...seen.get(), [uuid]: Date.now() });
+  const last = Number(seen.get(uuid, 0)) || 0;
+  seen.set(uuid, Date.now());
   return { uuid, own: 0, since: last, kinds: new Map(), find: { words: '', upTo: 0 }, picking: new Set(), picked: new Map(), all: new Set(), spans: new Map(), lanes: new Map(), lit: new Map() };
 }
 const order = uuid => orders.get()[uuid] || [];
@@ -59,7 +65,7 @@ function head(state, list, made, plus, today) {
   // The + and the ⋯ are held to the head's last word, so they never stand on a line of their own: where they do not fit after
   // it, that word goes to the next line with them, and the line starts on the edge every line of the head starts on.
   const last = kinds.pop() || '';
-  return `${made.picking ? `<input type="checkbox" class="lk-tick lk-tick-all" aria-label="Pick every node of the list">` : ''}<span class="lk-tabs">${kinds.join('')}<span class="lk-head-last">${last}<span class="lk-head-do">${plus}${dots}</span></span></span><span class="lk-head-end">${said}${made.from && made.to ? `<span class="lk-span">${G.esc(D.short(made.from, today))} to ${G.esc(D.short(made.to, today))}</span>` : ''}</span>`;   // the span of the list's days at the head's right end, as before 0.9 (the owner's choice, 26 November 2026: "before for list head")
+  return `${made.picking ? `<input type="checkbox" class="lk-tick lk-tick-all" aria-label="Pick every node of the list">` : ''}<span class="lk-tabs">${kinds.join('')}<span class="lk-head-last">${last}<span class="lk-head-do">${plus}${dots}</span></span></span><span class="lk-head-end">${said}${made.from && made.to ? `<span class="lk-span">${G.esc(D.short(made.from, today))} to ${G.esc(D.short(made.to, today))}</span>` : ''}</span>`;   // the span of the list's days at the head's right end, as before the rebuild (the owner's choice, 26 November 2026: "before for list head")
 }
 // What stands under the head, in order: a group's line, a node's row, the line saying since when.
 const GROUP_FEW = 12;   // a group's nodes before its own "Show more", as before the rebuild
@@ -225,14 +231,14 @@ G.listview.CSS = `
 .lk-tab:hover, .lk-tab:focus-visible { color: var(--lk-text); outline: none; }
 .lk-tab:not([data-kind=""]):not(.lk-tabmore):not(.lk-newtab):not([data-kind="@none"]) { font-family: var(--lk-tag-face); }   /* a kind is a tag: in the tag's face */
 .lk-tab.on { color: var(--lk-text); }
-.lk-tab.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(-1 * var(--lk-mark-gap)); height: 1px; background: currentColor; }   /* the chosen kind underlined across its word and count, a line under them, as before 0.9 (the owner's choice, 26 November 2026) */
+.lk-tab.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(-1 * var(--lk-mark-gap)); height: 1px; background: currentColor; }   /* the chosen kind underlined across its word and count, a line under them, as before the rebuild (the owner's choice, 26 November 2026) */
 .lk-tab .lk-n { margin-left: .25em; color: var(--lk-quiet); font-variant-numeric: tabular-nums; }
 .lk-group-head .lk-n, .lk-since .lk-n { margin-left: .25em; font-size: var(--lk-small); font-weight: 400; color: var(--lk-off); font-variant-numeric: tabular-nums; }
 .lk-tabmore { text-decoration: underline; text-decoration-color: var(--lk-link); text-decoration-thickness: var(--lk-link-width); text-underline-offset: 3px; }
 .lk-newtab { font-size: var(--lk-small); }
 .lk-today { font-size: var(--lk-small); color: var(--lk-quiet); white-space: nowrap; }
 .lk-dots, .lk-set { appearance: none; border: 0; background: none; padding: 0; font: inherit; cursor: pointer; color: var(--lk-quiet); }
-.lk-dots { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 2px; border-radius: 6px; opacity: .55; }
+.lk-dots { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 2px; border-radius: var(--lk-corner); opacity: .55; }
 .lk-dots:hover, .lk-dots:focus-visible { opacity: 1; background: var(--lk-wash); outline: none; }
 .lk-head-end { flex: none; margin-left: auto; display: inline-flex; align-items: baseline; gap: 12px; padding-left: 12px; white-space: nowrap; line-height: 24px; }
 .lk-head-end .lk-span { margin-left: 0; padding-left: 0; font-size: var(--lk-small); color: var(--lk-quiet); font-variant-numeric: tabular-nums; }
@@ -248,7 +254,7 @@ G.listview.CSS = `
 @container lk-list (max-width: 300px) { .lk-head-end:not(:has(> :not(.lk-span)))::before { content: none; } }
 .lk-set { font-size: var(--lk-small); }
 .lk-set:hover, .lk-set:focus-visible { color: var(--lk-text); outline: none; }
-.lk-group-head, .lk-since { display: flex; align-items: center; gap: var(--lk-mark-gap); min-height: var(--lk-line-h); margin: 6px 0 0 calc(var(--lk-daycol, 0px)); color: var(--lk-quiet); font-size: var(--lk-line-size); cursor: default; border-radius: 6px; }
+.lk-group-head, .lk-since { display: flex; align-items: center; gap: var(--lk-mark-gap); min-height: var(--lk-line-h); margin: 6px 0 0 calc(var(--lk-daycol, 0px)); color: var(--lk-quiet); font-size: var(--lk-line-size); cursor: default; border-radius: var(--lk-corner); }
 .lk-group-head:first-child { margin-top: 0; }
 .lk-group-head:focus-visible { outline: none; background: var(--lk-wash); }
 .lk-group-head .lk-fold { opacity: 1; margin-top: 0; }

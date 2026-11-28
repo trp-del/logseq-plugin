@@ -51,7 +51,7 @@ function mount(holder, uuid, from = '', bare = false) {   // bare: without what 
   const tagRule = doc.createElement('style');
   holder.append(rule, tagRule, page);
   if (!bare) holder.append(head, rel);
-  // After a value that is a node, what that node is: its tag, as a line says it (before 0.9; the owner, 25 November 2026). Said
+  // After a value that is a node, what that node is: its tag, as a line says it (as before the rebuild; the owner, 25 November 2026). Said
   // by a rule of this holder's own, so nothing is put into Logseq's rows.
   let saidFor = '';
   const sayTags = async () => {
@@ -722,12 +722,12 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
 .lk-list-head[data-plain] > .lk-list-via > .lk-plain { font-size: var(--lk-line-size); }
 .lk-list[data-picking] .lk-row > .lk-fold { display: none; }
 .lk-row > .lk-tick { grid-column: 2; align-self: start; justify-self: center; position: relative; z-index: 1; }
-.lk-row > input.lk-tick[type=checkbox] { margin: calc(2px + (24px - 14px) / 2) 0 0; }   /* on the middle of the line's first line: its 2 above, its 24, the tick's 14 */
+.lk-row > input.lk-tick[type=checkbox] { margin: calc(2px + (24px - var(--lk-mark-box)) / 2) 0 0; }   /* on the middle of the line's first line: its 2 above, its 24, the tick's 16 */
 .lk-day-end > :where(.lk-rows) > .lk-row > .lk-tick { grid-column: 1; grid-row: 1; }   /* where the day is at the right, the box takes the arrow's place before the line (it had a row of its own under it) */
 /* The tick for all stands in the mark's box where the head's arrow stands, which gives way to it as a row's arrow does. */
-.lk-list-head > .lk-list-name > .lk-tick-all { margin: 0 calc(var(--lk-mark-gap) + (var(--lk-mark-box) - 14px) / 2) 0 calc((var(--lk-mark-box) - 14px) / 2 - var(--lk-mark-box) - var(--lk-mark-gap)); align-self: center; }
+.lk-list-head > .lk-list-name > .lk-tick-all { margin: 0 var(--lk-mark-gap) 0 calc(0px - var(--lk-mark-box) - var(--lk-mark-gap)); align-self: center; }   /* the tick box fills the mark's box, 16 wide, 4 before the words */
 .lk-list[data-picking] > .lk-list-head > .lk-fold { visibility: hidden; }
-.lk-row.lk-picked > .lk-line { background: var(--lk-wash); border-radius: 6px; }
+.lk-row.lk-picked > .lk-line { background: var(--lk-wash); border-radius: var(--lk-corner); }
 .lk-said { font-weight: 500; }
 /* What a list's head says of its nodes ("4 Transfers", the kinds with their counts) is a size under the lines it heads, in every place (the owner, 26 November 2026). */
 .lk-list-head .lk-said, .lk-list-head .lk-tabs { font-size: var(--lk-line-size); }
@@ -735,7 +735,7 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
 .lk-list-name .lk-tag { margin-left: .5em; font-size: var(--lk-small); }
 .lk-span { margin-left: auto; padding-left: 12px; font-size: var(--lk-small); color: var(--lk-off); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Where a found node holds the words: the property and its values under its line, on the words' own edge. */
-.lk-row > .lk-found { grid-column: 3; min-width: 0; padding: 0 6px 4px 20px; font-size: 14px; line-height: 21px; }
+.lk-row > .lk-found { grid-column: 3; min-width: 0; padding: 0 6px 4px 20px; font-size: var(--lk-line-size); line-height: 21px; }
 .lk-list:has(> .lk-rows > .lk-row > .lk-line > .lk-dayin) > .lk-rows > .lk-row > .lk-found { padding-left: calc(20px + var(--lk-dayin, 54px) + 12px); }
 .lk-row[data-open] > .lk-found { display: none; }
 .lk-found .lk-found-rest { display: block; margin: 0; }
@@ -782,7 +782,7 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
    through, its rows starting where the value's words start, with a guide line down from the value's arrow. It takes its room
    in one move, once Logseq has drawn it. */
 .lk-row > .lk-open { background: color-mix(in srgb, var(--lk-text) 3.5%, transparent); border-radius: var(--lk-corner); padding: 0 8px 6px 0; }   /* a soft band and the hairline down its side (the owner, 26 November 2026, of a picture with both: "have it look like this") */
-/* A line down the left side of the node opened from a row, from under its own line to its foot, as before 0.9. */
+/* A line down the left side of the node opened from a row, from under its own line to its foot, as before the rebuild. */
 /* ... under the row's dot, as Logseq draws a bullet's line down to its children: the dot's box is the mark's box at the band's start. */
 .lk-row > .lk-open::before { content: ""; position: absolute; left: calc(var(--lk-mark-box) / 2 - .5px - var(--lk-open-shift)); top: 28px; bottom: 8px; width: 1px; background: var(--lk-line); pointer-events: none; }
 .lk-dugopen { position: absolute; right: 0; margin: 0; padding: 0 0 6px 14px; opacity: 0; pointer-events: none; container: lk-list / inline-size; }   /* a dug node is measured by its own width, so where it is narrow its rows take the narrow layout (name over value) */

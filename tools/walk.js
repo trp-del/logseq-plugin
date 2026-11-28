@@ -296,6 +296,16 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await page.keyboard.press('Meta+Shift+p'); await wait(400);
       return is([open?.slice(0, 2), open?.[3], narrowed, await box()], [[12, 12], false, open, null]);
     });
+    await step('the corner\'s New page, for a name whose page lies in the Recycle, makes nothing and says it is in the Recycle', async () => {   // F247 of the rundown, 28 November 2026: Enter did nothing and said nothing
+      await box.frame().evaluate(async () => { await logseq.Editor.createPage('Zzrecycled name', {}, { redirect: false }); await logseq.Editor.deletePage('Zzrecycled name'); }); await wait(1200);
+      const where = await page.evaluate(() => location.hash);
+      await page.keyboard.press('Meta+Shift+p'); await wait(700); await page.keyboard.type('Zzrecycled name', { delay: 20 }); await wait(900);
+      await page.locator('.lk-menu .lk-item-make', { hasText: 'New page' }).click(); await wait(1500);
+      const got = [await page.locator('.ui__toast', { hasText: 'is in the Recycle' }).count() > 0, await page.evaluate(() => location.hash) === where,
+        (await box.frame().evaluate(() => logseq.DB.datascriptQuery('[:find ?b :where [?b :block/title "Zzrecycled name"]]'))).length];
+      await box.frame().evaluate(async () => { const one = await logseq.Editor.getPage('Zzrecycled name'); if (one?.uuid) await logseq.Editor.deleteRecycledPagePermanently(one.uuid); }); await wait(800);   // the graph as it was
+      return is(got, [true, true, 1]);
+    });
     await step('every command of the plugin has a line in Logseq\'s keyboard settings, those without a key too', async () => {   // 27 November 2026: "add plugin features to that keyboard shortcuts"
       const want = await box.frame().evaluate(() => window.PluginDoor.touch.commands().map(one => one.name).sort());
       const got = await page.evaluate(() => (window.logseq.api.get_state_from_store('command-palette/commands') || []).filter(one => /\/lk-/.test(one.id) && one.shortcut != null).map(one => String(one.id).split('/').pop()).sort());
@@ -434,6 +444,44 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       await page.locator('.lk-map .lk-onto-tabs [data-tab="tags"]').click(); await wait(1500);
       return is([made, filled, folded, back, gone], [[['Zzgroup', '', 'true']], [[['Zzgroup', '1', 'true']], [true, true, true]], [[['Zzgroup', '1', 'false']], 0], [[['Zzgroup', '', 'true']], ''], 0]);
     });
+    /* F220 of the rundown, 28 November 2026: a property of words deleted from its row in Ontology left each value standing as a
+       bullet under the node that held it, which nobody wrote, where the question had said the value goes with the property; and
+       Undo brought the property back without its values or the tag that gave it. */
+    await step('a property of words deleted from its row takes its values with it and leaves no bullet behind; the Undo arrow brings back the property, its values and the tag that gave it', async () => {
+      const made = await box.frame().evaluate(async () => {
+        const G = window.PluginDoor, q = s => logseq.DB.datascriptQuery(s), pause = ms => new Promise(done => setTimeout(done, ms));
+        const prop = await G.write.newProperty('Zzdel words', 'default', false), tag = await G.write.newTag('Zzdel tag'), pg = await logseq.Editor.createPage('Zzdel page', {}, { redirect: false });
+        const one = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zzdel node one'), two = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zzdel node two');
+        await pause(900); G.read.forget();
+        await G.write.setText(one.uuid, prop.ident, 'Zzdel first words'); await G.write.setText(two.uuid, prop.ident, 'Zzdel second words');
+        await G.write.tagProperties(tag, [(await q(`[:find ?p :where [?p :block/uuid #uuid "${prop.uuid}"]]`))[0][0]]); await pause(900);
+        return [one.uuid, two.uuid, tag];
+      });
+      // What the property is, what each node holds under it, the bullets under each node that are no value, and what the tag gives.
+      const state = () => box.frame().evaluate(async ([one, two, tag]) => {
+        const q = s => logseq.DB.datascriptQuery(s);
+        const held = async u => (await q(`[:find ?w :where [?b :block/uuid #uuid "${u}"] [?b ?a ?v] [?p :db/ident ?a] [?p :block/title "Zzdel words"] [?v :block/title ?w]]`)).flat().join(', ');
+        const loose = async u => (await q(`[:find ?w :where [?b :block/uuid #uuid "${u}"] [?c :block/parent ?b] [?c :block/title ?w] (not [?c :logseq.property/created-from-property _])]`)).flat().join(', ');
+        return [(await q('[:find ?p :where [?p :block/title "Zzdel words"] [?p :db/ident _]]')).length, await held(one), await held(two), await loose(one), await loose(two),
+          (await q(`[:find ?pt :where [?t :block/uuid #uuid "${tag}"] [?t :logseq.property.class/properties ?p] [?p :block/title ?pt]]`)).flat().join(', ')];
+      }, made);
+      const before = await state();
+      await page.locator('.lk-map .lk-onto-tabs [data-tab="props"]').click(); await wait(2000);
+      await page.locator('.lk-map .lk-trow', { has: page.locator('a.lk-prop', { hasText: /^Zzdel words$/ }) }).first().locator('.lk-td').nth(2).click({ button: 'right' }); await wait(600);
+      await page.locator('.lk-menu .lk-item', { hasText: /^Delete…$/ }).click(); await wait(1500);
+      const asked = await page.locator('.lk-ask-gone .lk-ask-head').innerText();
+      await page.locator('.lk-ask-gone [data-do="yes"]').click(); await wait(3000);
+      const after = await state();
+      await page.locator('.lk-undo').first().click({ timeout: 3000 }).catch(() => {}); await wait(4000);
+      const undone = await state();
+      await page.locator('.lk-map .lk-onto-tabs [data-tab="tags"]').click(); await wait(1500);
+      await box.frame().evaluate(async () => {   // what the step made is taken away
+        for (const title of ['Zzdel words', 'Zzdel tag']) for (const [u] of await logseq.DB.datascriptQuery(`[:find ?u :where [?b :block/title "${title}"] [?b :db/ident _] [?b :block/uuid ?u]]`)) await window.PluginDoor.write.remove(String(u), true).catch(() => {});
+        await logseq.Editor.deletePage('Zzdel page').catch(() => {});
+      }).catch(() => {});
+      const kept = [1, 'Zzdel first words', 'Zzdel second words', '', '', 'Zzdel words'];
+      return is([before, asked, after, undone], [kept, 'Delete the property “Zzdel words”?', [0, '', '', '', '', ''], kept]);
+    });
     await step('In the sidebar, on that page, opens the outline beside whatever you read: the tabs, then the tags in their own face', async () => {
       await page.locator('.lk-map > .lk-side').click(); await wait(2500); await goto(CHEN);   // the outline beside a page, the page of its own left behind
       
@@ -530,6 +578,24 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
         return [!!row('Organization'), row('Organization')?.classList.contains('lk-path'), [...(row('Hospital')?.querySelectorAll('mark.lk-hit') || [])].map(m => m.textContent), [...document.querySelectorAll('.lk-menu .lk-item.lit')].map(r => r.textContent.trim())]; });
       await page.keyboard.press('Escape'); await wait(300);
       return is(got, [true, true, ['Hosp'], ['Hospital']]);
+    });
+    await step('Tags… in a line\'s own right-click menu has the line to type in, as the table\'s Tags cell has: words typed find', async () => {   // F188, rule 7: the same list started the same way in every place
+      await box.frame().evaluate(u => { const G = window.PluginDoor, row = G.host().createElement('div'); row.dataset.uuid = u; return G.line.menu({ x: 200, y: 120, from: G.host().body }, row); }, typed); await wait(700);
+      await page.locator('.lk-menu .lk-item', { hasText: /^Tags…$/ }).click(); await wait(800);
+      await page.keyboard.type('hosp', { delay: 60 }); await wait(500);
+      const got = await page.evaluate(() => [document.activeElement?.classList.contains('lk-menu-find'), [...document.querySelectorAll('.lk-menu .lk-item')].filter(r => r.offsetParent && r.querySelector('mark.lk-hit')).map(r => r.textContent.trim())]);
+      await page.keyboard.press('Escape'); await wait(300);
+      return is(got, [true, ['Hospital', 'Hospitalization']]);
+    });
+    await step('a menu lights one line only: the pointer resting on one line and the keys on another light the keys\' line alone', async () => {   // F196, grammar 22 November 2026: "One line only"
+      const lit = () => page.evaluate(() => [...document.querySelectorAll('.lk-menu .lk-item')].filter(r => r.offsetParent && getComputedStyle(r).backgroundColor !== 'rgba(0, 0, 0, 0)').map(r => r.textContent.trim()));
+      await box.frame().evaluate(u => { const G = window.PluginDoor, row = G.host().createElement('div'); row.dataset.uuid = u; return G.line.menu({ x: 200, y: 120, from: G.host().body }, row); }, typed); await wait(700);
+      await page.locator('.lk-menu .lk-item', { hasText: /^Tags…$/ }).hover(); await wait(200); await page.keyboard.press('ArrowDown'); await wait(300);
+      const plain = await lit(); await page.keyboard.press('Escape'); await wait(300);
+      await box.frame().evaluate(() => { const G = window.PluginDoor; return G.menu({ x: 200, y: 120, from: G.host().body }, ['Amount', 'Company', 'Day', 'Note'].map(word => ({ word, take: () => {} })), { find: 'A property' }); }); await wait(500);
+      await page.locator('.lk-menu .lk-item', { hasText: /^Day$/ }).hover(); await wait(200); await page.keyboard.press('ArrowDown'); await wait(300);
+      const found = await lit(); await page.keyboard.press('Escape'); await wait(300);
+      return is([plain.length, found], [1, ['Note']]);
     });
     await step('in a list of tags one highlight starts at the line a tag hangs from, and glides with the pointer to the next', async () => {   // the owner, 27 November 2026: "only extend to its vertical line"
       await box.frame().evaluate(async u => window.PluginDoor.line.pickTags({ x: 200, y: 120, from: window.PluginDoor.host().body }, u, true), typed); await wait(700);
@@ -1432,6 +1498,80 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       }
       return is(got, []);
     });
+    /* Alfred's answers (28 November 2026, round rundown-070: F201, F217, F130, F221, F60, F235), each asked as the workflow asks
+       it. What a step makes is named Zza… and taken away at the end. */
+    const ask = (name, request) => page.evaluate(([name, request]) => window.logseq.api.invoke_external_plugin_cmd('logseq-plugin', 'models', name, [request]), [name, request]);
+    const todayOf = () => box.frame().evaluate(async () => (await logseq.Editor.createJournalPage(new Date().toLocaleDateString('en-CA'))).uuid);
+    const titleOf = uuid => box.frame().evaluate(async u => { const b = await logseq.Editor.getBlock(u); return b ? String(b.title ?? '') : null; }, uuid);
+    await step('Alfred\'s Done on a task deleted since writes nothing, and its Undo then takes nothing back: the words typed in Logseq stay', async () => {   // F201
+      const gone = (await ask('todoAdd', { words: 'Zza a task deleted in Logseq' })).uuid, today = await todayOf();
+      await wait(900); await box.frame().evaluate(u => logseq.Editor.removeBlock(u), gone); await wait(900);
+      const typed = (await box.frame().evaluate(u => logseq.Editor.appendBlockInPage(u, 'Zza typed after the task went'), today)).uuid; await wait(900);
+      const done = await ask('todoStatus', { uuid: gone, status: 'done' }), back = await ask('todoUndo', { uuid: gone }); await wait(1200);
+      const words = await titleOf(typed);
+      await box.frame().evaluate(u => logseq.Editor.removeBlock(u), typed); await wait(600);
+      return is([done.ok, back.ok, words], [false, false, 'Zza typed after the task went']);
+    });
+    await step('Home\'s Done with a page lit leaves the page as it is', async () => {   // F217
+      const status = () => page.evaluate(async u => (await window.logseq.api.datascript_query(`[:find ?s :where [?b :block/uuid #uuid "${u}"] [?b :logseq.property/status ?s]]`)).length, CHEN);
+      const got = await ask('todoStatus', { uuid: CHEN, status: 'done' }); await wait(900);
+      return is([got.ok, got.task, await status()], [true, false, 0]);
+    });
+    await step('a day set from Alfred whose journal page had to be made is taken back whole by Alfred\'s Undo, the page with it', async () => {   // F130
+      const REPORT = '5a000000-0000-4000-8000-00000000000c', day = '00000001-2031-0715-0000-000000000000';
+      const pageThere = () => page.evaluate(async u => (await window.logseq.api.datascript_query(`[:find ?b :where [?b :block/uuid #uuid "${u}"] (not [?b :logseq.property/deleted-at])]`)).length, day);
+      const before = await pageThere(), node = (await ask('node', { uuid: REPORT })).node, prop = node.props.find(one => one.kind === 'date' && !one.many), was = prop.values.map(v => v.text);
+      const set = await ask('setValue', { node: REPORT, ident: prop.ident, text: '2031-07-15' }); await wait(1600);
+      const made = await pageThere(), back = await ask('undo', { node: REPORT }); await wait(1600);
+      const now = (await ask('node', { uuid: REPORT })).node.props.find(one => one.ident === prop.ident).values.map(v => v.text);
+      return is([before, set.steps, made, back.steps, await pageThere(), JSON.stringify(now) === JSON.stringify(was)], [0, 2, 1, 2, 0, true]);
+    });
+    await step('a node whole reads a link to a bullet by the bullet\'s words, and writing the words back keeps the link', async () => {   // F221
+      const VIDEO = '6a000000-0000-4000-8000-00000000001b', today = await todayOf();
+      const made = (await box.frame().evaluate(([u, v]) => logseq.Editor.appendBlockInPage(u, `Zza see [[${v}]] again`), [today, VIDEO])).uuid; await wait(1200);
+      const line = (await ask('node', { uuid: today })).node.lines.find(one => one.uuid === made);
+      const read = [line.words.includes(VIDEO), /^Zza see \[\[.*Dr\. Mei Chen.*\]\] again$/.test(line.words)];
+      await ask('setWords', { node: today, uuid: made, words: line.words + ' and more' }); await wait(1200);
+      const kept = await titleOf(made);
+      await box.frame().evaluate(u => logseq.Editor.removeBlock(u), made); await wait(600);
+      return is([...read, kept], [false, true, `Zza see [[${VIDEO}]] again and more`]);
+    });
+    await step('Show in Logseq on a task folded under its bullet shows its page, unfolded, with the task on screen', async () => {   // F60
+      const TASK = '8a000000-0000-4000-8000-000000000080', PARENT = '6a000000-0000-4000-8000-00000000001c';
+      await box.frame().evaluate(u => logseq.Editor.setBlockCollapsed(u, true), PARENT); await goto('home');
+      const got = await ask('show', { uuid: TASK }); await wait(2200);
+      const shown = await page.evaluate(u => { const el = document.querySelector(`#main-content-container .ls-block[blockid="${u}"]`), box = el && el.getBoundingClientRect(); return [!!el, !!box && box.top >= 0 && box.bottom <= innerHeight]; }, TASK);
+      const at = await page.evaluate(() => window.logseq.api.get_current_page().then(p => p && p.uuid));
+      return is([got.ok, at, ...shown], [true, OCT7, true, true]);
+    });
+    await step('Todo in Alfred says before ↩ the words and the day it will write', async () => is(await ask('todoRead', { words: 'Call the clinic by friday' }).then(got => [got.words, !!got.day]), ['Call the clinic', true]));   // F235
+    await step('Search reads a link in a value by the node\'s name, as Logseq draws it, never by its id', async () => {   // F230, one reading with F221 (read.linksNamed)
+      const made = await box.frame().evaluate(async ([chen]) => {
+        const G = window.PluginDoor, prop = await G.write.newProperty('Zza notes', 'default', false), pg = await logseq.Editor.createPage('Zza mention', {}, { redirect: false });
+        const one = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zza recheck mention'); await new Promise(r => setTimeout(r, 900)); G.read.forget();
+        await G.write.setText(one.uuid, prop.ident, `ask [[${chen}]] about the dosagezzq`);
+        return { page: pg.uuid, prop: prop.uuid };
+      }, [CHEN]);
+      await wait(1200); await page.keyboard.press('Escape'); await goto(OCT7);
+      if (!(await count('.lk-search .lk-field'))) { await page.keyboard.press('Meta+k'); await wait(1500); }   // Cmd-K opens Search, and closes it when it is open
+      await page.locator('.lk-search .lk-field').fill(''); await page.locator('.lk-search .lk-field').focus(); await page.keyboard.type('dosagezzq', { delay: 30 }); await wait(1800);
+      const why = await page.evaluate(() => [...document.querySelectorAll('.lk-search .lk-row')].filter(r => /Zza recheck/.test(r.textContent)).map(r => [...r.querySelectorAll('.lk-why')].map(el => el.textContent).join(' ')));
+      await page.locator('.lk-search .lk-field').fill(''); await page.keyboard.press('Escape'); await wait(400);
+      await box.frame().evaluate(async ({ page, prop }) => { await logseq.Editor.deletePage(page); await logseq.Editor.deletePage(prop).catch(() => {}); }, made); await wait(600);
+      return is(why, ['ask Dr. Mei Chen about the dosagezzq']);
+    });
+    await step('a value that links a node reads by the node\'s name wherever values are said (Relations, Search with a kind)', async () => {   // F255, read.held through read.linksNamed
+      const got = await box.frame().evaluate(async ([chen]) => {
+        const G = window.PluginDoor, prop = await G.write.newProperty('Zza held', 'default', false), pg = await logseq.Editor.createPage('Zza held page', {}, { redirect: false });
+        const one = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zza holder'); await new Promise(r => setTimeout(r, 900)); G.read.forget();
+        await G.write.setText(one.uuid, prop.ident, `ask [[${chen}]] about the dose`); await new Promise(r => setTimeout(r, 900));
+        const [node] = await G.read.byUuids([one.uuid]), held = (await G.read.held([node.id])).get(node.id) || {};
+        await logseq.Editor.deletePage(pg.uuid); await logseq.Editor.deletePage(prop.uuid).catch(() => {});
+        return held['Zza held'] || [];
+      }, [CHEN]);
+      return is(got, ['ask Dr. Mei Chen about the dose']);
+    });
+    /* end of Alfred's answers */
     /* The ground's writes, each asked of the plugin as a part asks it (27 November 2026: six faults found by reading, mended
        in ground/, each a step here that fails on the plugin as it was). What a step makes is named Zzg… and taken away at
        the end. A refusal is asked for on purpose in three of them: what Logseq itself says of it then is not counted

@@ -70,7 +70,8 @@ async function fresh(uuid, words) {
   return 2;
 }
 // The person's tags as an outline, the node's own ticked: a press puts a tag on the node or takes it off.
-// typing: the list has a line to type in, and words no tag has make a new one, as Logseq's own list of tags does.
+// typing: the list has a line to type in, and words no tag has make a new one, as Logseq's own list of tags does (a row's
+// Tags… and a table's Tags cell both type: the same list, started the same way, in every place).
 async function pickTags(at, uuid, typing = false) {
   const node = await G.read.node(uuid), failed = error => G.write.refused('The tag could not be changed', error);
   if (!node) return;
@@ -109,7 +110,7 @@ async function menu(at, row, more) {
   G.menu(at, [
     { word: 'Open', take: () => G.touch.open(uuid) },
     { word: 'Open in sidebar', take: () => G.touch.open(uuid, true) },
-    ...(kind ? [] : [{ gap: true }, { word: 'Tags…', take: () => pickTags(at, row.dataset.uuid) }, { word: 'Set property…', take: () => setProperty(at, row.dataset.uuid) }]),   // not on a tag or a property itself
+    ...(kind ? [] : [{ gap: true }, { word: 'Tags…', take: () => pickTags(at, row.dataset.uuid, true) }, { word: 'Set property…', take: () => setProperty(at, row.dataset.uuid) }]),   // not on a tag or a property itself
     ...(statuses.length ? [{ gap: true }, { group: 'Status' }, ...statuses.map(s => ({ word: s.title, icon: G.touch.statusIcon(s.icon), on: s.id === now, take: () => setStatus(row, s) }))] : []),
     ...((more && more(row, at)) || []),   // what the place itself offers for this row
     { gap: true },
@@ -152,9 +153,10 @@ function act(event, row, more) {
 }
 G.line = { html, act, menu, mark, ended, addProperty, pickTags };
 G.line.CSS = `
-/* A row: its day, the fold arrow, the line. A list of Relations says the day inside the line, after the bullet (lk-dayin), and
-   keeps no column for it. A list whose day stands at the right end says so on its box (lk-day-end; each list's menu puts the
-   day there or in front); the line then reaches under the day, so its wash holds both. A day that has passed is red. */
+/* A row: its day, the fold arrow, the line. A row's day stands at the line's right end, as it comes, and the list's box says so
+   (lk-day-end); the line then reaches under the day, so its wash holds both. Each list's menu can put the day in front instead:
+   a list of Relations then says it inside the line, after the bullet (lk-dayin), and keeps no column for it. A day that has
+   passed is red. */
 .lk-row { display: grid; grid-template-columns: var(--lk-daycol, 0px) 18px minmax(0, 1fr); align-items: start; padding-left: calc(var(--lk-depth, 0) * 18px); }
 .lk-row > .lk-day { grid-column: 1; overflow: hidden; white-space: nowrap; font-size: var(--lk-small); color: var(--lk-quiet); font-variant-numeric: tabular-nums; line-height: 24px; padding-top: 2px; }
 .lk-row > .lk-day.lk-late { color: var(--lk-going); }
@@ -181,7 +183,7 @@ G.line.CSS = `
 .lk-line > .lk-bul:hover::before { opacity: 1; box-shadow: 0 0 0 4.8px var(--lk-bullet-ring); }   /* it goes to its node, as Logseq's own */
 .lk-bul { flex: none; width: 16px; height: 24px; display: inline-flex; align-items: center; justify-content: center; }
 .lk-bul::before { content: ""; width: 6.4px; height: 6.4px; border-radius: 50%; background: var(--lk-bullet); opacity: .8; }
-.lk-bul.lk-folded::before { box-shadow: 0 0 0 4.8px var(--lk-bullet-ring); }   /* it holds lines: the ring Logseq puts round a folded bullet, 16 across (the owner, 26 November 2026: the bullet as before 0.9) */
+.lk-bul.lk-folded::before { box-shadow: 0 0 0 4.8px var(--lk-bullet-ring); }   /* it holds lines: the ring Logseq puts round a folded bullet, 16 across (the owner, 26 November 2026: the bullet as before the rebuild) */
 .lk-status-icon { display: inline-flex; }
 .lk-status-icon > .ti { font-size: 18px; line-height: 1; }   /* an icon picked in Logseq comes from its icon font, sized as text: the circles' 18 (27 November 2026: "Errorrs with size") */
 /* A task carries one mark before its words, its status circle, standing where the bullet stands; its words keep the edge of every other line. */
