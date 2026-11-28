@@ -248,8 +248,8 @@ function act(state, event) {
 }
 G.pick = { bar, act, value, askProperty, askTag, askNode };
 G.pick.CSS = `
-.lk-pickbar { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; margin: 4px 0 6px; padding: 4px 8px; border-radius: 10px; background: var(--lk-wash); font-size: var(--lk-line-size); }
-.lk-pick-n { font-size: 17px; font-weight: 600; margin: 0 2px 0 4px; font-variant-numeric: tabular-nums; }
+.lk-pickbar { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; margin: 4px 0 6px; padding: 4px 8px; border-radius: var(--lk-corner-float); background: var(--lk-wash); font-size: var(--lk-line-size); }
+.lk-pick-n { font-size: var(--lk-words-size); font-weight: 600; margin: 0 2px 0 4px; font-variant-numeric: tabular-nums; }
 .lk-pick-x { padding: 4px 6px !important; margin-right: 6px; }
 .lk-pick-del { margin-left: auto; color: var(--lk-going); }
 .lk-did { flex: 1; min-width: 0; padding: 2px 4px; }

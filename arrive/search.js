@@ -83,7 +83,7 @@ G.part({
     const draw = holder => {
       const doc = holder.ownerDocument, win = doc.defaultView;
       holder.classList.add('lk-search');
-      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="Search" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words</div><div class="lk-rel"></div>';
+      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words</div><div class="lk-rel"></div>';
       const field = holder.querySelector('.lk-field'), piecesEl = holder.querySelector('.lk-search-pieces'), readEl = holder.querySelector('.lk-search-read'),
         timeEl = holder.querySelector('.lk-time'), choicesEl = holder.querySelector('.lk-search-choices'), noneEl = holder.querySelector('.lk-search-none'), rel = holder.querySelector('.lk-rel');
       const box = { holder, field, sentence: false, picks: [], text: '', more: new Set(), lit: null, choices: [], timer: 0, turn: 0, asked: '', upTo: new Map() };
@@ -130,7 +130,7 @@ G.part({
           else b.append(pick.label);
           return b;
         }));
-        field.placeholder = tagOf() ? 'Words, a value, a month' : box.picks.length ? 'Words' : 'Search';
+        field.placeholder = tagOf() ? 'Words, a value, a month' : box.picks.length ? 'Words' : '';   // the section's head says Search, as Logseq's own heads say what a section is: the empty line does not say it again
       };
       // What a sentence read, said over what it read (kind, the property's name, page, when).
       const drawRead = picks => paint.push(() => drawReadNow(picks));

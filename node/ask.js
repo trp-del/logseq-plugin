@@ -5,7 +5,7 @@
      G.ask.gone(row, { words, note, yes, take })   words: the question; note: what it takes with it; yes: the red press's
                                                    word; take(): the change, answering a promise. Gives back what closes it.
      G.ask.html({ words, note, yes, yesDo, noDo })  what is inside the box (lk-ask lk-ask-gone): the question, the note, the red
-                                                   yes and Cancel (the low press), each press carrying data-do yesDo ('yes') or
+                                                   yes and Cancel (the low press, with the return sign: Enter takes it), each press carrying data-do yesDo ('yes') or
                                                    noDo ('no'); for a place that asks with its own keys (Pick nodes' bar)
    What Logseq does with a deleted page (read in its own code, logseq.outliner.page/delete!, and its guide, 27 November 2026): a
    tag's and a property's page are deleted for good, with what is written on them; today's journal keeps its page and loses
@@ -19,7 +19,8 @@
                                 nodes that hold a tag itself, its child tags, the bullets written on its page; for a property
                                 the nodes that hold a value under it; core/tags.js going), and on the yes they are deleted.
                                 uuids: tags, or properties (those of the first one's kind are taken). The Undo arrow is set
-                                only after tags that took nothing with them; after anything else none stands, the older one
+                                after properties (their values and tags come back with them, ground/write.js dropProperty) and
+                                after tags that took nothing with them; after anything else none stands, the older one
                                 neither. Answers whether the question was asked
      G.ask.removed(fn)          fn({ kind, gone: [title], steps, arrow }) after each such delete (arrow: the uuid the Undo arrow
                                 stands for, '' where none); gives back what stops it. A place that keeps a line of what was
@@ -28,7 +29,7 @@
 (function () {
 const G = window.PluginDoor;
 let shut = null;
-const html = ({ words, note = '', yes = 'Delete', yesDo = 'yes', noDo = 'no' }) => `<div class="lk-ask-head">${G.esc(words)}</div>${note ? `<div class="lk-ask-note">${G.esc(note)}</div>` : ''}<div class="lk-answers"><button type="button" class="lk-del" data-do="${yesDo}">${G.esc(yes)}</button><button type="button" class="lk-btn lk-low" data-do="${noDo}">Cancel</button></div>`;
+const html = ({ words, note = '', yes = 'Delete', yesDo = 'yes', noDo = 'no' }) => `<div class="lk-ask-head">${G.esc(words)}</div>${note ? `<div class="lk-ask-note">${G.esc(note)}</div>` : ''}<div class="lk-answers"><button type="button" class="lk-del" data-do="${yesDo}">${G.esc(yes)}</button><button type="button" class="lk-btn lk-low lk-enter" data-do="${noDo}">Cancel</button></div>`;
 function gone(row, { words, note = '', yes = 'Delete', take }) {
   shut?.();
   const doc = row.ownerDocument, box = doc.createElement('div'); box.className = 'lk-ask lk-ask-gone'; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-label', words);
@@ -84,11 +85,11 @@ async function remove(row, uuids) {
     }));
     const asks = G.tags.going(things, kind === 'tag' ? held.size : undefined);
     gone(row, { words: asks.words, note: asks.note, yes: asks.yes, take: async () => {
-      const went = []; let failed = null;
-      try { for (const one of own) { await G.write.remove(one.uuid, true); went.push(one.title); } } catch (error) { failed = error; }
+      const went = []; let failed = null, steps = 0;   // a property's delete is several steps of Undo (G.write.dropProperty), a tag's one
+      try { for (const one of own) { const took = await G.write.remove(one.uuid, true); steps += typeof took === 'number' ? took : 1; went.push(one.title); } } catch (error) { failed = error; }
       const arrow = went.length && asks.whole ? own[0].uuid : '';
-      if (arrow) G.undo.mark(arrow, went.length); else if (went.length) G.undo.clear();   // no arrow where it would not bring all of it back, nor an older one left standing
-      if (went.length) for (const fn of [...heard]) { try { fn({ kind, gone: went, steps: went.length, arrow }); } catch (error) { console.error('Logseq Plugin: a place could not follow a delete', error); } }
+      if (arrow) G.undo.mark(arrow, steps); else if (went.length) G.undo.clear();   // no arrow where it would not bring all of it back, nor an older one left standing
+      if (went.length) for (const fn of [...heard]) { try { fn({ kind, gone: went, steps, arrow }); } catch (error) { console.error('Logseq Plugin: a place could not follow a delete', error); } }
       if (failed) G.write.refused(own.length === 1 ? 'It could not be deleted' : 'They could not all be deleted', failed);
       closed(row);
     } });
@@ -119,5 +120,6 @@ G.ask.CSS = `
 .lk-ask-row { display: flex; flex-direction: column; }
 .lk-ask-row .lk-prop { color: var(--lk-quiet); margin-right: .3em; }
 .lk-ask-more, .lk-ask-note { color: var(--lk-quiet); font-size: var(--lk-small); }
-.lk-answers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: var(--lk-answers-gap); }`;
+.lk-answers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: var(--lk-answers-gap); }
+.lk-answers > :is(.lk-btn.lk-low, .lk-del):focus { background: var(--lk-wash); outline: none; box-shadow: none; }   /* the press the keys wait on takes the wash, never a ring, however the keys came to it */`;
 })();

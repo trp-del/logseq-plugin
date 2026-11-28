@@ -1,9 +1,11 @@
 /* GROUND: the one fenced place where the plugin touches Logseq's own screen. Every name of Logseq's markup, every call that is
    not in its plugin API, and every piece of Logseq lent to the plugin stands here and nowhere else, so a Logseq update is
    checked against this one file. Seen in Logseq 2.0.2.
-     touch.watch(fn, { at, words })   fn runs once a frame after Logseq's page changed; gives back what stops it. at (a
-                              selector): fn runs at once instead, before the page is painted, and only when the change lies
-                              in, or brings in, such an element. words: fn also runs when only letters changed
+     touch.watch(fn, { at, words, changes })   fn runs once a frame after Logseq's page changed; gives back what stops it. at
+                              (a selector): fn runs at once instead, before the page is painted, and only when the change lies
+                              in, or brings in, such an element. words: fn also runs when only letters changed. changes:
+                              fn(records) runs at once, before the page is painted, with what was put in and taken out (for
+                              what must see a piece as it comes or goes, and only while it is wanted)
      touch.changed(fn, atOnce) fn runs a moment after the graph changed (atOnce: at every change, so it must be light); gives
                               back what stops it
      touch.writing()          the text box of the bullet being written in, or null
@@ -31,6 +33,7 @@
      touch.editor             Logseq's own editor for a node, placed in an element of the plugin's:
                               start(), can(), show(el, uuid) -> what takes it out again
      touch.open(uuid, side)   go to a node's page, or open it in the sidebar
+     touch.inPage(uuid)       go to the page a bullet is on, scrolled to the bullet, as Logseq's scrollToBlockInPage does
      touch.openUrl(url)       a web address, in the browser
      touch.addresses(base)    a web address held as plain text in a property's row said short, opened by Cmd-click
      touch.floating(el)       whether an element lies in one of Logseq's own menus, lists or windows
@@ -112,7 +115,25 @@
                               it has not within patience; refuses, with nothing pasted, where the bullet could not be opened.
                               ground/write.js addFile is what a part calls
      touch.HIDES              the stylesheet that takes away Logseq's own lists where the plugin's stand, and Logseq's Unlinked
-                              references under every page */
+                              references under every page; touch.HIDES_TAGS the same for a page's own tags where its place
+                              stands at its title
+     touch.pageUnder(el, name) the last thing inside a page's title block, under its properties, above its own bullets: where
+                              something of the plugin's may stand there (null where the page has no title of its own)
+     touch.titleEnd(el, name)  where a page's path of tags stands: the right end of its title's line on the main page, else
+                              under the title
+     touch.lessColumn(el, title)  a column of the tables on a page left out by its name (CALM.table hides it)
+     touch.tagCells(open)     a press on a node's Tags cell in one of Logseq's tables calls open(cell, uuid) in place of
+                              Logseq's flat list of tags; gives back what hands the cell back
+     touch.tableBar(word, run) one more word in the bar Logseq shows over ticked table rows; a press hands run({ ids, bar })
+                              the ticked nodes' ids. Gives back what takes the word away
+     touch.valued(editor), touch.valueTags(said)  the nodes an opened node's values name; the sheet that says after each
+                              what that node is (said: uuid -> tag)
+     touch.sidePages(within)  a page in the right sidebar with its properties standing open and its name opening the page;
+                              gives back what stops it
+     touch.OPENED, touch.MARKS, touch.MENDS, touch.FILL   the stylesheets of a node opened in place (Logseq's own editor in the
+                              plugin's look), of the marks on Logseq's own pages (a link, a tag, a property's name, a value's
+                              mark), of Logseq's own controls set right, and of a row being filled kept in sight
+     touch.PAGE               the selector of a page's inner frame in Logseq's markup */
 (function () {
 const G = window.PluginDoor;
 const host = () => G.host();
@@ -122,8 +143,9 @@ const OURS = '.lk-open, .lk-rel, .lk-ghost';   // what is the plugin's own on Lo
 /* One watcher of Logseq's page for every part. A pass runs once a frame, whatever changed and however often. Two kinds more,
    so that no place needs a watcher of its own: a pass with at (a selector) runs at once, before the page is painted, and only
    when the change lies in, or brings in, such an element (one of Logseq's menus, whose lines must never show for a frame); a
-   pass with words also runs, once a frame, when nothing but letters changed. */
-const passes = new Set(), sharp = new Map(), worded = new Set(); let observer = null, queued = false, wordsQueued = false;
+   pass with words also runs, once a frame, when nothing but letters changed; a pass with changes is handed what was put in
+   and taken out, at once (the start kept out of sight, a fold rolled up, a glide's new view), and only while it stands. */
+const passes = new Set(), sharp = new Map(), worded = new Set(), heeds = new Set(); let observer = null, queued = false, wordsQueued = false;
 const each = fns => { for (const fn of [...fns]) { try { fn(); } catch (error) { console.error('Logseq Plugin: a pass over the page failed', error); } } };
 function run() { queued = false; wordsQueued = false; each(passes); }
 function runWords() { if (!wordsQueued) return; wordsQueued = false; each(worded); }
@@ -131,18 +153,19 @@ const touches = (change, at) => (change.target.nodeType === 1 && !!change.target
 function heardPage(changes) {
   const view = host().defaultView;
   if (changes.some(change => change.type !== 'characterData')) {
+    if (heeds.size) { const kids = changes.filter(change => change.type === 'childList'); if (kids.length) for (const fn of [...heeds]) { try { fn(kids); } catch (error) { console.error('Logseq Plugin: a pass over the page failed', error); } } }
     for (const [fn, at] of [...sharp]) if (changes.some(change => change.type === 'childList' && touches(change, at))) each([fn]);
     if (!queued) { queued = true; view.requestAnimationFrame(run); }
   } else if (worded.size && !queued && !wordsQueued) { wordsQueued = true; view.requestAnimationFrame(runWords); }
 }
-function watch(fn, { at = '', words = false } = {}) {
+function watch(fn, { at = '', words = false, changes = false } = {}) {
   graphEar();
-  if (at) sharp.set(fn, at); else passes.add(fn);
+  if (changes) heeds.add(fn); else if (at) sharp.set(fn, at); else passes.add(fn);
   if (words) worded.add(fn);
   if (!observer) { for (const page of pages()) shownAs.set(page.el, page.uuid);   // a page already on screen as the plugin starts is never held (hold)
     observer = new (host().defaultView.MutationObserver)(heardPage); observer.observe(host().body, { childList: true, subtree: true, characterData: true }); observer.observe(host().documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'data-color'] }); }
   host().defaultView.requestAnimationFrame(() => { if (passes.has(fn) || sharp.has(fn)) fn(); });
-  return () => { passes.delete(fn); sharp.delete(fn); worded.delete(fn); if (!passes.size && !sharp.size && observer) { observer.disconnect(); observer = null; } };
+  return () => { passes.delete(fn); sharp.delete(fn); worded.delete(fn); heeds.delete(fn); if (!passes.size && !sharp.size && !heeds.size && observer) { observer.disconnect(); observer = null; } };
 }
 
 // The graph changed: said once, a moment after the last change of a burst (typing saves every few letters).
@@ -343,15 +366,14 @@ function starting() {
   const mark = el => { if (el.nodeType === 1 && el.parentElement !== doc.head && ours(el)) { el.setAttribute('data-lk-start', ''); marked.add(el); } };
 // The three ids that are never there put the rule over any sheet's own rule for the piece.
   const sheet = doc.createElement('style'); sheet.id = 'lk-starting'; sheet.textContent = '[data-lk-start]:not(#lk-a):not(#lk-b):not(#lk-c) { display: none !important; }'; doc.head.append(sheet);
-  const observer = new win.MutationObserver(changes => { for (const change of changes) for (const el of change.addedNodes) mark(el); });
-  observer.observe(doc.body, { childList: true, subtree: true });
+  const unwatch = watch(changes => { for (const change of changes) for (const el of change.addedNodes) mark(el); }, { changes: true });   // through the one watcher
   const one = begun = {
     wait() { const token = {}; waiting.add(token); return () => { waiting.delete(token); }; },
     // Two frames are left for the parts' first passes over the page, which say what they wait for; time is counted too, since a hidden window draws no frames.
     settle() { const end = Date.now() + START_MS; return new Promise(resolve => { const look = () => (!waiting.size || Date.now() >= end ? resolve() : setTimeout(look, 16)); setTimeout(look, 50); }); },
     show(then) {
       if (begun === one) begun = null;
-      observer.disconnect();
+      unwatch();
       try { then?.(); } finally { for (const el of marked) el.removeAttribute('data-lk-start'); marked.clear(); sheet.remove(); }
     },
   };
@@ -421,7 +443,10 @@ function recentGroups(kinds) {
 const valued = editor => [...new Set([...editor.querySelectorAll(VALUE)].filter(a => a.closest('.lk-editor') === editor).map(a => a.dataset.uuid.toLowerCase()))];
 const valueTags = said => [...said].map(([uuid, tag]) => `.lk-editor ${VALUE.replace('[data-uuid]', `[data-uuid="${uuid}" i]`)}::after { content: "${String(tag).replace(/[\\"\n]/g, ' ')}"; display: inline-block; margin-left: .5em; font-family: var(--lk-tag-face); font-size: var(--lk-tag-size); color: var(--lk-quiet); }`).join('\n');
 
-/* Logseq lends its editor (Experiments.Components.Editor: any node by its uuid) only inside a tree it hosts itself. One piece
+/* Logseq lends its editor (Experiments.Components.Editor) only inside a tree it hosts itself. Its guide (experiments_api_guide.md)
+   gives it `page`, a page's name; the plugin hands it any node's uuid instead, a bullet's too, and Logseq 2.0.2 draws that node
+   whole with what is under it (so every node opened in place since 25 November 2026; tried again on a bullet's uuid, 28
+   November 2026). An update of Logseq that holds to its guide would take this away without a word in its changelog. One piece
    is kept there (registerDaemonRenderer) and puts an editor into each element asked for (createPortal). Logseq shows a piece
    added to its tree only when it next draws its window anew, so the window's address is marked and unmarked once after the
    start: drawn anew in place, no page change, no step added to Back, and never while a bullet is being written. */
@@ -534,11 +559,15 @@ async function fileInto(uuid, given, { show = '', taken, patience = 30000 } = {}
   try {
     if (!(await wait(drawn, 400)) && show) { moved = true; await logseq.App.pushState('page', { name: String(show) }); await wait(drawn, 4000); }
     if (!drawn()) throw cannot('its page did not come on screen');
-    // Opened for writing; asked again where a page still settling took the first ask.
-    for (let tries = 0; !box() && tries < 3; tries++) { await logseq.Editor.editBlock(id); await wait(box, 1500); }
-    const mine = box();
+    /* Opened for writing; asked again where a page still settling took the first ask. A page just shown is drawn a second
+       time a moment later, and the box Logseq opened first goes with that drawing: the caret then stands nowhere (F262, tried in
+       Logseq 2.0.2, 28 November 2026: a page made a moment before, editBlock 90 ms after it was shown). So the box counts as
+       open only once it holds the caret and is still the same box a moment later. */
+    const open = () => { const el = box(); if (el && doc.activeElement !== el) el.focus(); return el && doc.activeElement === el ? el : null; };
+    const settled = async () => { const first = open(); if (!first) return null; await rest(moved ? 300 : 0); return open() === first ? first : null; };
+    let mine = null;
+    for (let tries = 0; !mine && tries < 4; tries++) { if (!box()) { await logseq.Editor.editBlock(id); await wait(box, 1500); } mine = await wait(settled, 1500, 100); }
     if (!mine) throw cannot('its bullet could not be opened');
-    if (doc.activeElement !== mine) mine.focus();
     const held = await logseq.Editor.checkEditing().catch(() => false);
     if (mine.value.trim()) throw cannot('words were typed into the bullet made for it, and they stay there');   // the person typed on: their letters are kept, the file is not mixed into them
     if (doc.activeElement !== mine || String(held || '').toLowerCase() !== id) throw cannot('its bullet could not be opened');
@@ -700,8 +729,9 @@ const glide = (() => {
      where they stood, to roll up and remove; opened(el) the children Logseq has just put in. Only after a press on a fold arrow or
      one of Logseq's folding keys, so a page that loads moves nothing. */
   function folds(closed, opened) {
-    const doc = host(), view = win(), KIDS = 'block-children-container'; let until = 0;
-    const arm = () => { until = Date.now() + 900; };
+    const doc = host(), view = win(), KIDS = 'block-children-container'; let until = 0, unwatch = null, rest = 0;
+    // The one watcher hands the changes over only while a press of the person's may fold (900 ms after it), never while typing.
+    const arm = () => { until = Date.now() + 900; if (!unwatch) unwatch = watch(heard, { changes: true }); view.clearTimeout(rest); rest = view.setTimeout(() => { unwatch?.(); unwatch = null; }, 950); };
     const pressed = event => { if (event.target.closest?.('.block-control')) arm(); };
     let t = 0;   // Logseq's "t o", which folds or opens every bullet
     const keyed = event => {
@@ -709,7 +739,7 @@ const glide = (() => {
       t = event.key === 't' ? Date.now() : 0;
     };
     const typing = () => !!doc.activeElement?.matches('textarea, input, [contenteditable="true"]');
-    const watcher = new view.MutationObserver(changes => {
+    const heard = changes => {
       if (Date.now() > until) return;
       for (const change of changes) {
         const block = change.target;
@@ -727,10 +757,9 @@ const glide = (() => {
           opened(el);
         }
       }
-    });
-    watcher.observe(doc.body, { childList: true, subtree: true });
+    };
     doc.addEventListener('pointerdown', pressed, true); doc.addEventListener('keydown', keyed, true);
-    return () => { watcher.disconnect(); doc.removeEventListener('pointerdown', pressed, true); doc.removeEventListener('keydown', keyed, true); for (const old of doc.querySelectorAll('.lk-rolling')) old.remove(); };
+    return () => { view.clearTimeout(rest); unwatch?.(); unwatch = null; doc.removeEventListener('pointerdown', pressed, true); doc.removeEventListener('keydown', keyed, true); for (const old of doc.querySelectorAll('.lk-rolling')) old.remove(); };
   }
   // Each change of the view in the main window, said before it is drawn (leaving; pushed: a new step, not Back or Forward) and after.
   function moves(leaving, arrived) {
@@ -746,11 +775,10 @@ const glide = (() => {
      frame in case that was missed, until what is given back is called. */
   function soon(fn) {
     const view = win(); let on = true;
-    const watcher = new view.MutationObserver(() => { if (on) fn(); });
-    watcher.observe(view.document.body, { childList: true, subtree: true });
+    const unwatch = watch(() => { if (on) fn(); }, { changes: true });   // through the one watcher, while it stands
     const frame = () => { if (!on) return; fn(); if (on) view.requestAnimationFrame(frame); };
     view.requestAnimationFrame(frame);
-    return () => { on = false; watcher.disconnect(); };
+    return () => { on = false; unwatch(); };
   }
   // Logseq's step of the line goes on the press (its pointerdown and pointerup), not on a click alone.
   function press(el) {
@@ -1337,6 +1365,13 @@ async function open(to, side = false) {
   if (uuid) return logseq.Editor.openInRightSidebar(uuid);
 }
 
+// A bullet on its page: Logseq's own scrollToBlockInPage (the page, with the bullet's anchor). A node that is not on a page is opened.
+async function inPage(uuid) {
+  const at = await logseq.Editor.getBlock(String(uuid)).catch(() => null), page = at?.page?.id ? await logseq.Editor.getPage(at.page.id).catch(() => null) : null;
+  if (!page?.uuid) return open(String(uuid));
+  return logseq.Editor.scrollToBlockInPage(String(page.uuid), String(at.uuid));
+}
+
 /* Out of Logseq: the right-click items, the clipboard, a file, the print window, the graph's pictures. */
 /* Lines of the plugin's own in Logseq's menu at the top right, over Settings, drawn as its own lines are. Gives back what
    stops it. */
@@ -1619,11 +1654,10 @@ const OPENED = `
 /* Where the plugin shows a node, a yes-or-no value is the plugin's own tick box (lk-tick): the page's ground, the edge and the
    check in the text colour, no blue (F132); and a value being written (a number) shows where the caret is by the line under it,
    as the plugin's own fields do, not by Logseq's blue ring (F137). Logseq's own pages keep Logseq's. */
-.lk-editor button.ui__checkbox { position: relative; box-sizing: border-box; width: 14px !important; min-width: 14px !important; height: 14px !important; padding: 0 !important; border: 1.5px solid var(--lk-line) !important; border-radius: 4px !important; background: none !important; color: inherit !important; box-shadow: none !important; outline: none !important; }
-.lk-editor button.ui__checkbox:is(:hover, :focus-visible, [aria-checked="true"]) { border-color: currentColor !important; }
+.lk-editor button.ui__checkbox { position: relative; box-sizing: border-box; width: var(--lk-mark-box) !important; min-width: var(--lk-mark-box) !important; height: var(--lk-mark-box) !important; padding: 0 !important; border: 1px solid var(--lk-text) !important; border-radius: var(--lk-corner-tick) !important; background: none !important; color: inherit !important; box-shadow: none !important; outline: none !important; }
 .lk-editor button.ui__checkbox[aria-checked="true"] { background: var(--lk-paper) !important; border-color: var(--lk-text) !important; }
 .lk-editor button.ui__checkbox > * { display: none !important; }
-.lk-editor button.ui__checkbox[aria-checked="true"]::before { content: ""; position: absolute; inset: 0; background: var(--lk-text); -webkit-mask: var(--lk-tick-mark) center / 8px 8px no-repeat; mask: var(--lk-tick-mark) center / 8px 8px no-repeat; }
+.lk-editor button.ui__checkbox[aria-checked="true"]::before { content: ""; position: absolute; inset: 0; background: var(--lk-text); -webkit-mask: var(--lk-tick-mark) center / 9px 9px no-repeat; mask: var(--lk-tick-mark) center / 9px 9px no-repeat; }   /* the plugin's tick box (lk-tick), drawn alike */
 .lk-editor input.ui__input { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; outline: none !important; }
 .lk-editor input.ui__input:focus { box-shadow: inset 0 -1px 0 var(--lk-line) !important; }
 /* One form for every node (25 November 2026: "this does not look like a coherent system to dig"). Logseq draws a page's
@@ -1821,15 +1855,15 @@ ${IN} ${VROWS}:is(:hover, :focus-within) :is(${BLANK})::after { color: var(--lk-
 ${IN} a.page-ref { color: var(--lk-text) !important; text-decoration: underline !important; text-decoration-color: var(--lk-link) !important; text-decoration-thickness: var(--lk-link-width) !important; text-underline-offset: 3px; }
 ${IN} a.page-ref:hover { text-decoration-color: currentColor !important; }
 ${IN} .page-reference > .bracket { display: none !important; }
-${IN} a.tag { font-family: var(--lk-tag-face) !important; font-size: var(--lk-tag-size); color: var(--lk-quiet) !important; text-decoration: none !important; }
+${IN} a.tag { font-family: var(--lk-tag-face) !important; font-size: var(--lk-tag-size); color: var(--lk-quiet) !important; text-decoration: none !important; opacity: 1; }   /* the quiet grey whole, as a tag in a list's line: Logseq lays .7 over it (2.57 : 1) */
 ${IN} a.tag:hover { color: var(--lk-text) !important; }
 ${IN} .block-tag a.hash-symbol { opacity: 0; }
-/* Three tags or more: Logseq folds them to two and a count, and writes each of the two with its # among its letters. The name
+/* Three tags or more: Logseq folds them to two and a count, and writes each of the two with its # among its letters; a table's cell writes its tags so too. The name
    alone is noted on the tag (tagNames, below) and drawn in place of Logseq's words, cut short as Logseq cuts them; the two
    stand as far apart as two tags do. */
 ${IN} .block-tags.cursor-pointer { gap: calc(var(--spacing, .25rem) * 1); }
-${IN} .block-tag a.tag[data-lk-name] > * { display: none !important; }
-${IN} .block-tag a.tag[data-lk-name]::after { content: attr(data-lk-name); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+${IN} a.tag[data-lk-name] > * { display: none !important; }
+${IN} a.tag[data-lk-name]::after { content: attr(data-lk-name); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 ${IN} .block-tag:hover a.hash-symbol { opacity: .6; }
 a.external-link { color: var(--lk-text) !important; text-decoration: underline !important; text-decoration-color: var(--lk-link) !important; text-decoration-thickness: var(--lk-link-width) !important; text-underline-offset: 3px; border-bottom: none !important; }   /* a web link is a link: the ink, underlined, never Logseq's blue, wherever Logseq draws it (a card over a link too); one line under it, not Logseq's second */
 a.external-link:hover { text-decoration-color: currentColor !important; }
@@ -1863,6 +1897,7 @@ ${valueMark('.lk-editor .bottom-property-pill', DAY, 'calendar', 'last')}
 const MENDS = `
 .ls-property-ui-position-sub-pane [data-value] * { pointer-events: none !important; }
 ${PAGE} .ls-page-title .is-page-title-row :is(.flex-col, .block-main-content, .block-content-or-editor-wrap, .block-content-or-editor-inner, .block-row, .block-content-wrapper, .block-content) { min-width: 0 !important; }
+.lk-page > .lk-page-title { padding: 2px 0 0 10px; }   /* a page of the plugin's own (Todo, Ontology, Plugin settings, the Recycle list) titled on Logseq's title edge and baseline, Calm or not: Logseq's page stands 8 in, its title row 2 more, its words 2 lower */
 `;   /* and a page's title stays inside its pane however narrow: Logseq's title row holds its words in boxes as wide as their longest
         word, which ran 11 px past the title's own edge and, with the right sidebar open and the main page 174 px wide, across the
         sidebar's edge line; let shrink, the words wrap inside, as Logseq already breaks a word too long for a line */
@@ -1931,9 +1966,10 @@ const FILL = `
 :is(#lk-none, html) .bottom-property-pill${FILLING} { display: flex !important; }
 :is(#lk-none, html) .lk-editor :is(.bottom-property-pill, .property-pair)${FILLING} { display: grid !important; }
 `;
-// The name of each tag Logseq wrote with its # (a bullet's tags folded to two and a count), noted on it for the stylesheet.
+// The name of each tag Logseq wrote with its # (a bullet's tags folded to two and a count, and a tag in a table's cell), noted on
+// it for the stylesheet.
 function tagNames() {
-  const doc = host(), FOLDED = '.block-tags.cursor-pointer > .block-tag a.tag';
+  const doc = host(), FOLDED = '.block-tags.cursor-pointer > .block-tag a.tag, .ls-table-row .property-value-inner a.tag';
   const mark = () => {
     for (const tag of doc.querySelectorAll(FOLDED)) { const said = (tag.textContent || '').trim(), name = said.startsWith('#') ? said.slice(1) : ''; if (name) { if (tag.dataset.lkName !== name) tag.dataset.lkName = name; } else if (tag.dataset.lkName != null) delete tag.dataset.lkName; }
     for (const tag of doc.querySelectorAll('a.tag[data-lk-name]')) if (!tag.matches(FOLDED)) delete tag.dataset.lkName;
@@ -1960,7 +1996,7 @@ function here() {
   const off = logseq.App.onRouteChanged(() => set());
   return () => { try { off?.(); } catch (error) { /* gone with the plugin */ } offTags(); el.remove(); };
 }
-/* Logseq's own screens, quieted, as the plugin drew them before 0.9 (the owner, 25 November 2026, choosing each from a
+/* Logseq's own screens, quieted, as the plugin drew them before the rebuild (the owner, 25 November 2026, choosing each from a
    picture of both). One sheet for each thing, so each can be switched off on its own. Nothing here is inside an opened node:
    those rows are laid out by OPENED. */
 const AREA = ':is(#main-content-container, #right-sidebar)', OUT = ':not(.lk-editor *)';
@@ -2078,12 +2114,12 @@ ${AREA} .ls-new-property${OUT} button { background: none !important; box-shadow:
 ${AREA} .ls-new-property${OUT} button:hover { color: var(--lk-text) !important; }`,
   /* A bullet's properties under its words: one quiet line of names and values, wrapping, with space between them and no
      outline; the one being written has a capsule round it. Every one that holds something shows, so Logseq's Expand press
-     goes; an empty one stays out of the line, as before 0.9. */
+     goes; an empty one stays out of the line, as before the rebuild. */
   pills: `
 ${PILLS}${OUT}, ${PILLS}${OUT} .bottom-properties-row { height: auto !important; max-height: none !important; overflow: visible !important; }
 ${PILLS}${OUT} .bottom-properties-row > :not(.bottom-properties-pills-strip) { display: none !important; }
 ${PILLS}${OUT} .bottom-properties-pills-strip { flex-wrap: wrap !important; gap: 0 24px !important; max-width: none !important; overflow: visible !important; }
-${PILLS}${OUT} .bottom-property-pill { background: transparent !important; padding-inline: 0 !important; overflow: visible !important; }
+${PILLS}${OUT} .bottom-property-pill { background: transparent !important; padding-inline: 0 !important; overflow: visible !important; flex-wrap: wrap; max-width: 100%; height: auto !important; min-height: 24px; padding-block: 0 !important; }   /* never past the edge (a narrow sidebar): a value that does not fit beside its name goes under it, the line growing to hold it; a line of one row stays Logseq's 24, its words where they stood */
 ${PILLS}${OUT} .bottom-property-pill:not(:focus-within)::after { box-shadow: none !important; border: 0 !important; }
 ${PILLS}${OUT} .bottom-property-pill:focus-within::after { inset: 1px -6px !important; border-radius: var(--lk-corner-round) !important; box-shadow: inset 0 0 0 1px var(--lk-line) !important; }
 ${PILLS}${OUT} .bottom-property-pill > div:first-child { color: var(--lk-quiet) !important; }
@@ -2091,7 +2127,7 @@ ${PILLS}${OUT} .bottom-property-pill:has(.empty-value):not(:focus-within) { disp
 ${PILLS}${OUT} .bottom-property-pill input.ui__input { field-sizing: content; width: auto !important; min-width: 3ch; max-width: 40ch; height: 24px !important; padding: 0 2px !important; border: 0 !important; box-shadow: none !important; outline: none !important; background: transparent !important; }
 ${AREA} .ls-block .bottom-property-edit-icon${OUT} { display: none !important; }
 ${valueMark(`${PILLS}${OUT} .bottom-property-pill`, DAY, 'calendar', 'last')}`,
-  /* The right sidebar, as it was before 0.9 (the owner, 25 November 2026: "the sidebar is not correctlt styled like pre 0.9
+  /* The right sidebar, as it was before the rebuild (the owner, 25 November 2026: "the sidebar is not correctlt styled like pre 0.9
      version"; "you can keep same content of section in sidebar but remove asthetic stuff like shadow spacing lines, etc").
      What a section holds is Logseq's own, untouched. What goes is the dress: Logseq's row on top (Contents, Page graph, Help),
      the grey ground, each section's card (its shadow, its rounded corners, the band behind its head) and the room Logseq
@@ -2104,6 +2140,7 @@ ${valueMark(`${PILLS}${OUT} .bottom-property-pill`, DAY, 'calendar', 'last')}`,
 #right-sidebar .sidebar-item-list > .sidebar-item .sidebar-item-header { box-sizing: border-box; min-height: 32px; }
 #right-sidebar .sidebar-item-list > .sidebar-item ~ .sidebar-item { border-top: 1px solid var(--lk-line) !important; margin-top: 10px; padding-top: 6px; }
 #right-sidebar .sidebar-item-list { padding-top: 8px !important; padding-bottom: 56px !important; }
+#right-sidebar:not([data-lk-split]) .sidebar-item-list { height: calc(100vh + 8px) !important; }   /* Logseq sizes the list for its row on top (100vh less 48, 8 lifted): without the row it runs to the window's foot, not 56 short of it */
 #right-sidebar .resizer { left: -3px !important; width: 7px !important; background: none !important; }
 #right-sidebar .resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 1px; background: var(--lk-hair); transition: background-color var(--lk-fade); }
 #right-sidebar .resizer:is(:hover, :active, :focus)::after { background: var(--lk-line); }
@@ -2122,12 +2159,14 @@ ${PLAIN_SIDE} .lk-relwrap { padding-left: 0; margin-left: 18px; }
 ${PLAIN_SIDE} .lk-place { margin-left: 10px !important; padding-left: 0 !important; }
 ${PLAIN_SIDE} .sidebar-panel-content > .page { margin-left: 0 !important; }   /* as much room on the left as on the right (26 November 2026: "the margins on right and left are not even") */
 ${PLAIN_SIDE} .ls-sidebar-page-properties .ls-new-property { margin-left: -2px; }
-/* Where the sidebar is narrow a property has its name on one line and its values under it, as before 0.9: beside a name
+/* Where the sidebar is narrow a property has its name on one line and its values under it, as before the rebuild: beside a name
    150 wide a value would be broken into pieces. Wider, a property reads as it does on the page. */
 ${SIDE_PAGE} .sidebar-panel-content { container: lk-side / inline-size; }
+${SIDE_PAGE} .page-inner > * { min-width: 0; }   /* Logseq's page is a grid whose column grew to its widest words (a tag's "Enable bidirectional properties", its Tag Properties sentence), 40 past the sidebar's edge: it keeps the sidebar's width, and the words wrap */
 @container lk-side (max-width: 420px) {
   ${SIDE_PAGE} .ls-sidebar-page-properties .property-pair.property-panel-row { display: block !important; padding-right: 0 !important; }
   ${SIDE_PAGE} .ls-sidebar-page-properties .property-key-panel { width: auto !important; min-width: 0 !important; }
+  ${SIDE_PAGE} .ls-sidebar-page-properties .property-k { white-space: normal; }   /* a name on its own line wraps as words do, never past the edge */
   ${PLAIN_SIDE} .ls-sidebar-page-properties .property-value-container { margin-left: 0; }   /* a value on its own line starts on its name's edge */
   ${PLAIN_SIDE} .ls-sidebar-page-properties .properties-panel { overflow: visible !important; }   /* Logseq clips the panel at its edge, which would hide a value's bullet in the gutter */
 }`,
@@ -2474,5 +2513,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED };
+G.touch = { openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, recentGroups, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, valued, valueTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED };
 })();

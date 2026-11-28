@@ -7,7 +7,7 @@ const CHECK = 'M5 12l5 5l10 -10';   // a checkmark, as Logseq's own line icons a
 G.part({
   key: 'todo', title: 'Todo', about: 'Your open tasks, in the right sidebar and on a page of their own. The corner (bottom right) opens the sidebar’s; g then d opens the page.',
   start(base) {
-    /* As before 0.9 (the owner, 25 November 2026): the words a size smaller than a page's, each group under a small bold word, a
+    /* As before the rebuild (the owner, 25 November 2026): the words a size smaller than a page's, each group under a small bold word, a
        task's day at the right end and red once it has passed, the line on top with a + that adds a task and narrows the list
        to what is typed. */
     base.style('todo', `

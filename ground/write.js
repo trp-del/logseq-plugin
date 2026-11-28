@@ -3,7 +3,7 @@
    Cmd-Z and the same result as on the node's own page (tried in Logseq 2.0.2, 25 November 2026: a status and a value written
    from the plugin each went back with one Undo, the Task tag Logseq had added going with the status).
      write.setStatus(uuid, title)   a task's status, by the name Logseq shows it under
-     write.remove(uuid, isPage)     a bullet deleted; a page sent to Logseq's Recycle
+     write.remove(uuid, isPage)     a bullet deleted; a page sent to Logseq's Recycle; a property's page through dropProperty
      (the five that add a bullet, addTask, addNode, addBullet, addLine and addFile, set down the bullet being written for the moment)
      write.addTask(words, day)      a new bullet at the end of today's journal, its status Todo, its Deadline the day when one is given; answers its uuid
      write.setPriority(uuid, title) a task's priority by its name, or taken off with none
@@ -19,7 +19,8 @@
                                     where the node already held exactly these. A value in words that stays keeps its own
                                     bullet and what is written under it; one that would go with bullets under it is refused
                                     before anything is written
-     write.dropProperty(uuid)       a property removed, by its page
+     write.dropProperty(uuid)       a property deleted, by its page, with every value held under it and its place on every tag
+                                    that gave it; answers the steps of Undo, which bring all of it back
      write.moveTag(uuid, to, from)  a tag put under another (to) or at the top (''), and taken from under the tags in from;
                                     answers how many steps it took. Refused halfway, its first steps are taken back
      write.addNode(tag, ident, id, { words, page })  a new bullet (on today's journal, or at a page's end), tagged, pointing at
@@ -48,11 +49,10 @@
                                     { uuid, steps }: the file's node, and the steps of Undo that take it away again. A file
                                     the graph already holds, one with no ending and one over 100 MB are refused before
                                     anything is made; refused later, the empty bullet made for it is taken away again
+     write.addLine(uuid, isPage)    a new, empty bullet at the end of what a page or a bullet keeps under it; answers its uuid
      write.moveIn(uuid)             a bullet set in under the bullet before it; write.moveOut(uuid) sets it out, after the one it
                                     sat under. Each answers how many writes it took (0: there was nowhere to move it)
      write.restore(uuid), write.deleteForGood(uuid)   Logseq's Recycle: a page brought back; deleted for good
-     write.setValue(uuid, ident, raw, { ref }), write.clearValue(uuid, ident)   old names of setNode or setText, and of clear,
-                                    kept until the places that call them are changed
      write.refused(what, error, then, { quiet })   the one way to say a refusal: a notice that says what was not done (what),
                                     why in everyday words, and what to do (then, a whole sentence, where the place knows
                                     it). Logseq's own error words go to the console, never into the notice. Answers the
@@ -61,6 +61,9 @@
      write.day(day)                 a day's journal page, made if there is none; answers its uuid
      write.dayPage(day)             the same, answered as { uuid, steps }: steps is 1 where the page had to be made (a step
                                     of Logseq's Undo of its own), else 0
+     write.unfold(uuid)             the bullets a bullet is folded under, unfolded, so it can be shown on its page; answers how
+                                    many: each is a step of Logseq's Undo, as an unfold by hand is (tried in Logseq 2.0.2, 28
+                                    November 2026: one Undo folded the bullet again and left the change made before it)
      write.undo()                   Logseq's Undo
    Logseq's calls as the running Logseq takes them (2.0.2, tried 27 November 2026), where its documentation says otherwise or
    nothing: deletePage and renamePage take a page's uuid (renamePage refuses a name: "Invalid page uuid"); several values go in
@@ -124,7 +127,12 @@ async function whole(run, mend) {
 const few = words => { const text = String(words ?? '').trim(); return text.length > 40 ? text.slice(0, 39) + '…' : text; };
 G.write = {
   setStatus: (uuid, title) => logseq.Editor.upsertBlockProperty(sure(uuid), 'logseq.property/status', String(title)),
-  remove: (uuid, isPage) => isPage ? logseq.Editor.deletePage(sure(uuid)) : logseq.Editor.removeBlock(sure(uuid)),
+  // A property of the person's own is deleted through dropProperty, with what it holds, whichever way the delete was started.
+  async remove(uuid, isPage) {
+    if (!isPage) return logseq.Editor.removeBlock(sure(uuid));
+    const [[ident] = []] = await G.read.q(`[:find ?i :where [?p :block/uuid #uuid "${sure(uuid)}"] [?p :db/ident ?i]]`);
+    return MINE.test(String(ident || '').replace(/^:/, '')) ? G.write.dropProperty(uuid) : logseq.Editor.deletePage(sure(uuid));
+  },
   // A day as Logseq's own date picker writes it: that day's start, in this Mac's time.
   setPriority: (uuid, title) => title ? logseq.Editor.upsertBlockProperty(sure(uuid), 'logseq.property/priority', String(title)) : logseq.Editor.removeBlockProperty(sure(uuid), 'logseq.property/priority'),
   setDeadline(uuid, day) {
@@ -185,7 +193,31 @@ G.write = {
     await logseq.Editor.upsertBlockProperty(at, ident, (prop ? prop.many : many) ? list : list[0], { reset: true, ...(ids ? { entityId: true } : {}) });
     return 1;
   },
-  dropProperty: uuid => logseq.Editor.deletePage(sure(uuid)),   // Logseq lets a plugin remove only its own properties by name; a property's page it deletes like any page
+  /* A property of the person's own deleted, with what it holds (F220 of the rundown, 28 November 2026). Logseq deletes a
+     property's page and takes the property off every node in one write, but a value in words or a web address is a bullet of
+     its own under the node that held it, and stays there as a bullet nobody wrote; and its Undo brings the property back
+     without the values, and without the tags that gave it (read in Logseq 2.0.2's own code, logseq.outliner.page/delete!, and
+     tried, 28 November 2026). So the property is first taken off each node that holds it, one write each, which deletes the
+     value with what is written under it as Logseq's own removal does; then off each tag that gives it; then its page is
+     deleted, as Logseq lets a plugin delete any page by its uuid. Answers the steps it took: that many steps of Logseq's Undo
+     bring back the property, every value and every tag that gave it (tried, 28 November 2026). Refused halfway, its first
+     steps are taken back. A property of Logseq's own is left to Logseq, which refuses it. */
+  async dropProperty(uuid) {
+    const at = sure(uuid), [[id, ident] = []] = await G.read.q(`[:find ?p ?i :where [?p :block/uuid #uuid "${at}"] [?p :db/ident ?i]]`), own = String(ident || '').replace(/^:/, '');
+    if (!MINE.test(own)) { await logseq.Editor.deletePage(at); return 1; }
+    // Every node holding it, one in Logseq's Recycle too, but for what stands on its own page, which goes with the page.
+    const [holders, tags] = await Promise.all([G.read.q(`[:find ?u :where [?b :${own} _] [?b :block/uuid ?u] [(not= ?b ${id})] (not [?b :block/page ${id}])]`),
+      G.read.q(`[:find ?t ?u :where [?t :logseq.property.class/properties ${id}] [?t :block/uuid ?u]]`)]);
+    const gives = tags.length ? await G.read.q(`[:find ?t ?o :where [?t :logseq.property.class/properties ?o] [(contains? #{${tags.map(([t]) => t).join(' ')}} ?t)]]`) : [];
+    let steps = 0;
+    return whole(async did => {
+      for (const [u] of holders) { await did(logseq.Editor.removeBlockProperty(String(u), own)); steps++; }
+      // A tag that will not let it go (one of Logseq's own) loses it with the page all the same, and Undo does not put it back there.
+      for (const [t, u] of tags) { try { await G.write.tagProperties(String(u), gives.filter(([one, o]) => one === t && o !== id).map(([, o]) => o)); } catch (error) { console.warn('Logseq Plugin: a tag kept a property being deleted', error); continue; } await did(Promise.resolve()); steps++; }
+      await did(logseq.Editor.deletePage(at)); steps++;
+      return steps;
+    });
+  },
   /* A tag moved: put under another tag (to), or to the top (to: ''), and taken from under the ones it sat under (from).
      Answers how many writes it took: that many steps of Logseq's Undo put the tag back. Only what changes something is
      written (the tag is not put under a tag it is under already, nor taken from under one it is not under), so each write
@@ -310,8 +342,6 @@ G.write = {
     return 1;
   },
   // Old names, kept until the places that call them are changed: one value is setNode (a node, a day, a set choice) or setText.
-  setValue: (uuid, ident, raw, { ref = false } = {}) => ref ? G.write.setNode(uuid, ident, raw) : G.write.setText(uuid, ident, raw),
-  clearValue: (uuid, ident) => G.write.clear(uuid, ident),
   /* A day's journal page, made when the graph has none. Making it is a write of its own, which Logseq's Undo keeps as a step:
      steps says whether that step was made, so the change the page was made for is taken back whole. */
   async dayPage(day) {
@@ -374,6 +404,17 @@ G.write = {
     const words = [`${String(what).replace(/[\s.:]+$/, '')}: ${why(error)}.`, error?.left, error?.then, then].filter(Boolean).join(' ');
     if (!quiet) G.say(words, 'warning');
     return words;
+  },
+  async unfold(uuid) {
+    const at = await logseq.Editor.getBlock(sure(uuid)), page = at?.page?.id;
+    let steps = 0;
+    for (let up = at?.parent?.id, seen = 0; up && up !== page && seen < 100; seen++) {
+      const above = await logseq.Editor.getBlock(up);
+      if (!above) break;
+      if (above['collapsed?']) { await logseq.Editor.setBlockCollapsed(above.uuid, false); steps++; }
+      up = above.parent?.id;
+    }
+    return steps;
   },
   undo: () => logseq.App.invokeExternalCommand('logseq.editor/undo'),
 };

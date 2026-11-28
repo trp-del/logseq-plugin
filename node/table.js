@@ -1,6 +1,7 @@
 /* NODE: the one table. Nodes in rows under named columns, as Ontology's table of properties drew them before the rebuild (0.5.17;
    the owner, 26 November 2026, "I like before version"): a head of column names, a press on one sorting the rows by it with an
-   arrow after its name (a second press turns the order round), hairlines between the rows and the columns, a tick box in the
+   arrow after its name (a second press turns the order round), a hairline under each row and none between the columns, as
+   Logseq's own tables stand in the calm look (F214 of the rundown, 28 November 2026), a tick box in the
    margin at each row's left, the last column's numbers at its right edge. Kept true while the graph changes.
      G.table(el, opts)   opts: columns: [{ key, word, cell(row) -> html, by(row) -> what it sorts by (a number or words),
                                width: the column's track (CSS grid), min: the least it takes in pixels, end: true for numbers
@@ -188,15 +189,15 @@ G.table = (el, opts) => {
   };
 };
 /* The look, measured on the table of 0.5.17: the words at the size of a window's lines, a row at least 32 tall, a hairline under
-   each row and between the columns, 4 and 12 of room in a cell, the head's names quiet and the sorted one in the ink and bold
+   each row (none between the columns, as Logseq's tables in the calm look), 4 and 12 of room in a cell, the head's names quiet and the sorted one in the ink and bold
    with its arrow after it, the tick boxes in a margin 36 wide at the left. */
 G.table.CSS = `
 .lk-table { position: relative; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding-left: 36px; box-sizing: border-box; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); color: var(--lk-text); }
 .lk-tgrid { min-width: var(--lk-min, 0px); }
 .lk-thead, .lk-trow { position: relative; display: grid; grid-template-columns: var(--lk-cols); align-items: center; min-height: 32px; border-bottom: 1px solid var(--lk-hair); }
-.lk-thead > *, .lk-trow > .lk-td { box-sizing: border-box; min-width: 0; padding: 4px 12px; border-left: 1px solid var(--lk-hair); }
-.lk-thead > :first-child, .lk-trow > .lk-td:first-of-type { border-left: 0; padding-left: 4px; }
-.lk-th { appearance: none; display: flex; align-items: center; height: 100%; margin: 0; border-top: 0; border-right: 0; border-bottom: 0; border-radius: 0; background: none; font: inherit; color: var(--lk-quiet); font-weight: 400; text-align: left; white-space: nowrap; cursor: pointer; }
+.lk-thead > *, .lk-trow > .lk-td { box-sizing: border-box; min-width: 0; padding: 4px 12px; }
+.lk-thead > :first-child, .lk-trow > .lk-td:first-of-type { padding-left: 4px; }
+.lk-th { appearance: none; display: flex; align-items: center; height: 100%; margin: 0; border: 0; border-radius: 0; background: none; font: inherit; color: var(--lk-quiet); font-weight: 400; text-align: left; white-space: nowrap; cursor: pointer; }
 .lk-th:hover, .lk-th:focus-visible { color: var(--lk-text); outline: none; }
 .lk-th:focus-visible { background: var(--lk-wash); }
 .lk-th.on { color: var(--lk-text); font-weight: 600; }
@@ -214,6 +215,7 @@ G.table.CSS = `
 .lk-td .lk-change::after { width: 1.05em; height: 1.05em; margin-left: 0; }   /* the ▾ at the size of the cell's words, as 0.5.17 drew it */
 .lk-td a[data-to] { cursor: pointer; }
 .lk-td a.lk-tag { font-size: inherit; }
+.lk-td > .lk-words a.lk-tag { display: inline; }   /* inside the cell's words, not a box of its own, so a tag cut at the cell's edge ends in "…" with them (a tag in a line is kept whole, node/line.js) */
 .lk-td .lk-sep { color: var(--lk-quiet); }
 .lk-td .lk-off { color: var(--lk-quiet); }
 .lk-table > .lk-tgrid > .lk-none { padding: 8px 4px; color: var(--lk-quiet); }
