@@ -441,7 +441,7 @@ function recentGroups(kinds) {
 }
 // The nodes an opened node's values name; and the sheet that says, after each of them, what that node is.
 const valued = editor => [...new Set([...editor.querySelectorAll(VALUE)].filter(a => a.closest('.lk-editor') === editor).map(a => a.dataset.uuid.toLowerCase()))];
-const valueTags = said => [...said].map(([uuid, tag]) => `.lk-editor ${VALUE.replace('[data-uuid]', `[data-uuid="${uuid}" i]`)}::after { content: "${String(tag).replace(/[\\"\n]/g, ' ')}"; display: inline-block; margin-left: .5em; font-family: var(--lk-tag-face); font-size: var(--lk-tag-size); color: var(--lk-quiet); }`).join('\n');
+const valueTags = said => [...said].map(([uuid, tag]) => `.lk-editor ${VALUE.replace('[data-uuid]', `[data-uuid="${uuid}" i]`)}::after { content: "${String(tag).replace(/[\\"\n]/g, ' ')}"; display: inline-block; text-indent: 0; margin-left: .5em; font-family: var(--lk-tag-face); font-size: var(--lk-tag-size); color: var(--lk-quiet); }`).join('\n');
 
 /* Logseq lends its editor (Experiments.Components.Editor) only inside a tree it hosts itself. Its guide (experiments_api_guide.md)
    gives it `page`, a page's name; the plugin hands it any node's uuid instead, a bullet's too, and Logseq 2.0.2 draws that node
@@ -1739,7 +1739,7 @@ const OPENED = `
    that does not fit there goes on between its words, its tag whole, never cut with an ellipsis (F203, F186: "Chase Checking…" at 204
    of 220, its tag Bank Account cut away). */
 .lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] { width: calc(100% + 16px) !important; }
-.lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref { white-space: normal; }
+.lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref { white-space: normal !important; overflow-wrap: break-word; padding-left: 16px; text-indent: -16px; }   /* its next lines start where its words do, past the arrow */
 .lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref::before { content: ""; display: inline-block; width: 12px; height: 14px; margin: 0 4px 0 0; vertical-align: -2px; background: var(--lk-off); -webkit-mask: ${ARROW} center / 8px 11px no-repeat; mask: ${ARROW} center / 8px 11px no-repeat; transition: transform .14s ease; cursor: pointer; }
 .lk-editor :is(.bottom-property-pill, .property-pair) .property-value-inner[data-type="node"] a.page-ref:hover::before { background: var(--lk-text); }
 @container lk-list (max-width: 300px) {
@@ -1792,13 +1792,17 @@ const OPENED = `
 .ls-page-title .lk-editor .block-tags { margin-top: 0 !important; min-height: 0 !important; }
 .ls-page-title .lk-editor .block-main-container { gap: 4px !important; }
 .ls-page-title .lk-editor .ls-block-right { margin-left: 0 !important; }
+/* A node's block never grows wider than the node: Logseq lets its words' column take its widest word or name (min-width auto), and
+   at 700 with both sidebars it stood 20 past the node's edge, its words, tags and values cut there. */
+.lk-editor .block-main-container > :not(.block-control-wrap) { min-width: 0; }
 /* A node opened from a row keeps its tag right after its title's words, where the closed line said it: Logseq lays the title's row
    as a column in a narrow place (the tag under the title, and for a page an empty line) and as a row at the wide window (the tag at
    the band's right end, 780 away), and shows a page title's tags only under the pointer (F224, F239). */
 .lk-row > .lk-open > .lk-editor .ls-page-title-container .ls-block-right > .block-tags { opacity: 1; }
-.lk-row > .lk-open > .lk-editor :is(.ls-page-title-container, .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container) .block-row { flex-direction: row !important; flex-wrap: wrap; align-items: flex-start !important; column-gap: 0 !important; }
-.lk-row > .lk-open > .lk-editor :is(.ls-page-title-container, .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container) .block-row > :first-child { flex: 0 1 auto !important; width: auto !important; min-width: 0; margin-right: .5em; }
-.lk-row > .lk-open > .lk-editor :is(.ls-page-title-container, .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container) .block-row > .ls-block-right { align-self: flex-start !important; height: 24px !important; align-items: center !important; }
+.lk-row > .lk-open > .lk-editor :is(.ls-page-title-container, .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container) .block-row { flex-direction: row !important; flex-wrap: wrap; align-items: flex-start !important; column-gap: .5em !important; }
+.lk-row > .lk-open > .lk-editor :is(.ls-page-title-container, .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container) .block-row > :first-child { flex: 0 1 auto !important; width: auto !important; min-width: 0; overflow-wrap: anywhere; }   /* only a word longer than the whole line breaks (at 700 with both sidebars "insurance" ran past the node's edge, cut) */
+.lk-row > .lk-open > .lk-editor :is(.ls-page-title-container, .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container) .block-row > .ls-block-right { align-self: flex-start !important; height: auto !important; min-height: 24px; max-width: 100%; align-items: center !important; }
+.lk-row > .lk-open > .lk-editor :is(.ls-page-title-container, .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container) .block-row > .ls-block-right :is(.block-tags, a.tag, a.tag *) { flex-wrap: wrap; min-width: 0; max-width: 100%; white-space: normal; text-align: start; }   /* a tag longer than the line goes on between its words, as on the closed line */
 /* In a list of Relations the row's own dot stays where it was while the node is open, before its day: Logseq's bullet for the
    node's first line is left out there. */
 .lk-list[data-viewed] > .lk-rows > .lk-row[data-open="1"] > .lk-open > .lk-editor:not(:has(.ls-page-title)) .ls-page-blocks .blocks-list-wrap[data-level="0"] > .ls-block > .block-main-container > .block-control-wrap .bullet-container { visibility: hidden !important; }`;
