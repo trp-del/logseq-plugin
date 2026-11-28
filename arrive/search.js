@@ -291,9 +291,9 @@ G.part({
         return groupsOf(got.rows, got.near || []);
       };
       // Where a result's day stands, chosen from a result's right-click and kept on this Mac.
-      const AT = 'lk.search-date-at';
-      const dayStart = () => { try { return win.localStorage.getItem(AT) === 'start'; } catch (error) { return false; } };
-      const more = () => [{ gap: true }, ...G.listview.dayPlaces(dayStart(), start => { try { win.localStorage.setItem(AT, start ? 'start' : 'end'); } catch (error) { /* this sitting only */ } for (const one of boxes) if (one.holder.isConnected) one.again(); })];
+      const at = G.touch.kept('lk.search-date-at', 'end');   // through the one keeper (ground/touch.js)
+      const dayStart = () => at.get() === 'start';
+      const more = () => [{ gap: true }, ...G.listview.dayPlaces(dayStart(), start => { at.set(start ? 'start' : 'end'); for (const one of boxes) if (one.holder.isConnected) one.again(); })];
       const list = G.node.listing(rel, read, { few: 8, dayStart, more, next: group => { box.upTo.set(group.key, (box.upTo.get(group.key) || STEP) + STEP); again(); }, press: (row, event) => { G.touch.open(row.dataset.uuid, event.shiftKey); return true; },
         key: (row, event) => { if (event.key !== 'Enter') return false; G.touch.open(row.dataset.uuid, event.shiftKey); return true; } });
       // Every typed word found in a row is marked, by the list's own marker (G.node.hit), in the one look of every list.

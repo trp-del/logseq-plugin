@@ -8,10 +8,11 @@
      G.listview.shape(state, list, names, today), head(...), items(...), paint(el, item), act(state, event)   used by the listing */
 (function () {
 const G = window.PluginDoor, V = G.view, D = G.days, W = G.words;
-const store = (key, fallback) => {
+const store = (key, fallback) => {   // through the one keeper (ground/touch.js), read once and held while the plugin runs
+  const keep = G.touch.kept(key, fallback);
   let kept = null;
-  const read = () => { if (kept == null) { try { kept = JSON.parse(G.host().defaultView.localStorage.getItem(key) || 'null') ?? fallback; } catch (error) { kept = fallback; } } return kept; };
-  return { get: read, set(value) { kept = value; try { G.host().defaultView.localStorage.setItem(key, JSON.stringify(value)); } catch (error) { /* kept for this sitting only */ } } };
+  const read = () => { if (kept == null) kept = keep.get() ?? fallback; return kept; };
+  return { get: read, set(value) { kept = value; keep.set(value); } };
 };
 const views = store('lk.views', {}), orders = store('lk.lists-order', {}), seen = store('lk.seen', {});
 const reads = store('lk.reads', {}), oneEnd = store('lk.one-end', []);   // how a property reads on the pages it points to, by the person; the properties not listed there at all

@@ -37,10 +37,11 @@ let close = null;
 // The tags folded in the lists of tags, by name, kept on this Mac.
 const FOLDED = 'lk.tags-folded';
 let folded = null;
-const kept = () => { if (!folded) { try { folded = new Set(JSON.parse(G.host().defaultView.localStorage.getItem(FOLDED) || '[]')); } catch (error) { folded = new Set(); } } return folded; };
+const keep = G.touch.kept(FOLDED, []);   // through the one keeper (ground/touch.js)
+const kept = () => { if (!folded) { const was = keep.get(); folded = new Set(Array.isArray(was) ? was : []); } return folded; };
 G.folds = {
   shut: name => kept().has(name),
-  set(name, on) { if (on) kept().add(name); else kept().delete(name); try { G.host().defaultView.localStorage.setItem(FOLDED, JSON.stringify([...kept()])); } catch (error) { /* kept for this run only */ } },
+  set(name, on) { if (on) kept().add(name); else kept().delete(name); keep.set([...kept()]); },
 };
 G.menu = (at, items, opts = {}) => { close?.(); return make(at, items, opts, null); };
 function make(at, items, opts, parent) {

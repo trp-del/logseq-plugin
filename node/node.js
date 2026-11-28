@@ -30,8 +30,8 @@ const ARROW = '<svg viewBox="0 0 192 512" fill="currentColor" aria-hidden="true"
 // The thin arrow Relations' heads had before the rebuild: on the section's line, a list's head and a group's line.
 const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg>';
 const FOLDED = 'lk.folded';   // the lists the person keeps folded, by their key, kept across pages and restarts
-const folded = (() => { let set = null; const read = () => { if (!set) { try { set = new Set(JSON.parse(G.host().defaultView.localStorage.getItem(FOLDED) || '[]')); } catch (error) { set = new Set(); } } return set; };
-  return { has: key => read().has(key), flip(key) { const s = read(); if (!s.delete(key)) s.add(key); try { G.host().defaultView.localStorage.setItem(FOLDED, JSON.stringify([...s])); } catch (error) { /* kept for this session only */ } } }; })();
+const folded = (() => { const keep = G.touch.kept(FOLDED, []); let set = null; const read = () => { if (!set) { const was = keep.get(); set = new Set(Array.isArray(was) ? was : []); } return set; };   // through the one keeper (ground/touch.js)
+  return { has: key => read().has(key), flip(key) { const s = read(); if (!s.delete(key)) s.add(key); keep.set([...s]); } }; })();
 
 // ---- a node opened in place
 let within = null, offKeys = null, count = 0;   // the opened node the person is in (its holder); what stops the keys being watched
