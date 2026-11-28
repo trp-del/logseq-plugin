@@ -2048,7 +2048,7 @@ ${AREA} .ls-page-title-container${OUT} { font-size: 30px !important; line-height
 ${AREA} .ls-page-title-container${OUT} .block-content-or-editor-inner { font-size: inherit !important; line-height: inherit !important; }
 ${AREA} .ls-page-title-container${OUT} :is(.block-title-wrap, .editor-inner textarea) { font-weight: 600 !important; letter-spacing: -.015em; }
 /* The plugin's own pages (Ontology, Todo, the Recycle list) title the same way as Logseq's. */
-.lk-page > .lk-page-title { font-size: 30px; line-height: 1.3; letter-spacing: -.015em; }
+.lk-page > .lk-page-title { font-size: 30px; line-height: 1.3; letter-spacing: -.015em; padding: 2px 0 0 10px; }   /* on Logseq's title edge and baseline: its page stands 8 in, its title row 2 more, and its words 2 lower */
 #journals .journal-item { border-bottom-color: transparent !important; }`,
   /* A page's title without the two presses Logseq shows over it under the pointer, "Add icon" and "Set property" (the owner,
      27 November 2026: "hide add property and set icon on a page"). A tag's and a property's page keep theirs. */
