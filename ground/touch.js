@@ -421,7 +421,10 @@ function recentGroups(kinds) {
 const valued = editor => [...new Set([...editor.querySelectorAll(VALUE)].filter(a => a.closest('.lk-editor') === editor).map(a => a.dataset.uuid.toLowerCase()))];
 const valueTags = said => [...said].map(([uuid, tag]) => `.lk-editor ${VALUE.replace('[data-uuid]', `[data-uuid="${uuid}" i]`)}::after { content: "${String(tag).replace(/[\\"\n]/g, ' ')}"; display: inline-block; margin-left: .5em; font-family: var(--lk-tag-face); font-size: var(--lk-tag-size); color: var(--lk-quiet); }`).join('\n');
 
-/* Logseq lends its editor (Experiments.Components.Editor: any node by its uuid) only inside a tree it hosts itself. One piece
+/* Logseq lends its editor (Experiments.Components.Editor) only inside a tree it hosts itself. Its guide (experiments_api_guide.md)
+   gives it `page`, a page's name; the plugin hands it any node's uuid instead, a bullet's too, and Logseq 2.0.2 draws that node
+   whole with what is under it (so every node opened in place since 25 November 2026; tried again on a bullet's uuid, 28
+   November 2026). An update of Logseq that holds to its guide would take this away without a word in its changelog. One piece
    is kept there (registerDaemonRenderer) and puts an editor into each element asked for (createPortal). Logseq shows a piece
    added to its tree only when it next draws its window anew, so the window's address is marked and unmarked once after the
    start: drawn anew in place, no page change, no step added to Back, and never while a bullet is being written. */
