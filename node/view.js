@@ -232,7 +232,7 @@ G.listview.CSS = `
 .lk-newtab { font-size: var(--lk-small); }
 .lk-today { font-size: var(--lk-small); color: var(--lk-quiet); white-space: nowrap; }
 .lk-dots, .lk-set { appearance: none; border: 0; background: none; padding: 0; font: inherit; cursor: pointer; color: var(--lk-quiet); }
-.lk-dots { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 2px; border-radius: 6px; opacity: .55; }
+.lk-dots { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-left: 2px; border-radius: var(--lk-corner); opacity: .55; }
 .lk-dots:hover, .lk-dots:focus-visible { opacity: 1; background: var(--lk-wash); outline: none; }
 .lk-head-end { flex: none; margin-left: auto; display: inline-flex; align-items: baseline; gap: 12px; padding-left: 12px; white-space: nowrap; line-height: 24px; }
 .lk-head-end .lk-span { margin-left: 0; padding-left: 0; font-size: var(--lk-small); color: var(--lk-quiet); font-variant-numeric: tabular-nums; }
@@ -248,7 +248,7 @@ G.listview.CSS = `
 @container lk-list (max-width: 300px) { .lk-head-end:not(:has(> :not(.lk-span)))::before { content: none; } }
 .lk-set { font-size: var(--lk-small); }
 .lk-set:hover, .lk-set:focus-visible { color: var(--lk-text); outline: none; }
-.lk-group-head, .lk-since { display: flex; align-items: center; gap: var(--lk-mark-gap); min-height: var(--lk-line-h); margin: 6px 0 0 calc(var(--lk-daycol, 0px)); color: var(--lk-quiet); font-size: var(--lk-line-size); cursor: default; border-radius: 6px; }
+.lk-group-head, .lk-since { display: flex; align-items: center; gap: var(--lk-mark-gap); min-height: var(--lk-line-h); margin: 6px 0 0 calc(var(--lk-daycol, 0px)); color: var(--lk-quiet); font-size: var(--lk-line-size); cursor: default; border-radius: var(--lk-corner); }
 .lk-group-head:first-child { margin-top: 0; }
 .lk-group-head:focus-visible { outline: none; background: var(--lk-wash); }
 .lk-group-head .lk-fold { opacity: 1; margin-top: 0; }

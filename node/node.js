@@ -717,7 +717,7 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
 /* The tick for all stands in the mark's box where the head's arrow stands, which gives way to it as a row's arrow does. */
 .lk-list-head > .lk-list-name > .lk-tick-all { margin: 0 var(--lk-mark-gap) 0 calc(0px - var(--lk-mark-box) - var(--lk-mark-gap)); align-self: center; }   /* the tick box fills the mark's box, 16 wide, 4 before the words */
 .lk-list[data-picking] > .lk-list-head > .lk-fold { visibility: hidden; }
-.lk-row.lk-picked > .lk-line { background: var(--lk-wash); border-radius: 6px; }
+.lk-row.lk-picked > .lk-line { background: var(--lk-wash); border-radius: var(--lk-corner); }
 .lk-said { font-weight: 500; }
 /* What a list's head says of its nodes ("4 Transfers", the kinds with their counts) is a size under the lines it heads, in every place (the owner, 26 November 2026). */
 .lk-list-head .lk-said, .lk-list-head .lk-tabs { font-size: var(--lk-line-size); }
@@ -725,7 +725,7 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
 .lk-list-name .lk-tag { margin-left: .5em; font-size: var(--lk-small); }
 .lk-span { margin-left: auto; padding-left: 12px; font-size: var(--lk-small); color: var(--lk-off); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Where a found node holds the words: the property and its values under its line, on the words' own edge. */
-.lk-row > .lk-found { grid-column: 3; min-width: 0; padding: 0 6px 4px 20px; font-size: 14px; line-height: 21px; }
+.lk-row > .lk-found { grid-column: 3; min-width: 0; padding: 0 6px 4px 20px; font-size: var(--lk-line-size); line-height: 21px; }
 .lk-list:has(> .lk-rows > .lk-row > .lk-line > .lk-dayin) > .lk-rows > .lk-row > .lk-found { padding-left: calc(20px + var(--lk-dayin, 54px) + 12px); }
 .lk-row[data-open] > .lk-found { display: none; }
 .lk-found .lk-found-rest { display: block; margin: 0; }
