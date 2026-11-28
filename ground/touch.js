@@ -111,7 +111,8 @@
                               screen put back after. Answers what taken() answers once Logseq has made the node, or null when
                               it has not within patience; refuses, with nothing pasted, where the bullet could not be opened.
                               ground/write.js addFile is what a part calls
-     touch.HIDES              the stylesheet that takes away Logseq's own lists where the plugin's stand */
+     touch.HIDES              the stylesheet that takes away Logseq's own lists where the plugin's stand, and Logseq's Unlinked
+                              references under every page */
 (function () {
 const G = window.PluginDoor;
 const host = () => G.host();
@@ -1599,6 +1600,7 @@ const HIDES_TAGS = `.ls-page-title .ls-block:has(> .lk-place:not(:empty)) > .is-
 .block-row > .ls-block-right:has(> .lk-place-end) { align-self: center !important; max-width: 100%; margin-left: 0 !important; gap: 0 !important; }`;
 const HIDES = `
 ${PAGE}:has(.lk-relpage) .references, ${PAGE}:has(.lk-relpage) .ls-bidirectional-properties { display: none !important; }
+${PAGE} :is(.unlinked-references, .fade-in:has(> .unlinked-references)) { display: none !important; }   /* Logseq's Unlinked references, under every page (the owner, 27 November 2026: "Remoe unlinked references") */
 .lk-open ${PAGE} .references, .lk-open ${PAGE} .unlinked-references, .lk-open ${PAGE} .ls-bidirectional-properties { display: none !important; }`;
 
 /* Logseq's editor draws a node as a whole page: a wide margin under it, the path to it above, a large title. Opened in a row it
