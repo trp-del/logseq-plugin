@@ -92,6 +92,7 @@
                               journals, a page of the plugin's own). The same read as touch.beside.mainPage()
      touch.SPLIT              the stylesheet for the sidebar as the right half
      touch.tagFirstProperties(base)   the properties of the node's tags at the top of Logseq's list for adding a property
+     touch.actingBlocks()             the uuids of the bullet being written, else the selected ones, read from the screen
      touch.actingNode()               the uuid of the bullet being written, else the first selected, else the page on screen
      touch.menuItem(label, run, { page })   an item in a bullet's right-click menu and in a page's (page: false, not in a page's): run({ uuid }) or run({ page })
      touch.menuLines(base, isHidden, offer)   Logseq's menus' lines, hidden ones left out; a right-click on one is offered
@@ -1746,12 +1747,19 @@ function tagFirstProperties(base) {
       else if (event.key === 'Enter' && st.lit >= 0) { const i = st.lit; mine(); choose(i); }
     }, true);
 }
-/* The node a key or a list is acting on: the bullet being written, else the first one selected, else the page on screen. */
+/* The bullets a key or a list acts on, read from the screen: the one being written (the text box in focus inside a bullet), else the
+   ones selected. Logseq's getCurrentBlock and getSelectedBlocks go on answering with the bullet last written or selected on
+   another page, long after (tried in Logseq 2.0.2, 29 November 2026: the same bullet after Escape and after going to another
+   page), so a key pressed with nothing chosen would have acted on a bullet out of sight. */
+function actingBlocks() {
+  const doc = host(), active = doc.activeElement, editing = active?.tagName === 'TEXTAREA' ? active.closest('.ls-block[blockid]') : null;
+  if (editing) return [editing.getAttribute('blockid')];
+  return [...doc.querySelectorAll('.ls-block.selected[blockid]')].map(block => block.getAttribute('blockid'));
+}
+/* The node a list is acting on: the bullet being written, else the first selected, else the page on screen. */
 async function actingNode() {
-  const editing = await logseq.Editor.getCurrentBlock().catch(() => null);
-  if (editing?.uuid) return String(editing.uuid);
-  const picked = await logseq.Editor.getSelectedBlocks().catch(() => null);
-  if (picked?.[0]?.uuid) return String(picked[0].uuid);
+  const [first] = actingBlocks();
+  if (first) return String(first);
   const page = await logseq.Editor.getCurrentPage().catch(() => null);
   return page?.uuid ? String(page.uuid) : '';
 }
@@ -2901,5 +2909,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

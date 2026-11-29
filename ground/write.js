@@ -8,6 +8,7 @@
      write.addTask(words, day)      a new bullet at the end of today's journal, its status Todo, its Deadline the day when one is given; answers its uuid
      write.setPriority(uuid, title) a task's priority by its name, or taken off with none
      write.setDeadline(uuid, day)   a task's deadline, or taken off with 0
+     write.setScheduled(uuid, day)  a task's scheduled day, or taken off with 0
      write.setNode(uuid, ident, id) a node (or a day's journal page) put under one of the person's properties
      write.newTag(name)             a new tag of the person's, at the top; answers its uuid (made in ground/touch.js)
      write.untag(uuid, tag)         one of the person's tags taken off a node
@@ -130,9 +131,8 @@ const few = words => { const text = String(words ?? '').trim(); return text.leng
 G.write = {
   /* A heading's size on bullets: 1 to 6 sets it, 0 takes it off (Logseq's own property: a whole number 1 to 6 is a heading, none is plain; tried in 2.0.2). */
   async setHeading(level) {
-    // The bullet being written, else the ones selected
-    const editing = await logseq.Editor.getCurrentBlock().catch(() => null);
-    const uuids = editing?.uuid ? [editing.uuid] : ((await logseq.Editor.getSelectedBlocks().catch(() => null)) || []).map(block => block.uuid).filter(Boolean);
+    // The bullet being written, else the ones selected, as the screen shows them (touch.actingBlocks): none, and nothing is written
+    const uuids = G.touch.actingBlocks();
     for (const uuid of uuids) await (level ? logseq.Editor.upsertBlockProperty(sure(uuid), 'logseq.property/heading', level) : logseq.Editor.removeBlockProperty(sure(uuid), 'logseq.property/heading'));
   },
   setStatus: (uuid, title) => logseq.Editor.upsertBlockProperty(sure(uuid), 'logseq.property/status', String(title)),
@@ -144,6 +144,11 @@ G.write = {
   },
   // A day as Logseq's own date picker writes it: that day's start, in this Mac's time.
   setPriority: (uuid, title) => title ? logseq.Editor.upsertBlockProperty(sure(uuid), 'logseq.property/priority', String(title)) : logseq.Editor.removeBlockProperty(sure(uuid), 'logseq.property/priority'),
+  setScheduled(uuid, day) {
+    if (!day) return logseq.Editor.removeBlockProperty(sure(uuid), 'logseq.property/scheduled');
+    if (!G.days.valid(day)) throw no('that is not a day');
+    return logseq.Editor.upsertBlockProperty(sure(uuid), 'logseq.property/scheduled', new Date(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100).getTime());
+  },
   setDeadline(uuid, day) {
     if (!day) return logseq.Editor.removeBlockProperty(sure(uuid), 'logseq.property/deadline');
     if (!G.days.valid(day)) throw no('that is not a day');

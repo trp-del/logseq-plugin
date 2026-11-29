@@ -18,11 +18,11 @@ function start(base) {
   const unseen = uuid => {
     if (quiet.has(uuid)) return quiet.get(uuid) || [];
     quiet.set(uuid, null);
-    G.read.hiddenEmpties(uuid).then(props => { quiet.set(uuid, props); if (at?.uuid === uuid) at = { ...at, extra: props }; else if (last?.isConnected && !button) consider(last); }, () => quiet.set(uuid, []));
+    Promise.all([G.read.hiddenEmpties(uuid), G.read.taskEmpties(uuid)]).then(([given, own]) => [...given, ...own]).then(props => { quiet.set(uuid, props); if (at?.uuid === uuid) at = { ...at, extra: props }; else if (last?.isConnected && !button) consider(last); }, () => quiet.set(uuid, []));
     return [];
   };
   base.onStop(G.touch.changed(() => quiet.clear()));
-  const fill = (uuid, prop) => G.pick.value(button, prop, (set, before = 0) => G.undo.after(uuid, set(uuid).then(made => made + before)).catch(error => {
+  const fill = (uuid, prop) => (prop.builtin ? G.pick.builtin : G.pick.value)(button, prop, (set, before = 0) => G.undo.after(uuid, set(uuid).then(made => made + before)).catch(error => {
     const left = before + (Number(error?.steps) || 0);
     if (left) G.undo.mark(uuid, left);
     G.write.refused('The value could not be written', error, before ? 'The new page was made all the same; the Undo arrow takes it away.' : '');

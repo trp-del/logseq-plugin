@@ -558,6 +558,22 @@ async function tagProps(uuid) {
   return out;
 }
 
+/* A task's own properties that Logseq hides while they are empty, for the + that offers them (the owner, 29 November 2026: "the +
+   to add properties hidden when empty should appear on bullets"): Priority, Scheduled and Deadline, whichever the task has not
+   set. A task is a node with a status or the Task tag. [{ builtin: 'priority' | 'scheduled' | 'deadline', title }]; none for a node that is no task. */
+async function taskEmpties(uuid) {
+  const at = await node(uuid);
+  if (!at) return [];
+  const [[task] = [], held] = await Promise.all([
+    q(`[:find ?x :where (or-join [?x] [${at.id} :logseq.property/status ?x] (and [${at.id} :block/tags ?x] [?x :db/ident :logseq.class/Task]))]`),
+    q(`[:find ?a :where [${at.id} ?a _] [(contains? #{:logseq.property/priority :logseq.property/scheduled :logseq.property/deadline} ?a)]]`)]);
+  if (!task) return [];
+  const has = new Set(held.map(([a]) => bare(a).replace(/^logseq\.property\//, '')));
+  return [['priority', 'Priority'], ['scheduled', 'Scheduled'], ['deadline', 'Deadline']].filter(([key]) => !has.has(key)).map(([builtin, title]) => ({ builtin, title }));
+}
+// The choices of a task's priority, in Logseq's order (Low, Medium, High, Urgent).
+const priorities = () => once('priorities', async () => (await q('[:find ?t ?o :where [?p :db/ident :logseq.property/priority] [?v :block/closed-value-property ?p] [?v :block/title ?t] [(get-else $ ?v :block/order "") ?o]]')).sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)).map(([t]) => String(t)));
+
 // The page of a name, as Logseq keeps names (small letters); one in the Recycle is answered too, and said to be gone.
 async function pageNamed(name) {
   const low = String(name || '').trim().toLowerCase();
@@ -936,5 +952,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { hiddenEmpties, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { hiddenEmpties, taskEmpties, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

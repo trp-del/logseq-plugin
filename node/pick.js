@@ -8,6 +8,7 @@
    the arrow does. Picking ends with Escape, the ×, or an action done.
      G.pick.bar(state, box, made)     the bar of a list, kept true
      G.pick.act(state, event)         a press on a tick box or the bar; true when taken
+     G.pick.builtin(at, prop, take)   a task's own Priority, Scheduled or Deadline asked for, as value() asks for a property's
      G.pick.value(at, prop, take)     a value asked for, by the property's kind: its set choices where it has them, a node, yes or
                                       no, a day, a day and a time, a number, words. take(write, before) is given write(uuid),
                                       which writes it on one node and answers the steps of Undo that took, and before: the steps
@@ -101,6 +102,18 @@ async function value(at, prop, take) {
     if (type === 'number' && !Number.isFinite(written)) { G.say(`“${words}” is not a number.`, 'warning'); return; }
     one(uuid => G.write.setText(uuid, prop.ident, written));
   } });
+}
+/* A task's own property asked for, by its kind (the + under a node offers them where Logseq hides them while empty): Priority from its
+   choices, Scheduled and Deadline as a day (Today, Tomorrow, or one typed). take as for value(). */
+async function builtin(at, prop, take) {
+  const one = write => take(async uuid => { await write(uuid); return 1; }, 0);
+  if (prop.builtin === 'priority') {
+    const choices = await G.read.priorities();
+    return void G.menu(at, (choices.length ? choices : ['Low', 'Medium', 'High', 'Urgent']).map(word => ({ word, take: () => one(uuid => G.write.setPriority(uuid, word)) })), { find: 'A priority' });
+  }
+  const set = prop.builtin === 'scheduled' ? G.write.setScheduled : G.write.setDeadline, today = G.days.number(new Date()), on = day => one(uuid => set(uuid, day));
+  G.menu(at, [{ word: 'Today', take: () => on(today) }, { word: 'Tomorrow', take: () => on(G.days.shift(today, 1)) }, { word: 'Next week', take: () => on(G.todo.nextWeek(today)) }], { find: 'A day: Oct 7, 2026-10-07',
+    enter: words => { const day = G.days.typed(words); if (day) on(day); else G.say(`“${words}” is not a day I can read. Try Oct 7 or 2026-10-07.`, 'warning'); } });
 }
 async function askProperty(at, title, take, only = null) {
   const { props } = await G.read.schema();
@@ -254,7 +267,7 @@ function act(state, event) {
   else if (what === 'delete-yes') { delete el.dataset.asking; const rows = new Map(box.lkList.rows.map(one => [one.uuid, one])), plan = el.lkDelete || { uuids, forGood: false }; run(state, box, plan.uuids, n => `${nodes(n)} deleted`, async uuid => { await G.write.remove(uuid, !!rows.get(uuid)?.isPage); return 1; }, 0, !plan.forGood); }
   return true;
 }
-G.pick = { bar, act, value, askProperty, askTag, askNode };
+G.pick = { bar, act, value, builtin, askProperty, askTag, askNode };
 G.pick.CSS = `
 .lk-pickbar { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; margin: 4px 0 6px; padding: 4px 8px; border-radius: var(--lk-corner-float); background: var(--lk-wash); font-size: var(--lk-line-size); }
 .lk-pick-n { font-size: var(--lk-words-size); font-weight: 600; margin: 0 2px 0 4px; font-variant-numeric: tabular-nums; }
