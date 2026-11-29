@@ -8,12 +8,13 @@
 (function () {
 const G = window.PluginDoor, D = G.days;
 const due = (day, today = D.number(new Date())) => day === today ? 'due today' : `${day < today ? 'was due' : 'due'} ${D.short(day, today)}`;
-const shows = held => held && (held.task || held.done || held.image || held.pdf || held.file || held.due);
+const shows = held => held && (held.task || held.done || held.image || held.pdf || held.video || held.file || held.due);
 const said = held => {
   const words = [];
   if (held.done) words.push(`${held.done} of ${held.task + held.done} tasks under it done`); else if (held.task) words.push(`${held.task} unfinished ${held.task === 1 ? 'task' : 'tasks'} under it`);
   if (held.image) words.push(`${held.image} ${held.image === 1 ? 'picture' : 'pictures'}`);
   if (held.pdf) words.push(`${held.pdf} ${held.pdf === 1 ? 'PDF' : 'PDFs'}`);
+  if (held.video) words.push(`${held.video} ${held.video === 1 ? 'video' : 'videos'}`);
   if (held.file) words.push(`${held.file} ${held.file === 1 ? 'file' : 'files'}`);
   if (held.due) words.push(due(held.due));
   return words.join(' · ');
@@ -23,6 +24,7 @@ function html(held) {
   if (held.done) parts.push(pair(held.task ? 'circle' : 'circle-check', `${held.done}/${held.task + held.done}`)); else if (held.task) parts.push(pair('circle', held.task));
   if (held.image) parts.push(pair('photo', held.image));
   if (held.pdf) parts.push(pair('file-type-pdf', held.pdf));
+  if (held.video) parts.push(pair('video', held.video));
   if (held.file) parts.push(pair('file', held.file));
   if (held.due) parts.push(`${parts.length > 1 ? '<span class="lk-sep" aria-hidden="true">·</span>' : ''}<span>${G.esc(due(held.due))}</span>`);
   return parts.join('');
@@ -31,6 +33,7 @@ G.part({
   key: 'folded', title: 'What a folded bullet holds', about: 'After a folded bullet’s words: its unfinished tasks, the files right under it and the nearest day due.',
   start(base) {
     base.style('folded', `${G.touch.FOLDED}
+.asset-container img { outline: 1px solid var(--lk-hair); outline-offset: -1px; }
 .lk-held-note { display: inline-flex; align-items: baseline; gap: .25em; margin-left: .5em; white-space: nowrap; user-select: none; cursor: default; font-size: var(--lk-small); color: var(--lk-quiet); font-weight: 400; }
 .lk-held-note .lk-pair > :first-child { align-self: center; width: 14px; height: 14px; }
 .lk-held-note .lk-pair { display: inline-flex; align-items: baseline; gap: .15em; }
