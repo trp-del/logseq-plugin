@@ -60,7 +60,7 @@ G.part({
         const el = G.host().createElement('span');
         el.className = 'lk-held-note'; el.contentEditable = 'false'; el.dataset.held = key; el.title = said(now); el.innerHTML = html(now);
         for (const type of ['mousedown', 'pointerdown', 'click']) el.addEventListener(type, event => event.stopPropagation());
-        el.addEventListener('contextmenu', event => { event.preventDefault(); event.stopPropagation(); G.menu(el, [{ word: 'Hide this note', take: () => toggle(spot.uuid) }]); });
+        el.addEventListener('contextmenu', event => { event.preventDefault(); event.stopPropagation(); G.menu(el, [{ word: 'Hide the info at the end', take: () => toggle(spot.uuid) }]); });
         spot.put(el);
       }
       if (missing.length) read(missing);
@@ -79,7 +79,7 @@ G.part({
       for (const uuid of uuids) held.set(uuid, found.get(uuid) || null);
       draw();
     };
-    G.touch.menuItem('Hide or show what it holds', asked => { if (asked?.uuid) toggle(asked.uuid); }, { page: false });
+    G.touch.menuItem('Hide or show the info at the end', asked => { if (asked?.uuid) toggle(asked.uuid); }, { page: false });
     base.onStop(G.touch.watch(draw));
     // What a folded bullet holds (statuses, days, files) is not changed by bullets' words alone (F88).
     base.onStop(G.touch.changed(what => { if (what?.words) return; held.clear(); draw(); }));

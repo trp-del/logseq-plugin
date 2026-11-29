@@ -49,14 +49,14 @@ const CHECKS = [
     const note = () => page.evaluate(() => !!document.querySelector('.ls-block[data-collapsed="true"] .lk-held-note'));
     const start = await note();
     await page.click('.lk-held-note', { button: 'right' }); await sleep(500);
-    const asked = await page.locator('text=Hide this note').count();
-    await page.click('text=Hide this note'); await sleep(1500);
+    const asked = await page.locator('text=Hide the info at the end').count();
+    await page.click('text=Hide the info at the end'); await sleep(1500);
     const gone = !(await note()), other = await page.evaluate(() => !!document.querySelector('.ls-block'));
     const kept = await frame().evaluate(() => PluginDoor.touch.keptParts('lk.folded-hidden', 300).keys().length);
     await frame().evaluate(id => PluginDoor.touch.keptParts('lk.folded-hidden', 300).drop(id), FOLDED);   // as the bullet's menu line does
     await frame().evaluate(() => document.dispatchEvent(new Event('mouseup'))); await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(3000);
     // and Logseq's own bullet menu has the line that brings it back, and puts it away again
-    const bullet = `.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, line = 'text=Hide or show what it holds';
+    const bullet = `.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, line = 'text=Hide or show the info at the end';
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2500);
     await page.click(bullet, { button: 'right' }); await sleep(600); const menu = await page.locator(line).count(); await page.click(line); await sleep(1200); const off = !(await note());
     await page.click(bullet, { button: 'right' }); await sleep(600); await page.click(line); await sleep(1200); const on = await note();
