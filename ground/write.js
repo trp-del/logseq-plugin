@@ -128,6 +128,13 @@ async function whole(run, mend) {
 }
 const few = words => { const text = String(words ?? '').trim(); return text.length > 40 ? text.slice(0, 39) + '…' : text; };
 G.write = {
+  /* A heading's size on bullets: 1 to 6 sets it, 0 takes it off (Logseq's own property: a whole number 1 to 6 is a heading, none is plain; tried in 2.0.2). */
+  async setHeading(level) {
+    // The bullet being written, else the ones selected
+    const editing = await logseq.Editor.getCurrentBlock().catch(() => null);
+    const uuids = editing?.uuid ? [editing.uuid] : ((await logseq.Editor.getSelectedBlocks().catch(() => null)) || []).map(block => block.uuid).filter(Boolean);
+    for (const uuid of uuids) await (level ? logseq.Editor.upsertBlockProperty(sure(uuid), 'logseq.property/heading', level) : logseq.Editor.removeBlockProperty(sure(uuid), 'logseq.property/heading'));
+  },
   setStatus: (uuid, title) => logseq.Editor.upsertBlockProperty(sure(uuid), 'logseq.property/status', String(title)),
   // A property of the person's own is deleted through dropProperty, with what it holds, whichever way the delete was started.
   async remove(uuid, isPage) {

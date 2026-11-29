@@ -1258,7 +1258,7 @@ const said = new Map();   // the plugin's own commands, for a place that lists t
    bullet is being written (its commands guide; tried in Logseq 2.0.2, 27 November 2026: the key ran its command outside a
    bullet, and typed in a bullet it stayed letters). A command the plugin gives no key is left as it was, so that a key the
    person gives it in Logseq's Keymap works wherever they are. */
-const command = (name, label, run, keys) => { said.set(name, { name, label, run }); return logseq.App.registerCommandPalette({ key: name, label, keybinding: keys ? { mode: 'non-editing', binding: keys } : { binding: [] } }, run); };
+const command = (name, label, run, keys, mode = 'non-editing') => { said.set(name, { name, label, run }); return logseq.App.registerCommandPalette({ key: name, label, keybinding: keys ? { mode, binding: keys } : { binding: [] } }, run); };
 const commands = () => { const keys = new Map(palette().map(one => [one.id.split('/').pop(), one.key])); return [...said.values()].map(one => ({ ...one, key: keys.get(one.name) || '' })); };
 /* Logseq's own commands, as its palette lists them, each { id, label, key, run }: the key it has (as the Mac's marks, "⌘⇧K",
    or two letters one after another, "g j"); run as its palette runs it, by its id (a plugin's own by its action). The plugin's

@@ -14,6 +14,22 @@ const CHECKS = [
   ['a bullet with nothing under it has no note', page => page.evaluate(() => ![...document.querySelectorAll('.ls-block')].some(b => /nothing under it/.test(b.innerText) && b.querySelector(':scope > .block-main-container .lk-held-note')))],
   ['a picture has a thin grey outline', async page => { await unfold(page); return page.evaluate(() => { const s = getComputedStyle(document.querySelector('.asset-container img')); return (s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) === 1) || s.outline; }); }],
   ['a picture’s words are the page’s size and grey', page => page.evaluate(() => { const t = document.querySelector('.asset-title-slot'), b = [...document.querySelectorAll('.ls-block .block-content-inner, .ls-block .inline')].find(e => /Drag items/.test(e.innerText)); const s = getComputedStyle(t); return (b && s.fontSize === getComputedStyle(b).fontSize && s.opacity === '1') || `${s.fontSize} ${s.opacity} vs ${b ? getComputedStyle(b).fontSize : 'none'}`; })],
+  ['Cmd-2 makes the bullet being written a heading, Cmd-0 makes it plain', async page => {
+    const mine = () => page.evaluate(async () => JSON.stringify(await window.logseq.api.datascript_query('[:find ?v :where [?b :block/title "A bullet with nothing under it"] [?b :logseq.property/heading ?v]]')));
+    await page.click('text=A bullet with nothing under it'); await sleep(600);
+    await page.keyboard.press('Control+2'); await sleep(1500); const two = await mine();
+    await page.keyboard.press('Control+1'); await sleep(1500); const one = await mine();
+    await page.keyboard.press('Control+0'); await sleep(1500); const none = await mine();
+    await page.keyboard.press('Escape');
+    return (two === '[[2]]' && one === '[[1]]' && none === '[]') || JSON.stringify({ two, one, none });
+  }],
+  ['Cmd-3 on a selected bullet makes it a heading', async page => {
+    await page.click('text=A bullet with nothing under it'); await sleep(500); await page.keyboard.press('Escape'); await sleep(500);   // Escape leaves the bullet selected
+    await page.keyboard.press('Control+3'); await sleep(1500);
+    const on = await page.evaluate(() => [...document.querySelectorAll('.ls-block[blockid]')].find(b => /nothing under it/.test(b.innerText))?.querySelector('.block-title-wrap')?.classList.contains('as-heading'));
+    await page.keyboard.press('Control+0'); await sleep(1200); await page.keyboard.press('Escape');
+    return on === true || 'not a heading';
+  }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
 async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in
