@@ -91,6 +91,9 @@
      touch.openPage()         the uuid of the page (or bullet) open in Logseq's main view; '' where it shows none (the
                               journals, a page of the plugin's own). The same read as touch.beside.mainPage()
      touch.SPLIT              the stylesheet for the sidebar as the right half
+     touch.tagFirstProperties(base)   the properties of the node's tags at the top of Logseq's list for adding a property
+     touch.actingBlocks()             the uuids of the bullet being written, else the selected ones, read from the screen
+     touch.actingNode()               the uuid of the bullet being written, else the first selected, else the page on screen
      touch.menuItem(label, run, { page })   an item in a bullet's right-click menu and in a page's (page: false, not in a page's): run({ uuid }) or run({ page })
      touch.menuLines(base, isHidden, offer)   Logseq's menus' lines, hidden ones left out; a right-click on one is offered
      touch.topMenu(lines)             lines { word, take } in Logseq's menu at the top right
@@ -1666,6 +1669,100 @@ function menuLines(base, isHidden, offer) {
   base.onStop(() => { for (const el of doc.querySelectorAll('[data-lk-hidden]')) el.removeAttribute('data-lk-hidden'); });
   return { again: pass };
 }
+/* The list of properties Logseq opens to add or change one (P on a bullet, Add property in its menu) starts with the properties of
+   the node's tags (beside/propmenu.js says why). Logseq's list stays alphabetical and keeps its own keys; above it stands a short list of
+   ours, each line a press that chooses that line of Logseq's, the arrow keys going through ours and on into Logseq's. */
+const PM_DIALOG = '.ls-property-dialog', PM_INPUT = 'input[placeholder*="property" i]', PM_ROW = '.menu-link-wrap';
+const PM_CSS = `
+.lk-pm { padding: 2px 4px 4px; border-bottom: 1px solid var(--lk-hair); margin-bottom: 4px; font-size: var(--lk-line-size); }
+.lk-pm-head { padding: 2px 8px; font-size: var(--lk-label); color: var(--lk-off); user-select: none; }
+.lk-pm-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--lk-line-h); padding: 3px 8px 4px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-text); font: inherit; text-align: left; cursor: pointer; }
+.lk-pm-row.lit { background: var(--lk-lit); }
+.lk-pm-row .lk-pm-tag { margin-left: auto; font-size: var(--lk-label); color: var(--lk-off); }
+${PM_DIALOG}.lk-pm-has .ls-property-key { height: auto !important; }   /* Logseq fixes the list at 286 high and its scrolling list at 250: both grow, and the one scrolling list holds ours and Logseq's */
+${PM_DIALOG}.lk-pm-has .item-results-wrap { max-height: min(440px, calc(var(--available-height, 520px) - 92px)) !important; }   /* as high as the room Logseq gives the box, less its line to type in: the box then never scrolls itself */
+${PM_DIALOG}.lk-pm-on .menu-link.chosen, ${PM_DIALOG}.lk-pm-on .menu-link .chosen { background: transparent !important; }`;
+function tagFirstProperties(base) {
+  base.style('propmenu', PM_CSS);
+    const doc = host();
+    let st = null;   // the dialog on screen: { dialog, uuid, props: [{ title, tag }] | null, lit, box }
+    const low = text => String(text || '').trim().toLowerCase();
+    const rows = () => st ? [...st.dialog.querySelectorAll(PM_ROW)] : [];
+    const input = () => st?.dialog.querySelector(PM_INPUT);
+    const typed = () => low(input()?.value).split(/\s+/).filter(Boolean);
+    // The lines of Logseq's list now on screen, by their words: what a line of ours chooses.
+    const theirs = title => rows().find(row => low(row.innerText).endsWith(low(title)) && low(row.innerText).length <= low(title).length + 3);
+    const shown = () => st?.props ? st.props.filter(one => { const words = typed(); return theirs(one.title) && words.every(word => low(one.title).includes(word)); }) : [];
+    const draw = () => {
+      if (!st?.props) return;
+      // Ours stands first inside Logseq's own scrolling list, so the two scroll as one.
+      const list = shown(), inside = rows()[0]?.parentElement;
+      if (!list.length || !inside) { st.box?.remove(); st.box = null; st.dialog.classList.remove('lk-pm-on', 'lk-pm-has'); st.lit = -1; return; }
+      if (!st.box || st.box.parentElement !== inside) { st.box?.remove(); st.box = doc.createElement('div'); st.box.className = 'lk-pm'; inside.insertBefore(st.box, inside.firstChild); delete st.box.dataset.key; }
+      const key = JSON.stringify(list.map(one => one.title));
+      if (st.box.dataset.key !== key) {
+        st.box.dataset.key = key;
+        st.box.innerHTML = `<div class="lk-pm-head">${G.esc(list[0].tag ? 'On ' + list[0].tag : 'On its tag')}</div>` + list.map((one, i) => `<button type="button" class="lk-pm-row" data-i="${i}" tabindex="-1"><span>${G.esc(one.title)}</span>${list.some(other => other.tag !== one.tag) ? `<span class="lk-pm-tag">${G.esc(one.tag)}</span>` : ''}</button>`).join('');
+        st.lit = st.lit >= list.length ? 0 : st.lit;
+      }
+      st.dialog.classList.add('lk-pm-has'); st.dialog.classList.toggle('lk-pm-on', st.lit >= 0);
+      [...st.box.querySelectorAll('.lk-pm-row')].forEach((row, i) => row.classList.toggle('lit', i === st.lit));
+    };
+    const choose = i => {
+      const one = shown()[i], row = one && theirs(one.title);
+      if (!row) return;
+      const target = row.querySelector('a.menu-link') || row.firstElementChild || row;
+      for (const type of ['mousedown', 'mouseup', 'click']) target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: doc.defaultView }));
+    };
+    const onFrame = () => {
+      const dialog = doc.querySelector(PM_DIALOG);
+      if (!dialog) { if (st) { st.box?.remove(); st = null; } return; }
+      if (st && st.dialog !== dialog) { st.box?.remove(); st = null; }
+      if (!st) {
+        st = { dialog, uuid: '', props: null, lit: 0, box: null };
+        const mine = st;
+        (async () => {
+          try {
+            const uuid = await actingNode();
+            mine.uuid = uuid;
+            const props = uuid ? await G.read.tagProps(uuid) : [];
+            if (st === mine) { mine.props = props; draw(); }
+          } catch (error) { console.warn('Logseq Plugin: the properties of its tag could not be read', error); }
+        })();
+      } else draw();
+    };
+    base.onStop(watch(onFrame));
+    base.onStop(() => { st?.box?.remove(); st?.dialog.classList.remove('lk-pm-on', 'lk-pm-has'); st = null; });
+    // Typing narrows ours as it narrows Logseq's, and the first of ours is lit again.
+    base.listen(doc, 'input', event => { if (st && event.target.closest?.(PM_DIALOG)) { st.lit = shown().length ? 0 : -1; draw(); } }, true);
+    base.listen(doc, 'mouseover', event => { const row = st && event.target.closest?.('.lk-pm-row'); if (row && st.lit !== Number(row.dataset.i)) { st.lit = Number(row.dataset.i); draw(); } });
+    base.listen(doc, 'mousedown', event => { const row = st && event.target.closest?.('.lk-pm-row'); if (!row) return; event.preventDefault(); event.stopPropagation(); choose(Number(row.dataset.i)); }, true);
+    base.listen(doc, 'keydown', event => {
+      if (!st?.box?.isConnected || !event.target.closest?.(PM_DIALOG) || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      const n = shown().length, mine = () => { event.preventDefault(); event.stopPropagation(); draw(); };
+      if (event.key === 'ArrowDown' && st.lit >= 0) { st.lit = st.lit + 1 < n ? st.lit + 1 : -1; mine(); }   // past the last of ours: on into Logseq's list, at its first line
+      else if (event.key === 'ArrowUp' && st.lit > 0) { st.lit -= 1; mine(); }
+      else if (event.key === 'ArrowUp' && st.lit === 0) mine();
+      else if (event.key === 'ArrowUp' && st.lit === -1 && rows().findIndex(row => row.querySelector('.chosen')) <= 0) { st.lit = n - 1; mine(); }   // up from Logseq's first line: onto our last
+      else if (event.key === 'Enter' && st.lit >= 0) { const i = st.lit; mine(); choose(i); }
+    }, true);
+}
+/* The bullets a key or a list acts on, read from the screen: the one being written (the text box in focus inside a bullet), else the
+   ones selected. Logseq's getCurrentBlock and getSelectedBlocks go on answering with the bullet last written or selected on
+   another page, long after (tried in Logseq 2.0.2, 29 November 2026: the same bullet after Escape and after going to another
+   page), so a key pressed with nothing chosen would have acted on a bullet out of sight. */
+function actingBlocks() {
+  const doc = host(), active = doc.activeElement, editing = active?.tagName === 'TEXTAREA' ? active.closest('.ls-block[blockid]') : null;
+  if (editing) return [editing.getAttribute('blockid')];
+  return [...doc.querySelectorAll('.ls-block.selected[blockid]')].map(block => block.getAttribute('blockid'));
+}
+/* The node a list is acting on: the bullet being written, else the first selected, else the page on screen. */
+async function actingNode() {
+  const [first] = actingBlocks();
+  if (first) return String(first);
+  const page = await logseq.Editor.getCurrentPage().catch(() => null);
+  return page?.uuid ? String(page.uuid) : '';
+}
 function menuItem(label, run, { page = true } = {}) {
   logseq.Editor.registerBlockContextMenuItem(label, event => run({ uuid: event?.uuid }));
   if (page) logseq.App.registerPageMenuItem?.(label, event => run({ page: event?.page }));
@@ -2812,5 +2909,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

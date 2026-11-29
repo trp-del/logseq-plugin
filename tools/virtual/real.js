@@ -128,6 +128,57 @@ const CHECKS = [
     const back = await page.evaluate(() => !!document.querySelector('.ls-block[data-collapsed="true"] .lk-held-note'));
     return (hidden && back) || JSON.stringify({ hidden, back });
   }],
+  ['the property list for a tagged bullet starts with its tag’s properties; arrows, typing and Enter work; a bullet with no tag has none', async (page, frame) => {
+    const [[tagged]] = await page.evaluate(() => window.logseq.api.datascript_query('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'));
+    const open = async text => { await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000); await page.click(text, { timeout: 5000 }); await sleep(300); await page.keyboard.press('Escape'); await sleep(300); await page.keyboard.press('Control+Alt+p'); await sleep(1800); };
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('.lk-pm-row')].map(r => r.innerText.trim()));
+    const lit = () => page.evaluate(() => { const r = [...document.querySelectorAll('.lk-pm-row')]; const i = r.findIndex(x => x.classList.contains('lit')); return i < 0 ? 'logseq:' + (document.querySelector('.ls-property-dialog .chosen')?.innerText || '').replace(/\s+/g, ' ').trim() : i; });
+    await open(`.ls-block[blockid="${tagged}"] .block-title-wrap`);
+    const all = await rows(), start = await lit();
+    const scrollers = await page.evaluate(() => [document.querySelector('.ls-property-dialog').closest('.ui__popover-content'), ...document.querySelectorAll('.ls-property-dialog *')].filter(e => { const o = getComputedStyle(e).overflowY; return (o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight + 1; }).length);
+    const inList = await page.evaluate(() => { const b = document.querySelector('.lk-pm'); return !!b && !!b.nextElementSibling?.matches('.menu-link-wrap'); });
+    await page.keyboard.press('ArrowDown'); await sleep(300); const down = await lit();
+    for (let i = 0; i < all.length - 1; i++) await page.keyboard.press('ArrowDown'); await sleep(300); const past = await lit();   // out of ours and on into Logseq's
+    await page.keyboard.press('ArrowUp'); await sleep(300); const back = await lit();   // from Logseq's first line onto our last
+    await page.keyboard.type('compl'); await sleep(600); const narrowed = await rows();
+    await page.keyboard.press('Enter'); await sleep(1200);
+    const gone = await page.evaluate(() => !document.querySelector('.lk-pm'));
+    const asking = await page.evaluate(() => !!document.querySelector('.ls-property-dialog, .ui__popover-content'));
+    await page.keyboard.press('Escape'); await sleep(400); await page.keyboard.press('Escape');
+    await open('text=A bullet with nothing under it');
+    const none = await rows(); await page.keyboard.press('Escape'); await sleep(300);
+    const ok = scrollers === 1 && inList && all.length >= 3 && start === 0 && down === 1 && /^logseq/.test(String(past)) && back === all.length - 1 && narrowed.length === 1 && /Completed/.test(narrowed[0]) && none.length === 0;
+    return ok || JSON.stringify({ scrollers, inList, all, start, down, past, back, narrowed, gone, asking, none });
+  }],
+  ['a heading key with nothing chosen, on another page, changes no bullet; the property list there is for that page, not a bullet used before', async page => {
+    const [[tagged]] = await page.evaluate(() => window.logseq.api.datascript_query('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'));
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    await page.click(`.ls-block[blockid="${tagged}"] .block-title-wrap`); await sleep(300); await page.keyboard.press('Escape'); await sleep(300); await page.keyboard.press('Escape'); await sleep(300);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Streaming'); await sleep(2500);
+    await page.keyboard.press('Control+2'); await sleep(1200);
+    const headings = await page.evaluate(async () => JSON.stringify(await window.logseq.api.datascript_query('[:find ?t ?v :where [?b :block/title ?t] [?b :logseq.property/heading ?v]]')));
+    await page.click('text=Add property'); await sleep(1800);   // Logseq opens its list from the page's own line when nothing is selected
+    const head = await page.evaluate(() => document.querySelector('.lk-pm-head')?.innerText || 'no section'); await page.keyboard.press('Escape'); await sleep(300);
+    return (headings === '[]' && head === 'On Bills') || JSON.stringify({ headings, head });
+  }],
+  ['the + on a task bullet offers the task’s Priority and Scheduled (not Deadline, which is set) and writes the one chosen', async page => {
+    const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
+    const [[task]] = await q('[:find ?u :where [?b :block/title "Parent with child"] [?b :block/uuid ?u]]');
+    const stored = async () => JSON.stringify(await q(`[:find ?t :where [?b :block/uuid #uuid "${task}"] [?b :logseq.property/priority ?p] [?p :block/title ?t]]`));
+    await page.evaluate(async id => { try { await window.logseq.api.remove_block_property(id, 'logseq.property/priority'); } catch (e) { /* none */ } }, task);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2500);
+    await page.hover(`.ls-block[blockid="${task}"] .block-title-wrap`); await sleep(1500);
+    const plus = await page.locator('.lk-empty-plus').count();
+    await page.locator('.lk-empty-plus').first().click(); await sleep(900);
+    const list = await page.evaluate(() => [...document.querySelectorAll('.lk-menu .lk-item')].map(e => e.innerText.replace(/\s+/g, ' ').trim()));
+    await page.click('.lk-menu .lk-item:has-text("Priority")'); await sleep(900);
+    const choices = await page.evaluate(() => [...document.querySelectorAll('.lk-menu .lk-item')].map(e => e.innerText.replace(/\s+/g, ' ').trim()));
+    await page.click('.lk-menu .lk-item:has-text("High")'); await sleep(1800);
+    const after = await stored();
+    await page.evaluate(async id => window.logseq.api.remove_block_property(id, 'logseq.property/priority'), task);   // as it was
+    const ok = plus === 1 && list.some(t => /Priority/.test(t)) && list.some(t => /Scheduled/.test(t)) && !list.some(t => /Deadline/.test(t)) && choices.length >= 3 && after === '[["High"]]';
+    return ok || JSON.stringify({ plus, list, choices, after });
+  }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
 async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in
@@ -142,6 +193,7 @@ const fold = page => press(page, 'true'), unfold = page => press(page, 'false');
   const errors = []; page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error' && /logseq plugin|lk-|PluginDoor/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
   await page.evaluate(async url => { const core = window.LSPluginCore; try { await core.reload?.('logseq-plugin'); } catch (e) { /* registered below */ } if (!core.registeredPlugins?.get?.('logseq-plugin')) await core.register({ url }, true); }, ROOT);
   const frame = () => page.frames().find(f => f.url().includes('logseq-plugin'));
+  await page.evaluate(async () => { try { await window.logseq.api.set_right_sidebar_visible(false); } catch (e) { /* as it stands */ } });   // each run from the same ground
   for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500);
   await page.evaluate(name => window.logseq.api.push_state('page', { name }), PAGE); await sleep(3500);
   await fold(page); await sleep(1000);

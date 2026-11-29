@@ -907,3 +907,11 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 - **A bullet's right-click menu** without the row of colours and the heading sizes (Logseq, quieted, **colors**).
 - **The corner**: its button in the right toolbar, its list three quarters of the window high, Cmd-K opens it; a Search key can be set in the plugin settings.
 - **Development**: `tools/virtual/` runs the plugin in real Logseq 2.0.2, headless in the cloud (`start.sh`, `real-seed.js`, `real.js`), and in a quick stand-in page (`run.js`).
+
+### Added in 0.8.1
+
+- **Fix:** the heading keys (Cmd-0 to Cmd-6) and the property list acted on the bullet last written or selected, even on another page; they now read the screen (`touch.actingBlocks`) and do nothing where nothing is chosen.
+- **Properties of its tag first** (`beside/propmenu.js`): the list Logseq opens to add or change a property starts, in one scrolling list with Logseq's own, with the properties of the node's tags; the arrow keys, typing and Enter work across both.
+- **The + under a node** also offers a task's own Priority, Scheduled and Deadline while they are empty.
+- **Development:** `tools/virtual/sweep.js` runs every command and surface in real Logseq and reports page errors.
+
