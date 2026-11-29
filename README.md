@@ -275,8 +275,9 @@ goes, with the Undo arrow at the bottom right.
 
 ### Search (`arrive/search.js`, decided in `core/search.js` and `core/sentence.js`)
 
-Cmd-K, the corner, or **Search** in the command palette opens a section of the right sidebar with the keys in its line (a
-setting gives Cmd-K back to Logseq's own search). Cmd-K pressed while Search is on screen takes it out of the sidebar
+**Search** in the corner's list or the command palette opens a section of the right sidebar with the keys in its line. It has
+no key of its own at first (Cmd-K opens the corner, below); a **Search key** in Logseq's plugin settings, written as Logseq
+writes keys (`mod+shift+k`), gives it one, and the key pressed while Search is on screen takes it out of the sidebar
 again: a sidebar the key had opened is shut, and the keys go back to the bullet they were in. It does what Find did (the owner's choices of 26 November 2026).
 
 - Nothing typed: the kinds in the graph, most held first, each with how many nodes it holds (the kinds under it counted in);
@@ -312,10 +313,11 @@ again: a sidebar the key had opened is shut, and the keys go back to the bullet 
 
 ### The corner (`beside/corner.js`)
 
-The bottom right corner holds commands, out of the way of what you read and write. With **The corner's commands open on ⌘⇧P** ticked in Plugin settings (off at first), **Cmd-Shift-P** opens them, in place of
-Logseq's palette, and the same key or Escape lets go. Nothing shows in the corner until the
-pointer comes near; then a quiet ···, and a press opens the same list. Only the ··· takes a press: what lies beside it in the
-corner stays the page's. The list stands in the corner at one size, which does
+The corner is a list of commands and a search, out of the way of what you read and write. Its button stands in Logseq's right
+toolbar (the ⌘ icon), and **Cmd-K** opens it too and, pressed again, closes it (a setting, **The corner opens on ⌘K**, gives Cmd-K
+back to Logseq's own search). The list stands in the window's bottom right corner, at least three quarters of the window
+high. Cmd-P is left as Logseq has it. With **The corner's commands open on ⌘⇧P** ticked in Plugin settings (off at first), **Cmd-Shift-P** opens them, in place of
+Logseq's palette, and the same key or Escape lets go. The list stands at one size, which does
 not change while the words narrow it. Ontology and Todo stand in Logseq's own top right menu too, over Settings (pressed with the pointer). It
 is a list to type into, as Logseq's own command palette, and a quick search of everything: under the commands, **In your
 notes** lists up to eight pages, bullets, files, tags and properties the words find, each going there. A found line's icon
@@ -334,7 +336,7 @@ What is done to a node stays on its right-click.
 
 **Keys of your own.** Every command of the plugin has a line in Logseq's **Settings → Keymap** (g then s outside a bullet),
 marked with the plugin's name, where a key can be given to it or changed: Search, Todo, Todo in the sidebar, Ontology, the
-corner, Show the keys, the exports and the rest. Those that come with no key read **Unset**. Cmd-K for Search and
+corner, Show the keys, the exports and the rest. Those that come with no key read **Unset**. Cmd-K and
 Cmd-Shift-P for the corner are not those lines: they are ticks in Plugin settings, and a key given in the Keymap comes on
 top of them. A key given there shows beside the command in the corner's list.
 
@@ -360,7 +362,7 @@ plain click and a Shift-click do what they did before; without the plugin Logseq
 | Double-click the hairline | Equal halves again |
 | The two arrows, top right | The two pages change places (where the left shows no page, as on the journals, a notice says so) |
 | The ×, top right | The right page leaves by the right edge, then the left one takes the whole width; the sidebar holds what it held, open or shut, as before. To close the left page, swap first |
-| Open anything in the sidebar (Shift-click, Cmd-K, Todo) | The split ends and the sidebar is shown as always, the page from the right among what it holds |
+| Open anything in the sidebar (Shift-click, Search, Todo) | The split ends and the sidebar is shown as always, the page from the right among what it holds |
 | Shut the sidebar (its button, t r) | The split ends; the page stays in the sidebar for the next time |
 
 The two icons are drawn as Logseq's own at the top of the window. The right half is Logseq's own right sidebar drawn as a page
@@ -380,7 +382,7 @@ Hold Option on its own for a moment (0.7 seconds) and a sheet of keys fills most
 bullets**, **Finding**, **Moving around** and **Two letters, outside a bullet** (Logseq's and the plugin's, such as g j and
 g d). Each line is its words, then each key in a small box in mono, the Mac's marks (⌘⇧P); keys that do not fit beside their words go under them, on the words' edge. The columns share the sheet's width, and where the window is too low for every line the sheet scrolls down. Every key is read as it is when
 the sheet comes, a key changed in Logseq's keyboard settings included; a line with no key is left out, and so are Search's
-lines while Search is switched off. While Cmd-K opens Search, Logseq's own search is not listed with it. The page is not
+lines while Search is switched off. While Cmd-K opens the corner, Logseq's own search is not listed with it. The page is not
 dimmed.
 
 | Do | Result |
@@ -895,3 +897,13 @@ node tools/check.js          the deciding pieces and the stack's layering, a sec
 ```
 
 A change to what shows in Logseq is tried in Logseq itself, on the ontology test graph (`tools/ontology-graph.js`).
+
+### Added in 0.8.0
+
+- **Headings by key** (`beside/headings.js`): Cmd-1 to Cmd-6 make the bullet being written, or the selected bullets, a heading of that size; Cmd-0 makes them plain.
+- **Drag in the Ontology outline**: a tag dragged onto another is put under it (the same write as Move under…, with Undo and History); onto the empty ground it goes to the top; never onto itself or a tag under it.
+- **The end note of a folded bullet** (`beside/folded.js`): the files under it are one group, each kind's icon side by side with one count, with its own icon for videos; right-click the note, or use **Hide or show the info at the end** in a bullet's menu, to put it away for that bullet alone.
+- **Pictures**: a hairline round a picture, and its words under it as large as the page's, in grey (Logseq, quieted, **pictures**).
+- **A bullet's right-click menu** without the row of colours and the heading sizes (Logseq, quieted, **colors**).
+- **The corner**: its button in the right toolbar, its list three quarters of the window high, Cmd-K opens it; a Search key can be set in the plugin settings.
+- **Development**: `tools/virtual/` runs the plugin in real Logseq 2.0.2, headless in the cloud (`start.sh`, `real-seed.js`, `real.js`), and in a quick stand-in page (`run.js`).
