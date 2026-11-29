@@ -11,8 +11,10 @@ Releases and GitHub Actions runs are reserved for substantial releases: a versio
 one small fix or tweak. Do not raise the version in `package.json`, merge a bump to `main`, or run the release workflow for
 small changes; let them gather on `main` until there is enough for a release.
 
-Bringing the folder the owner's Logseq loads to a release (`sh ~/logseq-workspace/logseq-plugin/tools/sync-loaded.sh`) can only
-run on the owner's computer, so it is the owner's step after a release; say so rather than claiming it done.
+A copy installed with **Install plugin from GitHub release** (effect box ticked) updates itself: twenty seconds after start and
+every six hours it asks Logseq's own updater for a newer release (`beside/update.js`, setting "Update itself"), so nothing is
+done by hand after a release. Only a copy loaded from a folder needs `sh ~/logseq-workspace/logseq-plugin/tools/sync-loaded.sh`,
+which runs only on the owner's computer; say so rather than claiming it done.
 
 Build and release from your own copy (`logseq-workspace/work/<name>/`), never from `logseq-workspace/logseq-plugin/`, which only ever
 holds the latest release (`logseq-workspace/CLAUDE.md`).
