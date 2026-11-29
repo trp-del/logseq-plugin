@@ -135,6 +135,8 @@ const CHECKS = [
     const lit = () => page.evaluate(() => { const r = [...document.querySelectorAll('.lk-pm-row')]; const i = r.findIndex(x => x.classList.contains('lit')); return i < 0 ? 'logseq:' + (document.querySelector('.ls-property-dialog .chosen')?.innerText || '').replace(/\s+/g, ' ').trim() : i; });
     await open(`.ls-block[blockid="${tagged}"] .block-title-wrap`);
     const all = await rows(), start = await lit();
+    const scrollers = await page.evaluate(() => [document.querySelector('.ls-property-dialog').closest('.ui__popover-content'), ...document.querySelectorAll('.ls-property-dialog *')].filter(e => { const o = getComputedStyle(e).overflowY; return (o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight + 1; }).length);
+    const inList = await page.evaluate(() => { const b = document.querySelector('.lk-pm'); return !!b && !!b.nextElementSibling?.matches('.menu-link-wrap'); });
     await page.keyboard.press('ArrowDown'); await sleep(300); const down = await lit();
     for (let i = 0; i < all.length - 1; i++) await page.keyboard.press('ArrowDown'); await sleep(300); const past = await lit();   // out of ours and on into Logseq's
     await page.keyboard.press('ArrowUp'); await sleep(300); const back = await lit();   // from Logseq's first line onto our last
@@ -145,8 +147,8 @@ const CHECKS = [
     await page.keyboard.press('Escape'); await sleep(400); await page.keyboard.press('Escape');
     await open('text=A bullet with nothing under it');
     const none = await rows(); await page.keyboard.press('Escape'); await sleep(300);
-    const ok = all.length >= 3 && start === 0 && down === 1 && /^logseq/.test(String(past)) && back === all.length - 1 && narrowed.length === 1 && /Completed/.test(narrowed[0]) && none.length === 0;
-    return ok || JSON.stringify({ all, start, down, past, back, narrowed, gone, asking, none });
+    const ok = scrollers === 1 && inList && all.length >= 3 && start === 0 && down === 1 && /^logseq/.test(String(past)) && back === all.length - 1 && narrowed.length === 1 && /Completed/.test(narrowed[0]) && none.length === 0;
+    return ok || JSON.stringify({ scrollers, inList, all, start, down, past, back, narrowed, gone, asking, none });
   }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;

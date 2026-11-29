@@ -1678,7 +1678,8 @@ const PM_CSS = `
 .lk-pm-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--lk-line-h); padding: 3px 8px 4px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-text); font: inherit; text-align: left; cursor: pointer; }
 .lk-pm-row.lit { background: var(--lk-lit); }
 .lk-pm-row .lk-pm-tag { margin-left: auto; font-size: var(--lk-label); color: var(--lk-off); }
-${PM_DIALOG}.lk-pm-has .ls-property-key { height: auto !important; min-height: 286px; }   /* Logseq fixes the list at 286 high: it grows by our lines, and its own list keeps its 250 */
+${PM_DIALOG}.lk-pm-has .ls-property-key { height: auto !important; }   /* Logseq fixes the list at 286 high and its scrolling list at 250: both grow, and the one scrolling list holds ours and Logseq's */
+${PM_DIALOG}.lk-pm-has .item-results-wrap { max-height: min(440px, calc(var(--available-height, 520px) - 92px)) !important; }   /* as high as the room Logseq gives the box, less its line to type in: the box then never scrolls itself */
 ${PM_DIALOG}.lk-pm-on .menu-link.chosen, ${PM_DIALOG}.lk-pm-on .menu-link .chosen { background: transparent !important; }`;
 function tagFirstProperties(base) {
   base.style('propmenu', PM_CSS);
@@ -1693,9 +1694,10 @@ function tagFirstProperties(base) {
     const shown = () => st?.props ? st.props.filter(one => { const words = typed(); return theirs(one.title) && words.every(word => low(one.title).includes(word)); }) : [];
     const draw = () => {
       if (!st?.props) return;
-      const list = shown(), wrap = st.dialog.querySelector('.item-results-wrap') || st.dialog.querySelector('.cp__select-results');
-      if (!list.length || !wrap) { st.box?.remove(); st.box = null; st.dialog.classList.remove('lk-pm-on', 'lk-pm-has'); st.lit = -1; return; }
-      if (!st.box || !st.box.isConnected) { st.box = doc.createElement('div'); st.box.className = 'lk-pm'; wrap.parentElement.insertBefore(st.box, wrap); }
+      // Ours stands first inside Logseq's own scrolling list, so the two scroll as one.
+      const list = shown(), inside = rows()[0]?.parentElement;
+      if (!list.length || !inside) { st.box?.remove(); st.box = null; st.dialog.classList.remove('lk-pm-on', 'lk-pm-has'); st.lit = -1; return; }
+      if (!st.box || st.box.parentElement !== inside) { st.box?.remove(); st.box = doc.createElement('div'); st.box.className = 'lk-pm'; inside.insertBefore(st.box, inside.firstChild); delete st.box.dataset.key; }
       const key = JSON.stringify(list.map(one => one.title));
       if (st.box.dataset.key !== key) {
         st.box.dataset.key = key;
