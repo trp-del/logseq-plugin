@@ -30,6 +30,20 @@ const CHECKS = [
     await page.keyboard.press('Control+0'); await sleep(1200); await page.keyboard.press('Escape');
     return on === true || 'not a heading';
   }],
+  ['a tag dragged in the Ontology outline goes under the tag it is dropped on; not under its own child', async (page, frame) => {
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(1200);
+    await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
+    const parentOf = name => page.evaluate(async n => JSON.stringify((await window.logseq.api.datascript_query(`[:find ?pt :where [?t :block/title "${n}"] [?t :logseq.property.class/extends ?p] [?p :block/title ?pt]]`)).flat()), name);
+    const line = name => page.locator(`.lk-row:has(> .lk-line .lk-words:text-is("${name}")) > .lk-line`).first();
+    const before = await parentOf('Bank Account');
+    await line('Bank Account').dragTo(line('Person')); await sleep(3000);
+    const after = await parentOf('Bank Account');
+    await line('Entity').dragTo(line('Car')); await sleep(1500);   // a tag onto one under it: refused
+    const entity = await parentOf('Entity');
+    await line('Bank Account').dragTo(line('Financial Instrument')); await sleep(3000);   // and back
+    const back = await parentOf('Bank Account');
+    return (before.includes('Financial Instrument') && after.includes('Person') && !after.includes('Financial') && entity.includes('Continuant') && back.includes('Financial Instrument')) || JSON.stringify({ before, after, entity, back });
+  }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
 async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in

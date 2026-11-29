@@ -76,6 +76,8 @@ G.part({
   key: 'ontology', title: 'Ontology', about: 'Your tags and properties, on a page of their own and as an outline in the right sidebar. A press on a name goes to its page; a press beside it shows the tag’s lines; a line at the top makes a new tag.',
   start(base) {
     base.style('ontology', `
+.lk-row[data-drop="into"] > .lk-line { background: var(--lk-lit); border-radius: var(--lk-corner); }
+[data-drop="into"].lk-rel { box-shadow: inset 0 0 0 1.5px var(--lk-line); border-radius: var(--lk-corner); }
 .lk-ontology { padding: 4px 4px 16px 22px; }
 .lk-ontology > .lk-rel { position: relative; }
 .lk-ontology .lk-rows > .lk-row[style*="overflow"] { overflow: visible !important; clip-path: inset(0 0 0 -40px); }   /* a row rolling shut or out keeps its tick box, which hangs left of it, as the table's rows do */
@@ -364,6 +366,42 @@ G.part({
       const onFocus = event => { const row = event.target.closest?.('.lk-rows > .lk-row'); if (row && row.closest('.lk-rel') === rel) select(row); };
       rel.addEventListener('focusin', onFocus);
       rel.addEventListener('lk-drawn', () => { const row = lit && rel.querySelector(`.lk-row[data-uuid="${lit}"]`); if (row) row.classList.add('lk-chosen'); for (const list of rel.querySelectorAll(':scope > .lk-list')) sized?.observe(list); lines(); });
+      /* A tag dragged onto another is put under it, the same write as Move under… (the owner, 29 November 2026: "drag items in the
+         ontology outline"), with its Undo arrow and its line in History; dragged onto the empty ground of the outline it goes to
+         the top. Not onto itself or a tag under it, nor under the tag it is under already. Tags only, on the Tags tab. */
+      let dragging = null, marked = null;
+      const unmark = () => { marked?.removeAttribute('data-drop'); marked = null; };
+      const tagRow = target => { const row = target.closest?.('.lk-row[data-uuid]'); return row && rel.contains(row) && isTag(row) ? row : null; };
+      const fits = to => {
+        const from = ids.get(dragging), at = to ? ids.get(to) : null;
+        if (from == null || (to && at == null)) return false;
+        if (!to) return (tagIndex.get(from)?.parents.length || 0) > 0;   // to the top: only where it sits under one
+        return to !== dragging && !G.tags.path(at, tagIndex).some(one => one.id === from) && !tagIndex.get(from)?.parents.includes(at);
+      };
+      const drawn = () => { if (holder.dataset.tab !== 'tags') return; for (const line of rel.querySelectorAll('.lk-list[data-face="tag"] .lk-row[data-uuid] > .lk-line')) line.draggable = true; };
+      rel.addEventListener('lk-drawn', drawn); drawn();
+      rel.addEventListener('dragstart', event => {
+        const row = holder.dataset.tab === 'tags' && event.target.closest?.('.lk-line') ? tagRow(event.target) : null;
+        if (!row) return;
+        dragging = row.dataset.uuid; event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', dragging);
+      });
+      rel.addEventListener('dragover', event => {
+        if (!dragging) return;
+        const row = tagRow(event.target), to = row ? row.dataset.uuid : '';
+        if (!fits(to)) { unmark(); return; }
+        event.preventDefault(); event.dataTransfer.dropEffect = 'move';
+        const mark = row || rel;
+        if (marked !== mark) unmark();
+        marked = mark; mark.dataset.drop = 'into';
+      });
+      rel.addEventListener('dragleave', event => { if (!rel.contains(event.relatedTarget)) unmark(); });
+      rel.addEventListener('drop', event => {
+        const uuid = dragging, row = tagRow(event.target), to = row ? row.dataset.uuid : '';
+        unmark(); dragging = null;
+        if (!uuid || !(() => { dragging = uuid; const ok = fits(to); dragging = null; return ok; })()) return;
+        event.preventDefault(); move(uuid, to);
+      });
+      rel.addEventListener('dragend', () => { unmark(); dragging = null; });
       /* One step in or out for a tag, worked out from the tags as last read (core/tags.js), never from the rows drawn: on the
          page a top tag is the first row of an area of its own, and Tab still puts it under the top tag before it, as in the
          sidebar. */
