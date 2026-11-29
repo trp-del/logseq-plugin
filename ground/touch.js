@@ -2277,10 +2277,11 @@ const PLAIN_SIDE = '#right-sidebar:not([data-lk-split]) .sidebar-item.item-type-
 const PILLS = `${AREA} .ls-block .positioned-properties.block-below`;
 const TOASTS = '.ui__toaster-viewport', TOAST = `${TOASTS} .ui__toast`;
 const CALM = {
-  /* The row of colours at the top of a bullet's right-click menu left out (the owner, 29 November 2026: "remove the color from
-     menu"); the heading sizes under it stay. Tried in Logseq 2.0.2: the row is the menu's first, holding a link for each colour. */
+  /* The two rows at the top of a bullet's right-click menu left out (the owner, 29 November 2026: "remove the color from menu",
+     then the heading sizes too, which Cmd-1 to Cmd-6 do): the colours, a link for each, and the heading sizes, a button for each.
+     Tried in Logseq 2.0.2. */
   colors: `
-.ls-context-menu-content [data-keep-selection] > div:has(a[title="Yellow"]) { display: none !important; }`,
+.ls-context-menu-content [data-keep-selection] > div:has(a[title="Yellow"]), .ls-context-menu-content [data-keep-selection] > div:has(button[title^="Heading"]) { display: none !important; }`,
   /* A picture's words under it and its edge (the owner, 29 November 2026: "make picture subtitle normal size, but still grey",
      "very thin grey outline around photos"). Logseq draws the words (asset-title-slot) at text-xs and 60% opacity: here they are
      the size of the page's words in the plugin's quiet grey, and a picture has a hairline round it. Tried in Logseq 2.0.2. */

@@ -78,7 +78,7 @@ G.part({
       shut = G.menu(at, items, { find: 'Search or type a command', rank: true, alt: { word: 'Add to Today', icon: 'calendar-plus', key: '⌥↩', take: jot }, height: Math.max(420, Math.round(doc.defaultView.innerHeight * 0.78)), dock: true, search: notes, peek: (holder, item, shut) => item.uuid ? G.node.peek(holder, item.uuid, shut) : null, make: name => named(name) ? null : { word: `New page “${name}”`, take: () => make(name) } });
     };
     // The button stands in Logseq's right toolbar (the owner, 29 November 2026), drawn as Logseq draws its own; the list still stands in the window's bottom right corner.
-    G.touch.toolbar('lk-corner', 'Commands and search', 'M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0', () => { if (isOpen()) shut?.(); else open(); });
+    G.touch.toolbar('lk-corner', 'Commands and search', 'M7 9a2 2 0 1 1 2 -2v10a2 2 0 1 1 -2 -2h10a2 2 0 1 1 -2 2v-10a2 2 0 1 1 2 2h-10', () => { if (isOpen()) shut?.(); else open(); });
     // Cmd-K opens it (it was the plugin's Search); pressed while it is open, it closes it.
     base.onStop(G.touch.key('mod+k', () => { if (G.setting('cornerOpensOnCommandK') === false) return false; if (isOpen()) shut?.(); else open(); }));
     G.touch.command('lk-corner', 'Commands (the corner)', () => { open(); });
