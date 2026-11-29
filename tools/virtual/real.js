@@ -44,6 +44,25 @@ const CHECKS = [
     const back = await parentOf('Bank Account');
     return (before.includes('Financial Instrument') && after.includes('Person') && !after.includes('Financial') && entity.includes('Continuant') && back.includes('Financial Instrument')) || JSON.stringify({ before, after, entity, back });
   }],
+  ['a folded bullet’s note can be hidden bullet by bullet, and comes back', async (page, frame) => {
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2500); await fold(page); await sleep(1500);
+    const note = () => page.evaluate(() => !!document.querySelector('.ls-block[data-collapsed="true"] .lk-held-note'));
+    const start = await note();
+    await page.click('.lk-held-note', { button: 'right' }); await sleep(500);
+    const asked = await page.locator('text=Hide this note').count();
+    await page.click('text=Hide this note'); await sleep(1500);
+    const gone = !(await note()), other = await page.evaluate(() => !!document.querySelector('.ls-block'));
+    const kept = await frame().evaluate(() => PluginDoor.touch.keptParts('lk.folded-hidden', 300).keys().length);
+    await frame().evaluate(id => PluginDoor.touch.keptParts('lk.folded-hidden', 300).drop(id), FOLDED);   // as the bullet's menu line does
+    await frame().evaluate(() => document.dispatchEvent(new Event('mouseup'))); await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(3000);
+    // and Logseq's own bullet menu has the line that brings it back, and puts it away again
+    const bullet = `.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, line = 'text=Hide or show what it holds';
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2500);
+    await page.click(bullet, { button: 'right' }); await sleep(600); const menu = await page.locator(line).count(); await page.click(line); await sleep(1200); const off = !(await note());
+    await page.click(bullet, { button: 'right' }); await sleep(600); await page.click(line); await sleep(1200); const on = await note();
+    if (!(menu === 1 && off && on)) return JSON.stringify({ menu, off, on });
+    return (start && asked > 0 && gone && other && kept === 1 && (await note())) || JSON.stringify({ start, asked, gone, kept, back: await note() });
+  }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
 async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in

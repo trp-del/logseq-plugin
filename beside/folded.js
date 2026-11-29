@@ -39,6 +39,12 @@ G.part({
 .lk-held-note .lk-pair + .lk-pair { margin-left: .35em; }
 .lk-held-note .lk-sep { margin: 0 .1em; }`);
     const held = new Map(), asked = new Set();
+    /* A bullet's note put away (the owner, 29 November 2026: "hide the bullet end information per bullet"): a right-click on the
+       note offers Hide, and the line in a bullet's own right-click menu brings it back (it hides it as well). Kept on this
+       computer, by the bullet; nothing in the graph changes. */
+    const away = G.touch.keptParts('lk.folded-hidden', 300);
+    const hidden = uuid => away.get(String(uuid).toLowerCase(), false) === true;
+    const toggle = uuid => { const key = String(uuid).toLowerCase(); if (hidden(key)) away.drop(key); else away.set(key, true); draw(); };
     let stopped = false;
     const draw = () => {
       if (stopped) return;
@@ -48,12 +54,13 @@ G.part({
         if (!held.has(spot.uuid)) { if (!asked.has(spot.uuid)) missing.push(spot.uuid); continue; }   // a bare mark stays while it is read again: no ring that comes and goes
         const now = held.get(spot.uuid), key = JSON.stringify(now);
         spot.bare(now?.bare);
-        if (!shows(now)) { spot.at?.remove(); continue; }
+        if (!shows(now) || hidden(spot.uuid)) { spot.at?.remove(); continue; }
         if (spot.at?.dataset.held === key) continue;
         spot.at?.remove();
         const el = G.host().createElement('span');
         el.className = 'lk-held-note'; el.contentEditable = 'false'; el.dataset.held = key; el.title = said(now); el.innerHTML = html(now);
         for (const type of ['mousedown', 'pointerdown', 'click']) el.addEventListener(type, event => event.stopPropagation());
+        el.addEventListener('contextmenu', event => { event.preventDefault(); event.stopPropagation(); G.menu(el, [{ word: 'Hide this note', take: () => toggle(spot.uuid) }]); });
         spot.put(el);
       }
       if (missing.length) read(missing);
@@ -72,6 +79,7 @@ G.part({
       for (const uuid of uuids) held.set(uuid, found.get(uuid) || null);
       draw();
     };
+    G.touch.menuItem('Hide or show what it holds', asked => { if (asked?.uuid) toggle(asked.uuid); }, { page: false });
     base.onStop(G.touch.watch(draw));
     // What a folded bullet holds (statuses, days, files) is not changed by bullets' words alone (F88).
     base.onStop(G.touch.changed(what => { if (what?.words) return; held.clear(); draw(); }));

@@ -91,7 +91,7 @@
      touch.openPage()         the uuid of the page (or bullet) open in Logseq's main view; '' where it shows none (the
                               journals, a page of the plugin's own). The same read as touch.beside.mainPage()
      touch.SPLIT              the stylesheet for the sidebar as the right half
-     touch.menuItem(label, run)       an item in a bullet's right-click menu and in a page's: run({ uuid }) or run({ page })
+     touch.menuItem(label, run, { page })   an item in a bullet's right-click menu and in a page's (page: false, not in a page's): run({ uuid }) or run({ page })
      touch.menuLines(base, isHidden, offer)   Logseq's menus' lines, hidden ones left out; a right-click on one is offered
      touch.topMenu(lines)             lines { word, take } in Logseq's menu at the top right
      touch.keep(settings)     settings of the plugin's own, kept by Logseq
@@ -1666,9 +1666,9 @@ function menuLines(base, isHidden, offer) {
   base.onStop(() => { for (const el of doc.querySelectorAll('[data-lk-hidden]')) el.removeAttribute('data-lk-hidden'); });
   return { again: pass };
 }
-function menuItem(label, run) {
+function menuItem(label, run, { page = true } = {}) {
   logseq.Editor.registerBlockContextMenuItem(label, event => run({ uuid: event?.uuid }));
-  logseq.App.registerPageMenuItem?.(label, event => run({ page: event?.page }));
+  if (page) logseq.App.registerPageMenuItem?.(label, event => run({ page: event?.page }));
 }
 const keep = settings => {
   const done = logseq.updateSettings(settings);
