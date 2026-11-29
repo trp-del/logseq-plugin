@@ -22,10 +22,9 @@ const said = held => {
 function html(held) {
   const pair = (name, n) => `<span class="lk-pair">${G.touch.icon(name, 14)}<span>${n}</span></span>`, parts = ['<span class="lk-lead" aria-hidden="true">↳</span>'];
   if (held.done) parts.push(pair(held.task ? 'circle' : 'circle-check', `${held.done}/${held.task + held.done}`)); else if (held.task) parts.push(pair('circle', held.task));
-  if (held.image) parts.push(pair('photo', held.image));
-  if (held.pdf) parts.push(pair('file-type-pdf', held.pdf));
-  if (held.video) parts.push(pair('video', held.video));
-  if (held.file) parts.push(pair('file', held.file));
+  // The pictures, PDFs, videos and other files right under it are one: each kind's icon, side by side, then all of them counted
+  const kinds = [['image', 'photo'], ['pdf', 'file-type-pdf'], ['video', 'video'], ['file', 'file']].filter(([key]) => held[key]), total = kinds.reduce((sum, [key]) => sum + held[key], 0);
+  if (total) parts.push(`<span class="lk-pair lk-assets">${kinds.map(([, name]) => G.touch.icon(name, 14)).join('')}<span>${total}</span></span>`);
   if (held.due) parts.push(`${parts.length > 1 ? '<span class="lk-sep" aria-hidden="true">·</span>' : ''}<span>${G.esc(due(held.due))}</span>`);
   return parts.join('');
 }
@@ -33,9 +32,9 @@ G.part({
   key: 'folded', title: 'What a folded bullet holds', about: 'After a folded bullet’s words: its unfinished tasks, the files right under it and the nearest day due.',
   start(base) {
     base.style('folded', `${G.touch.FOLDED}
-.asset-container img { outline: 1px solid var(--lk-hair); outline-offset: -1px; }
 .lk-held-note { display: inline-flex; align-items: baseline; gap: .25em; margin-left: .5em; white-space: nowrap; user-select: none; cursor: default; font-size: var(--lk-small); color: var(--lk-quiet); font-weight: 400; }
-.lk-held-note .lk-pair > :first-child { align-self: center; width: 14px; height: 14px; }
+.lk-held-note .lk-pair > :not(:last-child) { align-self: center; width: 14px; height: 14px; }
+.lk-held-note .lk-assets { gap: .1em; }
 .lk-held-note .lk-pair { display: inline-flex; align-items: baseline; gap: .15em; }
 .lk-held-note .lk-pair + .lk-pair { margin-left: .35em; }
 .lk-held-note .lk-sep { margin: 0 .1em; }`);

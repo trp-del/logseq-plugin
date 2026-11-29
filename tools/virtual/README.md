@@ -1,4 +1,17 @@
-# Virtual Logseq
+# Real and virtual Logseq
+
+**Real Logseq, headless (the closer one).** Logseq 2.0.2's Linux AppImage runs in the cloud container under Xvfb, and the plugin
+loads into it from the repo folder as it does on the owner's Mac. Run each in turn (the first in the background):
+
+    sh tools/virtual/start.sh                     downloads and starts Logseq on debugging port 9333
+    node tools/ontology-graph.js --port 9333      the ontology test graph, put into its Demo graph (once)
+    node tools/virtual/real-seed.js --port 9333   the test page: a folded bullet with a task, picture, video and file (once)
+    node tools/virtual/real.js --shot DIR         reloads the plugin, runs the checks, saves screenshots to DIR
+
+A check goes in `real.js`, written to fail without its change. `real.js` finds the selectors Logseq really draws, so use it to
+read the markup (e.g. `.asset-title-slot` is a picture's words) rather than guess.
+
+# Virtual Logseq (the quick one, no Logseq)
 
 A stand-in for Logseq, to try a change in the cloud without the owner's Mac. It is not Logseq: it is what this plugin's code is
 known to read, so a pass here says the plugin's logic and styles work on that, and Logseq itself has the last word.

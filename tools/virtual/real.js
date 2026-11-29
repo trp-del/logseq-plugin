@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+/* Checks in real Logseq (2.0.2, an AppImage run headless in the cloud container): node tools/virtual/real.js [--port 9333] [--shot dir]
+   Expects a Logseq on that debugging port with a graph open (start.sh) and the pages of real-seed.js in it. It reloads the plugin
+   from this repo's folder, opens the test page, runs the checks below and saves a screenshot of the page folded and unfolded. */
+const path = require('node:path'), ROOT = path.resolve(__dirname, '..', '..');
+const arg = (name, fallback) => { const at = process.argv.indexOf(name); return at > 0 ? process.argv[at + 1] : fallback; };
+const { PAGE, FOLDED } = require('./real-seed.js');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const CHECKS = [
+  ['the plugin’s parts all started', async (page, frame) => { const n = await frame().evaluate(() => window.PluginDoor?.started?.length || 0); return n >= 20 || `only ${n}`; }],
+  ['a folded bullet shows its note', page => page.evaluate(() => !!document.querySelector('.ls-block[data-collapsed="true"] .lk-held-note'))],
+  ['the note counts the task, picture, video and file', page => page.evaluate(() => { const t = document.querySelector('.lk-held-note')?.title || ''; return /unfinished task/.test(t) && /picture/.test(t) && /video/.test(t) && /file/.test(t) || t; })],
+  ['the assets are one group: three icons side by side and one count of 3', page => page.evaluate(() => { const a = document.querySelector('.lk-held-note .lk-assets'); return (!!a && a.children.length === 4 && a.lastElementChild.textContent === '3') || (a ? a.innerText : 'none'); })],
+  ['a bullet with nothing under it has no note', page => page.evaluate(() => ![...document.querySelectorAll('.ls-block')].some(b => /nothing under it/.test(b.innerText) && b.querySelector(':scope > .block-main-container .lk-held-note')))],
+  ['a picture has a thin grey outline', async page => { await unfold(page); return page.evaluate(() => { const s = getComputedStyle(document.querySelector('.asset-container img')); return (s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) === 1) || s.outline; }); }],
+  ['a picture’s words are the page’s size and grey', page => page.evaluate(() => { const t = document.querySelector('.asset-title-slot'), b = [...document.querySelectorAll('.ls-block .block-content-inner, .ls-block .inline')].find(e => /Drag items/.test(e.innerText)); const s = getComputedStyle(t); return (b && s.fontSize === getComputedStyle(b).fontSize && s.opacity === '1') || `${s.fontSize} ${s.opacity} vs ${b ? getComputedStyle(b).fontSize : 'none'}`; })],
+];
+const block = `.ls-block[blockid="${FOLDED}"]`;
+async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in
+  const now = await page.getAttribute(block, 'data-collapsed').catch(() => null);
+  if (now === to) return;
+  await page.hover(block + ' > .block-main-container'); await page.click(block + ' > .block-main-container .block-control-wrap .block-control', { force: true }); await sleep(2000);
+}
+const fold = page => press(page, 'true'), unfold = page => press(page, 'false');
+(async () => {
+  const { chromium } = require('playwright'), port = arg('--port', '9333'), shots = arg('--shot', '');
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`), page = browser.contexts().flatMap(c => c.pages()).find(p => /index\.html/.test(p.url()));
+  const errors = []; page.on('pageerror', e => errors.push(String(e)));
+  await page.evaluate(async url => { const core = window.LSPluginCore; try { await core.reload?.('logseq-plugin'); } catch (e) { /* registered below */ } if (!core.registeredPlugins?.get?.('logseq-plugin')) await core.register({ url }, true); }, ROOT);
+  const frame = () => page.frames().find(f => f.url().includes('logseq-plugin'));
+  for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500);
+  await page.evaluate(name => window.logseq.api.push_state('page', { name }), PAGE); await sleep(3500);
+  await fold(page); await sleep(1000);
+  if (shots) await page.screenshot({ path: path.join(shots, 'folded.png') });
+  let failed = 0;
+  for (const [name, check] of CHECKS) {
+    let result, why = ''; try { result = await check(page, frame); } catch (error) { result = false; why = String(error.message || error); }
+    const ok = result === true; if (!ok) { failed++; if (result && !why) why = String(result); }
+    console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${why ? ' — ' + why : ''}`);
+  }
+  if (shots) await page.screenshot({ path: path.join(shots, 'unfolded.png') });
+  if (errors.length) console.log('\nerrors in the page:\n' + [...new Set(errors)].slice(0, 8).join('\n'));
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error(e.message); process.exit(1); });

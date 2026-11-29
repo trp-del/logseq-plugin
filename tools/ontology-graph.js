@@ -192,7 +192,7 @@ function encode(x) {
 }
 const transit = (map = edn()) => JSON.stringify(encode(map));
 
-module.exports = { GRAPH, TAGS: tagList, PROPERTIES, NODES, uuid, edn, transit };
+module.exports = { GRAPH, TAGS: tagList, PROPERTIES, NODES, uuid, edn, transit, K, U };
 
 if (require.main === module) {
   const at = process.argv.indexOf('--port'), port = at > 0 ? Number(process.argv[at + 1]) : 9222;

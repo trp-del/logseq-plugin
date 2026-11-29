@@ -2277,6 +2277,12 @@ const PLAIN_SIDE = '#right-sidebar:not([data-lk-split]) .sidebar-item.item-type-
 const PILLS = `${AREA} .ls-block .positioned-properties.block-below`;
 const TOASTS = '.ui__toaster-viewport', TOAST = `${TOASTS} .ui__toast`;
 const CALM = {
+  /* A picture's words under it and its edge (the owner, 29 November 2026: "make picture subtitle normal size, but still grey",
+     "very thin grey outline around photos"). Logseq draws the words (asset-title-slot) at text-xs and 60% opacity: here they are
+     the size of the page's words in the plugin's quiet grey, and a picture has a hairline round it. Tried in Logseq 2.0.2. */
+  pictures: `
+.asset-title-slot { font-size: inherit !important; line-height: inherit !important; opacity: 1 !important; color: var(--lk-off) !important; }
+.asset-container img { outline: 1px solid var(--lk-hair); outline-offset: -1px; }`,
   /* Logseq's time spent at the right end of a task's line ("16d1h"), left out (the owner, 28 November 2026: "remove the times"). */
   times: `
 .time-spent { display: none !important; }`,
