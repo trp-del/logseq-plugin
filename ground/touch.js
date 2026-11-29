@@ -79,7 +79,7 @@
      touch.toolbar(key, title, path, run)   a button in Logseq's toolbar, drawn as Logseq draws its own (path: the icon's line)
      touch.notices({ stay }) -> off()   each of Logseq's notices closed after stay ms, held while pointed at
      touch.icon(id), touch.statusIcon(icon)   one of Logseq's own icons as markup
-     touch.foldedSpots()      Logseq's folded bullets on screen, each { uuid, at, put(el) }: at, what the plugin put after its
+     touch.foldedSpots()      Logseq's folded bullets on screen, each { uuid, at, put(el), bare(on) }: at, what the plugin put after its
                               words before; put(el) places el right after its words. touch.FOLDED the stylesheet that shows
                               it only while the bullet is folded
      touch.beside             Logseq's right sidebar shown as the right half of two pages (beside/split.js):
@@ -1802,16 +1802,27 @@ function statusIcon(found) {
   return `<span class="lk-status-icon ls-icon-${G.esc(found.id)}"${found.color ? ` style="color: ${G.esc(found.color)}"` : ''}>${drawn}</span>`;
 }
 
-// Logseq's folded bullets: the words of each (its own, not a child's), where a note after them stands.
+// Logseq's folded bullets: the words of each (its own, not a child's), where a note after them stands. Logseq marks a bullet
+// folded (data-collapsed) only when it has bullets under it; one folded with none (any property makes a bullet foldable) has only
+// its closed dot to say so.
+const CLOSED_LONE = '.ls-block[blockid][haschild="false"]:has(> .block-main-container > .block-control-wrap .bullet-container.bullet-closed)';
 function foldedSpots() {
   const own = (block, selector) => [...block.querySelectorAll(selector)].find(el => el.closest('.ls-block[blockid]') === block);
-  return [...host().querySelectorAll('.ls-block[blockid][data-collapsed="true"]')].map(block => {
+  return [...host().querySelectorAll(`.ls-block[blockid][data-collapsed="true"], ${CLOSED_LONE}`)].map(block => {
     const words = own(block, '.block-title-wrap'), file = !words && own(block, '.block-head-wrap a.asset-ref');
     if (!words && !file) return null;
-    return { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-held-note'), put: el => words ? words.append(el) : file.after(el) };
+    return { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-held-note'), put: el => words ? words.append(el) : file.after(el), bare: on => block.toggleAttribute('data-lk-bare', !!on) };
   }).filter(Boolean);
 }
+// The bullets marked bare that are no longer folded (all of them, when the plugin stops) lose the mark.
+function unbare(all) {
+  for (const block of host().querySelectorAll('.ls-block[data-lk-bare]')) if (all || !block.matches(CLOSED_LONE)) block.removeAttribute('data-lk-bare');
+}
+/* A folded bullet that holds nothing to show (marked data-lk-bare by beside/folded.js) is drawn as one not folded: no ring round
+   its dot, no arrow, since unfolding it would show nothing (the owner's review, 29 November 2026). */
 const FOLDED = `.ls-block:not([data-collapsed="true"]) > .block-main-container .lk-held-note { display: none; }
+.ls-block[data-lk-bare][haschild="false"] > .block-main-container > .block-control-wrap .bullet-container.bullet-closed { background-color: transparent !important; }
+.ls-block[data-lk-bare][haschild="false"]:has(> .block-main-container > .block-control-wrap .bullet-closed) > .block-main-container > .block-control-wrap > .block-control { visibility: hidden !important; pointer-events: none !important; }
 .block-head-wrap > a.asset-ref + .lk-held-note { margin-right: auto; align-self: center; flex: none; }`;
 const openUrl = url => logseq.App.openExternalLink(url);
 /* A web address held by a plain-text property stands in Logseq as bare text, cut off at the edge (the owner, 27 November
@@ -2185,8 +2196,12 @@ function emptiesAt(target) {
     .map(row => ({ row, name: row.querySelector('.property-k')?.textContent.trim() })).filter(one => one.name);
   if (!rows.length) return null;
   const shown = own.filter(drawn), words = [...block.querySelectorAll('.block-title-wrap')].find(el => el.closest('.ls-block[blockid]') === block);
-  const lines = words?.getClientRects(), end = shown.length ? rowEnd(shown[shown.length - 1]) : lines?.[lines.length - 1];
+  const lines = words?.getClientRects();
+  let end = shown.length ? rowEnd(shown[shown.length - 1]) : lines?.[lines.length - 1];
   if (!end) return null;
+  /* A bullet with no words yet has words of no height, at the top of its line: the + stood half on the line above (the owner's
+     review, 29 November 2026: "+, to set property, moves below the bullet"). It stands in the middle of the bullet's own line. */
+  if (!end.height) { const line = [...block.querySelectorAll('.block-row')].find(el => el.closest('.ls-block[blockid]') === block)?.getBoundingClientRect(); if (line?.height) end = { right: end.right, top: line.top, height: Math.min(line.height, 24) }; }
   const marked = shown[shown.length - 1]?.querySelector(`:is(${ONE}, ${SEVERAL}, ${DAY})`);
   return { uuid: block.getAttribute('blockid').toLowerCase(), x: Math.round(Math.min(end.right + (marked ? 30 : 6), block.getBoundingClientRect().right - 22)), y: Math.round(end.top + end.height / 2 - 11), rows };
 }
@@ -2384,6 +2399,13 @@ ${PILLS}${OUT} .bottom-property-pill:not(:focus-within)::after { box-shadow: non
 ${PILLS}${OUT} .bottom-property-pill:focus-within::after { inset: 1px -6px !important; border-radius: var(--lk-corner-round) !important; box-shadow: inset 0 0 0 1px var(--lk-line) !important; }
 ${PILLS}${OUT} .bottom-property-pill > div:first-child { color: var(--lk-quiet) !important; }
 ${PILLS}${OUT} .bottom-property-pill:has(.empty-value):not(:focus-within) { display: none !important; }
+/* A line whose every property is empty (a box not ticked, a value taken out) shows nothing, so it takes no room either: Logseq's
+   space round it went with it, which stood as a blank line under the words once the bullet was unfolded (the owner's review,
+   29 November 2026: "Unfolding, even when no children, add space"). It keeps a box of no height, so the + of empty properties
+   (node/empty.js) still finds its rows, and one being filled shows. With nothing under it and nothing to show, the bullet
+   offers no fold arrow: folding it would hide nothing. */
+${PILLS}${OUT}:not(:has(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, .bottom-property-pill:focus-within, [data-lk-fill])) { height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
+${AREA} .ls-block[haschild="false"]:not([data-collapsed="true"]):has(> .block-main-container .positioned-properties.block-below):not(:has(> .ls-block-content-indent .ls-properties-area)):not(:has(> .block-main-container .positioned-properties.block-below :is(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, [data-lk-fill])))${OUT} > .block-main-container > .block-control-wrap > .block-control { visibility: hidden !important; pointer-events: none !important; }
 ${PILLS}${OUT} .bottom-property-pill input.ui__input { field-sizing: content; width: auto !important; min-width: 3ch; max-width: 40ch; height: 24px !important; padding: 0 2px !important; border: 0 !important; box-shadow: none !important; outline: none !important; background: transparent !important; }
 ${AREA} .ls-block .bottom-property-edit-icon${OUT} { display: none !important; }
 ${valueMark(`${PILLS}${OUT} .bottom-property-pill`, DAY, 'calendar', 'last')}`,
@@ -2773,5 +2795,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

@@ -206,12 +206,14 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
 - A folded bullet says after its words, small and grey, what waits under it (a part of its own, `beside/folded.js`): a ↳, an
   open circle with the number of unfinished tasks at any depth (done of all, "1/3", once some are done, the circle ticked when
   all are), the pictures, PDFs and files right under it, each an icon with its number, and the nearest day a task is due ("due
-  Oct 19", "was due Oct 12"). Only while it is folded.
+  Oct 19", "was due Oct 12"). Only while it is folded. A bullet folding would hide nothing from (no bullet under it, only
+  properties that are empty or hidden) has no fold arrow and, folded, no ring round its dot.
 - **Add property** is quiet words, a little apart from the rows.
 - A journal day has no **DOING** list and no **Scheduled and Deadline** list of Logseq's under it.
 - A task's line says no time spent ("16d1h") at its right end.
 - A bullet's properties under its words are one quiet line of names and values, wrapping, with no outline; the one being
-  written has a capsule round it; one with nothing in it stays out of the line.
+  written has a capsule round it; one with nothing in it stays out of the line, and a line of nothing but empty ones takes no
+  room. The faint + for empty properties stands on the bullet's own line, also on a bullet with no words yet.
 - The right sidebar is flat, as before the rebuild: no row of Logseq's own on top (Contents, Page graph, Help), no grey ground, no
   card round a section (no shadow, rounded corner or band behind its head). It stands on the page's own ground with a
   hairline at its edge (still the handle for its width) and a thin line between one section and the next. What a section

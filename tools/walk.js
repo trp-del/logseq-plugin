@@ -1443,7 +1443,7 @@ const FATIGUE = '1a000000-0000-4000-8000-000000000013', CHEN = '1a000000-0000-40
       const asks = await box.frame().evaluate(async () => {
         const G = window.PluginDoor, read = G.read.folded, spots = G.touch.foldedSpots; let asked = 0, looked = 0;
         G.read.folded = () => new Promise((_, fail) => { asked += 1; setTimeout(() => fail(new Error('the walk made this read fail')), 1); });
-        G.touch.foldedSpots = () => [{ uuid: '00000000-0000-4000-8000-00000000f01d', at: null, put() {} }];
+        G.touch.foldedSpots = () => [{ uuid: '00000000-0000-4000-8000-00000000f01d', at: null, put() {}, bare() {} }];
         const off = G.touch.watch(() => { looked += 1; });   // runs whenever the part looks at the screen again
         const stir = () => { const el = G.host().createElement('i'); G.host().body.appendChild(el); el.remove(); };   // the screen changes
         const pause = ms => new Promise(done => setTimeout(done, ms));

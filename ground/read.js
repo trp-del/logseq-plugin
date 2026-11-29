@@ -60,8 +60,9 @@
                               or 'tag')
      read.favoriteKinds()     Logseq's Favorites, in their order, the same way
      read.pageNames()         every page of the person's own by name, journal days left out: [{ id, uuid, title }]
-     read.folded(uuids)       what each folded node holds under it: uuid -> { task, done, image, pdf, file, due } (tasks open
-                              and done at any depth, files right under it, the nearest day an open task is due)
+     read.folded(uuids)       what each folded node holds under it: uuid -> { task, done, image, pdf, file, due, bare } (tasks
+                              open and done at any depth, files right under it, the nearest day an open task is due; bare:
+                              true where unfolding it would show nothing, no bullet under it and no property drawn under it)
      read.schema()            { props: ident -> { ident, title, type, hidden, at, range: [tag id], many }, byTag: tag id -> [ident] }
                               hidden: the property is set to "Hide by default" in Logseq
                               at: where Logseq shows it, 'properties' | 'block-left' | 'block-right' | 'block-below'
@@ -879,6 +880,25 @@ async function folded(uuids) {
       if (near.get(r).has(b) && kindOf.has(b)) held[kindOf.get(b)]++;
     }
     out.set(String(u).toLowerCase(), held);
+  }
+  /* bare: a folded bullet that unfolding would show nothing of: no bullet under it, and none of its own properties one Logseq
+     draws under its words with something in it. Its task's status and priority stand beside the words, folded or not; a property
+     set to be hidden is never drawn; a box not ticked, or a value Logseq keeps as empty, is drawn empty, and the plugin leaves
+     an empty one out. Logseq folds such a bullet all the same (any property makes a bullet foldable to it) and marks it so. */
+  const lone = roots.filter(([, r]) => !kids.get(r)?.length).map(([, r]) => r);
+  if (lone.length) {
+    const [values, aside, hidden, [[blank] = []]] = await Promise.all([
+      q(`[:find ?b ?a ?v :where ${among('?b', lone)} [?b ?a ?v] [?p :db/ident ?a] [?p :block/tags :logseq.class/Property]]`),
+      q('[:find ?i :where [?p :logseq.property/ui-position ?at] [(contains? #{:block-left :block-right} ?at)] [?p :db/ident ?i]]'),
+      q('[:find ?i :where [?p :logseq.property/hide? true] [?p :db/ident ?i]]'),
+      q('[:find ?e :where [?e :db/ident :logseq.property/empty-placeholder]]')]);
+    const quiet = new Set([...aside, ...hidden].map(([i]) => bare(i))), shown = new Set();
+    for (const [b, a, v] of values) {
+      const ident = bare(a);   // Logseq gives its own :block/ attributes back without their namespace: no property of a person's
+      if (!ident.includes('/') || /^block\//.test(ident) || quiet.has(ident) || /^logseq\.property\/(icon|created-by-ref|created-from-property)$/.test(ident) || v === false || v === blank || v === '') continue;
+      shown.add(b);
+    }
+    for (const [u, r] of roots) if (lone.includes(r) && !shown.has(r)) out.get(String(u).toLowerCase()).bare = true;
   }
   return out;
 }
