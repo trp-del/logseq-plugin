@@ -206,12 +206,14 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
 - A folded bullet says after its words, small and grey, what waits under it (a part of its own, `beside/folded.js`): a ↳, an
   open circle with the number of unfinished tasks at any depth (done of all, "1/3", once some are done, the circle ticked when
   all are), the pictures, PDFs and files right under it, each an icon with its number, and the nearest day a task is due ("due
-  Oct 19", "was due Oct 12"). Only while it is folded.
+  Oct 19", "was due Oct 12"). Only while it is folded. A bullet folding would hide nothing from (no bullet under it, only
+  properties that are empty or hidden) has no fold arrow and, folded, no ring round its dot.
 - **Add property** is quiet words, a little apart from the rows.
 - A journal day has no **DOING** list and no **Scheduled and Deadline** list of Logseq's under it.
 - A task's line says no time spent ("16d1h") at its right end.
 - A bullet's properties under its words are one quiet line of names and values, wrapping, with no outline; the one being
-  written has a capsule round it; one with nothing in it stays out of the line.
+  written has a capsule round it; one with nothing in it stays out of the line, and a line of nothing but empty ones takes no
+  room. The faint + for empty properties stands on the bullet's own line, also on a bullet with no words yet.
 - The right sidebar is flat, as before the rebuild: no row of Logseq's own on top (Contents, Page graph, Help), no grey ground, no
   card round a section (no shadow, rounded corner or band behind its head). It stands on the page's own ground with a
   hairline at its edge (still the handle for its width) and a thin line between one section and the next. What a section
@@ -505,7 +507,10 @@ written (the question for a new tag or page) only the arrow folds: the keys stay
 A bullet's empty properties stay out of its line of properties, and a node opened in a row shows none. While the pointer is
 on such a node, a faint + stands after its last property (after its words where it shows none). A press lists the empty
 ones under "Empty here"; the one chosen appears in its place with Logseq's own list, calendar or box open. Left empty, it
-goes again. At rest, and while keys are typed, there is nothing, and the + takes no room. A page's own properties already
+goes again. The list also holds, after those, the properties its tags give it that Logseq hides while empty (a property set
+to **Hide empty value**, which Logseq draws no row for): the one chosen asks for its value as Set property does, and once
+written Logseq shows it, with the Undo arrow after the words. At rest, and while keys are typed, there is nothing, and the +
+takes no room. A page's own properties already
 show their empty ones as faint names, so they have no +.
 
 ### An opened node, and digging
@@ -886,10 +891,7 @@ opens it again, the caret where it was: Logseq 2.0.2 would otherwise make a tag 
 ## Checking
 
 ```
-node tools/check.js          the deciding pieces, the stack's layering, then the walk in a real Logseq
-node tools/check.js --quick  the first two only
+node tools/check.js          the deciding pieces and the stack's layering, a second or two
 ```
 
-`tools/walk.js` starts a test Logseq of its own on a copy of a sample graph and tries the plugin with real presses and keys.
-It is a net, not the proof: a change is proven by hand. A walk that cannot start closes the Logseq it began;
-`node tools/walk.js --keep` leaves the Logseq open to look at, and `node tools/walk.js --stop` closes one left open.
+A change to what shows in Logseq is tried in Logseq itself, on the ontology test graph (`tools/ontology-graph.js`).

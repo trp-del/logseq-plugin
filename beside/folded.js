@@ -2,7 +2,9 @@
    owner chose it back on 26 November 2026). Only what asks something of you (the owner, 24 November 2026: "just do tasks and
    assets and due dates. nothing more"): an open circle with the number of unfinished tasks under it at any depth, or done of all
    ("1/3") once some are done, the circle ticked when all are; the pictures, PDFs and other files right under it, each an icon with
-   its number; the nearest day an unfinished task is due ("due Oct 19", "was due Oct 12" once passed). A ↳ leads it. */
+   its number; the nearest day an unfinished task is due ("due Oct 19", "was due Oct 12" once passed). A ↳ leads it.
+   A folded bullet that holds nothing unfolding would show (no bullet under it, only empty or hidden properties) is marked bare,
+   and is drawn as one not folded (touch.FOLDED). */
 (function () {
 const G = window.PluginDoor, D = G.days;
 const due = (day, today = D.number(new Date())) => day === today ? 'due today' : `${day < today ? 'was due' : 'due'} ${D.short(day, today)}`;
@@ -39,9 +41,11 @@ G.part({
     const draw = () => {
       if (stopped) return;
       const missing = [];
+      G.touch.unbare();
       for (const spot of G.touch.foldedSpots()) {
-        if (!held.has(spot.uuid)) { if (!asked.has(spot.uuid)) missing.push(spot.uuid); continue; }
+        if (!held.has(spot.uuid)) { if (!asked.has(spot.uuid)) missing.push(spot.uuid); continue; }   // a bare mark stays while it is read again: no ring that comes and goes
         const now = held.get(spot.uuid), key = JSON.stringify(now);
+        spot.bare(now?.bare);
         if (!shows(now)) { spot.at?.remove(); continue; }
         if (spot.at?.dataset.held === key) continue;
         spot.at?.remove();
@@ -69,7 +73,7 @@ G.part({
     base.onStop(G.touch.watch(draw));
     // What a folded bullet holds (statuses, days, files) is not changed by bullets' words alone (F88).
     base.onStop(G.touch.changed(what => { if (what?.words) return; held.clear(); draw(); }));
-    base.onStop(() => { stopped = true; for (const el of G.host().querySelectorAll('.lk-held-note')) el.remove(); });
+    base.onStop(() => { stopped = true; for (const el of G.host().querySelectorAll('.lk-held-note')) el.remove(); G.touch.unbare(true); });
   },
 });
 })();

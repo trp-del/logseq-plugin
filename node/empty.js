@@ -10,9 +10,27 @@ function start(base) {
   const doc = G.host();
   let button = null, at = null, last = null, under = null;   // under: the element the pointer was on, and where it stood, when the + came
   const hide = () => { button?.remove(); button = at = last = under = null; };
+  /* The properties Logseq hides while empty (Hide empty value) have no row on the screen to fill: they are read from the graph,
+     once for each node until the graph changes, and offered after the others; one chosen asks for its value as Pick nodes does
+     (G.pick.value), and once written Logseq shows it (the owner, 29 November 2026: "can the plus allow properties that are hidden
+     when empty appear as well?"). */
+  const quiet = new Map();   // uuid -> [prop], or null while it is read
+  const unseen = uuid => {
+    if (quiet.has(uuid)) return quiet.get(uuid) || [];
+    quiet.set(uuid, null);
+    G.read.hiddenEmpties(uuid).then(props => { quiet.set(uuid, props); if (at?.uuid === uuid) at = { ...at, extra: props }; else if (last?.isConnected && !button) consider(last); }, () => quiet.set(uuid, []));
+    return [];
+  };
+  base.onStop(G.touch.changed(() => quiet.clear()));
+  const fill = (uuid, prop) => G.pick.value(button, prop, (set, before = 0) => G.undo.after(uuid, set(uuid).then(made => made + before)).catch(error => {
+    const left = before + (Number(error?.steps) || 0);
+    if (left) G.undo.mark(uuid, left);
+    G.write.refused('The value could not be written', error, before ? 'The new page was made all the same; the Undo arrow takes it away.' : '');
+  })).catch(error => G.write.refused('The choices could not be read', error));
   const list = () => {
-    const spot = at;
-    G.menu(button, [{ group: 'Empty here' }, ...spot.rows.map(one => ({ word: one.name, face: 'prop', take: () => setTimeout(() => { hide(); G.touch.fillEmpty(one.row); }, 0) }))]);
+    const spot = at, extra = spot.extra || [];
+    G.menu(button, [{ group: 'Empty here' }, ...spot.rows.map(one => ({ word: one.name, face: 'prop', take: () => setTimeout(() => { hide(); G.touch.fillEmpty(one.row); }, 0) })),
+      ...extra.map(prop => ({ word: prop.title, face: 'prop', take: () => setTimeout(() => fill(spot.uuid, prop), 0) }))]);
   };
   const show = spot => {
     at = spot;
@@ -26,11 +44,15 @@ function start(base) {
     button.style.left = spot.x + 'px'; button.style.top = spot.y + 'px';
   };
   const menuOpen = () => !!doc.querySelector('.lk-menu');
+  const consider = target => {
+    const near = G.touch.busy() ? null : G.touch.emptiesAt(target, true), extra = near ? unseen(near.uuid) : [];
+    const spot = near && (near.rows.length || extra.length) ? { ...near, extra } : null;
+    if (spot) { show(spot); under = { el: target, top: target.getBoundingClientRect().top }; } else hide();
+    last = target;
+  };
   base.listen(doc, ['pointermove'], event => {
     if (event.buttons || menuOpen() || event.target === last || event.target.closest?.('.lk-empty-plus')) return;
-    const spot = G.touch.busy() ? null : G.touch.emptiesAt(event.target);
-    if (spot) { show(spot); under = { el: event.target, top: event.target.getBoundingClientRect().top }; } else hide();
-    last = event.target;
+    consider(event.target);
   }, { passive: true });
   base.listen(doc, ['keydown'], () => { if (!menuOpen()) hide(); }, { capture: true, passive: true });
   /* A scroll that moved what the + stands by takes it away; one that moved nothing of it (a scroll told a frame late, after the +
