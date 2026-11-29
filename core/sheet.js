@@ -11,7 +11,7 @@ const TWO = /^⇧?[^\s⌘⌥⌃⇧] ⇧?[^\s⌘⌥⌃⇧]$/;   // two keys press
 function groups(commands = [], search = null, corner = null, graphs = false) {
   const by = new Map(commands.map(one => [one.id, one.key || '']));
   const the = (...ids) => ids.map(id => by.get(id) || '');
-  // While Cmd-K opens the plugin's Search, a command of Logseq's that says Cmd-K never hears it.
+  // While Cmd-K opens the corner (commands and search), a command of Logseq's that says Cmd-K never hears it.
   const theirs = key => (search?.takesKey && key === '⌘K') || (corner?.takesKey && key === '⌘⇧P') ? '' : key;
   const two = commands.filter(one => TWO.test(one.key || '')).sort((a, b) => a.key.replace(/⇧/g, '').localeCompare(b.key.replace(/⇧/g, '')) || a.label.localeCompare(b.label));   // by their letters, a Shift not counted
   return [
@@ -26,9 +26,8 @@ function groups(commands = [], search = null, corner = null, graphs = false) {
       ['Select the bullet above, below', the('editor/select-block-up', 'editor/select-block-down')],
     ]],
     ['Finding', [
-      ['Search', [search?.takesKey ? '⌘K' : '']],
       ['Logseq’s search', [theirs(by.get('go/search') || '')]],
-      ['Commands', [corner?.takesKey ? '⌘⇧P' : '']],
+      ['Commands and search', [search?.takesKey ? '⌘K' : '', corner?.takesKey ? '⌘⇧P' : '']],
       ['Logseq’s commands', the('command-palette/toggle').map(theirs)],
     ]],
     ['Moving around', [

@@ -63,6 +63,19 @@ const CHECKS = [
     if (!(menu === 1 && off && on)) return JSON.stringify({ menu, off, on });
     return (start && asked > 0 && gone && other && kept === 1 && (await note())) || JSON.stringify({ start, asked, gone, kept, back: await note() });
   }],
+  ['the corner’s button is in Logseq’s right toolbar, and the old one in the corner is gone', async page => {
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(1500);
+    const info = await page.evaluate(() => ({ old: !!document.querySelector('.lk-corner'), bar: [...document.querySelectorAll('#head .r a[title], #head .r button[title], #head [title="Commands and search"]')].map(e => e.title) }));
+    return (!info.old && info.bar.includes('Commands and search')) || JSON.stringify(info);
+  }],
+  ['Cmd-K opens the corner’s list, at least three quarters of the window high; again closes it; Cmd-P is not taken', async page => {
+    const size = () => page.evaluate(() => { const m = document.querySelector('.lk-menu'); return m ? { h: m.getBoundingClientRect().height, win: window.innerHeight, bottom: Math.round(window.innerHeight - m.getBoundingClientRect().bottom) } : null; });
+    await page.click('text=Plugin test: folded', { trial: true }).catch(() => {}); await page.keyboard.press('Escape'); await sleep(300);
+    await page.keyboard.press('Control+k'); await sleep(1200); const open = await size();
+    await page.keyboard.press('Control+k'); await sleep(900); const shut = await size();
+    await page.keyboard.press('Control+p'); await sleep(900); const p = await page.evaluate(() => !!document.querySelector('.lk-menu')); await page.keyboard.press('Escape');
+    return (open && open.h >= open.win * 0.75 && !shut && !p) || JSON.stringify({ open, shut, p });
+  }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
 async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in

@@ -28,7 +28,6 @@ const FEW = { kind: 3, value: 3, month: 4 };   // what a line of choices shows b
 const STEP = 120;   // the rows of a kind that are read for the list at a time; the rest wait behind the list's own Show more
 G.part({
   key: 'search', title: 'Search', about: 'A section of the right sidebar to search your notes: kinds, values and months to narrow by, words or a whole sentence in one line, opening in the main view or in place. Cmd-K opens it and closes it.',
-  settings: [{ key: 'searchTakesSearchKey', type: 'boolean', default: true, title: 'Search opens on Cmd-K', description: 'Off: Cmd-K stays Logseq’s own search, and the plugin’s opens from the command palette.' }],
   start(base) {
     base.style('search', `
 .lk-search { padding: 4px 4px 16px 10px; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
@@ -377,8 +376,7 @@ G.part({
     G.touch.command('lk-search', 'Search', () => focus());
     G.arrive = { ...(G.arrive || {}), search: async id => focus({ tag: (await G.read.tags()).get(id) || null }) };
     base.onStop(() => { G.arrive = { ...(G.arrive || {}), search() {} }; });
-    // The key shows Search and, pressed while Search is on screen, takes it away (the owner, 27 November 2026).
-    base.onStop(G.touch.key('mod+k', () => { if (G.setting('searchTakesSearchKey') === false) return false; const box = onScreen(); if (box) hide(box); else focus(); }));
+    // Cmd-K opens the corner now (beside/corner.js, the owner, 29 November 2026); Search opens from its line there, or from a key set for it in Logseq's keyboard settings.
     base.onStop(G.touch.changed(() => kept.clear()));   // what is kept of a kind is forgotten; the list itself reads again at a change (node/node.js), once
   },
 });
