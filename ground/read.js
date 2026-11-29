@@ -63,6 +63,8 @@
      read.folded(uuids)       what each folded node holds under it: uuid -> { task, done, image, pdf, file, due, bare } (tasks
                               open and done at any depth, files right under it, the nearest day an open task is due; bare:
                               true where unfolding it would show nothing, no bullet under it and no property drawn under it)
+     read.hiddenEmpties(uuid) the properties its tags give a node that Logseq hides while empty and the node has nothing in:
+                              [prop] by name (the props of read.schema)
      read.schema()            { props: ident -> { ident, title, type, hidden, at, range: [tag id], many }, byTag: tag id -> [ident] }
                               hidden: the property is set to "Hide by default" in Logseq
                               at: where Logseq shows it, 'properties' | 'block-left' | 'block-right' | 'block-below'
@@ -525,6 +527,21 @@ async function writing(uuid) {
     page: isId(pageId) ? { id: pageId, tags: tagsFor(pageId), day: Number(pageDay) || 0 } : null, dated };
 }
 
+/* The properties a node's tags give it that Logseq keeps out of sight while empty (a property set to Hide empty value: Logseq
+   draws no row for it, so the + of empty properties finds none on the screen), and the node holds nothing in: [prop], by name.
+   A property set to be hidden altogether is left out. */
+const hidesEmpty = () => once('hidesEmpty', async () => new Set((await q('[:find ?i :where [?p :logseq.property/hide-empty-value true] [?p :db/ident ?i]]')).map(([i]) => bare(i))));
+async function hiddenEmpties(uuid) {
+  const at = await node(uuid);
+  if (!at) return [];
+  const [tagIndex, known, mine, quiet] = await Promise.all([tags(), schema(), tagsOf(at.id), hidesEmpty()]);
+  const idents = new Set();
+  for (const id of mine.filter(one => tagIndex.has(one))) for (const up of G.tags.above(id, tagIndex)) for (const ident of known.byTag.get(up) || []) if (quiet.has(ident)) idents.add(ident);
+  if (!idents.size) return [];
+  const held = new Set((await q(`[:find ?a :where [${at.id} ?a _] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)).map(([a]) => bare(a)));
+  return [...idents].filter(ident => !held.has(ident)).map(ident => known.props.get(ident)).filter(prop => prop && !prop.hidden).sort((a, b) => a.title.localeCompare(b.title));
+}
+
 // The page of a name, as Logseq keeps names (small letters); one in the Recycle is answered too, and said to be gone.
 async function pageNamed(name) {
   const low = String(name || '').trim().toLowerCase();
@@ -903,5 +920,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { hiddenEmpties, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

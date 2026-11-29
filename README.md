@@ -507,7 +507,10 @@ written (the question for a new tag or page) only the arrow folds: the keys stay
 A bullet's empty properties stay out of its line of properties, and a node opened in a row shows none. While the pointer is
 on such a node, a faint + stands after its last property (after its words where it shows none). A press lists the empty
 ones under "Empty here"; the one chosen appears in its place with Logseq's own list, calendar or box open. Left empty, it
-goes again. At rest, and while keys are typed, there is nothing, and the + takes no room. A page's own properties already
+goes again. The list also holds, after those, the properties its tags give it that Logseq hides while empty (a property set
+to **Hide empty value**, which Logseq draws no row for): the one chosen asks for its value as Set property does, and once
+written Logseq shows it, with the Undo arrow after the words. At rest, and while keys are typed, there is nothing, and the +
+takes no room. A page's own properties already
 show their empty ones as faint names, so they have no +.
 
 ### An opened node, and digging

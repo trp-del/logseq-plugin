@@ -2166,7 +2166,8 @@ ${PAGE} .ls-page-title .is-page-title-row :is(.flex-col, .block-main-content, .b
         sidebar's edge line; let shrink, the words wrap inside, as Logseq already breaks a word too long for a line */
 /* A node's empty properties where they are kept out of sight: a bullet's quiet line of properties, and the rows of a node
    opened in place. The rows stay Logseq's own; nothing is put among them.
-     touch.emptiesAt(target)  the node under the pointer, when it keeps empty properties hidden: { uuid, x, y, rows: [{ name,
+     touch.emptiesAt(target, any)  the node under the pointer, when it keeps empty properties hidden (any: also when it keeps
+                              none on the screen, rows then []): { uuid, x, y, rows: [{ name,
                               row }] }, x and y where a mark 22 across can stand after the last property shown (after the
                               node's words where none is shown); else null
      touch.fillEmpty(row)     shows that row and opens Logseq's own way of filling it; left empty, the row goes again */
@@ -2185,7 +2186,7 @@ function rowEnd(row) {
   }
   return end || row.getBoundingClientRect();
 }
-function emptiesAt(target) {
+function emptiesAt(target, any = false) {   // any: the node under the pointer also when none of its rows on the screen is empty (rows: [])
   if (!target?.closest?.('#main-content-container, #right-sidebar, .lk-editor')) return null;
   let block = target.closest('.ls-block[blockid]');
   while (block?.closest(PROP_ROW)) block = block.closest(PROP_ROW).parentElement.closest('.ls-block[blockid]');   // a value written as bullets is its node's
@@ -2194,7 +2195,7 @@ function emptiesAt(target) {
   const own = [...block.querySelectorAll(PROP_ROW)].filter(row => row.parentElement.closest('.ls-block[blockid]') === block);
   const rows = own.filter(row => row.matches(EMPTY_ROW) && !drawn(row) && drawn(row.parentElement))
     .map(row => ({ row, name: row.querySelector('.property-k')?.textContent.trim() })).filter(one => one.name);
-  if (!rows.length) return null;
+  if (!rows.length && !any) return null;
   const shown = own.filter(drawn), words = [...block.querySelectorAll('.block-title-wrap')].find(el => el.closest('.ls-block[blockid]') === block);
   const lines = words?.getClientRects();
   let end = shown.length ? rowEnd(shown[shown.length - 1]) : lines?.[lines.length - 1];
