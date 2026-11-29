@@ -6,7 +6,7 @@
      … box.page, box.frame() …
      await sandbox.stop(box)
 
-   Used by the walk (tools/walk.js, port 9480) and by the hand test's opener, which asks for it as tools/guard/sandbox.js.
+   Used by the hand test's opener, which asks for it as tools/guard/sandbox.js.
    A start that fails ends the Logseq it started, so nothing is left answering on the port.
    stop({ port, home }) also ends a test Logseq nothing is joined to any more: only one started with that debugging port and a
    profile folder of its own, never the owner's, and the graph workers of its home folder, whether a window answers or not.

@@ -891,10 +891,7 @@ opens it again, the caret where it was: Logseq 2.0.2 would otherwise make a tag 
 ## Checking
 
 ```
-node tools/check.js          the deciding pieces, the stack's layering, then the walk in a real Logseq
-node tools/check.js --quick  the first two only
+node tools/check.js          the deciding pieces and the stack's layering, a second or two
 ```
 
-`tools/walk.js` starts a test Logseq of its own on a copy of a sample graph and tries the plugin with real presses and keys.
-It is a net, not the proof: a change is proven by hand. A walk that cannot start closes the Logseq it began;
-`node tools/walk.js --keep` leaves the Logseq open to look at, and `node tools/walk.js --stop` closes one left open.
+A change to what shows in Logseq is tried in Logseq itself, on the ontology test graph (`tools/ontology-graph.js`).
