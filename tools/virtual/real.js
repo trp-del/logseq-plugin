@@ -76,6 +76,13 @@ const CHECKS = [
     await page.keyboard.press('Control+p'); await sleep(900); const p = await page.evaluate(() => !!document.querySelector('.lk-menu')); await page.keyboard.press('Escape');
     return (open && open.h >= open.win * 0.75 && !shut && !p) || JSON.stringify({ open, shut, p });
   }],
+  ['a bullet’s right-click menu has no row of colours, and keeps the heading sizes', async page => {
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000);
+    await page.click(`.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, { button: 'right' }); await sleep(800);
+    const seen = await page.evaluate(() => { const shown = e => !!e && e.getBoundingClientRect().height > 0; return { colours: [...document.querySelectorAll('a[title="Yellow"]')].filter(shown).length, headings: [...document.querySelectorAll('.ls-context-menu-content button[title^="Heading"]')].filter(shown).length, menu: !!document.querySelector('.ls-context-menu-content') }; });
+    await page.keyboard.press('Escape');
+    return (seen.menu && seen.colours === 0 && seen.headings > 0) || JSON.stringify(seen);
+  }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
 async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in
