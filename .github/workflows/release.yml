@@ -1,0 +1,38 @@
+# Releases from GitHub's side: when a push to main leaves package.json at a version with no tag yet (or when run by hand),
+# build the zip with tools/release.sh, tag v<version> and publish a release with the zip attached.
+name: release
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Version and tag
+        id: v
+        run: |
+          version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build the zip
+        if: steps.v.outputs.exists == 'false'
+        run: sh tools/release.sh
+      - name: Tag and release
+        if: steps.v.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v${{ steps.v.outputs.version }}"
+          gh release create "$v" "dist/logseq-plugin-$v.zip" --target "$GITHUB_SHA" --title "$v" --generate-notes --latest
