@@ -128,6 +128,26 @@ const CHECKS = [
     const back = await page.evaluate(() => !!document.querySelector('.ls-block[data-collapsed="true"] .lk-held-note'));
     return (hidden && back) || JSON.stringify({ hidden, back });
   }],
+  ['the property list for a tagged bullet starts with its tag’s properties; arrows, typing and Enter work; a bullet with no tag has none', async (page, frame) => {
+    const [[tagged]] = await page.evaluate(() => window.logseq.api.datascript_query('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'));
+    const open = async text => { await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000); await page.click(text, { timeout: 5000 }); await sleep(300); await page.keyboard.press('Escape'); await sleep(300); await page.keyboard.press('Control+Alt+p'); await sleep(1800); };
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('.lk-pm-row')].map(r => r.innerText.trim()));
+    const lit = () => page.evaluate(() => { const r = [...document.querySelectorAll('.lk-pm-row')]; const i = r.findIndex(x => x.classList.contains('lit')); return i < 0 ? 'logseq:' + (document.querySelector('.ls-property-dialog .chosen')?.innerText || '').replace(/\s+/g, ' ').trim() : i; });
+    await open(`.ls-block[blockid="${tagged}"] .block-title-wrap`);
+    const all = await rows(), start = await lit();
+    await page.keyboard.press('ArrowDown'); await sleep(300); const down = await lit();
+    for (let i = 0; i < all.length - 1; i++) await page.keyboard.press('ArrowDown'); await sleep(300); const past = await lit();   // out of ours and on into Logseq's
+    await page.keyboard.press('ArrowUp'); await sleep(300); const back = await lit();   // from Logseq's first line onto our last
+    await page.keyboard.type('compl'); await sleep(600); const narrowed = await rows();
+    await page.keyboard.press('Enter'); await sleep(1200);
+    const gone = await page.evaluate(() => !document.querySelector('.lk-pm'));
+    const asking = await page.evaluate(() => !!document.querySelector('.ls-property-dialog, .ui__popover-content'));
+    await page.keyboard.press('Escape'); await sleep(400); await page.keyboard.press('Escape');
+    await open('text=A bullet with nothing under it');
+    const none = await rows(); await page.keyboard.press('Escape'); await sleep(300);
+    const ok = all.length >= 3 && start === 0 && down === 1 && /^logseq/.test(String(past)) && back === all.length - 1 && narrowed.length === 1 && /Completed/.test(narrowed[0]) && none.length === 0;
+    return ok || JSON.stringify({ all, start, down, past, back, narrowed, gone, asking, none });
+  }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
 async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in

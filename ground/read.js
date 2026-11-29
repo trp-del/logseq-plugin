@@ -542,6 +542,22 @@ async function hiddenEmpties(uuid) {
   return [...idents].filter(ident => !held.has(ident)).map(ident => known.props.get(ident)).filter(prop => prop && !prop.hidden).sort((a, b) => a.title.localeCompare(b.title));
 }
 
+/* The properties the tags of a node give it (the owner, 29 November 2026: the property list opened with P should start with the
+   properties of the node's tag): its own tags' first, then those of the tags above them, each once, in the order a tag lists
+   them: [{ ident, title, tag }]. Nothing for a node with no tag. */
+async function tagProps(uuid) {
+  const at = await node(uuid);
+  if (!at) return [];
+  const [tagIndex, known, mine] = await Promise.all([tags(), schema(), tagsOf(at.id)]);
+  const out = [], seen = new Set();
+  for (const id of mine.filter(one => tagIndex.has(one))) for (const up of G.tags.above(id, tagIndex)) for (const ident of known.byTag.get(up) || []) {
+    const prop = known.props.get(ident);
+    if (!prop || seen.has(ident)) continue;
+    seen.add(ident); out.push({ ident, title: prop.title, tag: tagIndex.get(up)?.title || '' });
+  }
+  return out;
+}
+
 // The page of a name, as Logseq keeps names (small letters); one in the Recycle is answered too, and said to be gone.
 async function pageNamed(name) {
   const low = String(name || '').trim().toLowerCase();
@@ -920,5 +936,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { hiddenEmpties, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { hiddenEmpties, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();
