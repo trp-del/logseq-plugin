@@ -8,12 +8,13 @@
 (function () {
 const G = window.PluginDoor, D = G.days;
 const due = (day, today = D.number(new Date())) => day === today ? 'due today' : `${day < today ? 'was due' : 'due'} ${D.short(day, today)}`;
-const shows = held => held && (held.task || held.done || held.image || held.pdf || held.file || held.due);
+const shows = held => held && (held.task || held.done || held.image || held.pdf || held.video || held.file || held.due);
 const said = held => {
   const words = [];
   if (held.done) words.push(`${held.done} of ${held.task + held.done} tasks under it done`); else if (held.task) words.push(`${held.task} unfinished ${held.task === 1 ? 'task' : 'tasks'} under it`);
   if (held.image) words.push(`${held.image} ${held.image === 1 ? 'picture' : 'pictures'}`);
   if (held.pdf) words.push(`${held.pdf} ${held.pdf === 1 ? 'PDF' : 'PDFs'}`);
+  if (held.video) words.push(`${held.video} ${held.video === 1 ? 'video' : 'videos'}`);
   if (held.file) words.push(`${held.file} ${held.file === 1 ? 'file' : 'files'}`);
   if (held.due) words.push(due(held.due));
   return words.join(' · ');
@@ -21,9 +22,9 @@ const said = held => {
 function html(held) {
   const pair = (name, n) => `<span class="lk-pair">${G.touch.icon(name, 14)}<span>${n}</span></span>`, parts = ['<span class="lk-lead" aria-hidden="true">↳</span>'];
   if (held.done) parts.push(pair(held.task ? 'circle' : 'circle-check', `${held.done}/${held.task + held.done}`)); else if (held.task) parts.push(pair('circle', held.task));
-  if (held.image) parts.push(pair('photo', held.image));
-  if (held.pdf) parts.push(pair('file-type-pdf', held.pdf));
-  if (held.file) parts.push(pair('file', held.file));
+  // The pictures, PDFs, videos and other files right under it are one: each kind's icon, side by side, then all of them counted
+  const kinds = [['image', 'photo'], ['pdf', 'file-type-pdf'], ['video', 'video'], ['file', 'file']].filter(([key]) => held[key]), total = kinds.reduce((sum, [key]) => sum + held[key], 0);
+  if (total) parts.push(`<span class="lk-pair lk-assets">${kinds.map(([, name]) => G.touch.icon(name, 14)).join('')}<span>${total}</span></span>`);
   if (held.due) parts.push(`${parts.length > 1 ? '<span class="lk-sep" aria-hidden="true">·</span>' : ''}<span>${G.esc(due(held.due))}</span>`);
   return parts.join('');
 }
@@ -32,11 +33,18 @@ G.part({
   start(base) {
     base.style('folded', `${G.touch.FOLDED}
 .lk-held-note { display: inline-flex; align-items: baseline; gap: .25em; margin-left: .5em; white-space: nowrap; user-select: none; cursor: default; font-size: var(--lk-small); color: var(--lk-quiet); font-weight: 400; }
-.lk-held-note .lk-pair > :first-child { align-self: center; width: 14px; height: 14px; }
+.lk-held-note .lk-pair > :not(:last-child) { align-self: center; width: 14px; height: 14px; }
+.lk-held-note .lk-assets { gap: .1em; }
 .lk-held-note .lk-pair { display: inline-flex; align-items: baseline; gap: .15em; }
 .lk-held-note .lk-pair + .lk-pair { margin-left: .35em; }
 .lk-held-note .lk-sep { margin: 0 .1em; }`);
     const held = new Map(), asked = new Set();
+    /* A bullet's note put away (the owner, 29 November 2026: "hide the bullet end information per bullet"): a right-click on the
+       note offers Hide, and the line in a bullet's own right-click menu brings it back (it hides it as well). Kept on this
+       computer, by the bullet; nothing in the graph changes. */
+    const away = G.touch.keptParts('lk.folded-hidden', 300);
+    const hidden = uuid => away.get(String(uuid).toLowerCase(), false) === true;
+    const toggle = uuid => { const key = String(uuid).toLowerCase(); if (hidden(key)) away.drop(key); else away.set(key, true); draw(); };
     let stopped = false;
     const draw = () => {
       if (stopped) return;
@@ -46,12 +54,13 @@ G.part({
         if (!held.has(spot.uuid)) { if (!asked.has(spot.uuid)) missing.push(spot.uuid); continue; }   // a bare mark stays while it is read again: no ring that comes and goes
         const now = held.get(spot.uuid), key = JSON.stringify(now);
         spot.bare(now?.bare);
-        if (!shows(now)) { spot.at?.remove(); continue; }
+        if (!shows(now) || hidden(spot.uuid)) { spot.at?.remove(); continue; }
         if (spot.at?.dataset.held === key) continue;
         spot.at?.remove();
         const el = G.host().createElement('span');
         el.className = 'lk-held-note'; el.contentEditable = 'false'; el.dataset.held = key; el.title = said(now); el.innerHTML = html(now);
         for (const type of ['mousedown', 'pointerdown', 'click']) el.addEventListener(type, event => event.stopPropagation());
+        el.addEventListener('contextmenu', event => { event.preventDefault(); event.stopPropagation(); G.menu(el, [{ word: 'Hide the info at the end', take: () => toggle(spot.uuid) }]); });
         spot.put(el);
       }
       if (missing.length) read(missing);
@@ -70,6 +79,7 @@ G.part({
       for (const uuid of uuids) held.set(uuid, found.get(uuid) || null);
       draw();
     };
+    G.touch.menuItem('Hide or show the info at the end', asked => { if (asked?.uuid) toggle(asked.uuid); }, { page: false });
     base.onStop(G.touch.watch(draw));
     // What a folded bullet holds (statuses, days, files) is not changed by bullets' words alone (F88).
     base.onStop(G.touch.changed(what => { if (what?.words) return; held.clear(); draw(); }));

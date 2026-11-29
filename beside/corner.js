@@ -1,6 +1,7 @@
 /* BESIDE: the corner. The plugin's own commands, out of the way of what you read and write (the owner, 26 November 2026:
-   "actions can be corner based, so out of the way of the main things"), in the bottom right corner where Logseq's ? stood.
-   Nothing shows there until the pointer comes near or the keys reach it; then a quiet ···, and a press opens a list to type
+   "actions can be corner based, so out of the way of the main things"). Its button stands in Logseq's right toolbar and Cmd-K
+   opens it too (the owner, 29 November 2026: Cmd-K was the plugin's Search, which now opens from a line here); the list stands
+   in the window's bottom right corner, three quarters of the window high or more. A press opens a list to type
    into, as Logseq's own command palette (the owner, 26 November 2026: "the action in the corner was supposed to be commands
    where you could begin searching for them, not just a menu"): the plugin's commands first (Search, Todo, Ontology, a new
    page, the Recycle list, Update plugins and the rest), then every command of Logseq's own, each with its key. What is done to a node stays on its right-click (the
@@ -13,26 +14,12 @@
 const G = window.PluginDoor;
 const FILES = { png: 'photo', jpg: 'photo', jpeg: 'photo', gif: 'photo', webp: 'photo', svg: 'photo', avif: 'photo', heic: 'photo', pdf: 'file-type-pdf' };
 G.part({
-  key: 'corner', title: 'The corner', about: 'Commands in the bottom right corner, to type into: the plugin’s, then Logseq’s own with their keys. It shows when the pointer comes near.',
-  settings: [{ key: 'cornerOpensOnCommandShiftP', type: 'boolean', default: false, title: 'The corner opens on Cmd-Shift-P', description: 'Off: Cmd-Shift-P does what Logseq’s keyboard settings say.' }],
+  key: 'corner', title: 'The corner', about: 'Commands and search in one list to type into, from the button in Logseq’s right toolbar or Cmd-K: the plugin’s commands, then Logseq’s own with their keys.',
+  settings: [{ key: 'cornerOpensOnCommandK', type: 'boolean', default: true, title: 'The corner opens on Cmd-K', description: 'Off: Cmd-K stays Logseq’s own search.' }, { key: 'cornerOpensOnCommandShiftP', type: 'boolean', default: false, title: 'The corner opens on Cmd-Shift-P', description: 'Off: Cmd-Shift-P does what Logseq’s keyboard settings say.' }],
   start(base) {
     base.style('corner', `
-.lk-corner { position: fixed; right: 0; bottom: 0; z-index: 9997; width: 64px; height: 64px; display: grid; place-items: center; pointer-events: none; }   /* only the ··· takes a press: what lies under the rest of the square stays the page's */
-.lk-corner > button { pointer-events: auto; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--lk-corner-round); background: none; color: var(--lk-quiet); cursor: pointer; opacity: 0; transition: opacity var(--lk-fade); }
-.lk-corner.lk-near > button, .lk-corner > button:focus-visible, .lk-corner > button[aria-expanded="true"] { opacity: 1; outline: none; }
-.lk-corner > button:hover, .lk-corner > button:focus-visible, .lk-corner > button[aria-expanded="true"] { background: var(--lk-wash); color: var(--lk-text); }
-.lk-corner > button svg { width: 18px; height: 18px; }
 .lk-topitem:hover { background: var(--lk-lit); }`);
-    const doc = G.host(), box = doc.createElement('div'); box.className = 'lk-corner';
-    box.innerHTML = `<button type="button" title="Commands" aria-label="Commands" aria-haspopup="menu" aria-expanded="false">${G.touch.icon('dots', 18)}</button>`;
-    doc.body.appendChild(box);
-    base.onStop(() => box.remove());
-    const press = box.firstElementChild;
-    // The pointer near: inside the corner's square, which itself takes no press, so nearness is read from where the pointer is.
-    let near = false;
-    const nearNow = on => { if (on !== near) { near = on; box.classList.toggle('lk-near', on); } };
-    base.listen(doc, 'pointermove', event => { const win = doc.defaultView; nearNow(event.clientX >= win.innerWidth - 64 && event.clientY >= win.innerHeight - 64); }, { passive: true });
-    base.listen(doc.documentElement, 'pointerleave', () => nearNow(false));
+    const doc = G.host();
     const run = name => () => G.touch.commands().find(one => one.name === name)?.run();
     // A page of that name lying in Logseq's Recycle still holds the name: nothing is made, and the notice says where it is.
     const make = async words => {
@@ -52,7 +39,7 @@ G.part({
     const taken = () => G.setting('cornerOpensOnCommandShiftP') === true;
     let shut = null;
     base.onStop(() => shut?.(false));   // the list, and the look beside it, go with the plugin
-    const isOpen = () => press.getAttribute('aria-expanded') === 'true' && !!doc.querySelector('.lk-menu');
+    const isOpen = () => !!doc.querySelector('.lk-menu');
     // The list stands in the corner; letting go of it gives the keys back to where they were.
     // Everything in the notes that the words find (pages, bullets, tags, properties), by Logseq's own search; a line goes there.
     // The icon says what a line is (a page, a tag, a property, a picture, a PDF, a file, a bullet; a task its status). Its tag
@@ -71,13 +58,12 @@ G.part({
       });
     };
     const open = () => {
-      // Closed, the list gives the keys back where they were. The ··· takes them back only where the keys had reached it (Tab):
-      // after a press of the pointer or Cmd-Shift-P it is left at rest, and fades as the pointer goes.
-      const was = doc.activeElement, keyed = was === press && press.matches(':focus-visible');
-      const at = { x: 0, y: 0, from: was && was !== doc.body && (was !== press || keyed) ? was : doc.body };
+      // Closed, the list gives the keys back where they were.
+      const was = doc.activeElement;
+      const at = { x: 0, y: 0, from: was && was !== doc.body ? was : doc.body };
       const mine = G.touch.commands(), have = new Map(mine.map(one => [one.name, one])), items = [], used = new Set(['lk-corner']);
       const add = (name, word, value = '') => { if (have.has(name) && !used.has(name)) { used.add(name); items.push({ word, value: have.get(name).key || value, also: have.get(name).label, take: run(name) }); } };   // found by its command's name too
-      add('lk-search', 'Search', G.setting('searchTakesSearchKey') === false ? '' : '⌘K'); add('lk-todo-side', 'Todo'); add('lk-ontology', 'Ontology'); add('lk-ontology-side', 'Ontology in the sidebar');
+      add('lk-search', 'Search'); add('lk-todo-side', 'Todo'); add('lk-ontology', 'Ontology'); add('lk-ontology-side', 'Ontology in the sidebar');
       items.push({ word: 'New page…', take: () => G.menu(at, [], { find: 'The new page’s name', enter: make, dock: true }) });
       add('lk-recycle', 'Recycle'); add('lk-update-plugins', 'Update plugins'); add('lk-settings', 'Plugin settings');
       for (const one of mine) if (one.name !== 'lk-todo') add(one.name, one.label);   // Todo stands once, in the sidebar, where it opens; found by "Todo in the sidebar" too
@@ -87,14 +73,14 @@ G.part({
       // Words that name a command, by its line or its full name, are the command: they never offer a page of that name.
       const names = new Set(items.flatMap(item => [item.word, item.also]).filter(Boolean).map(word => word.toLowerCase()));
       const named = words => names.has(words.trim().toLowerCase());
-      press.setAttribute('aria-expanded', 'true');
       // One list to type into, as Logseq's own command palette: the words narrow it, Enter does the lit line; words no line
       // has offer a new page of that name. Option-Enter puts the words on today's journal instead.
-      shut = G.menu(at, items, { find: 'Search or type a command', rank: true, alt: { word: 'Add to Today', icon: 'calendar-plus', key: '⌥↩', take: jot }, height: 420, dock: true, search: notes, peek: (holder, item, shut) => item.uuid ? G.node.peek(holder, item.uuid, shut) : null, make: name => named(name) ? null : { word: `New page “${name}”`, take: () => make(name) } });
-      // The menu stands over the corner, opening up and to the left; the press keeps its look until the menu goes.
-      const watch = doc.defaultView.setInterval(() => { if (!doc.querySelector('.lk-menu')) { press.setAttribute('aria-expanded', 'false'); doc.defaultView.clearInterval(watch); } }, 150);
+      shut = G.menu(at, items, { find: 'Search or type a command', rank: true, alt: { word: 'Add to Today', icon: 'calendar-plus', key: '⌥↩', take: jot }, height: Math.max(420, Math.round(doc.defaultView.innerHeight * 0.78)), dock: true, search: notes, peek: (holder, item, shut) => item.uuid ? G.node.peek(holder, item.uuid, shut) : null, make: name => named(name) ? null : { word: `New page “${name}”`, take: () => make(name) } });
     };
-    press.addEventListener('click', open);
+    // The button stands in Logseq's right toolbar (the owner, 29 November 2026), drawn as Logseq draws its own; the list still stands in the window's bottom right corner.
+    G.touch.toolbar('lk-corner', 'Commands and search', 'M7 9a2 2 0 1 1 2 -2v10a2 2 0 1 1 -2 -2h10a2 2 0 1 1 -2 2v-10a2 2 0 1 1 2 2h-10', () => { if (isOpen()) shut?.(); else open(); });
+    // Cmd-K opens it (it was the plugin's Search); pressed while it is open, it closes it.
+    base.onStop(G.touch.key('mod+k', () => { if (G.setting('cornerOpensOnCommandK') === false) return false; if (isOpen()) shut?.(); else open(); }));
     G.touch.command('lk-corner', 'Commands (the corner)', () => { open(); });
     base.onStop(G.touch.key('mod+shift+p', () => { if (!taken()) return false; if (isOpen()) shut?.(); else open(); }));
     // Logseq's own menu at the top right offers the plugin's two places too.

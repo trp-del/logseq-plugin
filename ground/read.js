@@ -60,7 +60,7 @@
                               or 'tag')
      read.favoriteKinds()     Logseq's Favorites, in their order, the same way
      read.pageNames()         every page of the person's own by name, journal days left out: [{ id, uuid, title }]
-     read.folded(uuids)       what each folded node holds under it: uuid -> { task, done, image, pdf, file, due, bare } (tasks
+     read.folded(uuids)       what each folded node holds under it: uuid -> { task, done, image, pdf, video, file, due, bare } (tasks
                               open and done at any depth, files right under it, the nearest day an open task is due; bare:
                               true where unfolding it would show nothing, no bullet under it and no property drawn under it)
      read.hiddenEmpties(uuid) the properties its tags give a node that Logseq hides while empty and the node has nothing in:
@@ -885,11 +885,11 @@ async function folded(uuids) {
     q(`[:find ?b ?v :where ${among('?b', ids)} [?b :logseq.property/deadline ?v]]`), q(`[:find ?b ?v :where ${among('?b', ids)} [?b :logseq.property/scheduled ?v]]`),
     q(`[:find ?b ?type :where ${among('?b', ids)} (or-join [?b ?a] [(identity ?b) ?a] [?b :logseq.property/asset ?a]) [?a :logseq.property.asset/type ?type]]`).catch(() => [])]) : [[], [], [], [], []];
   const doneIds = new Set(all.filter(s => s.name === 'done').map(s => s.id)), shut = new Set(all.filter(s => /^(done|canceled|cancelled)$/.test(s.name)).map(s => s.id));
-  const statusOf = new Map(status), kindOf = new Map(files.map(([b, type]) => { const k = bare(type).toLowerCase(); return [b, k === 'pdf' ? 'pdf' : /^(png|jpe?g|gif|webp|svg|avif|heic|bmp|tiff?)$/.test(k) ? 'image' : 'file']; }));
+  const statusOf = new Map(status), kindOf = new Map(files.map(([b, type]) => { const k = bare(type).toLowerCase(); return [b, k === 'pdf' ? 'pdf' : /^(mp4|mov|webm|mkv|avi|m4v|flv)$/.test(k) ? 'video' : /^(png|jpe?g|gif|webp|svg|avif|heic|bmp|tiff?)$/.test(k) ? 'image' : 'file']; }));
   const journals = deadline.length || scheduled.length ? new Map(await q('[:find ?p ?d :where [?p :block/journal-day ?d]]')) : new Map(), dayOf = v => v > STAMP ? dayOfTime(v) : Number(journals.get(v)) || 0;
   const dueOf = new Map(); for (const [b, v] of [...scheduled, ...deadline]) { const day = dayOf(v); if (day && (!dueOf.has(b) || day < dueOf.get(b))) dueOf.set(b, day); }
   for (const [u, r] of roots) {
-    const held = { task: 0, done: 0, image: 0, pdf: 0, file: 0, due: 0 };
+    const held = { task: 0, done: 0, image: 0, pdf: 0, video: 0, file: 0, due: 0 };
     for (const b of below.get(r)) {
       const s = statusOf.get(b);
       if (s != null && doneIds.has(s)) held.done++;

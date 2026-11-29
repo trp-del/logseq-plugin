@@ -1,0 +1,1 @@
+{ "name": "virtual-logseq", "private": true, "description": "Dev harness: a fake Logseq page and graph the plugin loads into. Not part of the release.", "dependencies": { "datascript": "^1.0.0" } }

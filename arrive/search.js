@@ -20,15 +20,15 @@
      the main view, Shift to the sidebar; right-click is the line's own menu.
      Escape  empties the words, then lets go of the pieces, then of the line     Backspace on an empty line  takes the last piece off
      Cmd-Enter  makes a page of the words
-   Cmd-K opens it and puts the keys in its line. */
+   Cmd-K opens the corner now (beside/corner.js); a key for Search is set in Logseq's plugin settings (Search key, e.g. mod+shift+k), and puts the keys in its line. */
 (function () {
 const G = window.PluginDoor, S = G.search, R = G.sentence;
 const LOOK = 'M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M21 21l-6 -6';   // a magnifier, as Logseq's own line icons are drawn
 const FEW = { kind: 3, value: 3, month: 4 };   // what a line of choices shows before its "more", as Find did
 const STEP = 120;   // the rows of a kind that are read for the list at a time; the rest wait behind the list's own Show more
 G.part({
-  key: 'search', title: 'Search', about: 'A section of the right sidebar to search your notes: kinds, values and months to narrow by, words or a whole sentence in one line, opening in the main view or in place. Cmd-K opens it and closes it.',
-  settings: [{ key: 'searchTakesSearchKey', type: 'boolean', default: true, title: 'Search opens on Cmd-K', description: 'Off: Cmd-K stays Logseq’s own search, and the plugin’s opens from the command palette.' }],
+  key: 'search', title: 'Search', about: 'A section of the right sidebar to search your notes: kinds, values and months to narrow by, words or a whole sentence in one line, opening in the main view or in place. A key for it is set in Logseq’s plugin settings.',
+  settings: [{ key: 'searchKey', type: 'string', default: '', title: 'Search key', description: 'A key that opens Search and, pressed again, closes it, written as Logseq writes keys: mod+shift+k (mod is Cmd on a Mac, Ctrl away from it), alt+s, mod+/. Empty: none. A change takes effect after the plugin is reloaded.' }],
   start(base) {
     base.style('search', `
 .lk-search { padding: 4px 4px 16px 10px; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
@@ -374,11 +374,12 @@ G.part({
       if (was?.shut) G.touch.beside.setOpen(false);
       if (held && was && was.at === doc.defaultView.location.hash) was.keys();
     };
-    G.touch.command('lk-search', 'Search', () => focus());
+    // The key set in the plugin's settings (none by default), through Logseq's own keys, so the key sheet and the corner's list show it.
+    const asked = String(G.setting('searchKey') || '').trim().toLowerCase().replace(/\b(cmd|command|ctrl|control|meta)\b/g, 'mod').replace(/\b(option|opt)\b/g, 'alt').replace(/\s+/g, '');
+    G.touch.command('lk-search', 'Search', () => { const box = onScreen(); if (box && asked) hide(box); else focus(); }, asked || undefined, 'global');
     G.arrive = { ...(G.arrive || {}), search: async id => focus({ tag: (await G.read.tags()).get(id) || null }) };
     base.onStop(() => { G.arrive = { ...(G.arrive || {}), search() {} }; });
-    // The key shows Search and, pressed while Search is on screen, takes it away (the owner, 27 November 2026).
-    base.onStop(G.touch.key('mod+k', () => { if (G.setting('searchTakesSearchKey') === false) return false; const box = onScreen(); if (box) hide(box); else focus(); }));
+    // Cmd-K opens the corner now (beside/corner.js, the owner, 29 November 2026); Search opens from its line there, or from a key set for it in Logseq's keyboard settings.
     base.onStop(G.touch.changed(() => kept.clear()));   // what is kept of a kind is forgotten; the list itself reads again at a change (node/node.js), once
   },
 });

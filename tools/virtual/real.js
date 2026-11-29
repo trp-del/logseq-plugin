@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+/* Checks in real Logseq (2.0.2, an AppImage run headless in the cloud container): node tools/virtual/real.js [--port 9333] [--shot dir]
+   Expects a Logseq on that debugging port with a graph open (start.sh) and the pages of real-seed.js in it. It reloads the plugin
+   from this repo's folder, opens the test page, runs the checks below and saves a screenshot of the page folded and unfolded. */
+const path = require('node:path'), ROOT = path.resolve(__dirname, '..', '..');
+const arg = (name, fallback) => { const at = process.argv.indexOf(name); return at > 0 ? process.argv[at + 1] : fallback; };
+const { PAGE, FOLDED } = require('./real-seed.js');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const CHECKS = [
+  ['the plugin’s parts all started', async (page, frame) => { const n = await frame().evaluate(() => window.PluginDoor?.started?.length || 0); return n >= 20 || `only ${n}`; }],
+  ['a folded bullet shows its note', page => page.evaluate(() => !!document.querySelector('.ls-block[data-collapsed="true"] .lk-held-note'))],
+  ['the note counts the task, picture, video and file', page => page.evaluate(() => { const t = document.querySelector('.lk-held-note')?.title || ''; return /unfinished task/.test(t) && /picture/.test(t) && /video/.test(t) && /file/.test(t) || t; })],
+  ['the assets are one group: three icons side by side and one count of 3', page => page.evaluate(() => { const a = document.querySelector('.lk-held-note .lk-assets'); return (!!a && a.children.length === 4 && a.lastElementChild.textContent === '3') || (a ? a.innerText : 'none'); })],
+  ['a bullet with nothing under it has no note', page => page.evaluate(() => ![...document.querySelectorAll('.ls-block')].some(b => /nothing under it/.test(b.innerText) && b.querySelector(':scope > .block-main-container .lk-held-note')))],
+  ['a picture has a thin grey outline', async page => { await unfold(page); return page.evaluate(() => { const s = getComputedStyle(document.querySelector('.asset-container img')); return (s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) === 1) || s.outline; }); }],
+  ['a picture’s words are the page’s size and grey', page => page.evaluate(() => { const t = document.querySelector('.asset-title-slot'), b = [...document.querySelectorAll('.ls-block .block-content-inner, .ls-block .inline')].find(e => /Drag items/.test(e.innerText)); const s = getComputedStyle(t); return (b && s.fontSize === getComputedStyle(b).fontSize && s.opacity === '1') || `${s.fontSize} ${s.opacity} vs ${b ? getComputedStyle(b).fontSize : 'none'}`; })],
+  ['Cmd-2 makes the bullet being written a heading, Cmd-0 makes it plain', async page => {
+    const mine = () => page.evaluate(async () => JSON.stringify(await window.logseq.api.datascript_query('[:find ?v :where [?b :block/title "A bullet with nothing under it"] [?b :logseq.property/heading ?v]]')));
+    await page.click('text=A bullet with nothing under it'); await sleep(600);
+    await page.keyboard.press('Control+2'); await sleep(1500); const two = await mine();
+    await page.keyboard.press('Control+1'); await sleep(1500); const one = await mine();
+    await page.keyboard.press('Control+0'); await sleep(1500); const none = await mine();
+    await page.keyboard.press('Escape');
+    return (two === '[[2]]' && one === '[[1]]' && none === '[]') || JSON.stringify({ two, one, none });
+  }],
+  ['Cmd-3 on a selected bullet makes it a heading', async page => {
+    await page.click('text=A bullet with nothing under it'); await sleep(500); await page.keyboard.press('Escape'); await sleep(500);   // Escape leaves the bullet selected
+    await page.keyboard.press('Control+3'); await sleep(1500);
+    const on = await page.evaluate(() => [...document.querySelectorAll('.ls-block[blockid]')].find(b => /nothing under it/.test(b.innerText))?.querySelector('.block-title-wrap')?.classList.contains('as-heading'));
+    await page.keyboard.press('Control+0'); await sleep(1200); await page.keyboard.press('Escape');
+    return on === true || 'not a heading';
+  }],
+  ['a tag dragged in the Ontology outline goes under the tag it is dropped on; not under its own child', async (page, frame) => {
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(1200);
+    await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
+    const parentOf = name => page.evaluate(async n => JSON.stringify((await window.logseq.api.datascript_query(`[:find ?pt :where [?t :block/title "${n}"] [?t :logseq.property.class/extends ?p] [?p :block/title ?pt]]`)).flat()), name);
+    const line = name => page.locator(`.lk-row:has(> .lk-line .lk-words:text-is("${name}")) > .lk-line`).first();
+    const before = await parentOf('Bank Account');
+    await line('Bank Account').dragTo(line('Person')); await sleep(3000);
+    const after = await parentOf('Bank Account');
+    await line('Entity').dragTo(line('Car')); await sleep(1500);   // a tag onto one under it: refused
+    const entity = await parentOf('Entity');
+    await line('Bank Account').dragTo(line('Financial Instrument')); await sleep(3000);   // and back
+    const back = await parentOf('Bank Account');
+    return (before.includes('Financial Instrument') && after.includes('Person') && !after.includes('Financial') && entity.includes('Continuant') && back.includes('Financial Instrument')) || JSON.stringify({ before, after, entity, back });
+  }],
+  ['a folded bullet’s note can be hidden bullet by bullet, and comes back', async (page, frame) => {
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2500); await fold(page); await sleep(1500);
+    const note = () => page.evaluate(() => !!document.querySelector('.ls-block[data-collapsed="true"] .lk-held-note'));
+    const start = await note();
+    await page.click('.lk-held-note', { button: 'right' }); await sleep(500);
+    const asked = await page.locator('text=Hide the info at the end').count();
+    await page.click('text=Hide the info at the end'); await sleep(1500);
+    const gone = !(await note()), other = await page.evaluate(() => !!document.querySelector('.ls-block'));
+    const kept = await frame().evaluate(() => PluginDoor.touch.keptParts('lk.folded-hidden', 300).keys().length);
+    await frame().evaluate(id => PluginDoor.touch.keptParts('lk.folded-hidden', 300).drop(id), FOLDED);   // as the bullet's menu line does
+    await frame().evaluate(() => document.dispatchEvent(new Event('mouseup'))); await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(3000);
+    // and Logseq's own bullet menu has the line that brings it back, and puts it away again
+    const bullet = `.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, line = 'text=Hide or show the info at the end';
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2500);
+    await page.click(bullet, { button: 'right' }); await sleep(600); const menu = await page.locator(line).count(); await page.click(line); await sleep(1200); const off = !(await note());
+    await page.click(bullet, { button: 'right' }); await sleep(600); await page.click(line); await sleep(1200); const on = await note();
+    if (!(menu === 1 && off && on)) return JSON.stringify({ menu, off, on });
+    return (start && asked > 0 && gone && other && kept === 1 && (await note())) || JSON.stringify({ start, asked, gone, kept, back: await note() });
+  }],
+  ['the corner’s button is in Logseq’s right toolbar, and the old one in the corner is gone', async page => {
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(1500);
+    const info = await page.evaluate(() => ({ old: !!document.querySelector('.lk-corner'), bar: [...document.querySelectorAll('#head .r a[title], #head .r button[title], #head [title="Commands and search"]')].map(e => e.title) }));
+    return (!info.old && info.bar.includes('Commands and search')) || JSON.stringify(info);
+  }],
+  ['Cmd-K opens the corner’s list, at least three quarters of the window high; again closes it; Cmd-P is not taken', async page => {
+    const size = () => page.evaluate(() => { const m = document.querySelector('.lk-menu'); return m ? { h: m.getBoundingClientRect().height, win: window.innerHeight, bottom: Math.round(window.innerHeight - m.getBoundingClientRect().bottom) } : null; });
+    await page.click('text=Plugin test: folded', { trial: true }).catch(() => {}); await page.keyboard.press('Escape'); await sleep(300);
+    await page.keyboard.press('Control+k'); await sleep(1200); const open = await size();
+    await page.keyboard.press('Control+k'); await sleep(900); const shut = await size();
+    await page.keyboard.press('Control+p'); await sleep(900); const p = await page.evaluate(() => !!document.querySelector('.lk-menu')); await page.keyboard.press('Escape');
+    return (open && open.h >= open.win * 0.75 && !shut && !p) || JSON.stringify({ open, shut, p });
+  }],
+  ['a bullet’s right-click menu has no row of colours and no heading sizes', async page => {
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000);
+    await page.click(`.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, { button: 'right' }); await sleep(800);
+    const seen = await page.evaluate(() => { const shown = e => !!e && e.getBoundingClientRect().height > 0; return { colours: [...document.querySelectorAll('a[title="Yellow"]')].filter(shown).length, headings: [...document.querySelectorAll('.ls-context-menu-content button[title^="Heading"]')].filter(shown).length, menu: !!document.querySelector('.ls-context-menu-content') }; });
+    await page.keyboard.press('Escape');
+    return (seen.menu && seen.colours === 0 && seen.headings === 0) || JSON.stringify(seen);
+  }],
+  ['the toolbar button is not the dots, opens the list on a press, and Escape closes it', async page => {
+    const icon = await page.evaluate(() => { const a = document.querySelector('#head [title="Commands and search"]'); const d = a?.querySelector('path')?.getAttribute('d') || ''; return { found: !!a, command: d.startsWith('M7 9a2'), dots: d.includes('M5 12m') }; });
+    await page.click('#head [title="Commands and search"]'); await sleep(1000); const opened = await page.evaluate(() => !!document.querySelector('.lk-menu'));
+    await page.keyboard.press('Escape'); await sleep(700); const closed = !(await page.evaluate(() => !!document.querySelector('.lk-menu')));
+    return (icon.found && icon.command && !icon.dots && opened && closed) || JSON.stringify({ icon, opened, closed });
+  }],
+  ['Cmd-K works while writing in a bullet and leaves its words alone', async page => {
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000);
+    await page.click('text=A bullet with nothing under it'); await sleep(500);
+    await page.keyboard.press('Control+k'); await sleep(1000); const open = await page.evaluate(() => !!document.querySelector('.lk-menu'));
+    await page.keyboard.press('Escape'); await sleep(500); await page.keyboard.press('Escape'); await sleep(500);
+    const words = await page.evaluate(async () => JSON.stringify(await window.logseq.api.datascript_query('[:find ?t :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")]]')));
+    return (open && words === '[["A bullet with nothing under it"]]') || JSON.stringify({ open, words });
+  }],
+  ['a Search key set in the plugin’s settings opens Search, and again closes it', async (page, frame) => {
+    await frame().evaluate(() => logseq.updateSettings({ searchKey: 'mod+shift+y' })); await page.evaluate(async url => { await window.LSPluginCore.reload?.('logseq-plugin'); }, ROOT); await sleep(500);
+    for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500);
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2500);
+    const on = () => page.evaluate(() => { const s = document.querySelector('.lk-search'); return !!s && s.getBoundingClientRect().height > 0; });
+    const before = await on();
+    await page.keyboard.press('Control+Shift+y'); await sleep(1800); const first = await on();
+    await page.keyboard.press('Control+Shift+y'); await sleep(1800); const second = await on();
+    const listed = await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-search')?.key || '');
+    await frame().evaluate(() => logseq.updateSettings({ searchKey: '' }));   // back to none
+    return (!before && first && !second && listed === '⌘⇧Y') || JSON.stringify({ before, first, second, listed });
+  }],
+  ['Cmd-3 on several selected bullets makes each a heading, Cmd-0 clears them', async page => {
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000);
+    const heads = () => page.evaluate(async () => JSON.stringify(await window.logseq.api.datascript_query('[:find ?t ?v :where [?b :block/title ?t] [?b :logseq.property/heading ?v] [(clojure.string/includes? ?t "under it")]]')));
+    await page.click('text=A bullet with nothing under it'); await sleep(400); await page.keyboard.press('Escape'); await sleep(400);
+    await page.keyboard.press('Shift+ArrowDown'); await sleep(400); await page.keyboard.press('Control+3'); await sleep(1800);
+    const set = await heads(); await page.keyboard.press('Control+0'); await sleep(1800); const cleared = await heads(); await page.keyboard.press('Escape');
+    return (/nothing under it/.test(set) && cleared === '[]') || JSON.stringify({ set, cleared });
+  }],
+  ['a hidden end note stays hidden after the plugin is loaded again', async (page, frame) => {
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2500); await fold(page); await sleep(1200);
+    await frame().evaluate(id => PluginDoor.touch.keptParts('lk.folded-hidden', 300).set(id, true), FOLDED);
+    await page.evaluate(async () => { await window.LSPluginCore.reload?.('logseq-plugin'); }); for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500);
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(3000);
+    const hidden = !(await page.evaluate(() => !!document.querySelector('.ls-block[data-collapsed="true"] .lk-held-note')));
+    await frame().evaluate(id => PluginDoor.touch.keptParts('lk.folded-hidden', 300).drop(id), FOLDED);
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(3000);
+    const back = await page.evaluate(() => !!document.querySelector('.ls-block[data-collapsed="true"] .lk-held-note'));
+    return (hidden && back) || JSON.stringify({ hidden, back });
+  }],
+];
+const block = `.ls-block[blockid="${FOLDED}"]`;
+async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in
+  const now = await page.getAttribute(block, 'data-collapsed').catch(() => null);
+  if (now === to) return;
+  await page.hover(block + ' > .block-main-container'); await page.click(block + ' > .block-main-container .block-control-wrap .block-control', { force: true }); await sleep(2000);
+}
+const fold = page => press(page, 'true'), unfold = page => press(page, 'false');
+(async () => {
+  const { chromium } = require('playwright'), port = arg('--port', '9333'), shots = arg('--shot', '');
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`), page = browser.contexts().flatMap(c => c.pages()).find(p => /index\.html/.test(p.url()));
+  const errors = []; page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error' && /logseq plugin|lk-|PluginDoor/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+  await page.evaluate(async url => { const core = window.LSPluginCore; try { await core.reload?.('logseq-plugin'); } catch (e) { /* registered below */ } if (!core.registeredPlugins?.get?.('logseq-plugin')) await core.register({ url }, true); }, ROOT);
+  const frame = () => page.frames().find(f => f.url().includes('logseq-plugin'));
+  for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500);
+  await page.evaluate(name => window.logseq.api.push_state('page', { name }), PAGE); await sleep(3500);
+  await fold(page); await sleep(1000);
+  if (shots) await page.screenshot({ path: path.join(shots, 'folded.png') });
+  let failed = 0;
+  for (const [name, check] of CHECKS) {
+    let result, why = ''; try { result = await check(page, frame); } catch (error) { result = false; why = String(error.message || error); }
+    const ok = result === true; if (!ok) { failed++; if (result && !why) why = String(result); }
+    console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${why ? ' — ' + why : ''}`);
+  }
+  if (shots) await page.screenshot({ path: path.join(shots, 'unfolded.png') });
+  if (errors.length) console.log('\nerrors in the page:\n' + [...new Set(errors)].slice(0, 8).join('\n'));
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error(e.message); process.exit(1); });

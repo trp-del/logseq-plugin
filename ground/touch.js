@@ -91,7 +91,7 @@
      touch.openPage()         the uuid of the page (or bullet) open in Logseq's main view; '' where it shows none (the
                               journals, a page of the plugin's own). The same read as touch.beside.mainPage()
      touch.SPLIT              the stylesheet for the sidebar as the right half
-     touch.menuItem(label, run)       an item in a bullet's right-click menu and in a page's: run({ uuid }) or run({ page })
+     touch.menuItem(label, run, { page })   an item in a bullet's right-click menu and in a page's (page: false, not in a page's): run({ uuid }) or run({ page })
      touch.menuLines(base, isHidden, offer)   Logseq's menus' lines, hidden ones left out; a right-click on one is offered
      touch.topMenu(lines)             lines { word, take } in Logseq's menu at the top right
      touch.keep(settings)     settings of the plugin's own, kept by Logseq
@@ -1258,7 +1258,7 @@ const said = new Map();   // the plugin's own commands, for a place that lists t
    bullet is being written (its commands guide; tried in Logseq 2.0.2, 27 November 2026: the key ran its command outside a
    bullet, and typed in a bullet it stayed letters). A command the plugin gives no key is left as it was, so that a key the
    person gives it in Logseq's Keymap works wherever they are. */
-const command = (name, label, run, keys) => { said.set(name, { name, label, run }); return logseq.App.registerCommandPalette({ key: name, label, keybinding: keys ? { mode: 'non-editing', binding: keys } : { binding: [] } }, run); };
+const command = (name, label, run, keys, mode = 'non-editing') => { said.set(name, { name, label, run }); return logseq.App.registerCommandPalette({ key: name, label, keybinding: keys ? { mode, binding: keys } : { binding: [] } }, run); };
 const commands = () => { const keys = new Map(palette().map(one => [one.id.split('/').pop(), one.key])); return [...said.values()].map(one => ({ ...one, key: keys.get(one.name) || '' })); };
 /* Logseq's own commands, as its palette lists them, each { id, label, key, run }: the key it has (as the Mac's marks, "⌘⇧K",
    or two letters one after another, "g j"); run as its palette runs it, by its id (a plugin's own by its action). The plugin's
@@ -1666,9 +1666,9 @@ function menuLines(base, isHidden, offer) {
   base.onStop(() => { for (const el of doc.querySelectorAll('[data-lk-hidden]')) el.removeAttribute('data-lk-hidden'); });
   return { again: pass };
 }
-function menuItem(label, run) {
+function menuItem(label, run, { page = true } = {}) {
   logseq.Editor.registerBlockContextMenuItem(label, event => run({ uuid: event?.uuid }));
-  logseq.App.registerPageMenuItem?.(label, event => run({ page: event?.page }));
+  if (page) logseq.App.registerPageMenuItem?.(label, event => run({ page: event?.page }));
 }
 const keep = settings => {
   const done = logseq.updateSettings(settings);
@@ -2277,6 +2277,17 @@ const PLAIN_SIDE = '#right-sidebar:not([data-lk-split]) .sidebar-item.item-type-
 const PILLS = `${AREA} .ls-block .positioned-properties.block-below`;
 const TOASTS = '.ui__toaster-viewport', TOAST = `${TOASTS} .ui__toast`;
 const CALM = {
+  /* The two rows at the top of a bullet's right-click menu left out (the owner, 29 November 2026: "remove the color from menu",
+     then the heading sizes too, which Cmd-1 to Cmd-6 do): the colours, a link for each, and the heading sizes, a button for each.
+     Tried in Logseq 2.0.2. */
+  colors: `
+.ls-context-menu-content [data-keep-selection] > div:has(a[title="Yellow"]), .ls-context-menu-content [data-keep-selection] > div:has(button[title^="Heading"]) { display: none !important; }`,
+  /* A picture's words under it and its edge (the owner, 29 November 2026: "make picture subtitle normal size, but still grey",
+     "very thin grey outline around photos"). Logseq draws the words (asset-title-slot) at text-xs and 60% opacity: here they are
+     the size of the page's words in the plugin's quiet grey, and a picture has a hairline round it. Tried in Logseq 2.0.2. */
+  pictures: `
+.asset-title-slot { font-size: inherit !important; line-height: inherit !important; opacity: 1 !important; color: var(--lk-off) !important; }
+.asset-container img { outline: 1px solid var(--lk-hair); outline-offset: -1px; }`,
   /* Logseq's time spent at the right end of a task's line ("16d1h"), left out (the owner, 28 November 2026: "remove the times"). */
   times: `
 .time-spent { display: none !important; }`,
