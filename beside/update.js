@@ -20,13 +20,27 @@ const brought = (before, now, market) => {
 };
 G.part({
   key: 'update', title: 'Update plugins', about: 'u p: every plugin is brought to its newest: those Logseq installed (from its marketplace or a GitHub release) are updated by Logseq\'s own updater, those from a folder are loaded again.',
-  start() {
+  settings: [{ key: 'autoUpdateOn', type: 'boolean', default: true, title: 'Update itself', description: 'Twenty seconds after start, and every six hours after, this plugin asks Logseq\'s own updater for a newer release of itself and, when there is one, Logseq puts it in and loads it. Only a copy installed from a GitHub release can: one loaded from a folder is updated by what is put in the folder.' }],
+  start(base) {
     const kept = G.touch.plugins.took();   // left by the reload that started this very run: what came before it
     if (kept) {
       // This plugin was updated from its release (Logseq loaded the new copy) or loaded again from its folder: say what came.
       brought(kept.list || [], G.touch.plugins.mine(), kept.market || {});
     }
     let running = false;
+    /* The release is the update (the owner, 29 November 2026: no step by hand after a release): a copy installed from a GitHub
+       release asks Logseq's updater for itself, quietly. Nothing is said when it is already the newest; a newer one is put in
+       by Logseq, which loads it, and the next start says what came (the same words as Update plugins). */
+    const self = async () => {
+      if (running || !G.on('autoUpdate')) return;
+      running = true;
+      try {
+        await G.touch.plugins.self();
+      } catch (error) { console.error('Logseq Plugin: could not look for a newer release of itself', error); }
+      finally { running = false; }
+    };
+    const first = setTimeout(self, 20000), every = setInterval(self, 6 * 3600 * 1000);
+    base.onStop(() => { clearTimeout(first); clearInterval(every); });
     G.touch.command('lk-update-plugins', 'Update plugins', async () => {
       say('Updating plugins…', 'info');   // at once: Logseq's updater may take a minute a plugin. A press while it runs is told the same, and starts nothing
       if (running) return;

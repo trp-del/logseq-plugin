@@ -1484,6 +1484,11 @@ const plugins = {
     }
     return out;
   },
+  // This plugin alone, handed to Logseq's updater when Logseq installed it from a GitHub release; null for one loaded from a folder.
+  async self() {
+    const own = logseq.baseInfo.id, me = (await plugins.market()).filter(one => one.id === own);
+    return me.length ? plugins.updates(me) : null;
+  },
   async reload(ids) {
     const core = host().defaultView.LSPluginCore, own = logseq.baseInfo.id;
     for (const id of ids.filter(one => one !== own)) { try { await core.reload(id); } catch (error) { console.error(`Logseq Plugin: ${id} could not be reloaded`, error); } }
