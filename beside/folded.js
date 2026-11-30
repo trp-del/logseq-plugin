@@ -79,7 +79,28 @@ G.part({
       for (const uuid of uuids) held.set(uuid, found.get(uuid) || null);
       draw();
     };
-    G.touch.menuItem('Hide or show the info at the end', asked => { if (asked?.uuid) toggle(asked.uuid); }, { page: false });
+    /* The line in a bullet's right-click menu says what it will do for that bullet (the owner, 30 November 2026: "has to be a
+       toggle ... because one would not know if something is hidden"): Hide the info at the end, or Show the info at the end
+       while it is hidden. Logseq takes one fixed name for a plugin's line, so the line's words are changed as the menu opens,
+       for the bullet it opened on; the fixed name stays on the line (data-lk-name), so a line hidden by name stays hidden. */
+    const LINE = 'Hide or show the info at the end';
+    G.touch.menuItem(LINE, asked => { if (asked?.uuid) toggle(asked.uuid); }, { page: false });
+    const relabel = () => {
+      const doc = G.host();
+      for (const row of doc.querySelectorAll('.ls-context-menu-content [role="menuitem"], .ui__context-menu-content [role="menuitem"]')) {
+        const was = row.dataset.lkName || row.textContent.replace(/\s+/g, ' ').trim();
+        if (was !== LINE) continue;
+        row.dataset.lkName = LINE;
+        const [uuid] = G.touch.actingBlocks();
+        const word = uuid && hidden(uuid) ? 'Show the info at the end' : 'Hide the info at the end';
+        const walker = doc.createTreeWalker(row, 4);   // the text inside the line, wherever Logseq put it
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          const now = text.nodeValue.trim();
+          if ((now === LINE || /^(Hide|Show) the info at the end$/.test(now)) && now !== word) { text.nodeValue = text.nodeValue.replace(now, word); break; }
+        }
+      }
+    };
+    base.onStop(G.touch.watch(relabel, { at: '.ls-context-menu-content, .ui__context-menu-content' }));
     base.onStop(G.touch.watch(draw));
     // What a folded bullet holds (statuses, days, files) is not changed by bullets' words alone (F88).
     base.onStop(G.touch.changed(what => { if (what?.words) return; held.clear(); draw(); }));

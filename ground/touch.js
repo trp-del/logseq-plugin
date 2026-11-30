@@ -1626,10 +1626,10 @@ const MENUS = [
   { where: 'The / menu', box: '#ui__ac', row: '.menu-link-wrap' },
 ];
 const KEYS_SHOWN = '.shui-shortcut-combo, .ui__dropdown-menu-shortcut, .ui__context-menu-shortcut, .keyboard-shortcut, kbd, svg';
-const RULES = '.ui__dropdown-menu-separator, .ui__context-menu-separator';
+const RULES = '.ui__dropdown-menu-separator, .ui__context-menu-separator, .menu-separator, [role="separator"], hr';
 function menuLines(base, isHidden, offer) {
   const doc = host(), win = doc.defaultView;
-  const nameOf = row => { const copy = row.cloneNode(true); for (const el of copy.querySelectorAll(KEYS_SHOWN)) el.remove(); return (copy.textContent || '').replace(/\s+/g, ' ').trim(); };
+  const nameOf = row => { if (row.dataset?.lkName) return row.dataset.lkName; const copy = row.cloneNode(true); for (const el of copy.querySelectorAll(KEYS_SHOWN)) el.remove(); return (copy.textContent || '').replace(/\s+/g, ' ').trim(); };
   const mark = (el, out) => { if (out !== el.hasAttribute('data-lk-hidden')) el.toggleAttribute('data-lk-hidden', out); };
   const found = target => {
     for (const place of MENUS) {
@@ -1639,8 +1639,12 @@ function menuLines(base, isHidden, offer) {
     }
     return null;
   };
-  // A menu's dividing lines: one between two groups that still show, none at the top or the foot, never two together.
-  const rules = holder => { let seen = false, last = null; for (const child of holder.children) { if (child.matches(RULES)) { const out = !seen || !!last; mark(child, out); if (!out) last = child; continue; } if (child.hasAttribute('data-lk-hidden')) continue; seen = true; last = null; } if (last) mark(last, true); };
+  /* A menu's dividing lines: one between two groups that still show, none at the top or the foot, never two together. A group
+     shows when something of it is drawn: a line left out, a group whose lines are all left out, or a part Logseq or a style
+     hides draws nothing (the owner, 30 November 2026: "if menu items are removed, remove the line too"; a line stood at the
+     top of a bullet's menu, over nothing). */
+  const drawn = el => !el.hasAttribute('data-lk-hidden') && el.getClientRects().length > 0 && el.offsetHeight > 0;
+  const rules = holder => { let seen = false, last = null; for (const child of holder.children) { if (child.matches(RULES)) { const out = !seen || !!last; mark(child, out); if (!out) last = child; continue; } if (!drawn(child)) continue; seen = true; last = null; } if (last) mark(last, true); };
   const pass = () => {
     for (const place of MENUS) for (const box of doc.querySelectorAll(place.box)) {
       for (const row of box.querySelectorAll(place.row)) mark(row, isHidden(place.where, nameOf(row)));
