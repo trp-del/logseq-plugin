@@ -101,9 +101,8 @@ const COUNTS = [
 async function collect() {
   const data = { schema: 3, environment: {}, graph: {}, parts: [], settings: {}, probes: [], tests: [], startup, notices: [], log: [] };
   const facts = await G.touch.facts();
-  let version = '', others = null;
-  try { const all = G.touch.plugins.mine(); version = all.find(one => one.id === 'logseq-plugin')?.version || ''; others = all.length - 1; } catch (error) { /* left unknown */ }
-  data.environment = { version: /^\d+\.\d+\.\d+$/.test(version) ? version : '?', ...facts, up: Date.now() - began, others, source: 'github.com/trp-del/logseq-plugin' };
+  const version = String(facts.version || '');
+  data.environment = { ...facts, version: /^\d+\.\d+\.\d+$/.test(version) ? version : '?', others: Number.isInteger(facts.others) && facts.others >= 0 ? facts.others : null, up: Date.now() - began, source: 'github.com/trp-del/logseq-plugin' };
   for (const one of G.parts) data.parts.push(parts.get(one.key) || { key: one.key, title: one.title, state: G.on(one.key) ? 'not started' : 'off', took: null, error: null });
   // Only the settings the plugin itself declares, each as its kind and size when it is not a yes, a no or a number.
   for (const one of G.parts) for (const key of [one.key + 'On', ...(one.settings || []).filter(s => s.type !== 'heading').map(s => s.key)]) data.settings[key] = R.setting(G.setting(key));
@@ -143,7 +142,7 @@ async function collect() {
     memory: { firstMB: mb(memory.first), nowMB: mb(memory.now), peakMB: mb(memory.peak) }, footprint: G.touch.footprint(), base: { ...G.base.live } };
   data.baseline = baseline();
   const notices = R.Log(20);
-  for (const one of G.say.log || []) notices.add(['info', 'success', 'warning', 'error'].includes(one.status) ? one.status : 'other', { said: R.where(one.stack, files(), ['plugin.js'], home()) }, one.at - began);
+  for (const one of (G.say.log || []).filter(one => !/beside\/diagnose\.js/.test(String(one.stack || '')))) notices.add(['info', 'success', 'warning', 'error'].includes(one.status) ? one.status : 'other', { said: R.where(one.stack, files(), ['plugin.js'], home()) }, one.at - began);
   data.notices = notices.list().map(({ kind, count, said }) => ({ status: kind, count, said }));
   data.log = log.list();
   return data;
@@ -192,7 +191,7 @@ async function compare(say) {
   say('Diagnostics: comparing (3 of 3: with the plugin off)');
   await stopAll();
   const off = await workload(targets);
-  const result = { at: Date.now(), version: (() => { try { return G.touch.plugins.mine().find(one => one.id === 'logseq-plugin')?.version || '?'; } catch (error) { return '?'; } })(), on, off };
+  const result = { at: Date.now(), version: (await G.touch.facts()).version || '?', on, off };
   try { localStorage.setItem(BASELINE, JSON.stringify(result)); } catch (error) { /* kept for this report only */ }
   try { G.touch.visits.back(route); } catch (error) { /* stays where the work ended */ }
   await G.touch.plugins.reload([logseq.baseInfo.id]);   // the plugin starts again: its parts come back

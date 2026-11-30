@@ -2994,6 +2994,8 @@ async function facts() {
     out.system = `${/^[\w ]{1,20}$/.test(view.navigator.platform || '') ? view.navigator.platform : '?'}; ${(view.navigator.userAgent.match(/(Electron|Chrome)\/[\d.]+/g) || []).join(' ')}`;
     out.language = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(view.navigator.language || '') ? view.navigator.language : '?';
   } catch (error) { out.canDraw = false; }
+  // This plugin and the others Logseq runs, from Logseq's whole list: one installed from a release is not among the folder ones.
+  try { const all = host().defaultView.LSPluginCore?.registeredPlugins, own = all?.get(logseq.baseInfo?.id); out.version = String(own?.options?.version || logseq.baseInfo?.version || ''); out.others = all ? all.size - 1 : null; } catch (error) { out.others = null; }
   out.installedFrom = String(location.protocol).replace(':', '') + (/\/plugins\/|\.logseq\//.test(location.pathname) ? ' (installed)' : ' (folder or other)');
   return out;
 }
@@ -3021,7 +3023,7 @@ function footprint() {
   try {
     const doc = host(), sheets = [...doc.querySelectorAll('style[id^="lk-"]')];
     return { pageElements: doc.getElementsByTagName('*').length, pluginElements: doc.querySelectorAll('[class*="lk-"]').length, sheets: sheets.length, sheetKB: Math.round(sheets.reduce((n, el) => n + el.textContent.length, 0) / 1024),
-      frames: doc.querySelectorAll('iframe').length, storedKeys: (() => { try { return Object.keys(localStorage).length; } catch (error) { return null; } })() };
+      frames: doc.querySelectorAll('iframe').length, ...(() => { try { const at = stored(), mine = []; for (let i = 0; i < at.length; i++) { const key = at.key(i); if (/^lk[.-]/.test(key || '')) mine.push(key); } return { storedKeys: mine.length, storedKB: Math.round(mine.reduce((n, key) => n + key.length + (at.getItem(key) || '').length, 0) / 512) }; } catch (error) { return { storedKeys: null }; } })() };   // only the plugin's own keys (lk.…): Logseq keeps its own beside them; KB at two bytes a letter
   } catch (error) { return {}; }
 }
 /* A visit timed, for the diagnostic comparison: go() is called, and the time runs until Logseq's main view has been still for

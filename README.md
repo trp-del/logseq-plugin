@@ -966,3 +966,7 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 - **Diagnostics** (command palette): **Diagnostics: copy report for an LLM** and **Diagnostics: save report as file** make one Markdown report of the plugin's health to paste to a language model: what looks wrong, a health score out of 100 over five areas, the start timeline, every read, write, command and query timed since the start, a short benchmark, responsiveness, memory and the plugin's footprint, the ontology's shape, parts, self-tests and errors by `file:line`. Private by construction: no words from the graph, the console or a notice reach it (`test/diagnose.test.js` checks this).
 - **Diagnostics: compare with the plugin off** (about 40 s): the same ordinary work timed with the plugin on and off, and the plugin's cost to Logseq shown row by row in the next report.
 - **Ontology: Add child tag…** in a tag's right-click menu: type a name, and the new tag is made under it; the Undo arrow takes it back.
+
+### Added in 0.9.1
+
+- **Diagnostics, fixed:** the report reads the plugin's version and the other plugins from Logseq's whole list (a copy installed from a release said `?` and `-1`), counts only the plugin's own keys in local storage (with their size; Logseq's own were counted too), and leaves out Diagnostics' own notices.
