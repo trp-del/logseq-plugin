@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Checks in real Logseq (2.0.2, an AppImage run headless in the cloud container): node tools/virtual/real.js [--port 9333] [--shot dir]
+/* Checks in real Logseq (2.0.2, an AppImage run headless in the cloud container): node tools/virtual/real.js [--port 9333] [--shot dir] [--only words]
    Expects a Logseq on that debugging port with a graph open (start.sh) and the pages of real-seed.js in it. It reloads the plugin
    from this repo's folder, opens the test page, runs the checks below and saves a screenshot of the page folded and unfolded. */
 const path = require('node:path'), ROOT = path.resolve(__dirname, '..', '..');
@@ -207,6 +207,27 @@ const CHECKS = [
       && ['day', 'node', 'choice'].every(k => out[k].opacity === '1' && out[k].same && out[k].opened && out[k].stayed) && (!plus || (plus.onWordsLine && plus.afterWords));
     return ok || JSON.stringify({ rest, out, plus });
   }],
+  ['a list offers derived relations in its tab row: nothing with the setting empty, ƒ with a count where happenings contain its nodes, viewing one gives a dotted tab with a +, keeping drops the count, Remove takes it back', async (page, frame) => {
+    const go = async name => { await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), name); await sleep(4200); };
+    const read = () => page.evaluate(() => { const w = document.querySelector('.lk-relwrap'); const fx = w?.querySelector('.lk-fx[data-fx] .lk-n'); return { has: !!w?.querySelector('.lk-fx'), n: fx ? Number(fx.textContent) : 0, dot: !!w?.querySelector('.lk-ddot'), plus: !!w?.querySelector('.lk-dkeep'), how: w?.querySelector('.lk-how')?.innerText.replace(/\s+/g, ' ') || '', tabs: [...(w?.querySelectorAll('.lk-dtab') || [])].map(t => t.innerText.replace(/\s+/g, ' ')) }; });
+    await frame().evaluate(() => { PluginDoor.followed.clear(); return logseq.updateSettings({ throughRoot: '' }); });
+    await go('Everyday Checking'); const unset = await read();
+    await frame().evaluate(() => logseq.updateSettings({ throughRoot: 'Occurent' }));
+    await go('Plugin test: folded'); await go('Everyday Checking');
+    const rest = await read();
+    await page.locator('.lk-fx[data-fx]').first().click(); await sleep(600);
+    await page.locator('.lk-menu .lk-item, .lk-menu button, .lk-menu [role="menuitem"]').first().click(); await sleep(1500);
+    const viewing = await read();
+    await page.locator('.lk-dkeep').first().click(); await sleep(1500);
+    const kept = await read();
+    await page.locator('.lk-dtab').first().click({ button: 'right' }); await sleep(500);
+    await page.locator('.lk-menu >> text=/^Remove/').click(); await sleep(1500);
+    const removed = await read();
+    await frame().evaluate(() => { PluginDoor.followed.clear(); return logseq.updateSettings({ throughRoot: '' }); });
+    await go('Plugin test: folded'); await go('Everyday Checking'); const after = await read();
+    const ok = !unset.has && rest.has && rest.n > 0 && !rest.dot && viewing.dot && viewing.plus && viewing.how && kept.n === rest.n - 1 && !kept.dot && kept.tabs.length === 1 && removed.n === rest.n && !removed.tabs.length && !after.has;
+    return ok || JSON.stringify({ unset, rest, viewing, kept, removed, after });
+  }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
 async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in
@@ -227,7 +248,8 @@ const fold = page => press(page, 'true'), unfold = page => press(page, 'false');
   await fold(page); await sleep(1000);
   if (shots) await page.screenshot({ path: path.join(shots, 'folded.png') });
   let failed = 0;
-  for (const [name, check] of CHECKS) {
+  const only = arg('--only', '');   // --only words: just the checks whose name holds them
+  for (const [name, check] of CHECKS.filter(([name]) => !only || name.includes(only))) {
     let result, why = ''; try { result = await check(page, frame); } catch (error) { result = false; why = String(error.message || error); }
     const ok = result === true; if (!ok) { failed++; if (result && !why) why = String(result); }
     console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${why ? ' — ' + why : ''}`);

@@ -131,6 +131,29 @@ said, and its line stays.
 Everything inside an opened node is Logseq's own: its words, bullets, properties, menus and keys. How it is laid out, and how
 a node it points at is opened under it, is under "An opened node, and digging" below.
 
+### Derived relations in a list's tab row (`node/followed.js`, decided in `core/through.js`)
+
+Off until a tag is named in the setting **Happenings root tag** (Plugin settings; for example Occurent). Every tag under it is a
+happening. With none named nothing is read, offered or drawn, and every page is as it was.
+
+On a list of nodes (Employer of: the people who work at City of Hope), other nodes, the happenings, may contain one of those
+nodes under a property (Ordered by, Consulted by). Each such property is a derived relation of the list, and the list's tab row
+reads, left to right: `All 3 · Doctor 2 · Clinician 1 ⟶ ƒ 11 ▸ · Ordered 11 · ● Performed 6 +`
+
+- Left of the arrow: the list's own kind tabs. They choose the nodes to start from; the count of derived relations follows.
+- **ƒ 11 ▸**: how many derived relations can be looked at (not kept yet). A press opens them with a line to find one; choosing
+  one looks at it. The ƒ does not change by it.
+- A relation looked at stands at the row's end with a **dot** (new) and a **+**; the + keeps it as a tab, and the ƒ's count
+  drops by one. A kept tab has no marks; right-click it for **Remove**. Kept tabs are for the list's property, so they stand on
+  every page that list stands on.
+- A derived tab swaps the list's rows for the nodes that contain its nodes, each saying under it the node it came through
+  ("Ordered by Pashtoon Kasi, Lynda Tran and 2 more"; a press goes there). Under the tabs a light line says how it comes about,
+  in tags and links: `Medication · Ordered by · Clinician · Works at · Organization`.
+- Offered only where something is found, and not for a property that takes any node, nor (where more than six are found) for one
+  that finds a single node. Most nodes first, kept ones leading. One step, never more.
+
+Nothing is written to the graph.
+
 ### The marks, and what has just changed (`ground/look.js`, `ground/touch.js`, `node/undo.js`)
 
 - A node's bullet is Logseq's own, with Logseq's ring round it where the node holds lines that are folded away. A tick box
@@ -917,7 +940,7 @@ Outside the graph, the plugin keeps:
   window's choices.
 - **In Logseq's window, on this Mac** (its local storage): the lists and groups you fold, and the Relations you fold on a page;
   what each property's list was set to in its menu (grouped, sorted, its timeline, its day and where the day stands), how a
-  property reads back, the lists hidden where they point, and the order of a page's lists; when each page was last opened, for
+  property reads back, the lists hidden where they point, the derived relations kept in a list's tab row, and the order of a page's lists; when each page was last opened, for
   "2 new" (the 300 last opened); the tags folded in every outline of tags, Ontology's among them; Ontology's History, for 30 days; Ontology's property groups for each graph (their names, how they nest
   and which properties each holds); the lines of Move
   values, with what each node held before the move, until Done; how Todo is grouped and sorted, the statuses it leaves out and
@@ -970,3 +993,8 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 ### Added in 0.9.1
 
 - **Diagnostics, fixed:** the report reads the plugin's version and the other plugins from Logseq's whole list (a copy installed from a release said `?` and `-1`), counts only the plugin's own keys in local storage (with their size; Logseq's own were counted too), and leaves out Diagnostics' own notices.
+
+### Added in 0.10.0
+
+- **Derived relations** in a list's tab row (`node/followed.js`, `core/through.js`): an arrow from the list's kinds, a ƒ with the count of what could be looked at, a looked-at relation as a dotted tab with a + to keep it, kept tabs on this computer (right-click: Remove), and a line under the tabs saying how it comes about. Off until a **Happenings root tag** is named in settings; with none, pages are as they were.
+- **Development:** `real.js` checks the tab row's flow; `ground/read.js` gains `holdersOfMany`.

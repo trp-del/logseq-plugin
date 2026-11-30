@@ -358,7 +358,7 @@ function follow(fn) {
   return () => { off(); view.clearTimeout(timer); timer = 0; held = null; };
 }
 // The nodes a list shows words of: its rows, and the bullets its mentions sit under (read again only when one of them may have changed, F88).
-const shownIn = state => (state.last?.[0] || []).flatMap(list => list.rows.flatMap(row => [row.uuid, ...(row.where || []).map(step => step.uuid)])).filter(Boolean);
+const shownIn = state => (state.last?.[0] || []).flatMap(list => list.rows.flatMap(row => [row.uuid, ...(row.where || []).map(step => step.uuid), ...(row.under || []).map(step => step.uuid)])).filter(Boolean);
 function listing(el, read, opts = {}) {
   const state = { el, read, next: opts.next || null, all: new Set(), turn: 0, hits: 0, draft: null, ticks: opts.ticks || null, press: opts.press || null, leaves: opts.leaves || null, left: new Set(), rolls: false, dayStart: opts.dayStart || null, few: opts.few || 10, none: opts.none || '', add: !!opts.add, key: opts.key || null, more: opts.more || null, view: opts.view || null, last: null };
   state.redraw = () => { if (state.last && el.isConnected) draw(state, ...state.last); };
@@ -407,7 +407,7 @@ function related(el, uuid, from = '') {
     const besides = ids => Promise.all([G.read.held(ids), G.read.where(ids), G.read.withLines(ids)]);
     const [pointing, dues] = await Promise.all([G.read.pointingAt(node.id, besides), node.day ? G.read.dues(node.day) : []]);
     const hidden = new Set(G.listview.hidden()), named = G.listview.named();
-    const made = L.lists({ ...pointing, dues, own: node.day || 0 }).filter(list => !(list.kind === 'property' && hidden.has(list.prop.ident)));
+    const made = await G.followed.add(L.lists({ ...pointing, dues, own: node.day || 0 }).filter(list => !(list.kind === 'property' && hidden.has(list.prop.ident))), node);   // a list followed one step further stands above its own (node/followed.js)
     let [held, sits, lined] = pointing.also || [new Map(), new Map(), null];
     const late = made.flatMap(list => list.rows.map(row => row.id)).filter(id => !held.has(id));   // what Logseq's dates put on a day
     if (late.length) held = new Map([...held, ...await G.read.held(late)]);
@@ -618,7 +618,7 @@ function hit(words, want) {
   for (const old of words.querySelectorAll('mark.lk-hit')) old.replaceWith(...old.childNodes);   // marks of letters typed before go first
   words.normalize();
   const doc = words.ownerDocument, walk = doc.createTreeWalker(words, 4), nodes = [];
-  for (let node; (node = walk.nextNode());) if (!node.parentElement.closest('.lk-tag, .lk-tell, .lk-lacks, .lk-sits')) nodes.push(node);
+  for (let node; (node = walk.nextNode());) if (!node.parentElement.closest('.lk-tag, .lk-tell, .lk-lacks, .lk-sits, .lk-under')) nodes.push(node);
   // Every typed word found in a stretch of the words is marked, each once and none over another: the places come from the
   // deciding piece (core/search.js marks), taken from the end so the places before stay true.
   for (const node of nodes) for (const [at, length] of G.search.marks(node.textContent, want).reverse()) {
@@ -688,7 +688,7 @@ function pin(find, top) {
    line went first and came last (F136). */
 function foldList(state, box) {
   const key = box.dataset.key, head = box.firstElementChild;
-  const flip = () => { folded.flip(key); state.view?.kinds.delete(key); state.redraw(); };
+  const flip = () => { folded.flip(key); state.view?.kinds.delete(key); state.view?.derived.delete(key); state.redraw(); };
   if (box.lkShutting) return;
   const clear = () => { for (const name of ['height', 'overflow', 'transition']) box.style.removeProperty(name); }, view = el => el.ownerDocument.defaultView;
   // The room under the head goes and comes inside the one roll, at once: eased on its own, the head's lines moved 6 inside the roll.

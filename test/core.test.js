@@ -886,3 +886,70 @@ test('groups made in 0.5.17 are carried over once, for their graph, only where n
   assert.equal(groups.carry(undefined, 'broken'), null);
 });
 
+// ---- core/through.js: derived relations of a list ----
+const through = require('../core/through.js');
+{
+  const titles = new Map([['ordered', 'Ordered by'], ['consulted', 'Consulted by'], ['related', 'Related to'], ['signed', 'Signed by']]);
+  const ranges = new Map([['ordered', [1]], ['consulted', [1]], ['signed', [1]], ['related', []]]);   // Related to takes any node: generic
+  const base = {
+    // members 1, 2 (clinicians); holders 100-104 contain them; 200 is no happening; 300 is the page's own row
+    holders: [[100, 'ordered', 1], [101, 'ordered', 1], [102, 'consulted', 1], [102, 'ordered', 2], [103, 'consulted', 2], [200, 'ordered', 1], [300, 'ordered', 1], [104, 'ordered', 9], [105, 'related', 1], [106, 'signed', 2]],
+    members: [1, 2], tagsOf: new Map([[100, [5]], [101, [5]], [102, [6]], [103, [6]], [104, [7]], [105, [5]], [106, [5]], [200, [8]], [300, [5]]]),
+    happen: new Set([5, 6]), ranges, titles, skip: new Set([300]),
+  };
+  test('a list has the derived relations that find something, most nodes first, no generic property', () => {
+    const got = through.candidates(base);
+    assert.deepEqual(got.map(c => [c.title, c.n]), [['Ordered by', 3], ['Consulted by', 2], ['Signed by', 1]]);   // Related to is generic; 200 is no happening; 104 holds a node not in play; 300 is skipped
+    assert.deepEqual(got[0].inside.sort(), [1, 2]);
+  });
+  test('where more than a few remain, a relation finding one node is left out; otherwise kept', () => {
+    assert.deepEqual(through.candidates({ ...base, few: 2 }).map(c => c.title), ['Ordered by', 'Consulted by']);
+    assert.deepEqual(through.candidates({ ...base, few: 3 }).map(c => c.title), ['Ordered by', 'Consulted by', 'Signed by']);
+  });
+  test('the nodes in play narrow what is found (a kind tab on the list)', () => {
+    const got = through.candidates({ ...base, members: [2] });
+    assert.deepEqual(got.map(c => [c.title, c.n]), [['Consulted by', 1], ['Ordered by', 1], ['Signed by', 1]]);
+    assert.deepEqual(through.candidates({ ...base, members: [] }), []);
+  });
+  test('a kept relation stays though it finds one node; narrowing by members counts again and drops what is gone', () => {
+    assert.deepEqual(through.candidates({ ...base, few: 2, keep: ['signed'] }).map(c => c.ident), ['ordered', 'consulted', 'signed']);
+    assert.deepEqual(through.candidates({ ...base, few: 2, keep: ['signed'], first: ['signed'] }).map(c => c.ident), ['signed', 'ordered', 'consulted']);
+    const all = through.candidates(base), only2 = through.restrict(all, m => m === 2);
+    assert.deepEqual(only2.map(c => [c.ident, c.n]), [['consulted', 1], ['ordered', 1], ['signed', 1]]);
+    assert.deepEqual(through.restrict(all, m => m === 1).map(c => c.ident), ['ordered', 'consulted']);   // Signed by finds only member 2
+    assert.deepEqual(through.restrict(all, () => false), []);
+  });
+  test('nothing is found where the root names no happening, or nothing contains a member', () => {
+    assert.deepEqual(through.candidates({ ...base, happen: new Set() }), []);
+    assert.deepEqual(through.candidates({ holders: [] }), []);
+  });
+  test('kept and last viewed come first, in the order given', () => {
+    assert.deepEqual(through.candidates({ ...base, first: ['signed', 'consulted'] }).map(c => c.ident), ['signed', 'consulted', 'ordered']);
+  });
+  test('rows: each node found once, with the members it contains in the order seen', () => {
+    const [ordered] = through.candidates(base);
+    assert.deepEqual(through.rowsFor(ordered).map(r => r.id), [100, 101, 102]);
+    assert.deepEqual(through.rowsFor(ordered).find(r => r.id === 102).under, [{ member: 2 }]);
+    assert.deepEqual(through.rowsFor(through.candidates(base).find(c => c.ident === 'consulted')).find(r => r.id === 102).under, [{ member: 1 }]);
+    assert.deepEqual(through.rowsFor(null), []);
+  });
+  test('the kinds at a step are called together, the way a list head says its kinds', () => {
+    assert.equal(through.kindWord(['Clinician']), 'Clinician');
+    assert.equal(through.kindWord(['Doctor', 'Clinician', 'Doctor']), 'Doctor / Clinician');
+    assert.equal(through.kindWord(['Medication', 'Treatment Session', 'Procedure Event', 'Imaging Session']), 'Medication and 3 more');
+    assert.equal(through.kindWord([]), 'Any node');
+  });
+  test('the line that says how a relation comes about reads from what is found to this page', () => {
+    assert.deepEqual(through.how({ found: ['Medication', 'Treatment Session', 'Procedure Event'], prop: 'Ordered by', middle: ['Clinician'], srcProp: 'Works at', pageTag: 'Organization' }),
+      [{ t: 'tag', w: 'Medication and 2 more' }, { t: 'link', w: 'Ordered by' }, { t: 'tag', w: 'Clinician' }, { t: 'link', w: 'Works at' }, { t: 'tag', w: 'Organization' }]);
+  });
+  test('kept relations: kept for a list, once, taken away; a broken record is let go', () => {
+    let rules = through.keep([], 'prop:a', 'ordered');
+    rules = through.keep(through.keep(rules, 'prop:a', 'consulted'), 'prop:a', 'ordered');
+    assert.deepEqual(through.kept(rules, 'prop:a'), ['consulted', 'ordered']);
+    assert.deepEqual(through.kept(rules, 'prop:b'), []);
+    assert.deepEqual(through.kept(through.drop(rules, 'prop:a', 'ordered'), 'prop:a'), ['consulted']);
+    assert.deepEqual(through.clean([null, { key: 5 }, { key: 'k' }, { key: 'k', ident: 'x', extra: 1 }, 'no']), [{ key: 'k', ident: 'x' }]);
+    assert.deepEqual(through.kept('not a list', 'k'), []);
+  });
+}

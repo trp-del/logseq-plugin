@@ -29,15 +29,22 @@ const VIEWED = new Set(['property', 'mentions', 'due']);
 function state(uuid) {
   const last = Number(seen.get(uuid, 0)) || 0;
   seen.set(uuid, Date.now());
-  return { uuid, own: 0, since: last, kinds: new Map(), find: { words: '', upTo: 0 }, picking: new Set(), picked: new Map(), all: new Set(), spans: new Map(), lanes: new Map(), lit: new Map() };
+  return { uuid, own: 0, since: last, kinds: new Map(), find: { words: '', upTo: 0 }, picking: new Set(), picked: new Map(), all: new Set(), spans: new Map(), lanes: new Map(), lit: new Map(), derived: new Map() };   // derived: the derived relation being looked at in each list (node/followed.js)
 }
 const order = uuid => orders.get()[uuid] || [];
 function shape(state, list, names, today) {
   const view = state.view;
   if (!view || !VIEWED.has(list.kind)) return null;
-  const rows = list.rows.map(row => ({ ...row, plain: W.plain(W.firstLine(row.words).line, names) }));
-  const time = G.timeline.narrowing(state, { ...list, rows });
-  const made = V.shape({ ...list, rows, own: view.own }, { ...viewOf(list.key), kind: view.kinds.get(list.key) || '', since: view.since, span: time.span, lane: time.lane }, view.find, today);
+  const dv = G.followed.view(state, list);   // a derived relation looked at: its nodes are what the list shows, the list's own kinds stay in its head
+  const run = (one, kind) => {
+    const rows = one.rows.map(row => ({ ...row, plain: W.plain(W.firstLine(row.words).line, names) }));
+    const time = G.timeline.narrowing(state, { ...one, rows });
+    return { time, made: V.shape({ ...one, rows, own: view.own }, { ...viewOf(list.key), kind, since: view.since, span: time.span, lane: time.lane }, view.find, today) };
+  };
+  const own = run(list, view.kinds.get(list.key) || '');
+  let made = own.made, time = own.time;
+  if (dv?.rows) { const shown = run({ ...list, rows: dv.rows }, ''); time = shown.time; made = { ...made, rows: shown.made.rows, groups: shown.made.groups, since: shown.made.since, dots: shown.made.dots, from: shown.made.from, to: shown.made.to }; }
+  made.derived = dv;
   if (time.span || time.lane) made.said.push(`showing ${[time.lane ? `${viewOf(list.key).timeline} ${time.lanes.names[time.lane.at]}` : '', time.span ? `${D.short(time.span[0], today)} to ${D.short(time.span[1], today)}` : ''].filter(Boolean).join(', ')}`);
   made.finding ||= !!(time.span || time.lane);
   made.finding = !!(view.find.words || view.find.upTo) || made.finding;
@@ -63,8 +70,9 @@ function head(state, list, made, plus, today) {
   if (state.view.find.upTo && made.total !== made.count) kinds.push(`<span class="lk-today">${made.total} today</span>`);   // what the list holds today, beside what it held on the day typed; words alone turn nothing back, so it is not said for them (F257)
   // The + and the ⋯ are held to the head's last word, so they never stand on a line of their own: where they do not fit after
   // it, that word goes to the next line with them, and the line starts on the edge every line of the head starts on.
+  if (made.derived) kinds.push(...G.followed.tabs(made.derived));   // the derived relations of the list, after its own kinds (node/followed.js)
   const last = kinds.pop() || '';
-  return `${made.picking ? `<input type="checkbox" class="lk-tick lk-tick-all" aria-label="Pick every node of the list">` : ''}<span class="lk-tabs">${kinds.join('')}<span class="lk-head-last">${last}<span class="lk-head-do">${plus}${dots}</span></span></span><span class="lk-head-end">${said}${made.from && made.to ? `<span class="lk-span">${G.esc(D.short(made.from, today))} to ${G.esc(D.short(made.to, today))}</span>` : ''}</span>`;   // the span of the list's days at the head's right end, as before the rebuild (the owner's choice, 26 November 2026: "before for list head")
+  return `${made.picking ? `<input type="checkbox" class="lk-tick lk-tick-all" aria-label="Pick every node of the list">` : ''}<span class="lk-tabs">${kinds.join('')}<span class="lk-head-last">${last}<span class="lk-head-do">${plus}${dots}</span></span></span><span class="lk-head-end">${said}${made.from && made.to ? `<span class="lk-span">${G.esc(D.short(made.from, today))} to ${G.esc(D.short(made.to, today))}</span>` : ''}</span>${G.followed.how(made.derived)}`;   // the span of the list's days at the head's right end, as before the rebuild (the owner's choice, 26 November 2026: "before for list head")
 }
 // What stands under the head, in order: a group's line, a node's row, the line saying since when.
 const GROUP_FEW = 12;   // a group's nodes before its own "Show more", as before the rebuild
@@ -150,6 +158,7 @@ function act(state, event) {
   const target = event.target, box = target.closest('.lk-list');
   if (!box || box.parentElement !== state.el || !box.lkList || !VIEWED.has(box.lkList.kind)) return false;
   const key = box.lkList.key, view = state.view, press = event.type === 'click' || (event.type === 'keydown' && (event.key === 'Enter' || event.key === ' '));
+  if (G.followed.act(state, event, box)) return true;   // the ƒ, a derived relation's tab and its +
   if (event.type === 'contextmenu' && target.closest('.lk-list-head')) { event.preventDefault(); menu(state, box, { x: event.clientX, y: event.clientY, from: target.closest('.lk-list-head') }); return true; }
   if (!press) return false;
   const tab = target.closest('.lk-tab');
@@ -213,6 +222,24 @@ async function hiddenMenu(at, again) {
 }
 G.listview = { dayPlaces, state, order, shape, head, items, paint, act, menu, viewOf, setView, VIEWED, hiddenMenu, drags, named: () => reads.get(), hidden: () => oneEnd.get() };
 G.listview.CSS = `
+/* Derived relations in the tab row (node/followed.js): an arrow from the kinds, the ƒ with its count, kept tabs in the property's face,
+   and the one being looked at with a dot (not kept) and a + (keep). Under the tabs, how it comes about on a light strip. */
+.lk-darrow { display: inline-flex; align-items: center; color: var(--lk-off); align-self: center; }
+.lk-fx { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; line-height: 1; color: var(--lk-quiet); cursor: pointer; white-space: nowrap; display: inline-flex; align-items: baseline; gap: .2em; }
+.lk-fx:hover, .lk-fx:focus-visible { color: var(--lk-text); outline: none; }
+.lk-fx-none { cursor: default; }
+.lk-ff { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 1.1em; }
+.lk-fx .lk-n { color: var(--lk-quiet); font-variant-numeric: tabular-nums; }
+.lk-car { font-size: .6em; margin-left: .2em; }
+.lk-tab.lk-dtab { font-family: var(--lk-prop-face); font-size: var(--lk-prop-size); }
+.lk-dtab[data-none] { opacity: .45; }
+.lk-dnew { display: inline-flex; align-items: baseline; gap: 6px; }
+.lk-ddot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: currentColor; margin-right: 7px; vertical-align: .15em; }
+.lk-dkeep { appearance: none; border: 0; background: none; padding: 0; width: 20px; height: 20px; align-self: center; border-radius: var(--lk-corner); color: var(--lk-text); box-shadow: inset 0 0 0 1px var(--lk-line); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.lk-dkeep:hover, .lk-dkeep:focus-visible { background: var(--lk-wash); outline: none; }
+.lk-how { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 2px 7px; align-items: baseline; margin-top: calc(var(--lk-mark-gap) * 2); padding: 3px 10px; margin-left: -10px; width: fit-content; max-width: 100%; border-radius: 6px; background: var(--lk-wash); font-size: var(--lk-small); line-height: 18px; color: var(--lk-quiet); }
+.lk-hw-tag { font-family: var(--lk-tag-face); }
+.lk-hw-link { font-family: var(--lk-prop-face); font-size: .92em; color: var(--lk-off); }
 /* The kinds, the + and the ⋯ and the days are one run of words that wraps where it must: the + and the ⋯ follow the last kind
    on whichever line it stands, and the days close that line at its right end (the owner, 25 November 2026, of kinds wrapped one
    a line beside the + and the days: "I see a lot of problems with alignment of elements"). */
