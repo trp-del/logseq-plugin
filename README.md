@@ -788,6 +788,25 @@ afterwards. **Save as file…** asks for a folder, names the file after the page
 2.md") and shows it in the Finder. In Markdown, pictures and files are named by their path in the graph's `assets` folder and
 are not copied.
 
+### Diagnostics (`beside/diagnose.js`, worded by `core/diagnose.js`, gathered by `ground/diagnose.js`)
+
+Two commands in the command palette: **Diagnostics: copy report for an LLM** and **Diagnostics: save report as file**. Each runs a
+self-check that reads and never writes, and makes one Markdown report to paste to a language model, with a note at its top telling
+the model how to read it. It holds:
+
+- **What looks wrong**, first: a part that could not start, a Logseq call or piece of Logseq's page the plugin stands on that was
+  not found (the Experiments renderers, the command palette, the clipboard…), a failed or slow self-test, errors in the console;
+- the plugin's and Logseq's versions, the window, the theme, the other plugins Logseq runs;
+- the graph as counts only (pages, bullets, your tags and properties, the Recycle) with the time each read took;
+- each part: started, failed (with why) or switched off, and how long it took to start;
+- the plugin's settings, the notices it last showed, and the errors and warnings its console said since it started, the same
+  words counted once;
+- all of it again as JSON.
+
+No page or bullet text and no graph name is in it; home folders, addresses of files, emails and long tokens are shortened. The
+setting **Diagnostics: include tag and property names** adds those names, nothing else. The wording and the reading of the data
+are checked without Logseq (`test/core.test.js`).
+
 ### Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`)
 
 The Alfred workflow in `alfred/` (its own README says what its panels do) asks the plugin through Logseq's HTTP APIs server,

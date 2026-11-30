@@ -2981,5 +2981,40 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+/* What the plugin reads of Logseq's own page and its calls, for the diagnostic report (beside/diagnose.js). facts() answers what the
+   page and window are; probes() answers a list of { name, ok, detail, needed }: each thing the plugin stands on, found or not, so
+   that a Logseq update that moved one shows as a name in the report. Nothing here reads a page's words. */
+async function facts() {
+  const out = { canDraw: true, theme: '', window: '', system: '', language: '', app: '', installedFrom: '' };
+  try { out.app = String((await logseq.App.getInfo?.('version')) || (await logseq.App.getInfo?.())?.version || ''); } catch (error) { out.app = ''; }
+  try {
+    const doc = host(), view = doc.defaultView;
+    out.theme = doc.documentElement.dataset.theme || (doc.documentElement.classList.contains('dark') ? 'dark' : '');
+    out.window = `${view.innerWidth}x${view.innerHeight} @${view.devicePixelRatio}`;
+    out.system = `${view.navigator.platform || ''}; ${(view.navigator.userAgent.match(/(Electron|Chrome)\/[\d.]+/g) || []).join(' ')}`;
+    out.language = view.navigator.language || '';
+  } catch (error) { out.canDraw = false; }
+  out.installedFrom = String(location.protocol).replace(':', '') + (/\/plugins\/|\.logseq\//.test(location.pathname) ? ' (installed)' : ' (folder or other)');
+  return out;
+}
+function probes() {
+  const out = [], has = (name, found, detail = '', needed = true) => out.push({ name, ok: !!found, detail: found ? '' : detail, needed });
+  let doc = null; try { doc = host(); } catch (error) { has('Logseq’s own document', false, 'not reachable from the plugin’s frame'); return out; }
+  const view = doc.defaultView, E = (() => { try { return logseq.Experiments; } catch (error) { return null; } })();
+  has('main content (#main-content-container)', doc.querySelector('#main-content-container'), 'the page area Logseq draws in');
+  has('right sidebar (#right-sidebar)', doc.querySelector('#right-sidebar'), 'the sidebar', false);
+  has('a page’s blocks (.ls-block[blockid])', doc.querySelector('.ls-block[blockid]'), 'no block on screen now; open a page and run again', false);
+  has('command palette registration', logseq.App?.registerCommandPalette, 'logseq.App.registerCommandPalette');
+  has('LSPluginCore (plugin list, updater)', view.LSPluginCore, 'needed by Update plugins');
+  has('Experiments.React', E?.React, 'needed to draw lists and the Ontology');
+  has('Experiments.Components.Editor', E?.Components?.Editor, 'needed to open a node in place');
+  has('Experiments.registerRouteRenderer', E?.registerRouteRenderer, 'needed for the plugin’s own pages');
+  has('Experiments.registerSidebarRenderer', E?.registerSidebarRenderer, 'needed for the sidebar sections');
+  has('Experiments.registerDaemonRenderer', E?.registerDaemonRenderer, 'needed to open a node in place');
+  has('DB.datascriptQuery', logseq.DB?.datascriptQuery, 'logseq.DB.datascriptQuery');
+  has('clipboard', view.navigator?.clipboard?.writeText, 'the report can be saved as a file instead', false);
+  has('plugin styles on the page', doc.querySelector('style[id^="lk-style-"]'), 'the plugin’s look is not on Logseq’s page');
+  return out;
+}
+G.touch = { facts, probes, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
