@@ -1,54 +1,78 @@
-/* What a list of Relations can follow one step further: the happenings that name the list's nodes in a role. No Logseq here.
-   A list on a page (Employer of: the people who work at City of Hope) holds nodes. Other nodes, the happenings (the tags under
-   the root the person named), hold one of those nodes under a property: "Ordered by", "Consulted by". Following the list lists
-   those happenings under the page, each with the role and the node it names.
-     holders   [[holder id, property ident, member id]]   what holds a member of the list under a property
+/* Derived relations of a list: what else contains the list's nodes, one step further. No Logseq here.
+   A list on a page (Employer of: the people who work at City of Hope) has nodes. Other nodes, the happenings (the tags under the
+   root the person named), contain one of those nodes under a property ("Ordered by", "Consulted by"). Each such property is a
+   derived relation of the list: its tab shows those nodes in place of the list's own, each saying the node it came through.
+     holders   [[holder id, property ident, member id]]   a node containing a member of the list under a property
+     members   [id]                                        the list's nodes in play (the kind tab in force narrows them)
      tagsOf    Map: node id -> [tag id]                    the tags the holders carry
      happen    Set of tag ids                              the tags that count as happenings (the named root and every tag under it)
+     ranges    Map: property ident -> [tag id]             the tags a property's values must have; none: a generic property
      titles    Map: property ident -> its name
-     skip      Set of node ids                             never listed (the page itself, the members, the list's own rows)
-   offer(...)            { roles: [{ ident, title, n }], total } or null: the roles that name members, the most first, n the
-                         happenings each holds; total, the happenings together, each counted once; null where there is none
-   rows(..., chosen)     [{ id, under: [{ ident, label, member }] }]: each happening once, with the roles it names a member in
-                         (chosen: the idents followed; none given, all); the roles in the order offer gives them
-   clean(rules)          the rules, made safe
-   rule(rules, key)      the roles followed for a list key (null: not followed; [] : all roles)
-   follow(rules, key, roles)   rules with the key followed under those roles (a copy); unfollow(rules, key)  without it
-   A rule is { key, roles: [ident] }, kept as a list; a record that is not one is let go. */
+     skip      Set of node ids                             never listed (the page itself, the list's own rows)
+   candidates({ holders, members, tagsOf, happen, ranges, titles, skip, first, few })
+                         [{ ident, title, n, inside, pairs }]: the relations that find something, most nodes first, then by name;
+                         n the nodes found; inside the members they contain; pairs [[node, member]]. A generic property (no range) is
+                         left out, and where more than `few` (6) remain, those finding one node are too. first: idents (kept, last
+                         viewed) put before the rest, in that order; keep: idents the single-node cut does not take away.
+   restrict(list, ok, { first, keep, few })   the same relations for the members ok(member) takes only, counted again (none left: gone)
+   rowsFor(candidate)    [{ id, under: [{ member }] }]: each node found once, with the members it contains, in the order seen
+   kindWord(kinds)       "Clinician", "Doctor / Clinician", "Medication and 3 more": what the tags at a step are called together
+   how({ found, prop, middle, srcProp, pageTag })
+                         the line that says how a derived relation comes about, as [{ t: 'tag' | 'link', w }] in reading order:
+                         the kind found, the property, the kind of the list's nodes, the list's property, this page's tag
+   The kept relations are a list of { key, ident }: key the list's, ident the relation's.
+   clean(rules)  kept(rules, key)  keep(rules, key, ident)  drop(rules, key, ident)   (each answers a new list) */
 (function (root) {
-function holding({ holders = [], tagsOf = new Map(), happen = new Set(), skip = new Set() }) {
-  const out = [];
+// The cuts and the order, from the relations found: a relation finding one node is left out where more than `few` remain
+// (unless it is kept); kept ones (and `first`) stand first, in that order, then the most nodes, then the name.
+function settle(list, { first = [], keep = [], few = 6 } = {}) {
+  const kept = new Set(keep);
+  let out = list.filter(one => one.n);
+  if (out.length > few) out = out.filter(one => one.n > 1 || kept.has(one.ident));
+  const rank = ident => { const at = first.indexOf(ident); return at < 0 ? Infinity : at; };
+  return out.sort((a, b) => rank(a.ident) - rank(b.ident) || b.n - a.n || a.title.localeCompare(b.title) || a.ident.localeCompare(b.ident));
+}
+function candidates({ holders = [], members = [], tagsOf = new Map(), happen = new Set(), ranges = new Map(), titles = new Map(), skip = new Set(), first = [], keep = [], few = 6 }) {
+  const inPlay = new Set(members), by = new Map();
   for (const [holder, ident, member] of holders) {
-    if (skip.has(holder)) continue;
+    if (!inPlay.has(member) || skip.has(holder)) continue;
     if (!(tagsOf.get(holder) || []).some(tag => happen.has(tag))) continue;
-    out.push([holder, ident, member]);
+    if (!(ranges.get(ident) || []).length) continue;   // a generic property takes any node: it says nothing
+    if (!by.has(ident)) by.set(ident, { ident, title: titles.get(ident) || ident, nodes: new Set(), inside: new Set(), pairs: [] });
+    const one = by.get(ident);
+    if (!one.pairs.some(([h, m]) => h === holder && m === member)) one.pairs.push([holder, member]);
+    one.nodes.add(holder); one.inside.add(member);
   }
-  return out;
+  return settle([...by.values()].map(one => ({ ident: one.ident, title: one.title, n: one.nodes.size, inside: [...one.inside], pairs: one.pairs })), { first, keep, few });
 }
-function offer(input) {
-  const by = new Map(), all = new Set(), titles = input.titles || new Map();
-  for (const [holder, ident] of holding(input)) { if (!by.has(ident)) by.set(ident, new Set()); by.get(ident).add(holder); all.add(holder); }
-  if (!all.size) return null;
-  const roles = [...by].map(([ident, set]) => ({ ident, title: titles.get(ident) || ident, n: set.size })).sort((a, b) => b.n - a.n || a.title.localeCompare(b.title) || a.ident.localeCompare(b.ident));
-  return { roles, total: all.size };
+// The same relations for some of the members only (a kind tab on the list): what they contain, counted again, the cuts again.
+function restrict(list, ok, options) {
+  return settle((list || []).map(one => {
+    const pairs = one.pairs.filter(([, member]) => ok(member));
+    return { ...one, pairs, n: new Set(pairs.map(([holder]) => holder)).size, inside: [...new Set(pairs.map(([, member]) => member))] };
+  }), options);
 }
-function rows(input, chosen) {
-  const want = Array.isArray(chosen) && chosen.length ? new Set(chosen) : null, order = new Map(), out = new Map();
-  (offer(input)?.roles || []).forEach((role, i) => order.set(role.ident, i));
-  for (const [holder, ident, member] of holding(input)) {
-    if (want && !want.has(ident)) continue;
+function rowsFor(candidate) {
+  const out = new Map();
+  for (const [holder, member] of candidate?.pairs || []) {
     if (!out.has(holder)) out.set(holder, { id: holder, under: [] });
-    const under = out.get(holder).under;
-    if (!under.some(one => one.ident === ident && one.member === member)) under.push({ ident, label: (input.titles || new Map()).get(ident) || ident, member });
+    out.get(holder).under.push({ member });
   }
-  for (const one of out.values()) one.under.sort((a, b) => order.get(a.ident) - order.get(b.ident) || a.member - b.member);
   return [...out.values()];
 }
-const clean = rules => (Array.isArray(rules) ? rules : []).filter(one => one && typeof one.key === 'string' && one.key && Array.isArray(one.roles)).map(one => ({ key: one.key, roles: one.roles.filter(role => typeof role === 'string') }));
-const rule = (rules, key) => { const one = clean(rules).find(r => r.key === key); return one ? one.roles : null; };
-const unfollow = (rules, key) => clean(rules).filter(one => one.key !== key);
-const follow = (rules, key, roles = []) => [...unfollow(rules, key), { key, roles: [...new Set(roles)] }];
-const api = { offer, rows, rule, follow, unfollow, clean };
+function kindWord(kinds) {
+  const list = [...new Set((kinds || []).filter(Boolean))];
+  if (!list.length) return 'Any node';
+  return list.length <= 2 ? list.join(' / ') : `${list[0]} and ${list.length - 1} more`;
+}
+function how({ found = [], prop = '', middle = [], srcProp = '', pageTag = '' } = {}) {
+  return [{ t: 'tag', w: kindWord(found) }, { t: 'link', w: prop }, { t: 'tag', w: kindWord(middle) }, { t: 'link', w: srcProp }, { t: 'tag', w: pageTag }].filter(one => one.w);
+}
+const clean = rules => (Array.isArray(rules) ? rules : []).filter(one => one && typeof one.key === 'string' && one.key && typeof one.ident === 'string' && one.ident).map(one => ({ key: one.key, ident: one.ident }));
+const kept = (rules, key) => clean(rules).filter(one => one.key === key).map(one => one.ident);
+const drop = (rules, key, ident) => clean(rules).filter(one => !(one.key === key && one.ident === ident));
+const keep = (rules, key, ident) => [...drop(rules, key, ident), { key, ident }];
+const api = { candidates, restrict, settle, rowsFor, kindWord, how, clean, kept, keep, drop };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).through = api;
 })(typeof window !== 'undefined' ? window : globalThis);

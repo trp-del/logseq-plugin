@@ -524,8 +524,8 @@ function draw(state, made, names, statuses) {
        A property's list has its head on two lines, as the plugin before the rebuild drew it (the owner, 25 November 2026: "I
        prefer the two line of oriiginal"): the property's mark and name on the first, and under it the count with its kind in
        the words' own face, the + and the days. A list of one node has nothing to count, so its head is the first line alone. */
-    const said = list.said || list.tag || '', prop = list.kind === 'property', via = prop || list.kind === 'through', made = G.listview.shape(state, list, names, today);
-    const plus = state.add && prop ? `<button type="button" class="lk-plus" title="Add a ${G.esc(list.one || 'node')}" aria-label="Add a ${G.esc(list.one || 'node')}">${G.touch.icon('plus', 14)}</button>` : '';   // on a list of several kinds too: the new node gets the kind most of them are
+    const said = list.said || list.tag || '', via = list.kind === 'property', made = G.listview.shape(state, list, names, today);
+    const plus = state.add && via ? `<button type="button" class="lk-plus" title="Add a ${G.esc(list.one || 'node')}" aria-label="Add a ${G.esc(list.one || 'node')}">${G.touch.icon('plus', 14)}</button>` : '';   // on a list of several kinds too: the new node gets the kind most of them are
     const lined = via || (made && list.count);   // two lines: what the list is, then what it holds
     const first = lined ? `<span class="${via || list.kind === 'due' ? 'lk-prop' : 'lk-plain'}">${G.esc(list.name)}</span>${list.count ? '' : plus}` : '';
     const name = made && list.count ? G.listview.head(state, list, made, plus, today) : via ? (list.count ? `<span class="lk-said">${G.esc(list.tag ? said : `${said} nodes`)}</span>${plus}` : '')
@@ -688,7 +688,7 @@ function pin(find, top) {
    line went first and came last (F136). */
 function foldList(state, box) {
   const key = box.dataset.key, head = box.firstElementChild;
-  const flip = () => { folded.flip(key); state.view?.kinds.delete(key); state.redraw(); };
+  const flip = () => { folded.flip(key); state.view?.kinds.delete(key); state.view?.derived.delete(key); state.redraw(); };
   if (box.lkShutting) return;
   const clear = () => { for (const name of ['height', 'overflow', 'transition']) box.style.removeProperty(name); }, view = el => el.ownerDocument.defaultView;
   // The room under the head goes and comes inside the one roll, at once: eased on its own, the head's lines moved 6 inside the roll.

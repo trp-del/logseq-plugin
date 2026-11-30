@@ -207,29 +207,26 @@ const CHECKS = [
       && ['day', 'node', 'choice'].every(k => out[k].opacity === '1' && out[k].same && out[k].opened && out[k].stayed) && (!plus || (plus.onWordsLine && plus.afterWords));
     return ok || JSON.stringify({ rest, out, plus });
   }],
-  ['a list can be followed one step further: offered only where happenings name its nodes, with the setting empty nothing changes, Follow draws "Through …" with a role line, Stop following takes it away', async (page, frame) => {
-    const text = () => page.evaluate(() => document.querySelector('.lk-relwrap')?.innerText.replace(/\s+/g, ' ') || '');
+  ['a list offers derived relations in its tab row: nothing with the setting empty, ƒ with a count where happenings contain its nodes, viewing one gives a dotted tab with a +, keeping drops the count, Remove takes it back', async (page, frame) => {
     const go = async name => { await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), name); await sleep(4200); };
-    const menu = async nth => { await page.locator('.lk-list-head').nth(nth).click({ button: 'right' }); await sleep(600); return page.evaluate(() => [...document.querySelectorAll('.lk-menu')].map(m => m.innerText.replace(/\s+/g, ' ')).join(' ## ')); };
+    const read = () => page.evaluate(() => { const w = document.querySelector('.lk-relwrap'); const fx = w?.querySelector('.lk-fx[data-fx] .lk-n'); return { has: !!w?.querySelector('.lk-fx'), n: fx ? Number(fx.textContent) : 0, dot: !!w?.querySelector('.lk-ddot'), plus: !!w?.querySelector('.lk-dkeep'), how: w?.querySelector('.lk-how')?.innerText.replace(/\s+/g, ' ') || '', tabs: [...(w?.querySelectorAll('.lk-dtab') || [])].map(t => t.innerText.replace(/\s+/g, ' ')) }; });
     await frame().evaluate(() => { PluginDoor.followed.clear(); return logseq.updateSettings({ throughRoot: '' }); });
-    await go('Everyday Checking'); const unset = await menu(0); await page.keyboard.press('Escape');
+    await go('Everyday Checking'); const unset = await read();
     await frame().evaluate(() => logseq.updateSettings({ throughRoot: 'Occurent' }));
     await go('Plugin test: folded'); await go('Everyday Checking');
-    const offered = await menu(0);
-    const parts = await menu(1); await page.keyboard.press('Escape');   // Parts: a Project, which nothing names in a role
-    await page.evaluate(() => 0); await page.locator('.lk-list-head').first().click({ button: 'right' }); await sleep(500);
-    await page.locator('.lk-menu >> text=Follow what they took part in').click(); await sleep(600);
-    await page.locator('.lk-menu >> text=In every role').click(); await sleep(3500);
-    const followed = await text();
-    await page.locator('.lk-list-head').first().click({ button: 'right' }); await sleep(500);
-    const own = await page.evaluate(() => [...document.querySelectorAll('.lk-menu')].map(m => m.innerText.replace(/\s+/g, ' ')).join(' ## '));
-    await page.locator('.lk-menu >> text=Stop following').click(); await sleep(3000);
-    const stopped = await text();
+    const rest = await read();
+    await page.locator('.lk-fx[data-fx]').first().click(); await sleep(600);
+    await page.locator('.lk-menu .lk-item, .lk-menu button, .lk-menu [role="menuitem"]').first().click(); await sleep(1500);
+    const viewing = await read();
+    await page.locator('.lk-dkeep').first().click(); await sleep(1500);
+    const kept = await read();
+    await page.locator('.lk-dtab').first().click({ button: 'right' }); await sleep(500);
+    await page.locator('.lk-menu >> text=/^Remove/').click(); await sleep(1500);
+    const removed = await read();
     await frame().evaluate(() => { PluginDoor.followed.clear(); return logseq.updateSettings({ throughRoot: '' }); });
-    const ok = !/Follow what they took part in/.test(unset) && /Follow what they took part in/.test(offered) && !/Follow what they took part in/.test(parts)
-      && /Through Payment Source/.test(followed) && /Bill payment 4/.test(followed) && /Bill Occurence of Electricity/.test(followed) && /Roles included/.test(own) && /Stop following/.test(own)
-      && !/Through/.test(stopped) && /Payment Source/.test(stopped);
-    return ok || JSON.stringify({ unset, offered: /Follow what/.test(offered), parts: /Follow what/.test(parts), followed: followed.slice(0, 200), own, stopped: stopped.slice(0, 120) });
+    await go('Plugin test: folded'); await go('Everyday Checking'); const after = await read();
+    const ok = !unset.has && rest.has && rest.n > 0 && !rest.dot && viewing.dot && viewing.plus && viewing.how && kept.n === rest.n - 1 && !kept.dot && kept.tabs.length === 1 && removed.n === rest.n && !removed.tabs.length && !after.has;
+    return ok || JSON.stringify({ unset, rest, viewing, kept, removed, after });
   }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
