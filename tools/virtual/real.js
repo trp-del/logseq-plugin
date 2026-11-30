@@ -56,7 +56,7 @@ const CHECKS = [
     await frame().evaluate(id => PluginDoor.touch.keptParts('lk.folded-hidden', 300).drop(id), FOLDED);   // as the bullet's menu line does
     await frame().evaluate(() => document.dispatchEvent(new Event('mouseup'))); await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(3000);
     // and Logseq's own bullet menu has the line that brings it back, and puts it away again
-    const bullet = `.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, line = 'text=Hide or show the info at the end';
+    const bullet = `.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, line = 'text=/^(Hide|Show) the info at the end$/';
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2500);
     await page.click(bullet, { button: 'right' }); await sleep(600); const menu = await page.locator(line).count(); await page.click(line); await sleep(1200); const off = !(await note());
     await page.click(bullet, { button: 'right' }); await sleep(600); await page.click(line); await sleep(1200); const on = await note();
@@ -178,6 +178,23 @@ const CHECKS = [
     await page.evaluate(async id => window.logseq.api.remove_block_property(id, 'logseq.property/priority'), task);   // as it was
     const ok = plus === 1 && list.some(t => /Priority/.test(t)) && list.some(t => /Scheduled/.test(t)) && !list.some(t => /Deadline/.test(t)) && choices.length >= 3 && after === '[["High"]]';
     return ok || JSON.stringify({ plus, list, choices, after });
+  }],
+  ['a date in a bullet’s property line can be changed: a faint pencil comes with the pointer, takes no room, and opens the editor', async (page, frame) => {
+    const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
+    const [[tagged]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]');
+    const [[prop]] = await q('[:find ?i :where [?p :block/title "Completed"] [?p :db/ident ?i] [?p :logseq.property/type :date]]');
+    await frame().evaluate(async ([u, ident]) => PluginDoor.write.setDay(u, String(ident).replace(/^:/, ''), 20261128), [tagged, prop]);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2500);
+    const pill = `.ls-block[blockid="${tagged}"] .bottom-property-pill:has(.page-ref)`;
+    const box = () => page.evaluate(p => { const e = document.querySelector(p + ' .bottom-property-edit-icon'), c = document.querySelector(p); const r = e.getBoundingClientRect(), w = c.getBoundingClientRect(); return { opacity: getComputedStyle(e).opacity, w: Math.round(r.width), pillW: Math.round(w.width) }; }, pill);
+    const rest = await box(); await page.mouse.move(5, 5);
+    await page.hover(pill + ' a.page-ref'); await sleep(600); const near = await box();
+    await page.click(pill + ' .bottom-property-edit-icon'); await sleep(1200);
+    const editing = await page.evaluate(() => !!document.querySelector('.ui__popover-content, .ui__calendar, [role="dialog"], .rdp, .ls-datepicker'));
+    const stayed = await page.evaluate(() => /Plugin%20test|plugin test/i.test(decodeURIComponent(location.hash)));
+    await page.keyboard.press('Escape'); await sleep(400);
+    const ok = rest.opacity === '0' && near.opacity === '1' && near.w >= 14 && rest.pillW === near.pillW && editing && stayed;
+    return ok || JSON.stringify({ rest, near, editing, stayed });
   }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;

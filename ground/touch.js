@@ -92,6 +92,7 @@
                               journals, a page of the plugin's own). The same read as touch.beside.mainPage()
      touch.SPLIT              the stylesheet for the sidebar as the right half
      touch.tagFirstProperties(base)   the properties of the node's tags at the top of Logseq's list for adding a property
+     touch.menuLineWords(base, named, words)   a line the plugin put in a bullet's menu says words() as the menu opens
      touch.actingBlocks()             the uuids of the bullet being written, else the selected ones, read from the screen
      touch.actingNode()               the uuid of the bullet being written, else the first selected, else the page on screen
      touch.menuItem(label, run, { page })   an item in a bullet's right-click menu and in a page's (page: false, not in a page's): run({ uuid }) or run({ page })
@@ -1767,6 +1768,25 @@ async function actingNode() {
   const page = await logseq.Editor.getCurrentPage().catch(() => null);
   return page?.uuid ? String(page.uuid) : '';
 }
+/* A line a plugin put in Logseq's bullet menu says what it will do now: as the menu opens, its words (named: the fixed name Logseq
+   knows it by) become words(), for the bullet the menu opened on. The fixed name stays on the line (data-lk-name), so a line hidden
+   by name stays hidden. */
+function menuLineWords(base, named, words) {
+  const relabel = () => {
+    const doc = host();
+    for (const row of doc.querySelectorAll('.ls-context-menu-content [role="menuitem"], .ui__context-menu-content [role="menuitem"]')) {
+      const was = row.dataset.lkName || row.textContent.replace(/\s+/g, ' ').trim();
+      if (was !== named) continue;
+      row.dataset.lkName = named;
+      const word = words(), walker = doc.createTreeWalker(row, 4);   // the text inside the line, wherever Logseq put it
+      for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+        const now = text.nodeValue.trim();
+        if (now && now !== word && (now === named || now === word || /^(Hide|Show) /.test(now))) { text.nodeValue = text.nodeValue.replace(now, word); break; }
+      }
+    }
+  };
+  base.onStop(watch(relabel, { at: '.ls-context-menu-content, .ui__context-menu-content' }));
+}
 function menuItem(label, run, { page = true } = {}) {
   logseq.Editor.registerBlockContextMenuItem(label, event => run({ uuid: event?.uuid }));
   if (page) logseq.App.registerPageMenuItem?.(label, event => run({ page: event?.page }));
@@ -2525,7 +2545,15 @@ ${PILLS}${OUT} .bottom-property-pill:has(.empty-value):not(:focus-within) { disp
 ${PILLS}${OUT}:not(:has(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, .bottom-property-pill:focus-within, [data-lk-fill])) { height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
 ${AREA} .ls-block[haschild="false"]:not([data-collapsed="true"]):has(> .block-main-container .positioned-properties.block-below):not(:has(> .ls-block-content-indent .ls-properties-area)):not(:has(> .block-main-container .positioned-properties.block-below :is(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, [data-lk-fill])))${OUT} > .block-main-container > .block-control-wrap > .block-control { visibility: hidden !important; pointer-events: none !important; }
 ${PILLS}${OUT} .bottom-property-pill input.ui__input { field-sizing: content; width: auto !important; min-width: 3ch; max-width: 40ch; height: 24px !important; padding: 0 2px !important; border: 0 !important; box-shadow: none !important; outline: none !important; background: transparent !important; }
-${AREA} .ls-block .bottom-property-edit-icon${OUT} { display: none !important; }
+/* A value that is a link (a day, a node) goes to its page when pressed, so Logseq's pencil is the way to change it: it stands
+   after the value, faint, and only while the pointer or the keys are on the property (the owner, 30 November 2026: "I cannot
+   edit the completed date once it is set by clicking anywhere"). It takes no room: the line does not move as it comes. */
+${PILLS}${OUT} .bottom-property-pill { position: relative !important; }
+${PILLS}${OUT} .bottom-property-content { position: static !important; }   /* Logseq clips what sticks out of its value box: the pencil stands outside it, by the property */
+${AREA} .ls-block .bottom-property-edit-icon${OUT} { display: inline-flex !important; position: absolute !important; left: 100% !important; top: 50% !important; transform: translateY(-50%) !important; margin: 0 0 0 7px !important; width: 20px !important; height: 20px !important; padding: 0 !important; align-items: center; justify-content: center; border: 0 !important; border-radius: var(--lk-corner-round) !important; background: none !important; color: var(--lk-off) !important; opacity: 0 !important; transition: opacity var(--lk-fade); cursor: pointer; }
+${AREA} .ls-block .bottom-property-edit-icon${OUT} .ui__icon, ${AREA} .ls-block .bottom-property-edit-icon${OUT} svg { width: 14px !important; height: 14px !important; font-size: 14px !important; }
+${PILLS}${OUT} .bottom-property-pill:is(:hover, :focus-within) .bottom-property-edit-icon, ${AREA} .ls-block .bottom-property-edit-icon${OUT}:is(:hover, :focus-visible) { opacity: 1 !important; }
+${AREA} .ls-block .bottom-property-edit-icon${OUT}:hover { background: var(--lk-wash) !important; color: var(--lk-text) !important; }
 ${valueMark(`${PILLS}${OUT} .bottom-property-pill`, DAY, 'calendar', 'last')}`,
   /* The right sidebar, as it was before the rebuild (the owner, 25 November 2026: "the sidebar is not correctlt styled like pre 0.9
      version"; "you can keep same content of section in sidebar but remove asthetic stuff like shadow spacing lines, etc").
@@ -2913,5 +2941,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, menuLineWords, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
