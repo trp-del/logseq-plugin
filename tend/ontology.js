@@ -728,7 +728,7 @@ G.part({
           made.steps += await G.write.moveTag(made.at, parent.uuid, []);
           if (G.folds.shut(parent.title)) G.folds.set(parent.title, false);   // the new tag shows under its parent at once
         });
-        G.menu(at, [{ group: `New tag under ${parent.title}` }], { find: 'Name of the new tag', make: words => ({ word: `+ New tag “${words}” under ${parent.title}`, take: () => make(words) }), enter: make });
+        G.menu(at, [{ group: `New tag under ${parent.title}` }], { find: 'Name of the new tag', make: words => ({ word: `New tag “${words}” under ${parent.title}`, take: () => make(words) }), enter: make });
       };
       // Under a tag chosen from the whole tree, or to the top. The picked tags, and the tags under them, are not offered.
       const under = async (at, uuids) => {
