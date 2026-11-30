@@ -944,3 +944,8 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 - **The + for empty properties** always stands at the end of the bullet's words, and also offers a task's Priority, Scheduled and Deadline.
 - **Fix:** the stack check passes again (the menu line that says Hide or Show for its bullet is relabelled in the ground).
 
+
+### Added in 0.9.0
+
+- **Derived relations** in a list's tab row (`node/followed.js`, `core/through.js`): an arrow from the list's kinds, a ƒ with the count of what could be looked at, a looked-at relation as a dotted tab with a + to keep it, kept tabs on this computer (right-click: Remove), and a line under the tabs saying how it comes about. Off until a **Happenings root tag** is named in settings; with none, pages are as they were.
+- **Development:** `real.js` checks the tab row's flow; `ground/read.js` gains `holdersOfMany`.
