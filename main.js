@@ -35,6 +35,7 @@ async function main() {
     // What stands whichever parts run: the look's ground, the pieces of the node, and Logseq's editor asked for.
     const root = G.base('ground'); bases.push(root);
     G.diagnose.watch(root);
+    G.diagnose.stopper(async () => { for (const base of bases.splice(0).reverse()) await base.stop(); });   // the comparison's plugin off
     root.style('look', G.look.faces() + G.look.TOKENS + G.look.PRESS + G.menu.CSS + G.undo.CSS + G.ask.CSS + G.line.CSS + G.node.CSS + G.listview.CSS + G.adding.CSS + G.pick.CSS + G.timeline.CSS + G.table.CSS + G.touch.OPENED + G.touch.MARKS + G.touch.MENDS + G.touch.FILL + G.empty.CSS);
     G.diagnose.mark('styles in');
     const ready = await graphReady(); G.diagnose.mark('graph ready');

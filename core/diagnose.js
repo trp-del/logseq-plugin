@@ -129,10 +129,12 @@ function health(data) {
   area('Compatibility', 20, [[missing > 0, Math.min(20, missing * 8), `${missing} thing(s) the plugin relies on in Logseq not found`], [data.graph?.reachable === false, 20, 'the database did not answer']]);
   const errors = (data.log || []).filter(one => one.kind !== 'warn').length, warns = (data.log || []).filter(one => one.kind === 'warn').length, testsFailed = (data.tests || []).filter(t => !t.ok).length;
   area('Errors', 20, [[errors > 0, Math.min(15, errors * 5), `${errors} different error(s) since start`], [warns > 0, Math.min(5, warns), `${warns} different warning(s)`], [testsFailed > 0, Math.min(10, testsFailed * 5), `${testsFailed} self-test(s) failed`]]);
+  const base = data.baseline, extra = base ? Math.max(0, ...Object.keys(base.on.visits || {}).map(k => (base.on.visits[k] ?? 0) - (base.off.visits?.[k] ?? 0))) : 0;
   const timing = data.timing || {}, slowReads = (timing.reads || []).filter(one => one.p95 > 500).length, slowCommands = (timing.commands || []).filter(one => one.p95 > 1500).length;
   const failedCalls = [...(timing.reads || []), ...(timing.writes || []), ...(timing.queries || [])].reduce((n, one) => n + one.failed, 0), bench = data.bench?.cold ?? 0;
   area('Speed', 20, [[slowReads > 0, Math.min(8, slowReads * 4), `${slowReads} read(s) slower than 500 ms at the 95th percentile`], [slowCommands > 0, Math.min(6, slowCommands * 3), `${slowCommands} command(s) slower than 1.5 s at the 95th percentile`],
-    [bench > 2000, 6, `the cold reads benchmark took ${Math.round(bench)} ms (over 2 s)`], [bench > 800 && bench <= 2000, 3, `the cold reads benchmark took ${Math.round(bench)} ms (over 0.8 s)`], [failedCalls > 0, Math.min(6, failedCalls), `${failedCalls} timed call(s) failed`]]);
+    [bench > 2000, 6, `the cold reads benchmark took ${Math.round(bench)} ms (over 2 s)`], [bench > 800 && bench <= 2000, 3, `the cold reads benchmark took ${Math.round(bench)} ms (over 0.8 s)`], [failedCalls > 0, Math.min(6, failedCalls), `${failedCalls} timed call(s) failed`],
+    [extra > 300, 6, `opening a page takes ${Math.round(extra)} ms longer with the plugin on`], [extra > 100 && extra <= 300, 3, `opening a page takes ${Math.round(extra)} ms longer with the plugin on`]]);
   const lag = data.runtime?.lag || {}, longs = data.runtime?.longTasks || {}, perMin = longs.count && data.environment?.up ? longs.count / Math.max(1, data.environment.up / 60000) : 0;   // over a minute at least
   area('Responsiveness', 15, [[lag.p95 > 250, 8, `the page stalled ${Math.round(lag.p95)} ms at the 95th percentile`], [lag.p95 > 100 && lag.p95 <= 250, 4, `the page stalled ${Math.round(lag.p95)} ms at the 95th percentile`],
     [lag.max > 2000, 3, `the longest stall was ${Math.round(lag.max)} ms`], [perMin > 5, 4, `${perMin.toFixed(1)} long tasks a minute`]]);
@@ -160,6 +162,7 @@ function findings(data) {
   for (const one of [...(data.timing?.reads || []), ...(data.timing?.writes || []), ...(data.timing?.commands || [])]) if (one.failed) add('problem', `${one.name} failed ${one.failed} of ${one.calls} times.`);
   if (data.ontology?.loops) add('problem', `The tags’ outline has ${data.ontology.loops} loop(s): a tag under itself through others.`);
   if (data.runtime?.lag?.max > 2000) add('note', `Logseq’s page stalled once for ${ms(data.runtime.lag.max)}.`);
+  if (data.baseline) for (const k of Object.keys(data.baseline.on.visits || {})) { const d = (data.baseline.on.visits[k] ?? 0) - (data.baseline.off.visits?.[k] ?? 0); if (d > 300) add('note', `The plugin adds ${ms(d)} to “${k}”.`); }
   if (data.startup?.took > 6000) add('note', `The start took ${ms(data.startup.took)}.`);
   return out.sort((a, b) => (a.level === 'problem' ? 0 : 1) - (b.level === 'problem' ? 0 : 1));
 }
@@ -180,6 +183,16 @@ function markdown(data, now = new Date()) {
     ['system', env.system], ['window', env.window], ['theme', env.theme], ['language', env.language], ['running for', env.up != null ? `${Math.round(env.up / 1000)} s` : '?'],
     ['other plugins running', env.others ?? '?']]), '');
   const t = data.timing || {}, timingTable = rows => table(['name', 'calls', 'failed', 'p50', 'p95', 'max', 'total'], rows.map(r => [r.name, r.calls, r.failed, ms(r.p50), ms(r.p95), ms(r.max), ms(r.total)]));
+  const bl = data.baseline;
+  if (bl) {
+    const age = Math.round((now.getTime() - bl.at) / 60000), rows = [];
+    const add = (what, on, off, unit = 'ms') => { const fmt = v => v == null ? '?' : unit === 'ms' ? ms(v) : `${Math.round(v)}${unit ? ' ' + unit : ''}`; rows.push([what, fmt(on), fmt(off), on == null || off == null ? '?' : `${on - off >= 0 ? '+' : '−'}${fmt(Math.abs(on - off))}${off >= (unit === 'ms' ? 50 : 10) ? ` (${on - off >= 0 ? '+' : '−'}${Math.round(Math.abs(on - off) / off * 100)}%)` : ''}`]); };
+    for (const k of Object.keys(bl.on.visits || {})) add(k, bl.on.visits[k], bl.off.visits?.[k]);
+    add('Logseq’s smallest query (median of 10)', bl.on.query, bl.off.query); add('page stall over 8 s idle (95th percentile)', bl.on.stall, bl.off.stall);
+    add('long tasks over 8 s idle', bl.on.longTasks, bl.off.longTasks, ''); add('elements on the page', bl.on.elements, bl.off.elements, ''); add('memory of the page', bl.on.memoryMB, bl.off.memoryMB, 'MB');
+    out.push('## The plugin on against off (its cost to Logseq)', '', `Measured ${age} min ago with plugin ${bl.version}${bl.version !== env.version ? ` (this report is of ${env.version}: measure again)` : ''}. The same work twice, after a warm round: with every part running, then with every part stopped. A visit is timed until Logseq’s main view is still; each is the median of three. The off side ran second, so anything Logseq kept from the first helps it a little.`, '',
+      table(['work', 'plugin on', 'plugin off', 'the plugin adds'], rows), '');
+  } else out.push('## The plugin on against off', '', 'Not measured yet: run “Diagnostics: compare with the plugin off”, then make the report again.', '');
   out.push('## Start timeline (ms from the moment the plugin’s frame began to load)', '', table(['moment', 'at'], (data.timeline || []).map(m => [m.name, m.at])), '');
   out.push('## Timing since the start', '', 'Each name is one in the plugin’s code. p50 and p95 are of the last 200 calls; total is all calls.', '',
     '### Reads of the graph', '', timingTable(t.reads || []), '', '### Writes', '', timingTable(t.writes || []), '',

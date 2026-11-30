@@ -16,6 +16,7 @@ const said = ({ problems, notes }, how) => `${how}: ${problems ? `${problems} pr
 G.part({
   key: 'diagnose', title: 'Diagnostics', about: 'Diagnostics: a self-check of the plugin as one report to paste to a language model (command palette).',
   start(base) {
+    if (G.diagnose.compared?.()) G.say('Diagnostics: the comparison with the plugin off is done. “Diagnostics: copy report for an LLM” holds it.', 'success', false, KEY);
     const run = async (into) => {
       try {
         const made = await make();
@@ -28,6 +29,11 @@ G.part({
     };
     G.touch.command('lk-diagnose-copy', 'Diagnostics: copy report for an LLM', () => run('clipboard'));
     G.touch.command('lk-diagnose-save', 'Diagnostics: save report as file', () => run('file'));
+    /* The plugin against itself switched off: about a minute, then the plugin restarts and the next report holds the result. */
+    G.touch.command('lk-diagnose-compare', 'Diagnostics: compare with the plugin off (about a minute)', async () => {
+      try { await G.diagnose.compare(words => G.say(words, 'info', true, KEY)); }
+      catch (error) { console.error('Logseq Plugin: the comparison could not be made', error); G.say('Diagnostics: the comparison could not be made. Reload the plugin if a part is missing.', 'error', false, KEY); }
+    });
   },
 });
 })();

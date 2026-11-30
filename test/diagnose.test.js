@@ -104,3 +104,10 @@ test('a frame of Logseq’s own main.js is not taken for the plugin’s', () => 
   const stack = 'Error\n    at a (lsp://logseq.com/static/js/main.js:17451:3)\n    at b (lsp://logseq.com/external/plugin/main.js?t=1:40:2)';
   assert.deepEqual(R.where(stack, ['main.js'], [], 'lsp://logseq.com/external/plugin/'), ['main.js:40']);
 });
+test('the comparison with the plugin off is shown with what the plugin adds, and costs points when large', () => {
+  const baseline = { at: 0, version: '1.0.0', on: { visits: { 'open the journals': 900 }, query: 40, stall: 5, longTasks: 2, elements: 900, memoryMB: 120 }, off: { visits: { 'open the journals': 400 }, query: 38, stall: 3, longTasks: 1, elements: 700, memoryMB: 110 } };
+  const data = { environment: { version: '1.0.0' }, baseline }, text = R.markdown(data, new Date(60000));
+  assert.match(text, /\| open the journals \| 900 ms \| 400 ms \| \+500 ms \(\+125%\) \|/);
+  assert.ok(R.health(data).areas.find(a => a.area === 'Speed').why.some(w => /500 ms longer/.test(w)));
+  assert.match(R.markdown({ environment: {} }), /Not measured yet/);
+});

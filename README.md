@@ -807,6 +807,14 @@ to read it (a sample: `shots/diagnostic-report.md`). In order:
 - the versions and window, the graph as counts, each part (started, failed or off), the settings, what the plugin relies on in
   Logseq's page, read-only self-tests, where it showed notices and met errors; then all of it again as JSON.
 
+**Diagnostics: compare with the plugin off** (about 40 seconds; leave Logseq alone meanwhile) gives the plugin's cost to Logseq
+itself. The same ordinary work is timed twice, after an untimed warm round: opening the journals, the page you were on and your
+largest page (each until Logseq's main view is still, the median of three), ten of Logseq's smallest queries, and eight idle
+seconds (stalls, long tasks), then the page's elements and memory. First with every part running, then with every part stopped as
+when Logseq unloads the plugin; the plugin then loads itself again and says the comparison is done. The next report shows each
+row on and off and what the plugin adds, and the Speed area loses points where a page opens more than 100 ms slower. The result is
+kept on this computer as numbers only; the names of the pages visited are used to go there and never kept.
+
 The timing is kept from the start, so a report made after some use says more than one made at once. Logseq's own query call is not
 wrapped (its plugin API refuses every query once it is: tried, 30 November 2026); `ground/read.js` tells the frame's clock
 (`G.clock`) instead.

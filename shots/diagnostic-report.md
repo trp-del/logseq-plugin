@@ -1,14 +1,14 @@
 # Logseq Plugin diagnostic report
 
-Made 2026-11-30T16:45:40.497Z by Logseq Plugin 0.8.2, a plugin for Logseq DB graphs (source: github.com/trp-del/logseq-plugin). This is its self-check, written to be pasted to a language model.
+Made 2026-11-30T16:55:01.741Z by Logseq Plugin 0.8.2, a plugin for Logseq DB graphs (source: github.com/trp-del/logseq-plugin). This is its self-check, written to be pasted to a language model.
 It covers the plugin’s health as a whole: a score, the start, the time each read, write, command and query took, a short benchmark, how responsive Logseq’s page was, memory and the plugin’s footprint, and the ontology’s shape. It is private by construction: it holds versions, counts, yes and no, fixed phrases and places in the plugin’s own files (`file:line`), and no words from the graph, the console or the notices. An error’s own words are withheld unless they are one of the JavaScript engine’s fixed phrases.
 If you are the model reading this: start with “What looks wrong”, say what is most likely the cause, name the part (the `key` in “Parts”) and the `file:line` involved, and say what would settle it. The places refer to the plugin’s source at the version above.
 
 ## What looks wrong
 
-- Nothing: every part started, every self-test passed and nothing went wrong in the console.
+- **note**: The plugin adds 307 ms to “open the journals”.
 
-## Health: 100/100 (A)
+## Health: 94/100 (A)
 
 Five areas; each rule that took points says why. A = 90 or more, B = 75, C = 60, D = 40.
 
@@ -17,7 +17,7 @@ Five areas; each rule that took points says why. A = 90 or more, B = 75, C = 60,
 | Start | 25 | 25 | — |
 | Compatibility | 20 | 20 | — |
 | Errors | 20 | 20 | — |
-| Speed | 20 | 20 | — |
+| Speed | 14 | 20 | −6: opening a page takes 307 ms longer with the plugin on |
 | Responsiveness | 15 | 15 | — |
 
 ## Environment
@@ -32,19 +32,34 @@ Five areas; each rule that took points says why. A = 90 or more, B = 75, C = 60,
 | window | 980x700 @1 |
 | theme | light |
 | language | en-US |
-| running for | 19 s |
+| running for | 4 s |
 | other plugins running | 0 |
+
+## The plugin on against off (its cost to Logseq)
+
+Measured 0 min ago with plugin 0.8.2. The same work twice, after a warm round: with every part running, then with every part stopped. A visit is timed until Logseq’s main view is still; each is the median of three. The off side ran second, so anything Logseq kept from the first helps it a little.
+
+| work | plugin on | plugin off | the plugin adds |
+| --- | --- | --- | --- |
+| open the journals | 443 ms | 136 ms | +307 ms (+225%) |
+| open the page you were on | 408 ms | 311 ms | +97 ms (+31%) |
+| open the largest page | 295 ms | 235 ms | +60 ms (+26%) |
+| Logseq’s smallest query (median of 10) | 25 ms | 24 ms | +1 ms |
+| page stall over 8 s idle (95th percentile) | 1 ms | 0 ms | +0 ms |
+| long tasks over 8 s idle | 0 | 0 | +0 |
+| elements on the page | 1003 | 943 | +60 (+6%) |
+| memory of the page | 149 MB | 151 MB | −2 MB (−1%) |
 
 ## Start timeline (ms from the moment the plugin’s frame began to load)
 
 | moment | at |
 | --- | --- |
-| watching | 108 |
-| styles in | 112 |
-| graph ready | 149 |
-| parts starting | 153 |
-| parts started | 193 |
-| settled | 514 |
+| watching | 374 |
+| styles in | 380 |
+| graph ready | 418 |
+| parts starting | 423 |
+| parts started | 463 |
+| settled | 864 |
 
 ## Timing since the start
 
@@ -54,24 +69,21 @@ Each name is one in the plugin’s code. p50 and p95 are of the last 200 calls; 
 
 | name | calls | failed | p50 | p95 | max | total |
 | --- | --- | --- | --- | --- | --- | --- |
-| node | 4 | 0 | 221 ms | 223 ms | 223 ms | 834 ms |
-| schema | 5 | 0 | 195 ms | 307 ms | 307 ms | 783 ms |
-| byUuids | 3 | 0 | 220 ms | 251 ms | 251 ms | 652 ms |
-| tags | 12 | 0 | 2 ms | 266 ms | 266 ms | 651 ms |
-| tagPairs | 5 | 0 | 134 ms | 229 ms | 229 ms | 590 ms |
-| statuses | 5 | 0 | 72 ms | 229 ms | 229 ms | 377 ms |
-| relations | 3 | 0 | 69 ms | 145 ms | 145 ms | 241 ms |
-| pointingAt | 2 | 0 | 143 ms | 143 ms | 143 ms | 220 ms |
-| tagsOf | 2 | 0 | 137 ms | 137 ms | 137 ms | 208 ms |
-| recentKinds | 2 | 0 | 155 ms | 155 ms | 155 ms | 193 ms |
-| withLines | 7 | 0 | 0 ms | 35 ms | 35 ms | 89 ms |
-| properties | 3 | 0 | 0 ms | 58 ms | 58 ms | 58 ms |
-| holding | 2 | 0 | 28 ms | 28 ms | 28 ms | 28 ms |
-| opened | 1 | 0 | 27 ms | 27 ms | 27 ms | 27 ms |
-| graph | 1 | 0 | 21 ms | 21 ms | 21 ms | 21 ms |
-| names | 5 | 0 | 0 ms | 0 ms | 0 ms | 0 ms |
-| held | 2 | 0 | 0 ms | 0 ms | 0 ms | 0 ms |
-| where | 2 | 0 | 0 ms | 0 ms | 0 ms | 0 ms |
+| schema | 4 | 0 | 267 ms | 313 ms | 313 ms | 616 ms |
+| tags | 6 | 0 | 32 ms | 305 ms | 305 ms | 606 ms |
+| node | 2 | 0 | 276 ms | 276 ms | 276 ms | 550 ms |
+| recentKinds | 4 | 0 | 169 ms | 174 ms | 174 ms | 458 ms |
+| statuses | 1 | 0 | 278 ms | 278 ms | 278 ms | 278 ms |
+| folded | 1 | 0 | 265 ms | 265 ms | 265 ms | 265 ms |
+| pointingAt | 1 | 0 | 116 ms | 116 ms | 116 ms | 116 ms |
+| tagsOf | 1 | 0 | 114 ms | 114 ms | 114 ms | 114 ms |
+| tagPairs | 2 | 0 | 58 ms | 58 ms | 58 ms | 58 ms |
+| holding | 2 | 0 | 38 ms | 38 ms | 38 ms | 38 ms |
+| properties | 3 | 0 | 0 ms | 30 ms | 30 ms | 30 ms |
+| held | 1 | 0 | 0 ms | 0 ms | 0 ms | 0 ms |
+| where | 1 | 0 | 0 ms | 0 ms | 0 ms | 0 ms |
+| withLines | 2 | 0 | 0 ms | 0 ms | 0 ms | 0 ms |
+| names | 1 | 0 | 0 ms | 0 ms | 0 ms | 0 ms |
 
 ### Writes
 
@@ -79,45 +91,43 @@ _none_
 
 ### Commands run
 
-| name | calls | failed | p50 | p95 | max | total |
-| --- | --- | --- | --- | --- | --- | --- |
-| lk-ontology | 1 | 0 | 22 ms | 22 ms | 22 ms | 22 ms |
+_none_
 
 ### Queries to Logseq
 
 | name | calls | failed | p50 | p95 | max | total |
 | --- | --- | --- | --- | --- | --- | --- |
-| datascriptQuery | 83 | 0 | 92 ms | 265 ms | 306 ms | 8819 ms |
+| datascriptQuery | 24 | 0 | 114 ms | 312 ms | 312 ms | 3621 ms |
 
 ## Benchmark (run with the report, reads only)
 
 | read | cold (nothing kept) | warm (kept) |
 | --- | --- | --- |
-| tags | 28 ms | 0 ms |
-| properties | 58 ms | 0 ms |
-| schema | 34 ms | 0 ms |
-| tagPairs | 48 ms | 0 ms |
-| holding | 29 ms | 0 ms |
+| tags | 32 ms | 0 ms |
+| properties | 30 ms | 0 ms |
+| schema | 37 ms | 0 ms |
+| tagPairs | 58 ms | 0 ms |
+| holding | 38 ms | 0 ms |
 
 | what | value |
 | --- | --- |
-| all cold reads | 196 ms |
+| all cold reads | 194 ms |
 | all warm reads | 0 ms |
-| Logseq round trip, smallest query (p50 / max of 5) | 21 ms / 26 ms |
+| Logseq round trip, smallest query (p50 / max of 5) | 25 ms / 28 ms |
 
 ## Responsiveness and resources
 
 | what | value |
 | --- | --- |
-| page stall, p50 / p95 / max (a 500 ms tick, how late it came) | 0 ms / 10 ms / 11 ms over 38 ticks |
+| page stall, p50 / p95 / max (a 500 ms tick, how late it came) | 0 ms / 0 ms / 0 ms over 8 ticks |
 | stalls over 100 ms / over 1 s | 0 / 0 |
-| long tasks (over 50 ms) on Logseq’s page since the plugin started, Logseq’s and the plugin’s together | 4, 225 ms in all, p95 61 ms, max 61 ms |
-| memory of Logseq’s page, first / now / peak | 125 / 125 / 125 MB |
-| elements on Logseq’s page / of them the plugin’s | 766 / 17 |
+| long tasks (over 50 ms) on Logseq’s page since the plugin started, Logseq’s and the plugin’s together | 3, 210 ms in all, p95 79 ms, max 79 ms |
+| memory of Logseq’s page, first / now / peak | 162 / 162 / 162 MB |
+| elements on Logseq’s page / of them the plugin’s | 943 / 17 |
 | plugin style sheets | 35, 214 KB |
 | frames on the page | 1 |
 | listeners the parts hold | 44 |
-| keys the plugin keeps in local storage | 16 |
+| keys the plugin keeps in local storage | 18 |
 
 ## Your ontology’s shape (counts only)
 
@@ -138,7 +148,7 @@ _none_
 | --- | --- |
 | database answers | true |
 | pages | 265 |
-| bullets | 62 |
+| bullets | 63 |
 | tags (yours) | 38 |
 | properties (yours) | 27 |
 | nodes with one of your tags | 49 |
@@ -149,18 +159,18 @@ _none_
 | key | title | state | start time | error |
 | --- | --- | --- | --- | --- |
 | relations | Relations | started | 2 ms |  |
-| place | A page’s place | started | 0 ms |  |
+| place | A page’s place | started | 1 ms |  |
 | recycle | The Recycle list | started | 2 ms |  |
-| search | Search | started | 6 ms |  |
-| todo | Todo | started | 4 ms |  |
+| search | Search | started | 3 ms |  |
+| todo | Todo | started | 3 ms |  |
 | sure | Sure values | started | 0 ms |  |
 | where | Tags as an outline on # | started | 1 ms |  |
-| placing | A new tag asks where it goes | started | 0 ms |  |
+| placing | A new tag asks where it goes | started | 1 ms |  |
 | kind | A new page asks what it is | started | 0 ms |  |
-| moving | Move values | started | 1 ms |  |
-| ontology | Ontology | started | 7 ms |  |
-| calm | Logseq, quieted | started | 3 ms |  |
-| folded | What a folded bullet holds | started | 1 ms |  |
+| moving | Move values | started | 0 ms |  |
+| ontology | Ontology | started | 8 ms |  |
+| calm | Logseq, quieted | started | 4 ms |  |
+| folded | What a folded bullet holds | started | 0 ms |  |
 | split | Two pages side by side | started | 1 ms |  |
 | glide | Focusing into a bullet and out | started | 1 ms |  |
 | update | Update plugins | started | 1 ms |  |
@@ -168,12 +178,12 @@ _none_
 | export | Export | started | 4 ms |  |
 | corner | The corner | started | 1 ms |  |
 | keys | The key sheet | started | 1 ms |  |
-| graphs | The graph switcher | started | 0 ms |  |
-| headings | Headings by key | started | 1 ms |  |
+| graphs | The graph switcher | started | 1 ms |  |
+| headings | Headings by key | started | 0 ms |  |
 | propmenu | Properties of its tag first | started | 0 ms |  |
-| hidden | Hidden menu items | started | 1 ms |  |
-| diagnose | Diagnostics | started | 0 ms |  |
-| settings | Plugin settings | started | 1 ms |  |
+| hidden | Hidden menu items | started | 0 ms |  |
+| diagnose | Diagnostics | started | 1 ms |  |
+| settings | Plugin settings | started | 2 ms |  |
 
 ## Settings (words and lists only as their size)
 
@@ -247,15 +257,15 @@ _none_
 
 | test | result | time | detail |
 | --- | --- | --- | --- |
-| count pages | pass | 33 ms | 265 |
-| count bullets | pass | 24 ms | 62 |
-| count tags (yours) | pass | 28 ms | 38 |
-| count properties (yours) | pass | 25 ms | 27 |
-| count nodes with one of your tags | pass | 28 ms | 49 |
-| count in the recycle | pass | 24 ms | 0 |
+| count pages | pass | 27 ms | 265 |
+| count bullets | pass | 24 ms | 63 |
+| count tags (yours) | pass | 25 ms | 38 |
+| count properties (yours) | pass | 26 ms | 27 |
+| count nodes with one of your tags | pass | 31 ms | 49 |
+| count in the recycle | pass | 26 ms | 0 |
 | a graph is open | pass | 1 ms | a DB graph |
-| the current page can be read | pass | 13 ms | a page is open |
-| plugin commands are registered | pass | 9 ms | 25 |
+| the current page can be read | pass | 12 ms | a page is open |
+| plugin commands are registered | pass | 5 ms | 26 |
 | plugin settings are readable | pass | 0 ms | 47 |
 | plugin files all loaded | pass | 2 ms | 66 |
 
@@ -263,14 +273,14 @@ _none_
 
 | what | value |
 | --- | --- |
-| took | 406 ms |
+| took | 490 ms |
 | settled | true |
 
 ## Notices the plugin showed (where in the code, not their words)
 
 | status | times | said at |
 | --- | --- | --- |
-| info | 1 | tend/ontology.js:723 ← tend/ontology.js:686 ← tend/ontology.js:719 |
+| success | 1 | beside/diagnose.js:19 ← main.js:56 |
 
 ## Errors and warnings since the start (newest last)
 
@@ -290,7 +300,7 @@ _none_
   "language": "en-US",
   "app": "2.0.2",
   "installedFrom": "lsp (folder or other)",
-  "up": 18708,
+  "up": 3708,
   "others": 0,
   "source": "github.com/trp-del/logseq-plugin"
  },
@@ -298,7 +308,7 @@ _none_
   "reachable": true,
   "counts": {
    "pages": 265,
-   "bullets": 62,
+   "bullets": 63,
    "tags (yours)": 38,
    "properties (yours)": 27,
    "nodes with one of your tags": 49,
@@ -317,7 +327,7 @@ _none_
    "key": "place",
    "title": "A page’s place",
    "state": "started",
-   "took": 0,
+   "took": 1,
    "error": null
   },
   {
@@ -331,14 +341,14 @@ _none_
    "key": "search",
    "title": "Search",
    "state": "started",
-   "took": 6,
+   "took": 3,
    "error": null
   },
   {
    "key": "todo",
    "title": "Todo",
    "state": "started",
-   "took": 4,
+   "took": 3,
    "error": null
   },
   {
@@ -359,7 +369,7 @@ _none_
    "key": "placing",
    "title": "A new tag asks where it goes",
    "state": "started",
-   "took": 0,
+   "took": 1,
    "error": null
   },
   {
@@ -373,28 +383,28 @@ _none_
    "key": "moving",
    "title": "Move values",
    "state": "started",
-   "took": 1,
+   "took": 0,
    "error": null
   },
   {
    "key": "ontology",
    "title": "Ontology",
    "state": "started",
-   "took": 7,
+   "took": 8,
    "error": null
   },
   {
    "key": "calm",
    "title": "Logseq, quieted",
    "state": "started",
-   "took": 3,
+   "took": 4,
    "error": null
   },
   {
    "key": "folded",
    "title": "What a folded bullet holds",
    "state": "started",
-   "took": 1,
+   "took": 0,
    "error": null
   },
   {
@@ -450,14 +460,14 @@ _none_
    "key": "graphs",
    "title": "The graph switcher",
    "state": "started",
-   "took": 0,
+   "took": 1,
    "error": null
   },
   {
    "key": "headings",
    "title": "Headings by key",
    "state": "started",
-   "took": 1,
+   "took": 0,
    "error": null
   },
   {
@@ -471,21 +481,21 @@ _none_
    "key": "hidden",
    "title": "Hidden menu items",
    "state": "started",
-   "took": 1,
+   "took": 0,
    "error": null
   },
   {
    "key": "diagnose",
    "title": "Diagnostics",
    "state": "started",
-   "took": 0,
+   "took": 1,
    "error": null
   },
   {
    "key": "settings",
    "title": "Plugin settings",
    "state": "started",
-   "took": 1,
+   "took": 2,
    "error": null
   }
  ],
@@ -620,82 +630,81 @@ _none_
   {
    "name": "count pages",
    "ok": true,
-   "took": 32.5999999998603,
+   "took": 26.800000000046566,
    "detail": 265
   },
   {
    "name": "count bullets",
    "ok": true,
-   "took": 23.899999999906868,
-   "detail": 62
+   "took": 24.199999999953434,
+   "detail": 63
   },
   {
    "name": "count tags (yours)",
    "ok": true,
-   "took": 27.800000000046566,
+   "took": 24.5999999998603,
    "detail": 38
   },
   {
    "name": "count properties (yours)",
    "ok": true,
-   "took": 25.100000000093132,
+   "took": 26.100000000093132,
    "detail": 27
   },
   {
    "name": "count nodes with one of your tags",
    "ok": true,
-   "took": 27.5999999998603,
+   "took": 31,
    "detail": 49
   },
   {
    "name": "count in the recycle",
    "ok": true,
-   "took": 24.4000000001397,
+   "took": 26.199999999953434,
    "detail": 0
   },
   {
    "name": "a graph is open",
    "ok": true,
-   "took": 0.8999999999068677,
+   "took": 0.8000000000465661,
    "detail": "a DB graph"
   },
   {
    "name": "the current page can be read",
    "ok": true,
-   "took": 12.800000000046566,
+   "took": 11.899999999906868,
    "detail": "a page is open"
   },
   {
    "name": "plugin commands are registered",
    "ok": true,
-   "took": 9,
-   "detail": 25
+   "took": 5.100000000093132,
+   "detail": 26
   },
   {
    "name": "plugin settings are readable",
    "ok": true,
-   "took": 0.19999999995343387,
+   "took": 0.10000000009313226,
    "detail": 47
   },
   {
    "name": "plugin files all loaded",
    "ok": true,
-   "took": 1.8000000000465661,
+   "took": 1.5999999998603016,
    "detail": 66
   }
  ],
  "startup": {
-  "took": 406,
+  "took": 490,
   "settled": true
  },
  "notices": [
   {
-   "status": "info",
+   "status": "success",
    "count": 1,
    "said": [
-    "tend/ontology.js:723",
-    "tend/ontology.js:686",
-    "tend/ontology.js:719"
+    "beside/diagnose.js:19",
+    "main.js:56"
    ]
   }
  ],
@@ -704,37 +713,37 @@ _none_
   "reads": [
    {
     "name": "tags",
-    "cold": 27.699999999953434,
+    "cold": 31.5,
     "warm": 0.10000000009313226
    },
    {
     "name": "properties",
-    "cold": 58,
+    "cold": 29.800000000046566,
     "warm": 0
    },
    {
     "name": "schema",
-    "cold": 33.89999999990687,
-    "warm": 0
+    "cold": 36.89999999990687,
+    "warm": 0.2999999998137355
    },
    {
     "name": "tagPairs",
-    "cold": 47.9000000001397,
+    "cold": 57.699999999953434,
     "warm": 0
    },
    {
     "name": "holding",
-    "cold": 28.5,
+    "cold": 38,
     "warm": 0
    }
   ],
-  "cold": 196,
-  "warm": 0.10000000009313226,
+  "cold": 193.89999999990687,
+  "warm": 0.39999999990686774,
   "roundTrip": {
    "n": 5,
-   "p50": 21,
-   "p95": 26,
-   "max": 26
+   "p50": 24.800000000046566,
+   "p95": 27.899999999906868,
+   "max": 27.899999999906868
   }
  },
  "ontology": {
@@ -756,161 +765,134 @@ _none_
  "timing": {
   "reads": [
    {
-    "name": "node",
+    "name": "schema",
     "calls": 4,
     "failed": 0,
-    "p50": 220.89999999990687,
-    "p95": 223.19999999995343,
-    "max": 223.19999999995343,
-    "total": 834.3999999999069
-   },
-   {
-    "name": "schema",
-    "calls": 5,
-    "failed": 0,
-    "p50": 195.30000000004657,
-    "p95": 307,
-    "max": 307,
-    "total": 782.8000000000466
-   },
-   {
-    "name": "byUuids",
-    "calls": 3,
-    "failed": 0,
-    "p50": 220.39999999990687,
-    "p95": 251,
-    "max": 251,
-    "total": 652.1000000000931
+    "p50": 266.5999999998603,
+    "p95": 312.80000000004657,
+    "max": 312.80000000004657,
+    "total": 616.2999999998137
    },
    {
     "name": "tags",
-    "calls": 12,
+    "calls": 6,
     "failed": 0,
-    "p50": 1.6999999999534339,
-    "p95": 266,
-    "max": 266,
-    "total": 651.399999999674
+    "p50": 31.5,
+    "p95": 304.5999999998603,
+    "max": 304.5999999998603,
+    "total": 606.0999999998603
    },
    {
-    "name": "tagPairs",
-    "calls": 5,
-    "failed": 0,
-    "p50": 133.70000000018626,
-    "p95": 229,
-    "max": 229,
-    "total": 590.2000000001863
-   },
-   {
-    "name": "statuses",
-    "calls": 5,
-    "failed": 0,
-    "p50": 72.19999999995343,
-    "p95": 229,
-    "max": 229,
-    "total": 377.19999999995343
-   },
-   {
-    "name": "relations",
-    "calls": 3,
-    "failed": 0,
-    "p50": 68.5999999998603,
-    "p95": 144.5999999998603,
-    "max": 144.5999999998603,
-    "total": 240.6999999997206
-   },
-   {
-    "name": "pointingAt",
+    "name": "node",
     "calls": 2,
     "failed": 0,
-    "p50": 142.60000000009313,
-    "p95": 142.60000000009313,
-    "max": 142.60000000009313,
-    "total": 219.8000000002794
-   },
-   {
-    "name": "tagsOf",
-    "calls": 2,
-    "failed": 0,
-    "p50": 137.19999999995343,
-    "p95": 137.19999999995343,
-    "max": 137.19999999995343,
-    "total": 208
+    "p50": 276,
+    "p95": 276,
+    "max": 276,
+    "total": 549.7000000001863
    },
    {
     "name": "recentKinds",
-    "calls": 2,
+    "calls": 4,
     "failed": 0,
-    "p50": 155.4000000001397,
-    "p95": 155.4000000001397,
-    "max": 155.4000000001397,
-    "total": 193.4000000001397
+    "p50": 168.5,
+    "p95": 173.5,
+    "max": 173.5,
+    "total": 457.70000000018626
    },
    {
-    "name": "withLines",
-    "calls": 7,
+    "name": "statuses",
+    "calls": 1,
     "failed": 0,
-    "p50": 0.10000000009313226,
-    "p95": 34.9000000001397,
-    "max": 34.9000000001397,
-    "total": 89.20000000018626
+    "p50": 278.20000000018626,
+    "p95": 278.20000000018626,
+    "max": 278.20000000018626,
+    "total": 278.20000000018626
+   },
+   {
+    "name": "folded",
+    "calls": 1,
+    "failed": 0,
+    "p50": 265.29999999981374,
+    "p95": 265.29999999981374,
+    "max": 265.29999999981374,
+    "total": 265.29999999981374
+   },
+   {
+    "name": "pointingAt",
+    "calls": 1,
+    "failed": 0,
+    "p50": 115.5999999998603,
+    "p95": 115.5999999998603,
+    "max": 115.5999999998603,
+    "total": 115.5999999998603
+   },
+   {
+    "name": "tagsOf",
+    "calls": 1,
+    "failed": 0,
+    "p50": 113.69999999995343,
+    "p95": 113.69999999995343,
+    "max": 113.69999999995343,
+    "total": 113.69999999995343
+   },
+   {
+    "name": "tagPairs",
+    "calls": 2,
+    "failed": 0,
+    "p50": 57.699999999953434,
+    "p95": 57.699999999953434,
+    "max": 57.699999999953434,
+    "total": 57.699999999953434
+   },
+   {
+    "name": "holding",
+    "calls": 2,
+    "failed": 0,
+    "p50": 38,
+    "p95": 38,
+    "max": 38,
+    "total": 38
    },
    {
     "name": "properties",
     "calls": 3,
     "failed": 0,
     "p50": 0,
-    "p95": 58,
-    "max": 58,
-    "total": 58
-   },
-   {
-    "name": "holding",
-    "calls": 2,
-    "failed": 0,
-    "p50": 28.4000000001397,
-    "p95": 28.4000000001397,
-    "max": 28.4000000001397,
-    "total": 28.4000000001397
-   },
-   {
-    "name": "opened",
-    "calls": 1,
-    "failed": 0,
-    "p50": 26.5,
-    "p95": 26.5,
-    "max": 26.5,
-    "total": 26.5
-   },
-   {
-    "name": "graph",
-    "calls": 1,
-    "failed": 0,
-    "p50": 21.299999999813735,
-    "p95": 21.299999999813735,
-    "max": 21.299999999813735,
-    "total": 21.299999999813735
-   },
-   {
-    "name": "names",
-    "calls": 5,
-    "failed": 0,
-    "p50": 0.09999999986030161,
-    "p95": 0.19999999995343387,
-    "max": 0.19999999995343387,
-    "total": 0.39999999990686774
+    "p95": 29.800000000046566,
+    "max": 29.800000000046566,
+    "total": 29.800000000046566
    },
    {
     "name": "held",
-    "calls": 2,
+    "calls": 1,
     "failed": 0,
-    "p50": 0.19999999995343387,
-    "p95": 0.19999999995343387,
-    "max": 0.19999999995343387,
-    "total": 0.19999999995343387
+    "p50": 0.4000000001396984,
+    "p95": 0.4000000001396984,
+    "max": 0.4000000001396984,
+    "total": 0.4000000001396984
    },
    {
     "name": "where",
+    "calls": 1,
+    "failed": 0,
+    "p50": 0.20000000018626451,
+    "p95": 0.20000000018626451,
+    "max": 0.20000000018626451,
+    "total": 0.20000000018626451
+   },
+   {
+    "name": "withLines",
     "calls": 2,
+    "failed": 0,
+    "p50": 0.10000000009313226,
+    "p95": 0.10000000009313226,
+    "max": 0.10000000009313226,
+    "total": 0.10000000009313226
+   },
+   {
+    "name": "names",
+    "calls": 1,
     "failed": 0,
     "p50": 0.09999999986030161,
     "p95": 0.09999999986030161,
@@ -919,89 +901,107 @@ _none_
    }
   ],
   "writes": [],
-  "commands": [
-   {
-    "name": "lk-ontology",
-    "calls": 1,
-    "failed": 0,
-    "p50": 22.399999999906868,
-    "p95": 22.399999999906868,
-    "max": 22.399999999906868,
-    "total": 22.399999999906868
-   }
-  ],
+  "commands": [],
   "queries": [
    {
     "name": "datascriptQuery",
-    "calls": 83,
+    "calls": 24,
     "failed": 0,
-    "p50": 91.9000000001397,
-    "p95": 264.9000000001397,
-    "max": 306.30000000004657,
-    "total": 8819.000000000233
+    "p50": 113.60000000009313,
+    "p95": 311.80000000004657,
+    "max": 312.30000000004657,
+    "total": 3620.899999999907
    }
   ]
  },
  "timeline": [
   {
    "name": "watching",
-   "at": 108
+   "at": 374
   },
   {
    "name": "styles in",
-   "at": 112
+   "at": 380
   },
   {
    "name": "graph ready",
-   "at": 149
+   "at": 418
   },
   {
    "name": "parts starting",
-   "at": 153
+   "at": 423
   },
   {
    "name": "parts started",
-   "at": 193
+   "at": 463
   },
   {
    "name": "settled",
-   "at": 514
+   "at": 864
   }
  ],
  "runtime": {
   "lag": {
-   "n": 38,
+   "n": 8,
    "p50": 0,
-   "p95": 9.899999999906868,
-   "max": 10.600000000093132
+   "p95": 0.39999999990686774,
+   "max": 0.39999999990686774
   },
   "stalls": {
    "over100": 0,
    "over1000": 0
   },
   "longTasks": {
-   "count": 4,
-   "total": 225,
-   "n": 4,
-   "p50": 57,
-   "p95": 61,
-   "max": 61
+   "count": 3,
+   "total": 210,
+   "n": 3,
+   "p50": 66,
+   "p95": 79,
+   "max": 79
   },
   "memory": {
-   "firstMB": 125,
-   "nowMB": 125,
-   "peakMB": 125
+   "firstMB": 162,
+   "nowMB": 162,
+   "peakMB": 162
   },
   "footprint": {
-   "pageElements": 766,
+   "pageElements": 943,
    "pluginElements": 17,
    "sheets": 35,
    "sheetKB": 214,
    "frames": 1,
-   "storedKeys": 16
+   "storedKeys": 18
   },
   "base": {
    "listeners": 44
+  }
+ },
+ "baseline": {
+  "at": 1796057697091,
+  "version": "0.8.2",
+  "on": {
+   "visits": {
+    "open the journals": 442.69999999995343,
+    "open the page you were on": 408.29999999981374,
+    "open the largest page": 294.70000000018626
+   },
+   "query": 25,
+   "stall": 0.5,
+   "longTasks": 0,
+   "elements": 1003,
+   "memoryMB": 149
+  },
+  "off": {
+   "visits": {
+    "open the journals": 136.19999999995343,
+    "open the page you were on": 311.39999999990687,
+    "open the largest page": 234.5999999998603
+   },
+   "query": 24,
+   "stall": 0.30000000004656613,
+   "longTasks": 0,
+   "elements": 943,
+   "memoryMB": 151
   }
  }
 }

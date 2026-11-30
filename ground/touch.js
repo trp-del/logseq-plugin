@@ -3024,5 +3024,20 @@ function footprint() {
       frames: doc.querySelectorAll('iframe').length, storedKeys: (() => { try { return Object.keys(localStorage).length; } catch (error) { return null; } })() };
   } catch (error) { return {}; }
 }
-G.touch = { facts, probes, footprint, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+/* A visit timed, for the diagnostic comparison: go() is called, and the time runs until Logseq's main view has been still for
+   300 ms (at most 6 s); answers the ms to the last change, or null where it never changed. route() and back(route) keep and
+   restore where the main view was. */
+async function visitTime(go) {
+  const doc = host(), main = doc.querySelector('#main-content-container') || doc.body, view = doc.defaultView;
+  return new Promise(done => {
+    const t0 = performance.now(); let last = null, quiet = null;
+    const end = () => { seen.disconnect(); view.clearTimeout(quiet); view.clearTimeout(cap); done(last == null ? null : last - t0); };
+    const seen = new view.MutationObserver(() => { last = performance.now(); view.clearTimeout(quiet); quiet = view.setTimeout(end, 300); });
+    seen.observe(main, { childList: true, subtree: true, characterData: true });
+    const cap = view.setTimeout(end, 6000); quiet = view.setTimeout(end, 1200);   // nothing changes at all: done after 1.2 s
+    Promise.resolve(go()).catch(end);
+  });
+}
+const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
+G.touch = { facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
