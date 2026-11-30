@@ -1,21 +1,20 @@
 /* BESIDE: Diagnostics. "Diagnostics: copy report for an LLM" in the command palette runs the plugin's self-check and puts one report on
    the clipboard: versions, what started and what failed, counts of the graph, what the plugin relies on in Logseq's page, small
-   read-only self-tests, the notices it showed and what the console said, with a note at the top for the model that reads it. The
-   same, saved as a file, is the second command. No page's words and no graph's name are in it; a setting adds the names of tags
-   and properties when those would help. */
+   read-only self-tests, where in its code it showed notices and met errors, with a note at the top for the model that reads it.
+   The same, saved as a file, is the second command. Private by construction (core/diagnose.js): nothing in it needs to be read
+   before it is shared. */
 (function () {
 const G = window.PluginDoor, R = G.report;
 const KEY = 'diagnose';
 async function make() {
   G.say('Diagnostics: checking the plugin…', 'info', false, KEY);
-  const data = await G.diagnose.collect({ names: G.setting('diagnoseNames') === true });
+  const data = await G.diagnose.collect();
   const found = R.findings(data), problems = found.filter(one => one.level === 'problem').length;
   return { text: R.markdown(data, new Date()), problems, notes: found.length - problems };
 }
 const said = ({ problems, notes }, how) => `${how}: ${problems ? `${problems} problem${problems === 1 ? '' : 's'}` : 'no problem'}${notes ? `, ${notes} note${notes === 1 ? '' : 's'}` : ''} found. Paste it to a language model.`;
 G.part({
   key: 'diagnose', title: 'Diagnostics', about: 'Diagnostics: a self-check of the plugin as one report to paste to a language model (command palette).',
-  settings: [{ key: 'diagnoseNames', type: 'boolean', default: false, title: 'Diagnostics: include tag and property names', description: 'The report holds counts and no page text. Switch this on to add the names of your tags and properties, which can help a model read a fault in them.' }],
   start(base) {
     const run = async (into) => {
       try {

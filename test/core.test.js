@@ -886,27 +886,3 @@ test('groups made in 0.5.17 are carried over once, for their graph, only where n
   assert.equal(groups.carry(undefined, 'broken'), null);
 });
 
-test('a diagnostic line shows no home folder, address of a file, email or long token', () => {
-  const report = require('../core/diagnose.js');
-  const line = report.clean('Failed at file:///Users/jane/Library/plugin/ground/touch.js?t=1:20 for jane@example.com in /home/bob/notes ' + 'a'.repeat(40));
-  assert.ok(!/jane|bob|Users|example\.com|a{32}/.test(line), line);
-  assert.equal(report.clean('word '.repeat(100), 10), 'word word …');
-});
-test('the same console words twice are one entry, counted', () => {
-  const { Log } = require('../core/diagnose.js'), log = Log(2);
-  log.add('error', 'boom', 5); log.add('error', 'boom', 9); log.add('warn', 'a'); log.add('warn', 'b');
-  assert.deepEqual(log.list().map(one => [one.text, one.count]), [['a', 1], ['b', 1]]);
-  const one = Log(3); one.add('error', 'boom', 5); one.add('error', 'boom', 9);
-  assert.deepEqual(one.list()[0], { kind: 'error', text: 'boom', count: 2, first: 5, last: 9 });
-});
-test('the findings put problems first, and a clean run says nothing is wrong', () => {
-  const { findings, markdown } = require('../core/diagnose.js');
-  const clean = { environment: { version: '1' }, graph: { reachable: true, isDb: true }, parts: [{ key: 'a', title: 'A', state: 'started' }], probes: [{ name: 'x', ok: true }], tests: [{ name: 't', ok: true, took: 5 }], log: [] };
-  assert.deepEqual(findings(clean), []);
-  assert.match(markdown(clean, new Date(0)), /Nothing: every part started/);
-  const bad = { ...clean, parts: [{ key: 'a', title: 'Alpha', state: 'failed', error: 'boom' }], probes: [{ name: 'sidebar', ok: false, needed: false }], tests: [{ name: 'slow', ok: true, took: 2000 }, { name: 'q', ok: false, detail: 'no' }], log: [{ kind: 'error', text: 'bang', count: 3 }] };
-  const got = findings(bad);
-  assert.equal(got[0].level, 'problem'); assert.equal(got.at(-1).level, 'note');
-  assert.ok(got.some(one => /Alpha.*boom/.test(one.text)) && got.some(one => /Self-test “q” failed/.test(one.text)) && got.some(one => /3 in all/.test(one.text)));
-  assert.match(markdown(bad, new Date(0)), /```json/);
-});

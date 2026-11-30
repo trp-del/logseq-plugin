@@ -788,24 +788,21 @@ afterwards. **Save as file…** asks for a folder, names the file after the page
 2.md") and shows it in the Finder. In Markdown, pictures and files are named by their path in the graph's `assets` folder and
 are not copied.
 
-### Diagnostics (`beside/diagnose.js`, worded by `core/diagnose.js`, gathered by `ground/diagnose.js`)
+### Diagnostics (`beside/diagnose.js`, its shape in `core/diagnose.js`, gathered by `ground/diagnose.js`)
 
 Two commands in the command palette: **Diagnostics: copy report for an LLM** and **Diagnostics: save report as file**. Each runs a
 self-check that reads and never writes, and makes one Markdown report to paste to a language model, with a note at its top telling
-the model how to read it. It holds:
+the model how to read it: what looks wrong first, then the versions, the graph as counts, each part (started, failed or off, and
+its start time), the settings, what the plugin relies on in Logseq's page, small self-tests, and where the plugin showed notices
+and met errors since it started; then all of it again as JSON.
 
-- **What looks wrong**, first: a part that could not start, a Logseq call or piece of Logseq's page the plugin stands on that was
-  not found (the Experiments renderers, the command palette, the clipboard…), a failed or slow self-test, errors in the console;
-- the plugin's and Logseq's versions, the window, the theme, the other plugins Logseq runs;
-- the graph as counts only (pages, bullets, your tags and properties, the Recycle) with the time each read took;
-- each part: started, failed (with why) or switched off, and how long it took to start;
-- the plugin's settings, the notices it last showed, and the errors and warnings its console said since it started, the same
-  words counted once;
-- all of it again as JSON.
-
-No page or bullet text and no graph name is in it; home folders, addresses of files, emails and long tokens are shortened. The
-setting **Diagnostics: include tag and property names** adds those names, nothing else. The wording and the reading of the data
-are checked without Logseq (`test/core.test.js`).
+**Private by construction, so nothing needs reading before it is shared.** Nothing that came from outside is copied in as words:
+each line is a number, a yes or no, a fixed phrase from the plugin's code, or a place in the plugin's own files (`ground/touch.js:120`).
+The graph is counts only, never a page's name, a bullet's words or the graph's name. A setting that holds words or a list shows only
+its size; only the plugin's own settings are listed. A notice is kept as where in the code it was said, not its words. An error is
+kept as its kind (`TypeError`…), the JavaScript engine's own fixed phrase when it is one ("Cannot read properties of undefined",
+the name inside left out), and where in the plugin it was thrown and said; any other words it carried are withheld. Other plugins
+are a count. `test/diagnose.test.js` plants private words in every place the report reads from and fails if any reaches it.
 
 ### Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`)
 

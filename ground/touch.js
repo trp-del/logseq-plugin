@@ -2986,13 +2986,13 @@ const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: s
    that a Logseq update that moved one shows as a name in the report. Nothing here reads a page's words. */
 async function facts() {
   const out = { canDraw: true, theme: '', window: '', system: '', language: '', app: '', installedFrom: '' };
-  try { out.app = String((await logseq.App.getInfo?.('version')) || (await logseq.App.getInfo?.())?.version || ''); } catch (error) { out.app = ''; }
+  try { out.app = String((await logseq.App.getInfo?.('version')) || (await logseq.App.getInfo?.())?.version || ''); if (!/^[\w.+-]{1,32}$/.test(out.app)) out.app = '?'; } catch (error) { out.app = ''; }
   try {
     const doc = host(), view = doc.defaultView;
-    out.theme = doc.documentElement.dataset.theme || (doc.documentElement.classList.contains('dark') ? 'dark' : '');
+    out.theme = /^(light|dark)$/.test(doc.documentElement.dataset.theme || '') ? doc.documentElement.dataset.theme : doc.documentElement.classList.contains('dark') ? 'dark' : '?';
     out.window = `${view.innerWidth}x${view.innerHeight} @${view.devicePixelRatio}`;
-    out.system = `${view.navigator.platform || ''}; ${(view.navigator.userAgent.match(/(Electron|Chrome)\/[\d.]+/g) || []).join(' ')}`;
-    out.language = view.navigator.language || '';
+    out.system = `${/^[\w ]{1,20}$/.test(view.navigator.platform || '') ? view.navigator.platform : '?'}; ${(view.navigator.userAgent.match(/(Electron|Chrome)\/[\d.]+/g) || []).join(' ')}`;
+    out.language = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(view.navigator.language || '') ? view.navigator.language : '?';
   } catch (error) { out.canDraw = false; }
   out.installedFrom = String(location.protocol).replace(':', '') + (/\/plugins\/|\.logseq\//.test(location.pathname) ? ' (installed)' : ' (folder or other)');
   return out;
