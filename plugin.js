@@ -47,7 +47,8 @@ G.base = key => {
     listen(target, types, fn, opts) {
       const list = [].concat(types);
       for (const type of list) target.addEventListener(type, fn, opts);
-      return base.onStop(() => { for (const type of list) target.removeEventListener(type, fn, opts); });
+      G.base.live.listeners += list.length;
+      return base.onStop(() => { for (const type of list) target.removeEventListener(type, fn, opts); G.base.live.listeners -= list.length; });
     },
     style(id, css) {
       const doc = G.host(), name = `lk-style-${key}-${id}`, el = doc.createElement('style');
@@ -60,4 +61,8 @@ G.base = key => {
   };
   return base;
 };
+G.base.live = { listeners: 0 };
+// The frame's clock: a timed step told to each ear (ground/read.js tells each query; the diagnostic report listens).
+G.clock = (name, ms, failed = false) => { for (const ear of G.clock.ears) { try { ear(name, ms, failed); } catch (error) { /* an ear never breaks a read */ } } };
+G.clock.ears = new Set();   // the listeners the parts hold now, for the diagnostic report
 })();

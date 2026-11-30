@@ -52,18 +52,21 @@ test('no planted private word reaches the report', async () => {
     Editor: { getCurrentPage: async () => ({ title: SECRET, name: SECRET }) },
   };
   const G = window.PluginDoor = {
-    report: R, parts: [{ key: 'export', title: 'Export', settings: [{ key: 'exportFolder', type: 'string' }] }, { key: 'bad', title: 'Bad' }],
+    report: R, base: { live: { listeners: 3 } }, host: () => { throw new Error('no page here'); },
+    read: { forget() {}, tags: async () => new Map([[1, { id: 1, title: SECRET, parents: [] }], [2, { id: 2, title: SECRET, parents: [1] }]]), properties: async () => new Map([[9, { title: SECRET, type: SECRET }]]), schema: async () => SECRET },
+    write: { newTag: async () => SECRET }, parts: [{ key: 'export', title: 'Export', settings: [{ key: 'exportFolder', type: 'string' }] }, { key: 'bad', title: 'Bad' }],
     on: () => true, setting: key => logseq.settings[key], say: { log: [{ status: 'info', at: 0, stack: planted.stack, text: SECRET }, { status: SECRET, at: 0, stack: '' }] },
     touch: { facts: async () => ({ canDraw: true, app: '2.0.2', theme: 'dark', window: '1x1 @2', system: '?', language: 'en', installedFrom: 'lsp' }),
-      probes: () => [{ name: 'x', ok: true }], plugins: { mine: () => [{ id: 'logseq-plugin', version: '0.8.2' }, { id: SECRET, title: SECRET, version: SECRET }] }, commands: () => [1] },
+      probes: () => [{ name: 'x', ok: true }], plugins: { mine: () => [{ id: 'logseq-plugin', version: '0.8.2' }, { id: SECRET, title: SECRET, version: SECRET }] }, commands: () => [1], command: (key, label, run) => { G.ran = run; }, footprint: () => ({ pageElements: 10 }) },
   };
-  const consoleWas = { error: console.error, warn: console.warn };
+  const stops = [], consoleWas = { error: console.error, warn: console.warn };
   console.error = (...args) => said.push(args); console.warn = (...args) => said.push(args);
   const document = { scripts: FILES.map(file => ({ src: `lsp://x/${file}?t=1` })) };
   try {
     new Function('window', 'logseq', 'document', fs.readFileSync(path.join(__dirname, '../ground/diagnose.js'), 'utf8'))(window, logseq, document);
-    const stops = [];
     G.diagnose.watch({ onStop: fn => stops.push(fn), listen: (target, type, fn) => { listeners[type] = fn; } });
+    G.touch.command('lk-secret-free', SECRET, async () => SECRET); await G.ran();
+    await G.write.newTag(SECRET); await G.read.schema(SECRET);
     console.error(`Logseq Plugin: could not open ${SECRET}`, planted, { title: SECRET });
     console.warn(SECRET);
     listeners.error({ message: SECRET, filename: `/Users/${SECRET}/x.js`, error: planted });
@@ -74,7 +77,30 @@ test('no planted private word reaches the report', async () => {
     assert.match(text, /ground\/touch\.js:40/);       // where it went wrong is kept
     assert.equal(data.graph.counts.pages, 7);
     assert.equal(data.settings.exportFolder, `words, ${7 + SECRET.length} letters`);
-    for (const stop of stops) stop();
-  } finally { Object.assign(console, consoleWas); }
+    assert.equal(data.ontology.tags, 2); assert.equal(data.ontology.deepest, 2); assert.equal(data.ontology.kinds.other, 1);
+    assert.ok(data.timing.writes.some(one => one.name === 'newTag') && data.timing.commands.some(one => one.name === 'lk-secret-free'));
+    assert.ok(data.health?.score >= 0 || R.health(data).score >= 0);
+  } finally { for (const stop of stops) stop(); Object.assign(console, consoleWas); }
   assert.ok(said.length >= 2, 'the console was still told');
+});
+
+test('times are summed up by name, with their percentiles', () => {
+  assert.deepEqual(R.stats([]), { n: 0, p50: null, p95: null, max: null });
+  const m = R.Meter(3); for (const ms of [1, 2, 3, 100]) m.add('tags', ms); m.add('tags', 4, true);
+  const [one] = m.list();
+  assert.equal(one.calls, 5); assert.equal(one.failed, 1); assert.equal(one.total, 110); assert.equal(one.max, 100);
+});
+test('the ontology’s shape counts depth, several parents and loops', () => {
+  const got = R.shapeOf([{ id: 1, parents: [] }, { id: 2, parents: [1] }, { id: 3, parents: [1, 2] }, { id: 4, parents: [5] }, { id: 5, parents: [4] }]);
+  assert.deepEqual({ ...got }, { tags: 5, top: 1, deepest: 3, severalParents: 1, loops: 1, widest: 2 });
+});
+test('the health score loses points by its rules and says why', () => {
+  assert.equal(R.health({}).score, 100);
+  const h = R.health({ parts: [{ state: 'failed' }], startup: { took: 4000 }, runtime: { lag: { p95: 300, max: 100 } }, timing: { reads: [{ name: 'tags', p95: 900, failed: 0 }] } });
+  assert.equal(h.score, 100 - 10 - 5 - 8 - 4); assert.equal(h.grade, 'C');
+  assert.ok(h.areas.find(a => a.area === 'Start').why.some(w => /failed to start/.test(w)));
+});
+test('a frame of Logseq’s own main.js is not taken for the plugin’s', () => {
+  const stack = 'Error\n    at a (lsp://logseq.com/static/js/main.js:17451:3)\n    at b (lsp://logseq.com/external/plugin/main.js?t=1:40:2)';
+  assert.deepEqual(R.where(stack, ['main.js'], [], 'lsp://logseq.com/external/plugin/'), ['main.js:40']);
 });

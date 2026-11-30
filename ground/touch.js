@@ -3016,5 +3016,13 @@ function probes() {
   has('plugin styles on the page', doc.querySelector('style[id^="lk-style-"]'), 'the plugin’s look is not on Logseq’s page');
   return out;
 }
-G.touch = { facts, probes, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+// How much of Logseq's page is the plugin's: its elements, its sheets and their size, and the page's whole count beside them.
+function footprint() {
+  try {
+    const doc = host(), sheets = [...doc.querySelectorAll('style[id^="lk-"]')];
+    return { pageElements: doc.getElementsByTagName('*').length, pluginElements: doc.querySelectorAll('[class*="lk-"]').length, sheets: sheets.length, sheetKB: Math.round(sheets.reduce((n, el) => n + el.textContent.length, 0) / 1024),
+      frames: doc.querySelectorAll('iframe').length, storedKeys: (() => { try { return Object.keys(localStorage).length; } catch (error) { return null; } })() };
+  } catch (error) { return {}; }
+}
+G.touch = { facts, probes, footprint, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

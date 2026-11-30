@@ -788,13 +788,28 @@ afterwards. **Save as file…** asks for a folder, names the file after the page
 2.md") and shows it in the Finder. In Markdown, pictures and files are named by their path in the graph's `assets` folder and
 are not copied.
 
-### Diagnostics (`beside/diagnose.js`, its shape in `core/diagnose.js`, gathered by `ground/diagnose.js`)
+### Diagnostics (`beside/diagnose.js`, its shape and score in `core/diagnose.js`, gathered by `ground/diagnose.js`)
 
-Two commands in the command palette: **Diagnostics: copy report for an LLM** and **Diagnostics: save report as file**. Each runs a
-self-check that reads and never writes, and makes one Markdown report to paste to a language model, with a note at its top telling
-the model how to read it: what looks wrong first, then the versions, the graph as counts, each part (started, failed or off, and
-its start time), the settings, what the plugin relies on in Logseq's page, small self-tests, and where the plugin showed notices
-and met errors since it started; then all of it again as JSON.
+Two commands in the command palette: **Diagnostics: copy report for an LLM** and **Diagnostics: save report as file**. Each makes
+one Markdown report of the plugin's health as a whole, to paste to a language model, with a note at its top telling the model how
+to read it (a sample: `shots/diagnostic-report.md`). In order:
+
+- **What looks wrong**, then a **health score** out of 100 with a grade: five areas (Start 25, Compatibility 20, Errors 20,
+  Speed 20, Responsiveness 15), each rule that took points saying why;
+- the **start timeline**: when the plugin began watching, its look went in, the graph answered, the parts began and ended, and the
+  page settled, in ms from the moment the plugin's frame began to load;
+- **timing since the start**: every read of the graph and every write by its name in `ground/read.js` and `ground/write.js`,
+  every command, and every query to Logseq, each with calls, failures, p50, p95, max and total;
+- a short **benchmark**, run with the report: the reads every list draws from, cold and kept, and Logseq's own round trip;
+- **responsiveness and resources**: how late a 500 ms tick came (the page's stalls), long tasks on Logseq's page since the
+  plugin started, the page's memory, the plugin's elements, style sheets, listeners and stored keys;
+- **your ontology's shape**, counts only: tags, depth, tags under several tags, loops, properties by kind;
+- the versions and window, the graph as counts, each part (started, failed or off), the settings, what the plugin relies on in
+  Logseq's page, read-only self-tests, where it showed notices and met errors; then all of it again as JSON.
+
+The timing is kept from the start, so a report made after some use says more than one made at once. Logseq's own query call is not
+wrapped (its plugin API refuses every query once it is: tried, 30 November 2026); `ground/read.js` tells the frame's clock
+(`G.clock`) instead.
 
 **Private by construction, so nothing needs reading before it is shared.** Nothing that came from outside is copied in as words:
 each line is a number, a yes or no, a fixed phrase from the plugin's code, or a place in the plugin's own files (`ground/touch.js:120`).
