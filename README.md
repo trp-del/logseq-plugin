@@ -915,3 +915,9 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 - **The + under a node** also offers a task's own Priority, Scheduled and Deadline while they are empty.
 - **Development:** `tools/virtual/sweep.js` runs every command and surface in real Logseq and reports page errors.
 
+### Added in 0.8.2
+
+- **A bullet's line of properties:** a button after a node (+), a day or time (calendar) and a choice (chevron), the icons a page's row has, asks for the value's own editor, which a press on the value cannot (it goes to the node or the day); an address has a pencil. Each stands in a slot of its own after the value and shows only while the pointer or the keys are on the property (`touch.valueButtons`).
+- **The + for empty properties** always stands at the end of the bullet's words, and also offers a task's Priority, Scheduled and Deadline.
+- **Fix:** the stack check passes again (the menu line that says Hide or Show for its bullet is relabelled in the ground).
+

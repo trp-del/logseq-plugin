@@ -56,7 +56,7 @@ const CHECKS = [
     await frame().evaluate(id => PluginDoor.touch.keptParts('lk.folded-hidden', 300).drop(id), FOLDED);   // as the bullet's menu line does
     await frame().evaluate(() => document.dispatchEvent(new Event('mouseup'))); await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(3000);
     // and Logseq's own bullet menu has the line that brings it back, and puts it away again
-    const bullet = `.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, line = 'text=Hide or show the info at the end';
+    const bullet = `.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, line = 'text=/^(Hide|Show) the info at the end$/';
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2500);
     await page.click(bullet, { button: 'right' }); await sleep(600); const menu = await page.locator(line).count(); await page.click(line); await sleep(1200); const off = !(await note());
     await page.click(bullet, { button: 'right' }); await sleep(600); await page.click(line); await sleep(1200); const on = await note();
@@ -178,6 +178,34 @@ const CHECKS = [
     await page.evaluate(async id => window.logseq.api.remove_block_property(id, 'logseq.property/priority'), task);   // as it was
     const ok = plus === 1 && list.some(t => /Priority/.test(t)) && list.some(t => /Scheduled/.test(t)) && !list.some(t => /Deadline/.test(t)) && choices.length >= 3 && after === '[["High"]]';
     return ok || JSON.stringify({ plus, list, choices, after });
+  }],
+  ['the buttons after values in a bullet’s line: a calendar on a day, + on a node, a chevron on a choice, none on a number; faint, no room taken, each opens its editor and stays on the page; the + for empty properties stands at the end of the words', async (page, frame) => {
+    const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
+    const idn = x => String(x).replace(/^:/, '');
+    const one = async name => idn((await q(`[:find ?i :where [?p :block/title "${name}"] [?p :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.property")]]`))[0][0]);
+    const [[tagged]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]');
+    const [[streamly]] = await q('[:find ?u :where [?b :block/title "Streamly"] [?b :block/uuid ?u]]');
+    await frame().evaluate(async ([u, done, charged, dollar, freq, s]) => { await PluginDoor.write.setDay(u, done, 20261128); await PluginDoor.write.setNode(u, charged, (await PluginDoor.read.node(s)).id); await PluginDoor.write.setText(u, dollar, 200); const c = (await PluginDoor.read.choices()).get(freq) || []; if (c.length) await PluginDoor.write.setNode(u, freq, c[0].raw); }, [tagged, await one('Completed'), await one('Charged by'), await one('Dollar Amount'), await one('Frequency Paid'), streamly]);
+    await page.evaluate(async () => { try { await window.logseq.api.set_right_sidebar_visible(false); } catch (e) { /* as it stands */ } });
+    const lines = async () => { await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2600); await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.mouse.move(800, 600); await sleep(500); };
+    const pill = key => page.locator(`.ls-block[blockid="${tagged}"] .bottom-property-pill`, { has: page.locator('.property-k', { hasText: key }) }).first();
+    const read = key => pill(key).evaluate(pl => { const e = pl.querySelector(':scope > .lk-edit'), r = pl.getBoundingClientRect(); return { has: !!e, kind: e?.dataset.kind || '', icon: (e?.querySelector('i, svg')?.getAttribute('class') || '').split(' ').map(c => c.replace(/^(?:ti|tabler-icon)-/, '')).find(c => /^(calendar|plus|chevron-down|pencil)$/.test(c)) || '', opacity: e && getComputedStyle(e).opacity, w: Math.round(r.width), gap: e ? Math.round(e.getBoundingClientRect().left - r.right) : null, own: !!pl.querySelector('.bottom-property-edit-icon') && getComputedStyle(pl.querySelector('.bottom-property-edit-icon')).display !== 'none' }; });
+    await lines();
+    const rest = { day: await read('Completed'), node: await read('Charged by'), choice: await read('Frequency Paid'), number: await read('Dollar Amount') };
+    const out = {};
+    for (const [key, name] of [['Completed', 'day'], ['Charged by', 'node'], ['Frequency Paid', 'choice']]) {
+      await pill(key).locator('.property-value-inner').hover({ position: { x: 6, y: 6 } }); await sleep(600);
+      const near = await read(key);
+      await pill(key).locator('> .lk-edit').click(); await sleep(1300);
+      const opened = await page.evaluate(() => !!document.querySelector('.ui__popover-content, .ui__dropdown-menu-content, .ui__calendar, [role="dialog"], [role="listbox"], .rdp, .cp__select'));
+      const stayed = await page.evaluate(() => /Plugin%20test|plugin test/i.test(decodeURIComponent(location.hash)));
+      out[name] = { opacity: near.opacity, same: near.w === rest[name].w, opened, stayed }; await page.keyboard.press('Escape'); await sleep(500); await lines();
+    }
+    await page.hover(`.ls-block[blockid="${tagged}"] .block-title-wrap`); await sleep(1500);
+    const plus = await page.evaluate(t => { const p = document.querySelector('.lk-empty-plus'), w = document.querySelector('.ls-block[blockid="' + t + '"] .block-title-wrap'); if (!p) return null; const r = p.getBoundingClientRect(), l = w.getBoundingClientRect(), first = document.querySelector('.ls-block[blockid="' + t + '"] .bottom-property-pill').getBoundingClientRect(); return { onWordsLine: r.bottom <= first.top + 2, afterWords: r.left >= l.left }; }, tagged);
+    const ok = rest.day.icon === 'calendar' && rest.node.icon === 'plus' && (!rest.choice.has || rest.choice.icon === 'chevron-down') && !rest.number.has && [rest.day, rest.node].every(r => r.opacity === '0' && !r.own)
+      && ['day', 'node', 'choice'].every(k => out[k].opacity === '1' && out[k].same && out[k].opened && out[k].stayed) && (!plus || (plus.onWordsLine && plus.afterWords));
+    return ok || JSON.stringify({ rest, out, plus });
   }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;

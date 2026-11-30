@@ -92,6 +92,8 @@
                               journals, a page of the plugin's own). The same read as touch.beside.mainPage()
      touch.SPLIT              the stylesheet for the sidebar as the right half
      touch.tagFirstProperties(base)   the properties of the node's tags at the top of Logseq's list for adding a property
+     touch.valueButtons(base)         a button after a node, a day, a choice or an address in a bullet's line of properties, with a page row's icon, asking for its editor
+     touch.menuLineWords(base, named, words)   a line the plugin put in a bullet's menu says words() as the menu opens
      touch.actingBlocks()             the uuids of the bullet being written, else the selected ones, read from the screen
      touch.actingNode()               the uuid of the bullet being written, else the first selected, else the page on screen
      touch.menuItem(label, run, { page })   an item in a bullet's right-click menu and in a page's (page: false, not in a page's): run({ uuid }) or run({ page })
@@ -1751,6 +1753,40 @@ function tagFirstProperties(base) {
       else if (event.key === 'Enter' && st.lit >= 0) { const i = st.lit; mine(); choose(i); }
     }, true);
 }
+/* The button after a value in a bullet's line of properties, with the icon a page's row has for it (the owner, 30 November 2026:
+   "why don't you use the icons used on a page with properties", and "there is also a calendar icon"): a + after a node, a
+   calendar after a day or a time, a chevron after a choice. A press on a node or a day would go to its page, and the line has no
+   room beside the value to press for changing it, as a page's rows have, so the button asks for the value's own editor. An
+   address has a pencil. It is drawn as the line is, and goes with the plugin. */
+const VALUE_BUTTONS = [['node', '.property-value-inner[data-type="node"]:not(.empty-value)', 'plus', 'Add or change'], ['day', '.property-value-inner:is([data-type="date"], [data-type="datetime"]):not(.empty-value)', 'calendar', 'Change the day'],
+  ['choice', '.property-value-inner[data-type="default"]:has(.select-item):not(.empty-value)', 'chevron-down', 'Choose another'], ['address', '.property-value-inner[data-type="url"]:not(.empty-value)', 'pencil', 'Change the address']];
+function valueButtons(base) {
+  const doc = host(), win = doc.defaultView;
+  const draw = () => {
+    for (const pill of doc.querySelectorAll(`${PILLS_AREA} .bottom-property-pill`)) {
+      if (pill.closest('.lk-editor')) continue;
+      const mine = pill.querySelector(':scope > .lk-edit'), kind = VALUE_BUTTONS.find(one => pill.querySelector(`.bottom-property-content ${one[1]}`));
+      if (!kind) { mine?.remove(); continue; }
+      if (mine?.dataset.kind === kind[0]) continue;
+      mine?.remove();
+      const button = doc.createElement('button');
+      button.type = 'button'; button.className = 'lk-edit'; button.dataset.kind = kind[0]; button.title = kind[3]; button.setAttribute('aria-label', kind[3]); button.tabIndex = -1;
+      button.innerHTML = icon(kind[2], 14);
+      pill.appendChild(button);
+    }
+  };
+  base.onStop(watch(draw));
+  base.listen(doc, ['pointerdown', 'mousedown'], event => { if (event.target.closest?.('.lk-edit')) { event.preventDefault(); event.stopPropagation(); } }, true);   // the bullet keeps the keys
+  base.listen(doc, 'click', event => {
+    const button = event.target.closest?.('.lk-edit');
+    if (!button) return;
+    event.preventDefault(); event.stopPropagation();
+    // The press Logseq takes for the value's own area (not on its link): its editor opens.
+    const area = button.closest('.bottom-property-pill')?.querySelector('.bottom-property-content .jtrigger');
+    if (area) area.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win }));
+  }, true);
+  base.onStop(() => { for (const el of doc.querySelectorAll('.lk-edit')) el.remove(); });
+}
 /* The bullets a key or a list acts on, read from the screen: the one being written (the text box in focus inside a bullet), else the
    ones selected. Logseq's getCurrentBlock and getSelectedBlocks go on answering with the bullet last written or selected on
    another page, long after (tried in Logseq 2.0.2, 29 November 2026: the same bullet after Escape and after going to another
@@ -1766,6 +1802,25 @@ async function actingNode() {
   if (first) return String(first);
   const page = await logseq.Editor.getCurrentPage().catch(() => null);
   return page?.uuid ? String(page.uuid) : '';
+}
+/* A line a plugin put in Logseq's bullet menu says what it will do now: as the menu opens, its words (named: the fixed name Logseq
+   knows it by) become words(), for the bullet the menu opened on. The fixed name stays on the line (data-lk-name), so a line hidden
+   by name stays hidden. */
+function menuLineWords(base, named, words) {
+  const relabel = () => {
+    const doc = host();
+    for (const row of doc.querySelectorAll('.ls-context-menu-content [role="menuitem"], .ui__context-menu-content [role="menuitem"]')) {
+      const was = row.dataset.lkName || row.textContent.replace(/\s+/g, ' ').trim();
+      if (was !== named) continue;
+      row.dataset.lkName = named;
+      const word = words(), walker = doc.createTreeWalker(row, 4);   // the text inside the line, wherever Logseq put it
+      for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+        const now = text.nodeValue.trim();
+        if (now && now !== word && (now === named || now === word || /^(Hide|Show) /.test(now))) { text.nodeValue = text.nodeValue.replace(now, word); break; }
+      }
+    }
+  };
+  base.onStop(watch(relabel, { at: '.ls-context-menu-content, .ui__context-menu-content' }));
 }
 function menuItem(label, run, { page = true } = {}) {
   logseq.Editor.registerBlockContextMenuItem(label, event => run({ uuid: event?.uuid }));
@@ -2304,13 +2359,14 @@ function emptiesAt(target, any = false) {   // any: the node under the pointer a
   if (!rows.length && !any) return null;
   const shown = own.filter(drawn), words = [...block.querySelectorAll('.block-title-wrap')].find(el => el.closest('.ls-block[blockid]') === block);
   const lines = words?.getClientRects();
-  let end = shown.length ? rowEnd(shown[shown.length - 1]) : lines?.[lines.length - 1];
+  /* Always at the end of the bullet's words, wherever its properties stand (the owner, 30 November 2026: the + showed up below a
+     bullet when its properties showed): the one place to look for it. Where it has no words, the end of its last property. */
+  let end = lines?.length ? lines[lines.length - 1] : shown.length ? rowEnd(shown[shown.length - 1]) : null;
   if (!end) return null;
   /* A bullet with no words yet has words of no height, at the top of its line: the + stood half on the line above (the owner's
      review, 29 November 2026: "+, to set property, moves below the bullet"). It stands in the middle of the bullet's own line. */
   if (!end.height) { const line = [...block.querySelectorAll('.block-row')].find(el => el.closest('.ls-block[blockid]') === block)?.getBoundingClientRect(); if (line?.height) end = { right: end.right, top: line.top, height: Math.min(line.height, 24) }; }
-  const marked = shown[shown.length - 1]?.querySelector(`:is(${ONE}, ${SEVERAL}, ${DAY})`);
-  return { uuid: block.getAttribute('blockid').toLowerCase(), x: Math.round(Math.min(end.right + (marked ? 30 : 6), block.getBoundingClientRect().right - 22)), y: Math.round(end.top + end.height / 2 - 11), rows };
+  return { uuid: block.getAttribute('blockid').toLowerCase(), x: Math.round(Math.min(end.right + 6, block.getBoundingClientRect().right - 22)), y: Math.round(end.top + end.height / 2 - 11), rows };
 }
 function fillEmpty(row) {
   const doc = row.ownerDocument, win = doc.defaultView;
@@ -2375,7 +2431,7 @@ function here() {
    those rows are laid out by OPENED. */
 const AREA = ':is(#main-content-container, #right-sidebar)', OUT = ':not(.lk-editor *)';
 const PLAIN_SIDE = '#right-sidebar:not([data-lk-split]) .sidebar-item.item-type-page';   // a page in the sidebar, not one shown as the right half
-const PILLS = `${AREA} .ls-block .positioned-properties.block-below`;
+const PILLS = `${AREA} .ls-block .positioned-properties.block-below`, PILLS_AREA = `:is(#main-content-container, #right-sidebar) .ls-block .positioned-properties.block-below`;
 const TOASTS = '.ui__toaster-viewport', TOAST = `${TOASTS} .ui__toast`;
 const CALM = {
   /* The two rows at the top of a bullet's right-click menu left out (the owner, 29 November 2026: "remove the color from menu",
@@ -2525,7 +2581,19 @@ ${PILLS}${OUT} .bottom-property-pill:has(.empty-value):not(:focus-within) { disp
 ${PILLS}${OUT}:not(:has(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, .bottom-property-pill:focus-within, [data-lk-fill])) { height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
 ${AREA} .ls-block[haschild="false"]:not([data-collapsed="true"]):has(> .block-main-container .positioned-properties.block-below):not(:has(> .ls-block-content-indent .ls-properties-area)):not(:has(> .block-main-container .positioned-properties.block-below :is(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, [data-lk-fill])))${OUT} > .block-main-container > .block-control-wrap > .block-control { visibility: hidden !important; pointer-events: none !important; }
 ${PILLS}${OUT} .bottom-property-pill input.ui__input { field-sizing: content; width: auto !important; min-width: 3ch; max-width: 40ch; height: 24px !important; padding: 0 2px !important; border: 0 !important; box-shadow: none !important; outline: none !important; background: transparent !important; }
+/* A value that is a link (a day, a node, an address) goes to its page when pressed, and a property's line has no room beside it to
+   press for changing it, as a page's rows have (the owner, 30 November 2026: "I cannot edit the completed date once it is
+   set by clicking anywhere"). So a button of the plugin's own stands after such a value (valueButtons), with the icon a page's row has for it, faint, and only while
+   the pointer or the keys are on the property. Its slot is always there, so the line does not move as it comes. Logseq's own pencil,
+   drawn for days alone, is left out, so every value has the one. */
+${PILLS}${OUT} .bottom-property-pill { position: relative !important; }
+${PILLS}${OUT} .bottom-property-content { position: static !important; }   /* Logseq clips what sticks out of its value box: the pencil stands outside it, by the property */
 ${AREA} .ls-block .bottom-property-edit-icon${OUT} { display: none !important; }
+${PILLS}${OUT} .bottom-property-pill:has(> .lk-edit) { padding-right: 22px !important; }   /* a slot for the button, always: the line does not move as it comes, and nothing it holds is covered */
+${PILLS}${OUT} .bottom-property-pill > .lk-edit { position: absolute; right: 0; top: 50%; transform: translateY(-50%); margin: 0; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--lk-corner-round); background: none; color: var(--lk-off); opacity: 0; transition: opacity var(--lk-fade); cursor: pointer; }
+${PILLS}${OUT} .bottom-property-pill > .lk-edit svg { width: 14px; height: 14px; }
+${PILLS}${OUT} .bottom-property-pill:is(:hover, :focus-within) > .lk-edit, ${PILLS}${OUT} .bottom-property-pill > .lk-edit:is(:hover, :focus-visible) { opacity: 1; }
+${PILLS}${OUT} .bottom-property-pill > .lk-edit:hover { background: var(--lk-wash); color: var(--lk-text); }
 ${valueMark(`${PILLS}${OUT} .bottom-property-pill`, DAY, 'calendar', 'last')}`,
   /* The right sidebar, as it was before the rebuild (the owner, 25 November 2026: "the sidebar is not correctlt styled like pre 0.9
      version"; "you can keep same content of section in sidebar but remove asthetic stuff like shadow spacing lines, etc").
@@ -2913,5 +2981,5 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

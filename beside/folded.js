@@ -85,22 +85,8 @@ G.part({
        for the bullet it opened on; the fixed name stays on the line (data-lk-name), so a line hidden by name stays hidden. */
     const LINE = 'Hide or show the info at the end';
     G.touch.menuItem(LINE, asked => { if (asked?.uuid) toggle(asked.uuid); }, { page: false });
-    const relabel = () => {
-      const doc = G.host();
-      for (const row of doc.querySelectorAll('.ls-context-menu-content [role="menuitem"], .ui__context-menu-content [role="menuitem"]')) {
-        const was = row.dataset.lkName || row.textContent.replace(/\s+/g, ' ').trim();
-        if (was !== LINE) continue;
-        row.dataset.lkName = LINE;
-        const [uuid] = G.touch.actingBlocks();
-        const word = uuid && hidden(uuid) ? 'Show the info at the end' : 'Hide the info at the end';
-        const walker = doc.createTreeWalker(row, 4);   // the text inside the line, wherever Logseq put it
-        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-          const now = text.nodeValue.trim();
-          if ((now === LINE || /^(Hide|Show) the info at the end$/.test(now)) && now !== word) { text.nodeValue = text.nodeValue.replace(now, word); break; }
-        }
-      }
-    };
-    base.onStop(G.touch.watch(relabel, { at: '.ls-context-menu-content, .ui__context-menu-content' }));
+    const words = () => { const [uuid] = G.touch.actingBlocks(); return uuid && hidden(uuid) ? 'Show the info at the end' : 'Hide the info at the end'; };
+    G.touch.menuLineWords(base, LINE, words);   // the words are changed in the ground, which alone knows Logseq's menu
     base.onStop(G.touch.watch(draw));
     // What a folded bullet holds (statuses, days, files) is not changed by bullets' words alone (F88).
     base.onStop(G.touch.changed(what => { if (what?.words) return; held.clear(); draw(); }));

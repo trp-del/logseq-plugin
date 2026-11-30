@@ -10,6 +10,7 @@ G.part({
   start(base) {
     for (const key of Object.keys(SAID)) if (G.setting('calm-' + key) !== false) base.style('calm-' + key, G.touch.CALM[key]);
     // A page in the sidebar shows its properties open, and its name in the section's head opens it.
+    if (G.setting('calm-pills') !== false) G.touch.valueButtons(base);   // a button after a node, a day or a choice, in the quiet line of properties
     if (G.setting('calm-side') !== false) base.onStop(G.touch.sidePages());
     if (G.setting('calm-notices') !== false) base.onStop(G.touch.notices(G.look.NOTICE));
     if (G.setting('calm-left') !== false) base.onStop(G.touch.sideKinds({ favorite: G.read.favoriteKinds, recent: G.read.recentKinds }));
