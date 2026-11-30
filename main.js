@@ -30,12 +30,16 @@ async function main() {
      of sight, and once the parts have started and every piece they read for is in (at most 1.5 s), all of it is shown in one
      frame. */
   G.styles.wait();
-  const begun = G.touch.starting();
+  const begun = G.touch.starting(), t0 = Date.now();
   try {
     // What stands whichever parts run: the look's ground, the pieces of the node, and Logseq's editor asked for.
     const root = G.base('ground'); bases.push(root);
+    G.diagnose.watch(root);
+    G.diagnose.stopper(async () => { for (const base of bases.splice(0).reverse()) await base.stop(); });   // the comparison's plugin off
     root.style('look', G.look.faces() + G.look.TOKENS + G.look.PRESS + G.menu.CSS + G.undo.CSS + G.ask.CSS + G.line.CSS + G.node.CSS + G.listview.CSS + G.adding.CSS + G.pick.CSS + G.timeline.CSS + G.table.CSS + G.touch.OPENED + G.touch.MARKS + G.touch.MENDS + G.touch.FILL + G.empty.CSS);
-    if (!(await graphReady())) G.say('Logseq Plugin needs a DB graph open. It starts its parts anyway; if they stay empty, reload the plugin once the graph is open.', 'warning');
+    G.diagnose.mark('styles in');
+    const ready = await graphReady(); G.diagnose.mark('graph ready');
+    if (!ready) G.say('Logseq Plugin needs a DB graph open. It starts its parts anyway; if they stay empty, reload the plugin once the graph is open.', 'warning');
     // A promise the plugin let fall is said in the console with the plugin's name, never as a red box over the page.
     root.listen(window, 'unhandledrejection', event => { console.error('Logseq Plugin: a step failed', event.reason); event.preventDefault(); });
     G.touch.editor.start(); root.onStop(() => G.touch.editor.stop());
@@ -45,13 +49,17 @@ async function main() {
     G.node.once(root);
     root.onStop(G.touch.goes());
     G.touch.addresses(root);
+    G.diagnose.mark('parts starting');
     for (const part of G.parts) {
-      if (!G.on(part.key)) continue;
-      const base = G.base(part.key); bases.push(base);
-      try { await part.start(base); if (part.stop) base.onStop(() => part.stop()); G.started.push(part); }
-      catch (error) { console.error(`Logseq Plugin: ${part.title} could not start`, error); G.say(`${part.title} could not start. The other parts run.`, 'warning'); await base.stop(); }
+      if (!G.on(part.key)) { G.diagnose.part(part, 'off'); continue; }
+      const base = G.base(part.key); bases.push(base); const began = Date.now();
+      try { await part.start(base); if (part.stop) base.onStop(() => part.stop()); G.started.push(part); G.diagnose.part(part, 'started', Date.now() - began); }
+      catch (error) { G.diagnose.part(part, 'failed', Date.now() - began, error); console.error(`Logseq Plugin: ${part.title} could not start`, error); G.say(`${part.title} could not start. The other parts run.`, 'warning'); await base.stop(); }
     }
+    G.diagnose.mark('parts started');
     await begun.settle();
+    G.diagnose.mark('settled');
+    G.diagnose.start(Date.now() - t0, true);
   } finally { begun.show(() => G.styles.show()); }   // whatever failed, nothing stays out of sight
 }
 logseq.ready(main).catch(error => console.error('Logseq Plugin: could not start', error));

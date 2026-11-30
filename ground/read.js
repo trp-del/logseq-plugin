@@ -95,7 +95,11 @@
    its Recycle: a deleted bullet is gone from the graph with what was under it. Tried 27 November 2026.) */
 (function () {
 const G = window.PluginDoor, W = G.words, D = G.days;
-const q = async query => { const rows = await logseq.DB.datascriptQuery(query); return Array.isArray(rows) ? rows : []; };
+const q = async query => {
+  const t = performance.now();
+  try { const rows = await logseq.DB.datascriptQuery(query); G.clock('datascriptQuery', performance.now() - t); return Array.isArray(rows) ? rows : []; }
+  catch (error) { G.clock('datascriptQuery', performance.now() - t, true); throw error; }
+};
 const isId = v => Number.isSafeInteger(v) && v > 0;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const bare = value => String(value ?? '').replace(/^:/, '');
