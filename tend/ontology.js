@@ -454,6 +454,7 @@ G.part({
         const uuid = row.dataset.uuid, values = take => G.moving ? [{ word: 'Move values…', take }] : [];
         if (!isTag(row)) { const lines = values(async () => { const prop = [...(await G.read.properties()).values()].find(one => one.uuid.toLowerCase() === uuid); if (prop) G.moving?.ask(holder, { from: prop.ident }); }); return lines.length ? [{ gap: true }, ...lines] : []; }
         return [{ gap: true }, ...values(async () => { const tag = [...(await G.read.tags()).values()].find(one => one.uuid === uuid); if (tag) G.moving?.ask(holder, { tag: { id: tag.id, title: tag.title } }); }),
+          { word: 'Add child tag…', take: () => child(at, uuid) },
           { word: 'Move under…', take: () => under(at, [uuid]) },   // the same word and the same list as the row of actions
           ...((info.get(uuid)?.depth || 0) > 0 ? [{ word: 'Move to the top', take: () => move(uuid, '') }] : [])];
       };
@@ -710,6 +711,25 @@ G.part({
         }
         clear();
       });
+      /* A new tag made under this one: its name is typed in a menu at the row, and Enter or the + line makes it. A name that is a
+         tag already is shown instead of made twice. The Undo arrow beside the new tag takes back both writes (made, put under). */
+      const child = async (at, uuid) => {
+        const { tags, byUuid } = await fresh(), parent = byUuid.get(uuid);
+        if (!parent) return;
+        const make = words => once_('The tag could not be made', async made => {
+          const name = String(words || '').trim();
+          if (!name) return;
+          const there = [...tags.values()].find(tag => tag.title.trim().toLowerCase() === name.toLowerCase());
+          if (there) { G.say(`There is a tag named ${there.title} already`, 'info'); showTag(there); return; }
+          const made_ = await G.write.newTag(name), fresh_ = typeof made_ === 'object' ? made_ : { uuid: made_, steps: 1 };
+          if (!fresh_.uuid) throw new Error('Logseq made no tag');
+          made.steps += fresh_.steps ?? 1; made.at = String(fresh_.uuid).toLowerCase();
+          made.said = () => [['', 'Made '], ['tag', name], ['', ' under '], ['tag', parent.title]];
+          made.steps += await G.write.moveTag(made.at, parent.uuid, []);
+          if (G.folds.shut(parent.title)) G.folds.set(parent.title, false);   // the new tag shows under its parent at once
+        });
+        G.menu(at, [{ group: `New tag under ${parent.title}` }], { find: 'Name of the new tag', make: words => ({ word: `New tag “${words}” under ${parent.title}`, take: () => make(words) }), enter: make });
+      };
       // Under a tag chosen from the whole tree, or to the top. The picked tags, and the tags under them, are not offered.
       const under = async (at, uuids) => {
         const { tags, byUuid } = await fresh(), moving_ = uuids.map(uuid => byUuid.get(uuid)).filter(Boolean);

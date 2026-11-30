@@ -597,7 +597,7 @@ tag's bullet down along the tags under it, as Logseq's own outline has. Each tag
 many nodes stand under it, its own and those of the tags below it. With the keys on a tag, Tab
 puts it under the tag above it at its level and Shift-Tab takes it out one level, as in any outline (on the page, where every
 top tag heads an area of its own, a top tag goes under the top tag before it, as in the sidebar); its right-click menu has
-Move values…, Move under… (the same list as the row of actions) and Move to the top. A move is written at once, and only what changes
+Move values…, Add child tag… (type a name, Enter: a new tag made under it, shown at once, its parent unfolded; a name that is a tag already shows that tag instead; the Undo arrow takes back both writes), Move under… (the same list as the row of actions) and Move to the top. A move is written at once, and only what changes
 is written: one step of Logseq's Undo to or from the top, two from under one tag to under another, none (and no Undo arrow)
 where the tag already stands there; the arrow takes back as many as were made. The selected tag shows its lines to the tags it is joined with (and those of the tags under it): a tag is
 joined to another when its nodes hold, under one of your properties, nodes of the other. The lines are drawn as the released
@@ -811,6 +811,45 @@ afterwards. **Save as file…** asks for a folder, names the file after the page
 2.md") and shows it in the Finder. In Markdown, pictures and files are named by their path in the graph's `assets` folder and
 are not copied.
 
+### Diagnostics (`beside/diagnose.js`, its shape and score in `core/diagnose.js`, gathered by `ground/diagnose.js`)
+
+Two commands in the command palette: **Diagnostics: copy report for an LLM** and **Diagnostics: save report as file**. Each makes
+one Markdown report of the plugin's health as a whole, to paste to a language model, with a note at its top telling the model how
+to read it (a sample: `shots/diagnostic-report.md`). In order:
+
+- **What looks wrong**, then a **health score** out of 100 with a grade: five areas (Start 25, Compatibility 20, Errors 20,
+  Speed 20, Responsiveness 15), each rule that took points saying why;
+- the **start timeline**: when the plugin began watching, its look went in, the graph answered, the parts began and ended, and the
+  page settled, in ms from the moment the plugin's frame began to load;
+- **timing since the start**: every read of the graph and every write by its name in `ground/read.js` and `ground/write.js`,
+  every command, and every query to Logseq, each with calls, failures, p50, p95, max and total;
+- a short **benchmark**, run with the report: the reads every list draws from, cold and kept, and Logseq's own round trip;
+- **responsiveness and resources**: how late a 500 ms tick came (the page's stalls), long tasks on Logseq's page since the
+  plugin started, the page's memory, the plugin's elements, style sheets, listeners and stored keys;
+- **your ontology's shape**, counts only: tags, depth, tags under several tags, loops, properties by kind;
+- the versions and window, the graph as counts, each part (started, failed or off), the settings, what the plugin relies on in
+  Logseq's page, read-only self-tests, where it showed notices and met errors; then all of it again as JSON.
+
+**Diagnostics: compare with the plugin off** (about 40 seconds; leave Logseq alone meanwhile) gives the plugin's cost to Logseq
+itself. The same ordinary work is timed twice, after an untimed warm round: opening the journals, the page you were on and your
+largest page (each until Logseq's main view is still, the median of three), ten of Logseq's smallest queries, and eight idle
+seconds (stalls, long tasks), then the page's elements and memory. First with every part running, then with every part stopped as
+when Logseq unloads the plugin; the plugin then loads itself again and says the comparison is done. The next report shows each
+row on and off and what the plugin adds, and the Speed area loses points where a page opens more than 100 ms slower. The result is
+kept on this computer as numbers only; the names of the pages visited are used to go there and never kept.
+
+The timing is kept from the start, so a report made after some use says more than one made at once. Logseq's own query call is not
+wrapped (its plugin API refuses every query once it is: tried, 30 November 2026); `ground/read.js` tells the frame's clock
+(`G.clock`) instead.
+
+**Private by construction, so nothing needs reading before it is shared.** Nothing that came from outside is copied in as words:
+each line is a number, a yes or no, a fixed phrase from the plugin's code, or a place in the plugin's own files (`ground/touch.js:120`).
+The graph is counts only, never a page's name, a bullet's words or the graph's name. A setting that holds words or a list shows only
+its size; only the plugin's own settings are listed. A notice is kept as where in the code it was said, not its words. An error is
+kept as its kind (`TypeError`…), the JavaScript engine's own fixed phrase when it is one ("Cannot read properties of undefined",
+the name inside left out), and where in the plugin it was thrown and said; any other words it carried are withheld. Other plugins
+are a count. `test/diagnose.test.js` plants private words in every place the report reads from and fails if any reaches it.
+
 ### Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`)
 
 The Alfred workflow in `alfred/` (its own README says what its panels do) asks the plugin through Logseq's HTTP APIs server,
@@ -877,7 +916,7 @@ Only what you do, where you do it. Into the graph:
 - **A page's place**: a page's tag changed from the path at its title; a tag put under another from its Parent line.
 - **While you write**: the sure values, on leaving a bullet; a web address typed without http:// made a link in the bullet's
   own words; a new tag put under another, and a new page given a tag, from the two questions.
-- **Ontology**: a new tag; a tag moved (Tab, Shift-Tab, Move up a level, Move under…, Move to the top); tags or properties
+- **Ontology**: a new tag, at the top or under a tag (Add child tag…); a tag moved (Tab, Shift-Tab, Move up a level, Move under…, Move to the top); tags or properties
   merged, renamed or deleted (a merge of tags also changes the links to the merged tag, in values and in words, and moves the
   bullets on its page to the kept tag's page); a property put on a tag or taken off, and the tags a property's values must
   have.
@@ -946,6 +985,16 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 
 
 ### Added in 0.9.0
+
+- **Diagnostics** (command palette): **Diagnostics: copy report for an LLM** and **Diagnostics: save report as file** make one Markdown report of the plugin's health to paste to a language model: what looks wrong, a health score out of 100 over five areas, the start timeline, every read, write, command and query timed since the start, a short benchmark, responsiveness, memory and the plugin's footprint, the ontology's shape, parts, self-tests and errors by `file:line`. Private by construction: no words from the graph, the console or a notice reach it (`test/diagnose.test.js` checks this).
+- **Diagnostics: compare with the plugin off** (about 40 s): the same ordinary work timed with the plugin on and off, and the plugin's cost to Logseq shown row by row in the next report.
+- **Ontology: Add child tag…** in a tag's right-click menu: type a name, and the new tag is made under it; the Undo arrow takes it back.
+
+### Added in 0.9.1
+
+- **Diagnostics, fixed:** the report reads the plugin's version and the other plugins from Logseq's whole list (a copy installed from a release said `?` and `-1`), counts only the plugin's own keys in local storage (with their size; Logseq's own were counted too), and leaves out Diagnostics' own notices.
+
+### Added in 0.10.0
 
 - **Derived relations** in a list's tab row (`node/followed.js`, `core/through.js`): an arrow from the list's kinds, a ƒ with the count of what could be looked at, a looked-at relation as a dotted tab with a + to keep it, kept tabs on this computer (right-click: Remove), and a line under the tabs saying how it comes about. Off until a **Happenings root tag** is named in settings; with none, pages are as they were.
 - **Development:** `real.js` checks the tab row's flow; `ground/read.js` gains `holdersOfMany`.

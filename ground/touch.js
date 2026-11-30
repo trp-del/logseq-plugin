@@ -2981,5 +2981,65 @@ function slide(from, to, ms, ease) {
   return { done, drop() { for (const one of played) one.cancel(); } };
 }
 const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-G.touch = { TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+/* What the plugin reads of Logseq's own page and its calls, for the diagnostic report (beside/diagnose.js). facts() answers what the
+   page and window are; probes() answers a list of { name, ok, detail, needed }: each thing the plugin stands on, found or not, so
+   that a Logseq update that moved one shows as a name in the report. Nothing here reads a page's words. */
+async function facts() {
+  const out = { canDraw: true, theme: '', window: '', system: '', language: '', app: '', installedFrom: '' };
+  try { out.app = String((await logseq.App.getInfo?.('version')) || (await logseq.App.getInfo?.())?.version || ''); if (!/^[\w.+-]{1,32}$/.test(out.app)) out.app = '?'; } catch (error) { out.app = ''; }
+  try {
+    const doc = host(), view = doc.defaultView;
+    out.theme = /^(light|dark)$/.test(doc.documentElement.dataset.theme || '') ? doc.documentElement.dataset.theme : doc.documentElement.classList.contains('dark') ? 'dark' : '?';
+    out.window = `${view.innerWidth}x${view.innerHeight} @${view.devicePixelRatio}`;
+    out.system = `${/^[\w ]{1,20}$/.test(view.navigator.platform || '') ? view.navigator.platform : '?'}; ${(view.navigator.userAgent.match(/(Electron|Chrome)\/[\d.]+/g) || []).join(' ')}`;
+    out.language = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(view.navigator.language || '') ? view.navigator.language : '?';
+  } catch (error) { out.canDraw = false; }
+  // This plugin and the others Logseq runs, from Logseq's whole list: one installed from a release is not among the folder ones.
+  try { const all = host().defaultView.LSPluginCore?.registeredPlugins, own = all?.get(logseq.baseInfo?.id); out.version = String(own?.options?.version || logseq.baseInfo?.version || ''); out.others = all ? all.size - 1 : null; } catch (error) { out.others = null; }
+  out.installedFrom = String(location.protocol).replace(':', '') + (/\/plugins\/|\.logseq\//.test(location.pathname) ? ' (installed)' : ' (folder or other)');
+  return out;
+}
+function probes() {
+  const out = [], has = (name, found, detail = '', needed = true) => out.push({ name, ok: !!found, detail: found ? '' : detail, needed });
+  let doc = null; try { doc = host(); } catch (error) { has('Logseq’s own document', false, 'not reachable from the plugin’s frame'); return out; }
+  const view = doc.defaultView, E = (() => { try { return logseq.Experiments; } catch (error) { return null; } })();
+  has('main content (#main-content-container)', doc.querySelector('#main-content-container'), 'the page area Logseq draws in');
+  has('right sidebar (#right-sidebar)', doc.querySelector('#right-sidebar'), 'the sidebar', false);
+  has('a page’s blocks (.ls-block[blockid])', doc.querySelector('.ls-block[blockid]'), 'no block on screen now; open a page and run again', false);
+  has('command palette registration', logseq.App?.registerCommandPalette, 'logseq.App.registerCommandPalette');
+  has('LSPluginCore (plugin list, updater)', view.LSPluginCore, 'needed by Update plugins');
+  has('Experiments.React', E?.React, 'needed to draw lists and the Ontology');
+  has('Experiments.Components.Editor', E?.Components?.Editor, 'needed to open a node in place');
+  has('Experiments.registerRouteRenderer', E?.registerRouteRenderer, 'needed for the plugin’s own pages');
+  has('Experiments.registerSidebarRenderer', E?.registerSidebarRenderer, 'needed for the sidebar sections');
+  has('Experiments.registerDaemonRenderer', E?.registerDaemonRenderer, 'needed to open a node in place');
+  has('DB.datascriptQuery', logseq.DB?.datascriptQuery, 'logseq.DB.datascriptQuery');
+  has('clipboard', view.navigator?.clipboard?.writeText, 'the report can be saved as a file instead', false);
+  has('plugin styles on the page', doc.querySelector('style[id^="lk-style-"]'), 'the plugin’s look is not on Logseq’s page');
+  return out;
+}
+// How much of Logseq's page is the plugin's: its elements, its sheets and their size, and the page's whole count beside them.
+function footprint() {
+  try {
+    const doc = host(), sheets = [...doc.querySelectorAll('style[id^="lk-"]')];
+    return { pageElements: doc.getElementsByTagName('*').length, pluginElements: doc.querySelectorAll('[class*="lk-"]').length, sheets: sheets.length, sheetKB: Math.round(sheets.reduce((n, el) => n + el.textContent.length, 0) / 1024),
+      frames: doc.querySelectorAll('iframe').length, ...(() => { try { const at = stored(), mine = []; for (let i = 0; i < at.length; i++) { const key = at.key(i); if (/^lk[.-]/.test(key || '')) mine.push(key); } return { storedKeys: mine.length, storedKB: Math.round(mine.reduce((n, key) => n + key.length + (at.getItem(key) || '').length, 0) / 512) }; } catch (error) { return { storedKeys: null }; } })() };   // only the plugin's own keys (lk.…): Logseq keeps its own beside them; KB at two bytes a letter
+  } catch (error) { return {}; }
+}
+/* A visit timed, for the diagnostic comparison: go() is called, and the time runs until Logseq's main view has been still for
+   300 ms (at most 6 s); answers the ms to the last change, or null where it never changed. route() and back(route) keep and
+   restore where the main view was. */
+async function visitTime(go) {
+  const doc = host(), main = doc.querySelector('#main-content-container') || doc.body, view = doc.defaultView;
+  return new Promise(done => {
+    const t0 = performance.now(); let last = null, quiet = null;
+    const end = () => { seen.disconnect(); view.clearTimeout(quiet); view.clearTimeout(cap); done(last == null ? null : last - t0); };
+    const seen = new view.MutationObserver(() => { last = performance.now(); view.clearTimeout(quiet); quiet = view.setTimeout(end, 300); });
+    seen.observe(main, { childList: true, subtree: true, characterData: true });
+    const cap = view.setTimeout(end, 6000); quiet = view.setTimeout(end, 1200);   // nothing changes at all: done after 1.2 s
+    Promise.resolve(go()).catch(end);
+  });
+}
+const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
+G.touch = { facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
