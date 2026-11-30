@@ -574,7 +574,7 @@ tag's bullet down along the tags under it, as Logseq's own outline has. Each tag
 many nodes stand under it, its own and those of the tags below it. With the keys on a tag, Tab
 puts it under the tag above it at its level and Shift-Tab takes it out one level, as in any outline (on the page, where every
 top tag heads an area of its own, a top tag goes under the top tag before it, as in the sidebar); its right-click menu has
-Move values…, Move under… (the same list as the row of actions) and Move to the top. A move is written at once, and only what changes
+Move values…, Add child tag… (type a name, Enter: a new tag made under it, shown at once, its parent unfolded; a name that is a tag already shows that tag instead; the Undo arrow takes back both writes), Move under… (the same list as the row of actions) and Move to the top. A move is written at once, and only what changes
 is written: one step of Logseq's Undo to or from the top, two from under one tag to under another, none (and no Undo arrow)
 where the tag already stands there; the arrow takes back as many as were made. The selected tag shows its lines to the tags it is joined with (and those of the tags under it): a tag is
 joined to another when its nodes hold, under one of your properties, nodes of the other. The lines are drawn as the released
@@ -870,7 +870,7 @@ Only what you do, where you do it. Into the graph:
 - **A page's place**: a page's tag changed from the path at its title; a tag put under another from its Parent line.
 - **While you write**: the sure values, on leaving a bullet; a web address typed without http:// made a link in the bullet's
   own words; a new tag put under another, and a new page given a tag, from the two questions.
-- **Ontology**: a new tag; a tag moved (Tab, Shift-Tab, Move up a level, Move under…, Move to the top); tags or properties
+- **Ontology**: a new tag, at the top or under a tag (Add child tag…); a tag moved (Tab, Shift-Tab, Move up a level, Move under…, Move to the top); tags or properties
   merged, renamed or deleted (a merge of tags also changes the links to the merged tag, in values and in words, and moves the
   bullets on its page to the kept tag's page); a property put on a tag or taken off, and the tags a property's values must
   have.
