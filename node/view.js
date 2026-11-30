@@ -24,7 +24,7 @@ const seen = G.touch.keptParts('lk.seen');
 const reads = store('lk.reads', {}), oneEnd = store('lk.one-end', []);   // how a property reads on the pages it points to, by the person; the properties not listed there at all
 const viewOf = key => views.get()[key] || {};
 const setView = (key, change) => { const next = { ...viewOf(key), ...change }; for (const name of Object.keys(next)) if (!next[name]) delete next[name]; const all = { ...views.get() }; if (Object.keys(next).length) all[key] = next; else delete all[key]; views.set(all); };
-const VIEWED = new Set(['property', 'mentions', 'due']);
+const VIEWED = new Set(['property', 'mentions', 'due', 'through']);
 // What a place keeps for its lists while it stands: the kind in force in each, the words being found, what is being picked.
 function state(uuid) {
   const last = Number(seen.get(uuid, 0)) || 0;
@@ -121,6 +121,7 @@ function viewItems(state, box, at) {
     { word: 'Date', sub: [...choose('Date', 'date', [['', 'Date or journal'], ...offers.dates.map(name => [name, name === 'Journal' ? 'The day it is written on' : name, name === 'Journal' ? '' : 'prop']), ['none', 'No date']]),
       { gap: true }, ...dayPlaces(now.at === 'start', start => set({ at: start ? 'start' : '' }))] },
     ...(list.kind === 'property' ? [{ gap: true }, ...ofName(state, box, at)] : []),   // a property's list: how it reads back, and hiding it where it points
+    ...G.followed.items(state, box, at),   // a list followed one step further: follow it, which roles, stop (node/followed.js)
     { gap: true },
     { word: picking ? 'Stop picking' : 'Pick nodes', take: () => { if (picking) { view.picking.delete(key); view.picked.delete(key); } else view.picking.add(key); state.redraw(); if (!picking) box.querySelector(':scope > .lk-list-head .lk-tick-all')?.focus({ preventScroll: true }); } },   // the keys go to the head's tick box, so Escape ends the picking at once
     ...(at0 > 0 || (at0 >= 0 && at0 < keys.length - 1) ? [{ gap: true }] : []),

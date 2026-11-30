@@ -885,3 +885,45 @@ test('groups made in 0.5.17 are carried over once, for their graph, only where n
   assert.equal(groups.carry(undefined, { list: [] }), null);
   assert.equal(groups.carry(undefined, 'broken'), null);
 });
+
+// ---- core/through.js: what a list can follow one step further ----
+const through = require('../core/through.js');
+{
+  const T = new Map([[10, 'Ordered by'], [11, 'Consulted by'], [12, 'Works at']].map(([id, title]) => [`ident${id}`, title]));
+  const input = {
+    // members 1, 2 (clinicians); holders 100-104 name them; 200 is no happening (a person); 300 is the page's own
+    holders: [[100, 'ident10', 1], [101, 'ident10', 1], [102, 'ident11', 1], [102, 'ident10', 2], [103, 'ident11', 2], [200, 'ident12', 1], [300, 'ident10', 1], [104, 'ident10', 9]],
+    tagsOf: new Map([[100, [5]], [101, [5]], [102, [6]], [103, [6]], [104, [7]], [200, [8]], [300, [5]]]),
+    happen: new Set([5, 6]), titles: T, skip: new Set([300]),
+  };
+  test('a list can follow the happenings that name its nodes in a role, the roles the most first', () => {
+    const got = through.offer(input);
+    assert.deepEqual(got.roles.map(r => [r.title, r.n]), [['Ordered by', 3], ['Consulted by', 2]]);
+    assert.equal(got.total, 4);   // 100, 101, 102, 103: each once, though 102 holds two roles
+  });
+  test('nothing offered where no happening names a member, or none is a happening, or the root is not named', () => {
+    assert.equal(through.offer({ ...input, holders: [[200, 'ident12', 1]] }), null);
+    assert.equal(through.offer({ ...input, happen: new Set() }), null);
+    assert.equal(through.offer({ holders: [] }), null);
+    assert.equal(through.offer({ ...input, skip: new Set([100, 101, 102, 103, 104, 300]) }), null);
+  });
+  test('rows: each happening once, with every role it names a member in; chosen roles narrow it', () => {
+    const all = through.rows(input);
+    assert.deepEqual(all.map(r => r.id), [100, 101, 102, 103]);
+    assert.deepEqual(all.find(r => r.id === 102).under.map(u => [u.label, u.member]), [['Ordered by', 2], ['Consulted by', 1]]);
+    assert.deepEqual(through.rows(input, ['ident11']).map(r => r.id), [102, 103]);
+    assert.deepEqual(through.rows(input, ['ident11']).find(r => r.id === 102).under.map(u => u.label), ['Consulted by']);
+    assert.deepEqual(through.rows(input, []).map(r => r.id), [100, 101, 102, 103]);   // none chosen is all of them
+  });
+  test('rules: followed under roles, changed, taken away; a broken record is let go', () => {
+    let rules = through.follow([], 'prop:a', ['x', 'x', 'y']);
+    assert.deepEqual(rules, [{ key: 'prop:a', roles: ['x', 'y'] }]);
+    assert.deepEqual(through.rule(rules, 'prop:a'), ['x', 'y']);
+    assert.equal(through.rule(rules, 'prop:b'), null);
+    rules = through.follow(rules, 'prop:a', ['y']);
+    assert.deepEqual(rules, [{ key: 'prop:a', roles: ['y'] }]);
+    assert.deepEqual(through.unfollow(rules, 'prop:a'), []);
+    assert.deepEqual(through.unfollow([null, { key: 5 }, { key: 'k', roles: 'no' }, { key: 'ok', roles: [] }], 'zz'), [{ key: 'ok', roles: [] }]);
+    assert.deepEqual(through.rule('not a list', 'k'), null);
+  });
+}

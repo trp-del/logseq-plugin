@@ -358,7 +358,7 @@ function follow(fn) {
   return () => { off(); view.clearTimeout(timer); timer = 0; held = null; };
 }
 // The nodes a list shows words of: its rows, and the bullets its mentions sit under (read again only when one of them may have changed, F88).
-const shownIn = state => (state.last?.[0] || []).flatMap(list => list.rows.flatMap(row => [row.uuid, ...(row.where || []).map(step => step.uuid)])).filter(Boolean);
+const shownIn = state => (state.last?.[0] || []).flatMap(list => list.rows.flatMap(row => [row.uuid, ...(row.where || []).map(step => step.uuid), ...(row.under || []).map(step => step.uuid)])).filter(Boolean);
 function listing(el, read, opts = {}) {
   const state = { el, read, next: opts.next || null, all: new Set(), turn: 0, hits: 0, draft: null, ticks: opts.ticks || null, press: opts.press || null, leaves: opts.leaves || null, left: new Set(), rolls: false, dayStart: opts.dayStart || null, few: opts.few || 10, none: opts.none || '', add: !!opts.add, key: opts.key || null, more: opts.more || null, view: opts.view || null, last: null };
   state.redraw = () => { if (state.last && el.isConnected) draw(state, ...state.last); };
@@ -407,7 +407,7 @@ function related(el, uuid, from = '') {
     const besides = ids => Promise.all([G.read.held(ids), G.read.where(ids), G.read.withLines(ids)]);
     const [pointing, dues] = await Promise.all([G.read.pointingAt(node.id, besides), node.day ? G.read.dues(node.day) : []]);
     const hidden = new Set(G.listview.hidden()), named = G.listview.named();
-    const made = L.lists({ ...pointing, dues, own: node.day || 0 }).filter(list => !(list.kind === 'property' && hidden.has(list.prop.ident)));
+    const made = await G.followed.add(L.lists({ ...pointing, dues, own: node.day || 0 }).filter(list => !(list.kind === 'property' && hidden.has(list.prop.ident))), node);   // a list followed one step further stands above its own (node/followed.js)
     let [held, sits, lined] = pointing.also || [new Map(), new Map(), null];
     const late = made.flatMap(list => list.rows.map(row => row.id)).filter(id => !held.has(id));   // what Logseq's dates put on a day
     if (late.length) held = new Map([...held, ...await G.read.held(late)]);
@@ -524,8 +524,8 @@ function draw(state, made, names, statuses) {
        A property's list has its head on two lines, as the plugin before the rebuild drew it (the owner, 25 November 2026: "I
        prefer the two line of oriiginal"): the property's mark and name on the first, and under it the count with its kind in
        the words' own face, the + and the days. A list of one node has nothing to count, so its head is the first line alone. */
-    const said = list.said || list.tag || '', via = list.kind === 'property', made = G.listview.shape(state, list, names, today);
-    const plus = state.add && via ? `<button type="button" class="lk-plus" title="Add a ${G.esc(list.one || 'node')}" aria-label="Add a ${G.esc(list.one || 'node')}">${G.touch.icon('plus', 14)}</button>` : '';   // on a list of several kinds too: the new node gets the kind most of them are
+    const said = list.said || list.tag || '', prop = list.kind === 'property', via = prop || list.kind === 'through', made = G.listview.shape(state, list, names, today);
+    const plus = state.add && prop ? `<button type="button" class="lk-plus" title="Add a ${G.esc(list.one || 'node')}" aria-label="Add a ${G.esc(list.one || 'node')}">${G.touch.icon('plus', 14)}</button>` : '';   // on a list of several kinds too: the new node gets the kind most of them are
     const lined = via || (made && list.count);   // two lines: what the list is, then what it holds
     const first = lined ? `<span class="${via || list.kind === 'due' ? 'lk-prop' : 'lk-plain'}">${G.esc(list.name)}</span>${list.count ? '' : plus}` : '';
     const name = made && list.count ? G.listview.head(state, list, made, plus, today) : via ? (list.count ? `<span class="lk-said">${G.esc(list.tag ? said : `${said} nodes`)}</span>${plus}` : '')
@@ -618,7 +618,7 @@ function hit(words, want) {
   for (const old of words.querySelectorAll('mark.lk-hit')) old.replaceWith(...old.childNodes);   // marks of letters typed before go first
   words.normalize();
   const doc = words.ownerDocument, walk = doc.createTreeWalker(words, 4), nodes = [];
-  for (let node; (node = walk.nextNode());) if (!node.parentElement.closest('.lk-tag, .lk-tell, .lk-lacks, .lk-sits')) nodes.push(node);
+  for (let node; (node = walk.nextNode());) if (!node.parentElement.closest('.lk-tag, .lk-tell, .lk-lacks, .lk-sits, .lk-under')) nodes.push(node);
   // Every typed word found in a stretch of the words is marked, each once and none over another: the places come from the
   // deciding piece (core/search.js marks), taken from the end so the places before stay true.
   for (const node of nodes) for (const [at, length] of G.search.marks(node.textContent, want).reverse()) {

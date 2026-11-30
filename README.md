@@ -131,6 +131,21 @@ said, and its line stays.
 Everything inside an opened node is Logseq's own: its words, bullets, properties, menus and keys. How it is laid out, and how
 a node it points at is opened under it, is under "An opened node, and digging" below.
 
+### A list followed one step further (`node/followed.js`, decided in `core/through.js`)
+
+Off until a tag is named in the setting **Happenings root tag** (Plugin settings; for example Occurent). Every tag under it is a
+happening. With none named nothing is read, offered or drawn, and every page is as it was.
+
+On a list of nodes (Employer of: the people who work at City of Hope), other nodes, the happenings, may hold one of those nodes
+under a property (Ordered by, Consulted by). Where some do, the list's menu has **Follow what they took part in**, saying how many
+happenings name them and under which roles (each with its count). A press on **In every role**, or on one role, puts a list
+of its own above the list: **Through Employer of**, the happenings newest first, each row saying under it the role and the node
+("Ordered by Pashtoon Kasi", a press goes there). It reads as any list does: kinds, timeline, group by, find, a row opening in
+place. Its own menu has **Roles included…** (tick or untick a role) and **Stop following**. What is followed is kept for the
+list's property, so it stands on every page that list stands on. It follows one step, never more; a list none of whose nodes a
+happening names offers nothing, and a happening that is already a row of the list, or is the page itself, is not listed again.
+Nothing is written to the graph.
+
 ### The marks, and what has just changed (`ground/look.js`, `ground/touch.js`, `node/undo.js`)
 
 - A node's bullet is Logseq's own, with Logseq's ring round it where the node holds lines that are folded away. A tick box
@@ -878,7 +893,7 @@ Outside the graph, the plugin keeps:
   window's choices.
 - **In Logseq's window, on this Mac** (its local storage): the lists and groups you fold, and the Relations you fold on a page;
   what each property's list was set to in its menu (grouped, sorted, its timeline, its day and where the day stands), how a
-  property reads back, the lists hidden where they point, and the order of a page's lists; when each page was last opened, for
+  property reads back, the lists hidden where they point, the lists followed one step further (and their roles), and the order of a page's lists; when each page was last opened, for
   "2 new" (the 300 last opened); the tags folded in every outline of tags, Ontology's among them; Ontology's History, for 30 days; Ontology's property groups for each graph (their names, how they nest
   and which properties each holds); the lines of Move
   values, with what each node held before the move, until Done; how Todo is grouped and sorted, the statuses it leaves out and

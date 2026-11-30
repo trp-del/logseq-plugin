@@ -63,6 +63,8 @@
      read.folded(uuids)       what each folded node holds under it: uuid -> { task, done, image, pdf, video, file, due, bare } (tasks
                               open and done at any depth, files right under it, the nearest day an open task is due; bare:
                               true where unfolding it would show nothing, no bullet under it and no property drawn under it)
+     read.holdersOfMany(ids)  who holds any of those nodes under one of the person's properties, in one question: [[holder id,
+                              property ident (bare), member id]]
      read.hiddenEmpties(uuid) the properties its tags give a node that Logseq hides while empty and the node has nothing in:
                               [prop] by name (the props of read.schema)
      read.schema()            { props: ident -> { ident, title, type, hidden, at, range: [tag id], many }, byTag: tag id -> [ident] }
@@ -204,6 +206,14 @@ async function holdersOf(id, more = '', all = false) {   // all: those on a page
   if (!idents.length) return [];
   try { return await q(`[:find ?b ?attr ?u :where (or-join [?b ?attr] ${idents.map(ident => `(and [?b :${ident} ${id}] [(ground :${ident}) ?attr])`).join(' ')}) [?b :block/uuid ?u] ${more} ${all ? '' : LIVE}]`); }
   catch (error) { return q(`[:find ?b ?attr ?u :where [?b ?attr ${id}] [?prop :db/ident ?attr] [(namespace ?attr) ?ns] [(= ?ns "user.property")] [?b :block/uuid ?u] ${more} ${all ? '' : LIVE}]`); }
+}
+/* Who holds any of some nodes under one of the person's properties, in one question: [[holder id, property ident, member id]]
+   (the ident bare). What a list's nodes are named by: core/through.js decides which of the holders are happenings. */
+async function holdersOfMany(ids) {
+  const some = [...new Set(ids)].filter(isId);
+  if (!some.length) return [];
+  const rows = await q(`[:find ?b ?a ?v :where ${among('?v', some)} [?b ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")] ${LIVE}]`);
+  return rows.map(([b, a, v]) => [b, bare(a), v]).filter(([, ident]) => MINE.test(ident));
 }
 // The name of the property under which one node holds another, '' when it holds it under none (a link in its words).
 async function heldUnder(node, value) {
@@ -952,5 +962,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { hiddenEmpties, taskEmpties, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { holdersOfMany, hiddenEmpties, taskEmpties, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();
