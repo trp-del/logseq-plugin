@@ -208,7 +208,7 @@ function markdown(data, now = new Date()) {
     ['memory of Logseq’s page, first / now / peak', rt.memory?.nowMB != null ? `${rt.memory.firstMB} / ${rt.memory.nowMB} / ${rt.memory.peakMB} MB` : 'not measured'],
     ['elements on Logseq’s page / of them the plugin’s', `${fp.pageElements ?? '?'} / ${fp.pluginElements ?? '?'}`],
     ['plugin style sheets', fp.sheets != null ? `${fp.sheets}, ${fp.sheetKB} KB` : '?'], ['frames on the page', fp.frames ?? '?'],
-    ['listeners the parts hold', rt.base?.listeners ?? '?'], ['keys the plugin keeps in local storage', fp.storedKeys ?? '?']]), '');
+    ['listeners the parts hold', rt.base?.listeners ?? '?'], ['keys the plugin keeps in local storage', fp.storedKeys == null ? '?' : `${fp.storedKeys}, ${fp.storedKB ?? '?'} KB`]]), '');
   const o = data.ontology || {};
   out.push('## Your ontology’s shape (counts only)', '', o.error ? `Could not be read: ${errorWords(o.error)}` : table(['what', 'value'], [['tags', o.tags], ['at the top', o.top], ['deepest level', o.deepest], ['tags under more than one tag', o.severalParents],
     ['loops', o.loops], ['most tags under one tag', o.widest], ['properties', o.properties], ['properties by kind', Object.entries(o.kinds || {}).map(([k, n]) => `${k} ${n}`).join(', ')]]), '');
