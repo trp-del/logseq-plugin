@@ -27,7 +27,7 @@ function groups(commands = [], search = null, corner = null, graphs = false) {
     ]],
     ['Finding', [
       ['Logseq’s search', [theirs(by.get('go/search') || '')]],
-      ['Search', the('lk-search')],
+      ['Search in the sidebar', the('lk-search-side')],
       ['Commands and search', [search?.takesKey ? '⌘K' : '', corner?.takesKey ? '⌘⇧P' : '']],
       ['Logseq’s commands', the('command-palette/toggle').map(theirs)],
     ]],

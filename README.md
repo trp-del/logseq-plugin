@@ -298,10 +298,12 @@ goes, with the Undo arrow at the bottom right.
 
 ### Search (`arrive/search.js`, decided in `core/search.js` and `core/sentence.js`)
 
-**Search** in the corner's list or the command palette opens a section of the right sidebar with the keys in its line. It has
-no key of its own at first (Cmd-K opens the corner, below); a **Search key** in Logseq's plugin settings, written as Logseq
-writes keys (`mod+shift+k`), gives it one, and the key pressed while Search is on screen takes it out of the sidebar
-again: a sidebar the key had opened is shut, and the keys go back to the bullet they were in. It does what Find did (the owner's choices of 26 November 2026).
+Two Searches. **Cmd-K** opens the quick one, a box in the middle of the window: words only, Logseq's own answer with the
+nodes that hold the words first, ten rows in one list, Enter to the first (Shift: sidebar), Escape or a press outside to close
+(nothing of kinds, values, months or sentences). **Search in the sidebar** (corner, command palette, and the **Search key** in
+Logseq's plugin settings, `mod+shift+k` at first) opens the full one as a section of the right sidebar with the keys in its
+line; the key pressed while it is on screen takes it out again (a sidebar the key had opened is shut, and the keys go back to the
+bullet they were in); pressed in the quick Search it carries the typed words over. The full one does what Find did (the owner's choices of 26 November 2026), described below.
 
 - Nothing typed: the kinds in the graph, most held first, each with how many nodes it holds (the kinds under it counted in);
   **more** shows all of them as an outline. Under them the pages opened last.
