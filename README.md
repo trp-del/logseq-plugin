@@ -1012,3 +1012,7 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 - **Derived relations:** the line under the tabs that said how a relation comes about is gone.
 - **An opened node** keeps the weight its row's words had and has no icon before them, so it does not change form as it opens.
 - **A PDF link** is in the words' colour and underlined, not blue (setting: a file link). **A PDF quote** has a quotation mark for its bullet and its page after it, small and grey, as "p. 2" (setting: a quote). Both were lost in the rebuild and are back, each switched off on its own under Logseq, quieted.
+
+### Added in 0.10.6
+
+- **A PDF quote's page** ("p. 2") plays the whole press on Logseq's own page number, so a press on it opens the PDF at that page.
