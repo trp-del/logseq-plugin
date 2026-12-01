@@ -1003,3 +1003,7 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 ### Added in 0.10.3
 
 - **Derived relations offered more freely:** where few are found, all stand (a property that takes any node, a single-node find, a holder no happening is); the cuts apply only past twelve or six. A list of one node gets the tab row too.
+
+### Added in 0.10.4
+
+- **Derived relations' tabs** are the size of the other tabs; the line under the tabs no longer has a grey background and ends on the list's kind when the page has no tag.

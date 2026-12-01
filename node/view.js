@@ -231,7 +231,7 @@ G.listview.CSS = `
 .lk-ff { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 1.1em; }
 .lk-fx .lk-n { color: var(--lk-quiet); font-variant-numeric: tabular-nums; }
 .lk-car { font-size: .6em; margin-left: .2em; }
-.lk-tab.lk-dtab { font-family: var(--lk-prop-face); font-size: var(--lk-prop-size); }
+.lk-tab.lk-dtab { font-family: var(--lk-prop-face); }   /* the size of the other tabs */
 .lk-dtab[data-none] { opacity: .45; }
 .lk-dnew { display: inline-flex; align-items: baseline; gap: 6px; }
 .lk-ddot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: currentColor; margin-right: 7px; vertical-align: .15em; }
