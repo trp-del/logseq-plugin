@@ -49,7 +49,7 @@ G.part({
     const lineHtml = line => `<div class="lk-sheet-line"><span class="lk-sheet-words">${G.esc(line.words)}</span><span class="lk-sheet-keys">${line.keys.map(cap).join('')}</span></div>`;
     function body() {
       const all = G.touch.logseqCommands().concat(G.touch.commands().map(one => ({ id: one.name, label: one.label, key: one.key })));
-      const search = G.started.some(part => part.key === 'corner') ? { takesKey: G.setting('cornerOpensOnCommandK') !== false } : null;   // Cmd-K goes to the corner
+      const search = G.started.some(part => part.key === 'corner') ? { takesKey: G.setting('cornerOpensOnCommandK') === true } : null;   // Cmd-K goes to the corner
       const corner = G.started.some(part => part.key === 'corner') ? { takesKey: G.setting('cornerOpensOnCommandShiftP') === true } : null;
       return G.sheet.groups(all, search, corner, G.started.some(part => part.key === 'graphs')).map(group => `<section class="lk-sheet-group${group.lines.length > 12 ? ' lk-long' : ''}"><div class="lk-sheet-head">${G.esc(group.head)}</div>${group.lines.map(lineHtml).join('')}</section>`).join('');
     }

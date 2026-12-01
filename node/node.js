@@ -763,6 +763,7 @@ mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; ma
 .lk-list-head:hover .lk-fold, .lk-list-head:focus-visible .lk-fold, .lk-list-head[aria-expanded="false"] .lk-fold { opacity: 1; }
 /* A group's name over its rows (Todo's "Overdue", Search's "Pages"): small and bold, the one form for every place that lists by groups. */
 .lk-list[data-kind="group"] > .lk-list-head > .lk-list-name { font-size: var(--lk-small); font-weight: 600; }
+.lk-list[data-kind="mentions"] > .lk-list-head > .lk-list-name { font-size: var(--lk-prop-size); }   /* Mentioned in as small as a property's name beside it */
 .lk-prop { font-family: var(--lk-prop-face); font-weight: var(--lk-prop-weight); font-size: var(--lk-prop-size); letter-spacing: -.01em; color: var(--lk-quiet); }
 .lk-plain { color: var(--lk-quiet); }
 .lk-list-name { flex: 1; min-width: 0; display: flex; align-items: baseline; }   /* the kinds (in the tag's face), All and the counts share one baseline */

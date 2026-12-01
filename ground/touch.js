@@ -1652,6 +1652,13 @@ function menuLines(base, isHidden, offer) {
       for (const row of box.querySelectorAll(place.row)) mark(row, isHidden(place.where, nameOf(row)));
       for (const holder of new Set([...box.querySelectorAll(RULES)].map(one => one.parentElement))) rules(holder);
     }
+    // The / menu's group names (Format, Heading, Task status) go with their lines: a name over nothing drawn is left out.
+    for (const holder of new Set([...doc.querySelectorAll('#ui__ac .menu-link-wrap')].map(one => one.parentElement))) {
+      let label = null, any = false;
+      const close = () => { if (label) mark(label, !any); };
+      for (const child of holder.children) { if (child.matches('.menu-link-wrap')) { if (!child.hasAttribute('data-lk-hidden')) any = true; } else { close(); label = child; any = false; } }
+      close();
+    }
     // The / menu lights its own line: never one left out, so Enter cannot take it.
     const lit = doc.querySelector('#ui__ac .chosen');
     if (lit?.closest('[data-lk-hidden]') && doc.querySelector('#ui__ac .menu-link-wrap:not([data-lk-hidden])')) arrow('ArrowDown');
@@ -2239,7 +2246,7 @@ const ONE = '.property-value-inner:is([data-type="node"], [data-type="page"], [d
 const SEVERAL = '.property-value-inner:not(.empty-value) [class*="multi-value"]';
 const DAY = '.property-value-inner:is([data-type="date"], [data-type="datetime"]):not(.empty-value) > .jtrigger';
 // A value that holds nothing: one Logseq says is empty, or words whose every line is blank and is not being written.
-const BLANK = '.property-value-inner.empty-value:not(:has([role="checkbox"])), .property-value-inner:has(.property-block-container [data-block-title=""]):not(:has(textarea, [data-block-title]:not([data-block-title=""])))';
+const BLANK = '.property-value-inner.empty-value:not(:has([role="checkbox"], .ls-placeholder, [placeholder], [data-placeholder])), .property-value-inner:has(.property-block-container [data-block-title=""]):not(:has(textarea, [data-block-title]:not([data-block-title=""]))):not(:has(.ls-placeholder, [placeholder], [data-placeholder]))';
 /* One value's mark hangs after the piece that holds it (placed: 'after'). Several values and a day are held by a row of
    Logseq's own, which opens on a press past its last piece: there the mark is that row's last item ('last'). */
 const valueMark = (rows, value, icon, placed = 'after') => {

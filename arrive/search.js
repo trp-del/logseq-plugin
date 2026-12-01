@@ -379,7 +379,8 @@ G.part({
     G.touch.command('lk-search', 'Search', () => { const box = onScreen(); if (box && asked) hide(box); else focus(); }, asked || undefined, 'global');
     G.arrive = { ...(G.arrive || {}), search: async id => focus({ tag: (await G.read.tags()).get(id) || null }) };
     base.onStop(() => { G.arrive = { ...(G.arrive || {}), search() {} }; });
-    // Cmd-K opens the corner now (beside/corner.js, the owner, 29 November 2026); Search opens from its line there, or from a key set for it in Logseq's keyboard settings.
+    // Cmd-K opens Search, the centred one, again (the owner, 1 December 2026: "revert to the custom search that is centered"), unless the corner is set to take it (Plugin settings).
+    base.onStop(G.touch.key('mod+k', () => { if (G.setting('cornerOpensOnCommandK') === true && G.started.some(part => part.key === 'corner')) return false; const box = onScreen(); if (box) hide(box); else focus(); }));
     base.onStop(G.touch.changed(() => kept.clear()));   // what is kept of a kind is forgotten; the list itself reads again at a change (node/node.js), once
   },
 });

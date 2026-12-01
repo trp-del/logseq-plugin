@@ -15,7 +15,7 @@ const G = window.PluginDoor;
 const FILES = { png: 'photo', jpg: 'photo', jpeg: 'photo', gif: 'photo', webp: 'photo', svg: 'photo', avif: 'photo', heic: 'photo', pdf: 'file-type-pdf' };
 G.part({
   key: 'corner', title: 'The corner', about: 'Commands and search in one list to type into, from the button in Logseq’s right toolbar or Cmd-K: the plugin’s commands, then Logseq’s own with their keys.',
-  settings: [{ key: 'cornerOpensOnCommandK', type: 'boolean', default: true, title: 'The corner opens on Cmd-K', description: 'Off: Cmd-K stays Logseq’s own search.' }, { key: 'cornerOpensOnCommandShiftP', type: 'boolean', default: false, title: 'The corner opens on Cmd-Shift-P', description: 'Off: Cmd-Shift-P does what Logseq’s keyboard settings say.' }],
+  settings: [{ key: 'cornerOpensOnCommandK', type: 'boolean', default: false, title: 'The corner opens on Cmd-K', description: 'Off: Cmd-K opens the plugin’s Search.' }, { key: 'cornerOpensOnCommandShiftP', type: 'boolean', default: false, title: 'The corner opens on Cmd-Shift-P', description: 'Off: Cmd-Shift-P does what Logseq’s keyboard settings say.' }],
   start(base) {
     base.style('corner', `
 .lk-topitem:hover { background: var(--lk-lit); }`);
@@ -80,7 +80,7 @@ G.part({
     // The button stands in Logseq's right toolbar (the owner, 29 November 2026), drawn as Logseq draws its own; the list still stands in the window's bottom right corner.
     G.touch.toolbar('lk-corner', 'Commands and search', 'M7 9a2 2 0 1 1 2 -2v10a2 2 0 1 1 -2 -2h10a2 2 0 1 1 -2 2v-10a2 2 0 1 1 2 2h-10', () => { if (isOpen()) shut?.(); else open(); });
     // Cmd-K opens it (it was the plugin's Search); pressed while it is open, it closes it.
-    base.onStop(G.touch.key('mod+k', () => { if (G.setting('cornerOpensOnCommandK') === false) return false; if (isOpen()) shut?.(); else open(); }));
+    base.onStop(G.touch.key('mod+k', () => { if (G.setting('cornerOpensOnCommandK') !== true) return false; if (isOpen()) shut?.(); else open(); }));
     G.touch.command('lk-corner', 'Commands (the corner)', () => { open(); });
     base.onStop(G.touch.key('mod+shift+p', () => { if (!taken()) return false; if (isOpen()) shut?.(); else open(); }));
     // Logseq's own menu at the top right offers the plugin's two places too.
