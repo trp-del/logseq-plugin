@@ -149,8 +149,9 @@ reads, left to right: `All 3 · Doctor 2 · Clinician 1 ⟶ ƒ 11 ▸ · Ordered
 - A derived tab swaps the list's rows for the nodes that contain its nodes, each saying under it the node it came through
   ("Ordered by Pashtoon Kasi, Lynda Tran and 2 more"; a press goes there). Under the tabs a light line says how it comes about,
   in tags and links: `Medication · Ordered by · Clinician · Works at · Organization`.
-- Offered only where something is found, and not for a property that takes any node, nor (where more than six are found) for one
-  that finds a single node. Most nodes first, kept ones leading. One step, never more.
+- Offered wherever something is found, on a list of one node too. Where few are found, all stand: happenings first, then those
+  with a property that names its kinds, then the most nodes. Past twelve, what no happening contains goes, then properties that
+  take any node; past six, those finding a single node (a kept one always stays). One step, never more.
 
 Nothing is written to the graph.
 

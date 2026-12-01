@@ -11,8 +11,8 @@
      skip      Set of node ids                             never listed (the page itself, the list's own rows)
    candidates({ holders, members, tagsOf, happen, ranges, titles, skip, first, few })
                          [{ ident, title, n, inside, pairs }]: the relations that find something, most nodes first, then by name;
-                         n the nodes found; inside the members they contain; pairs [[node, member]]. A generic property (no range) is
-                         left out, and where more than `few` (6) remain, those finding one node are too. first: idents (kept, last
+                         n the nodes found; inside the members they contain; pairs [[node, member]]. Few relations: all stand. Past `limit` (12), those no
+                         happening contains go, then generic ones (no range); past `few` (6), those finding one node. Happenings, then specific ones, first. first: idents (kept, last
                          viewed) put before the rest, in that order; keep: idents the single-node cut does not take away.
    restrict(list, ok, { first, keep, few })   the same relations for the members ok(member) takes only, counted again (none left: gone)
    rowsFor(candidate)    [{ id, under: [{ member }] }]: each node found once, with the members it contains, in the order seen
@@ -25,25 +25,27 @@
 (function (root) {
 // The cuts and the order, from the relations found: a relation finding one node is left out where more than `few` remain
 // (unless it is kept); kept ones (and `first`) stand first, in that order, then the most nodes, then the name.
-function settle(list, { first = [], keep = [], few = 6 } = {}) {
-  const kept = new Set(keep);
+function settle(list, { first = [], keep = [], few = 6, limit = 12 } = {}) {
+  const kept = new Set(keep), ok = one => kept.has(one.ident);
   let out = list.filter(one => one.n);
-  if (out.length > few) out = out.filter(one => one.n > 1 || kept.has(one.ident));
+  // Few relations: all of them stand. Past `limit`, what no happening contains goes, then the generic properties; past `few`, those finding one node.
+  if (out.length > limit) out = out.filter(one => one.happening || ok(one));
+  if (out.length > limit) out = out.filter(one => !one.generic || ok(one));
+  if (out.length > few) out = out.filter(one => one.n > 1 || ok(one));
   const rank = ident => { const at = first.indexOf(ident); return at < 0 ? Infinity : at; };
-  return out.sort((a, b) => rank(a.ident) - rank(b.ident) || b.n - a.n || a.title.localeCompare(b.title) || a.ident.localeCompare(b.ident));
+  return out.sort((a, b) => rank(a.ident) - rank(b.ident) || (b.happening ? 1 : 0) - (a.happening ? 1 : 0) || (a.generic ? 1 : 0) - (b.generic ? 1 : 0) || b.n - a.n || a.title.localeCompare(b.title) || a.ident.localeCompare(b.ident));
 }
-function candidates({ holders = [], members = [], tagsOf = new Map(), happen = new Set(), ranges = new Map(), titles = new Map(), skip = new Set(), first = [], keep = [], few = 6 }) {
+function candidates({ holders = [], members = [], tagsOf = new Map(), happen = new Set(), ranges = new Map(), titles = new Map(), skip = new Set(), first = [], keep = [], few = 6, limit = 12 }) {
   const inPlay = new Set(members), by = new Map();
   for (const [holder, ident, member] of holders) {
     if (!inPlay.has(member) || skip.has(holder)) continue;
-    if (!(tagsOf.get(holder) || []).some(tag => happen.has(tag))) continue;
-    if (!(ranges.get(ident) || []).length) continue;   // a generic property takes any node: it says nothing
-    if (!by.has(ident)) by.set(ident, { ident, title: titles.get(ident) || ident, nodes: new Set(), inside: new Set(), pairs: [] });
+    if (!by.has(ident)) by.set(ident, { ident, title: titles.get(ident) || ident, nodes: new Set(), inside: new Set(), pairs: [], happening: false, generic: !(ranges.get(ident) || []).length });
     const one = by.get(ident);
+    if ((tagsOf.get(holder) || []).some(tag => happen.has(tag))) one.happening = true;
     if (!one.pairs.some(([h, m]) => h === holder && m === member)) one.pairs.push([holder, member]);
     one.nodes.add(holder); one.inside.add(member);
   }
-  return settle([...by.values()].map(one => ({ ident: one.ident, title: one.title, n: one.nodes.size, inside: [...one.inside], pairs: one.pairs })), { first, keep, few });
+  return settle([...by.values()].map(one => ({ ident: one.ident, title: one.title, n: one.nodes.size, inside: [...one.inside], pairs: one.pairs, happening: one.happening, generic: one.generic })), { first, keep, few, limit });
 }
 // The same relations for some of the members only (a kind tab on the list): what they contain, counted again, the cuts again.
 function restrict(list, ok, options) {

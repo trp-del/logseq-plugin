@@ -897,14 +897,16 @@ const through = require('../core/through.js');
     members: [1, 2], tagsOf: new Map([[100, [5]], [101, [5]], [102, [6]], [103, [6]], [104, [7]], [105, [5]], [106, [5]], [200, [8]], [300, [5]]]),
     happen: new Set([5, 6]), ranges, titles, skip: new Set([300]),
   };
-  test('a list has the derived relations that find something, most nodes first, no generic property', () => {
+  test('few relations all stand: a generic property and one finding a single node too, happenings and specific ones first', () => {
     const got = through.candidates(base);
-    assert.deepEqual(got.map(c => [c.title, c.n]), [['Ordered by', 3], ['Consulted by', 2], ['Signed by', 1]]);   // Related to is generic; 200 is no happening; 104 holds a node not in play; 300 is skipped
-    assert.deepEqual(got[0].inside.sort(), [1, 2]);
+    assert.deepEqual(got.map(c => c.title), ['Ordered by', 'Consulted by', 'Signed by', 'Related to']);   // 104 holds a node not in play; 300 is skipped
+    assert.deepEqual(got.find(c => c.title === 'Ordered by').inside.sort(), [1, 2]);
+    assert.equal(got.find(c => c.title === 'Related to').generic, true);
   });
-  test('where more than a few remain, a relation finding one node is left out; otherwise kept', () => {
-    assert.deepEqual(through.candidates({ ...base, few: 2 }).map(c => c.title), ['Ordered by', 'Consulted by']);
-    assert.deepEqual(through.candidates({ ...base, few: 3 }).map(c => c.title), ['Ordered by', 'Consulted by', 'Signed by']);
+  test('past the limit, what no happening contains goes, then generic properties; past a few, those finding one node', () => {
+    assert.deepEqual(through.candidates({ ...base, limit: 3, few: 9 }).map(c => c.title), ['Ordered by', 'Consulted by', 'Signed by']);
+    assert.deepEqual(through.candidates({ ...base, limit: 0, few: 2 }).map(c => [c.title, c.n]), [['Ordered by', 4], ['Consulted by', 2]]);
+    assert.deepEqual(through.candidates({ ...base, limit: 0, few: 3 }).map(c => c.title), ['Ordered by', 'Consulted by', 'Signed by']);
   });
   test('the nodes in play narrow what is found (a kind tab on the list)', () => {
     const got = through.candidates({ ...base, members: [2] });
@@ -912,23 +914,25 @@ const through = require('../core/through.js');
     assert.deepEqual(through.candidates({ ...base, members: [] }), []);
   });
   test('a kept relation stays though it finds one node; narrowing by members counts again and drops what is gone', () => {
-    assert.deepEqual(through.candidates({ ...base, few: 2, keep: ['signed'] }).map(c => c.ident), ['ordered', 'consulted', 'signed']);
-    assert.deepEqual(through.candidates({ ...base, few: 2, keep: ['signed'], first: ['signed'] }).map(c => c.ident), ['signed', 'ordered', 'consulted']);
+    const tight = { limit: 0, few: 2 };
+    assert.deepEqual(through.candidates({ ...base, ...tight, keep: ['signed'] }).map(c => c.ident), ['ordered', 'consulted', 'signed']);
+    assert.deepEqual(through.candidates({ ...base, ...tight, keep: ['signed'], first: ['signed'] }).map(c => c.ident), ['signed', 'ordered', 'consulted']);
     const all = through.candidates(base), only2 = through.restrict(all, m => m === 2);
-    assert.deepEqual(only2.map(c => [c.ident, c.n]), [['consulted', 1], ['ordered', 1], ['signed', 1]]);
-    assert.deepEqual(through.restrict(all, m => m === 1).map(c => c.ident), ['ordered', 'consulted']);   // Signed by finds only member 2
+    assert.deepEqual(only2.map(c => [c.ident, c.n]), [['consulted', 1], ['ordered', 1], ['signed', 1], ['related', 0]].filter(([, n]) => n));
+    assert.deepEqual(through.restrict(all, m => m === 1).map(c => c.ident), ['ordered', 'consulted', 'related']);   // Signed by finds only member 2
     assert.deepEqual(through.restrict(all, () => false), []);
   });
-  test('nothing is found where the root names no happening, or nothing contains a member', () => {
-    assert.deepEqual(through.candidates({ ...base, happen: new Set() }), []);
+  test('a node no happening is, found under a property of its own, is still offered, after the happenings', () => {
+    const got = through.candidates({ ...base, happen: new Set() });
+    assert.equal(got.length > 0 && got.every(c => !c.happening), true);
     assert.deepEqual(through.candidates({ holders: [] }), []);
   });
   test('kept and last viewed come first, in the order given', () => {
-    assert.deepEqual(through.candidates({ ...base, first: ['signed', 'consulted'] }).map(c => c.ident), ['signed', 'consulted', 'ordered']);
+    assert.deepEqual(through.candidates({ ...base, first: ['signed', 'consulted'] }).map(c => c.ident), ['signed', 'consulted', 'ordered', 'related']);
   });
   test('rows: each node found once, with the members it contains in the order seen', () => {
     const [ordered] = through.candidates(base);
-    assert.deepEqual(through.rowsFor(ordered).map(r => r.id), [100, 101, 102]);
+    assert.deepEqual(through.rowsFor(ordered).map(r => r.id), [100, 101, 102, 200]);
     assert.deepEqual(through.rowsFor(ordered).find(r => r.id === 102).under, [{ member: 2 }]);
     assert.deepEqual(through.rowsFor(through.candidates(base).find(c => c.ident === 'consulted')).find(r => r.id === 102).under, [{ member: 1 }]);
     assert.deepEqual(through.rowsFor(null), []);
