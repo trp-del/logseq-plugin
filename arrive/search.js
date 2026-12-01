@@ -35,7 +35,7 @@ G.part({
   start(base) {
     base.style('search', `
 .lk-search-pop { position: fixed; left: 50%; top: max(10vh, 60px); transform: translateX(-50%); z-index: 2147483000; width: min(640px, 76vw); max-height: 78vh; overflow: auto; padding: 14px 18px 18px; border-radius: 10px; background: var(--lk-paper, #fff); color: var(--lk-text); box-shadow: 0 12px 40px rgba(0,0,0,.22); }
-.lk-search-pop[data-on="0"] { display: none; }
+.lk-search-pop[data-on="0"], .lk-search-pop.lk-search[data-on="0"] { display: none; }   /* shut: out of sight (the flex rule below must not bring it back) */
 .lk-search { padding: 4px 4px 16px 10px; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
 .lk-search .lk-add { flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
 .lk-search .lk-add > .lk-field { flex: 1 1 8rem; min-width: 8rem; }
