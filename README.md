@@ -1006,3 +1006,9 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 ### Added in 0.10.4
 
 - **Derived relations' tabs** are the size of the other tabs; the line under the tabs no longer has a grey background and ends on the list's kind when the page has no tag.
+
+### Added in 0.10.5
+
+- **Derived relations:** the line under the tabs that said how a relation comes about is gone.
+- **An opened node** keeps the weight its row's words had and has no icon before them, so it does not change form as it opens.
+- **A PDF link** is in the words' colour and underlined, not blue (setting: a file link). **A PDF quote** has a quotation mark for its bullet and its page after it, small and grey, as "p. 2" (setting: a quote). Both were lost in the rebuild and are back, each switched off on its own under Logseq, quieted.
