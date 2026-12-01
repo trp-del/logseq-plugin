@@ -149,8 +149,9 @@ reads, left to right: `All 3 · Doctor 2 · Clinician 1 ⟶ ƒ 11 ▸ · Ordered
 - A derived tab swaps the list's rows for the nodes that contain its nodes, each saying under it the node it came through
   ("Ordered by Pashtoon Kasi, Lynda Tran and 2 more"; a press goes there). Under the tabs a light line says how it comes about,
   in tags and links: `Medication · Ordered by · Clinician · Works at · Organization`.
-- Offered only where something is found, and not for a property that takes any node, nor (where more than six are found) for one
-  that finds a single node. Most nodes first, kept ones leading. One step, never more.
+- Offered wherever something is found, on a list of one node too. Where few are found, all stand: happenings first, then those
+  with a property that names its kinds, then the most nodes. Past twelve, what no happening contains goes, then properties that
+  take any node; past six, those finding a single node (a kept one always stays). One step, never more.
 
 Nothing is written to the graph.
 
@@ -998,3 +999,7 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 
 - **Derived relations** in a list's tab row (`node/followed.js`, `core/through.js`): an arrow from the list's kinds, a ƒ with the count of what could be looked at, a looked-at relation as a dotted tab with a + to keep it, kept tabs on this computer (right-click: Remove), and a line under the tabs saying how it comes about. Off until a **Happenings root tag** is named in settings; with none, pages are as they were.
 - **Development:** `real.js` checks the tab row's flow; `ground/read.js` gains `holdersOfMany`.
+
+### Added in 0.10.3
+
+- **Derived relations offered more freely:** where few are found, all stand (a property that takes any node, a single-node find, a holder no happening is); the cuts apply only past twelve or six. A list of one node gets the tab row too.

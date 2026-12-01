@@ -32,10 +32,10 @@ async function add(made, node) {
     for (const [tag, id] of pairs) { if (!tagsOf.has(id)) tagsOf.set(id, []); tagsOf.get(id).push(tag); }
     for (const [ident, prop] of schema.props) { titles.set(ident, prop.title); ranges.set(ident, prop.range || []); }
     for (const list of made) {
-      if (list.kind !== 'property' || list.rows.length < 2) continue;   // a list of one node has no tabs to put them in
+      if (list.kind !== 'property' || !list.rows.length) continue;
       const members = list.rows.slice(0, CAP).map(row => row.id), skip = new Set([node.id, ...list.rows.map(row => row.id)]);
       const holders = await G.read.holdersOfMany(members);
-      const cands = T.candidates({ holders, members, tagsOf, happen, ranges, titles, skip, few: Infinity }).slice(0, MOST);
+      const cands = T.candidates({ holders, members, tagsOf, happen, ranges, titles, skip, few: Infinity, limit: Infinity }).slice(0, MOST);
       if (!cands.length) continue;
       const nodes = await G.read.describe([...new Set(cands.flatMap(one => one.pairs.map(([holder]) => holder)))]);
       list.derived = { cands, nodes, members: new Map(list.rows.map(row => [row.id, { uuid: row.uuid, words: row.words, tag: row.tag || '' }])), srcProp: list.prop?.title || '', pageTag: node.tag || '' };
@@ -51,7 +51,7 @@ function view(state, list) {
   if (!d || !on()) return null;
   const key = list.key, now = state.view.kinds.get(key) || '', held = T.kept(kept.get(), key);
   const ok = !now || now === '@new' ? () => true : member => (d.members.get(member)?.tag || '@none') === now;
-  const all = T.restrict(d.cands, ok, { first: held, keep: held, few: 6 }), byIdent = new Map(all.map(one => [one.ident, one]));
+  const all = T.restrict(d.cands, ok, { first: held, keep: held, few: 6, limit: 12 }), byIdent = new Map(all.map(one => [one.ident, one]));
   const keptTabs = held.map(ident => byIdent.get(ident) || (() => { const was = d.cands.find(one => one.ident === ident); return was && { ident, title: was.title, n: 0, inside: [], pairs: [] }; })()).filter(Boolean);
   const loose = all.filter(one => !held.includes(one.ident));
   let open = state.view.derived.get(key) || null;
