@@ -67,26 +67,31 @@ G.part({
 .lk-search .lk-rows { margin-left: -12px; }   /* the dots out near the edge of the line and the group's name */
 .lk-search-choices + .lk-search-none, .lk-search-choices:not([hidden]) ~ .lk-rel { margin-top: 8px; }
 .lk-search .lk-search-none { color: var(--lk-quiet); padding: 8px 0 0; }
-.lk-search-pop { border: 1px solid rgba(128,128,128,.22); animation: lk-pop-in .09s ease-out; }
+.lk-search-pop { border: 1px solid var(--lk-hair); animation: lk-pop-in .09s ease-out; }
 @keyframes lk-pop-in { from { opacity: 0; transform: translateX(-50%) translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .lk-search-pop { animation: none; } }
-.lk-search-pop.lk-search { padding: 10px 12px 8px; }
-.lk-search-pop.lk-search > .lk-add { margin: 0 0 4px; padding: 4px 14px 10px; border-bottom: 1px solid rgba(128,128,128,.22); }
+.lk-search-pop.lk-search { display: flex; flex-direction: column; overflow: hidden; padding: 10px 12px 8px; }   /* the line above and the keys below stay; only the list between them scrolls */
+.lk-search-pop.lk-search > * { flex: none; }
+.lk-search-pop.lk-search > .lk-rel { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.lk-search-pop.lk-search > .lk-add { position: static; background: none; }
+.lk-search-pop.lk-search > .lk-add { margin: 0 0 4px; padding: 4px 14px 10px; border-bottom: 1px solid var(--lk-hair); }
 .lk-search-pop.lk-search .lk-add > .lk-field { padding: 2px 0; font-size: 1.18em; border: 0; box-shadow: none; background: none; }
 .lk-search-pop .lk-rel { padding-top: 6px; }
 .lk-search .lk-row > .lk-line { border-radius: var(--lk-corner, 6px); }
-.lk-search .lk-row > .lk-line.lk-cur { background: rgba(128,128,128,.14); }
+.lk-search .lk-row > .lk-line.lk-cur { background: color-mix(in srgb, var(--lk-text) 6%, transparent); }
 .lk-search-pop .lk-row > .lk-line { padding-top: 4px; padding-bottom: 4px; }
 .lk-search.lk-busy .lk-rel { opacity: .55; transition: opacity .12s .15s; }
 .lk-search .lk-search-make { color: var(--lk-quiet); }
-.lk-search .lk-search-hint { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; padding: 8px 8px 0; border-top: 1px solid rgba(128,128,128,.22); color: var(--lk-quiet); font-size: var(--lk-label); }
-.lk-search .lk-search-hint kbd { display: inline-block; min-width: 1.5em; margin-right: 2px; padding: 0 4px; border: 1px solid rgba(128,128,128,.35); border-radius: 4px; font: inherit; font-size: .92em; text-align: center; }`);
+.lk-search .lk-search-hint { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; padding: 8px 8px 0; border-top: 1px solid var(--lk-hair); color: var(--lk-off); font-size: var(--lk-small); }
+.lk-search .lk-search-hint .lk-key, .lk-search .lk-search-make .lk-key { margin-right: 3px; color: var(--lk-quiet); }
+/* What a node is, in the mark before its words (look.js, data-lk-kind): a page the diamond, a tag the #, a property the P; a line keeps its bullet. */
+.lk-search .lk-bul[data-lk-kind]::before { width: var(--lk-mark-box); height: var(--lk-mark-box); border-radius: 0; background: var(--lk-off); opacity: 1; box-shadow: none; -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; }`);
     // The key set in the plugin's settings (mod+shift+k at first), through Logseq's own keys, so the key sheet and the corner's list show it.
     const asked = String(G.setting('searchKey') || '').trim().toLowerCase().replace(/\b(cmd|command|ctrl|control|meta)\b/g, 'mod').replace(/\b(option|opt)\b/g, 'alt').replace(/\s+/g, '');
     const mac = /Mac/i.test(G.host().defaultView.navigator.platform || '');
-    const kbd = keys => keys.map(key => `<kbd>${key}</kbd>`).join('');
+    const told = text => `<span class="lk-key">${text}</span>`;   // a key told as the plugin tells one: faint, small, no box (look.js)
     const caps = combo => combo.split('+').map(part => mac ? ({ mod: '⌘', shift: '⇧', alt: '⌥' }[part] || part.toUpperCase()) : ({ mod: 'Ctrl', shift: 'Shift', alt: 'Alt' }[part] || (part.length === 1 ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1))));
-    const hint = asked ? kbd(caps(asked)) : '';
+    const hint = asked ? told(caps(asked).join(mac ? '' : '+')) : '';
     const makeKey = mac ? '⌘↵' : 'Ctrl+↵';
     const boxes = new Set();   // every drawn Search (the sidebar's section; one at a time in practice)
     const plain = async nodes => { const names = await G.read.names(nodes.flatMap(node => G.words.named(node.words))); return nodes.map(node => ({ ...node, plain: G.words.plain(node.words, names) })); };
@@ -110,7 +115,7 @@ G.part({
       const quick = mode === 'quick';   // Cmd-K: words only, a short flat list; the sidebar's Search does the rest
       const doc = holder.ownerDocument, win = doc.defaultView;
       holder.classList.add('lk-search');
-      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words<span class="lk-search-make"> · ' + makeKey + ' makes a page of them</span></div><div class="lk-rel"></div>' + (quick ? `<div class="lk-search-hint"><span>${kbd(['↑', '↓'])} move</span><span>${kbd(['↵'])} open</span><span>${kbd(['⇧↵'])} in sidebar</span><span>${kbd(['Esc'])} close</span>${hint ? `<span>${hint} kinds, values, months</span>` : ''}</div>` : '');
+      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words<span class="lk-search-make"> · ' + told(makeKey) + ' makes a page of them</span></div><div class="lk-rel"></div>' + (quick ? `<div class="lk-search-hint"><span>${told('↑↓')} move</span><span>${told('↵')} open</span><span>${told('⇧↵')} in sidebar</span><span>${told('esc')} close</span>${hint ? `<span>${hint} kinds, values, months</span>` : ''}</div>` : '');
       const field = holder.querySelector('.lk-field'), piecesEl = holder.querySelector('.lk-search-pieces'), readEl = holder.querySelector('.lk-search-read'),
         timeEl = holder.querySelector('.lk-time'), choicesEl = holder.querySelector('.lk-search-choices'), noneEl = holder.querySelector('.lk-search-none'), rel = holder.querySelector('.lk-rel');
       const box = { quick, at: 0, busy: 0, holder, field, sentence: false, picks: [], text: '', more: new Set(), lit: null, choices: [], timer: 0, turn: 0, asked: '', upTo: new Map() };
@@ -325,7 +330,7 @@ G.part({
       const at = G.touch.kept('lk.search-date-at', 'end');   // through the one keeper (ground/touch.js)
       const dayStart = () => at.get() === 'start';
       const more = () => [{ gap: true }, ...G.listview.dayPlaces(dayStart(), start => { at.set(start ? 'start' : 'end'); for (const one of boxes) if (one.holder.isConnected) one.again(); })];
-      G.node.arrive(holder, rel);   // what is under Search does not jump when its choices and lines come in
+      if (!quick) G.node.arrive(holder, rel);   // what is under Search does not jump when its choices and lines come in (the quick one's lines come at once)
       const list = G.node.listing(rel, read, { few: 8, dayStart, more, next: group => { box.upTo.set(group.key, (box.upTo.get(group.key) || STEP) + STEP); again(); }, press: (row, event) => { G.touch.open(row.dataset.uuid, event.shiftKey); if (quick) pop.close({ opened: true }); return true; },
         key: (row, event) => { if (event.key !== 'Enter') return false; G.touch.open(row.dataset.uuid, event.shiftKey); if (quick) pop.close({ opened: true }); return true; } });
       // Every typed word found in a row is marked, by the list's own marker (G.node.hit), in the one look of every list.
