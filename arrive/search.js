@@ -420,11 +420,14 @@ G.part({
       if (held && was && was.at === doc.defaultView.location.hash) was.keys();
     };
     G.touch.command('lk-search', 'Search', () => { if (pop.isOpen()) pop.close(); else focusQuick(); });
-    G.touch.command('lk-search-side', 'Search in the sidebar', () => {
+    const sideSearch = () => {
       const quick = pop.isOpen() ? onScreen(true) : null, text = quick ? quick.field.value : '';
       if (quick) { pop.close(); focus({ text }); return; }   // words typed in the quick Search go on in the full one
       const box = onScreen(false); if (box && asked) hide(box); else focus();
-    }, asked || undefined, 'global');
+    };
+    G.touch.command('lk-search-side', 'Search in the sidebar', sideSearch, asked || undefined, 'global');
+    // The key is taken before Logseq sees it: Logseq's own mod+shift+k is "search in the current page" and would open over this.
+    if (asked) base.onStop(G.touch.key(asked, () => { sideSearch(); }));
     G.arrive = { ...(G.arrive || {}), search: async id => focus({ tag: (await G.read.tags()).get(id) || null }) };
     base.onStop(() => { G.arrive = { ...(G.arrive || {}), search() {} }; });
     // Cmd-K opens the quick Search, centred, again, unless the corner is set to take it (Plugin settings); pressed again it closes.
