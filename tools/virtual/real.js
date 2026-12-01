@@ -105,7 +105,7 @@ const CHECKS = [
     const before = await on();
     await page.keyboard.press('Control+Shift+y'); await sleep(1800); const first = await on();
     await page.keyboard.press('Control+Shift+y'); await sleep(1800); const second = await on();
-    const listed = await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-search')?.key || '');
+    const listed = await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-search-side')?.key || '');
     await frame().evaluate(() => logseq.updateSettings({ searchKey: '' }));   // back to none
     return (!before && first && !second && listed === '⌘⇧Y') || JSON.stringify({ before, first, second, listed });
   }],

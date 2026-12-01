@@ -298,10 +298,13 @@ goes, with the Undo arrow at the bottom right.
 
 ### Search (`arrive/search.js`, decided in `core/search.js` and `core/sentence.js`)
 
-**Search** in the corner's list or the command palette opens a section of the right sidebar with the keys in its line. It has
-no key of its own at first (Cmd-K opens the corner, below); a **Search key** in Logseq's plugin settings, written as Logseq
-writes keys (`mod+shift+k`), gives it one, and the key pressed while Search is on screen takes it out of the sidebar
-again: a sidebar the key had opened is shut, and the keys go back to the bullet they were in. It does what Find did (the owner's choices of 26 November 2026).
+Two Searches. **Cmd-K** opens the quick one, a box in the middle of the window: words only, Logseq's own answer with the
+nodes that hold the words first, ten rows in one list with the row Enter opens marked (Up and Down move it, so does the pointer;
+Shift-Enter opens it in the sidebar), Escape or a press outside to close, and Escape puts the keys back in the bullet they were in.
+The words are kept for two minutes. A keys line under the list says what each key does (nothing of kinds, values, months or sentences). **Search in the sidebar** (corner, command palette, and the **Search key** in
+Logseq's plugin settings, `mod+shift+k` at first) opens the full one as a section of the right sidebar with the keys in its
+line; the key pressed while it is on screen takes it out again (a sidebar the key had opened is shut, and the keys go back to the
+bullet they were in); pressed in the quick Search it carries the typed words over. The full one does what Find did (the owner's choices of 26 November 2026), described below.
 
 - Nothing typed: the kinds in the graph, most held first, each with how many nodes it holds (the kinds under it counted in);
   **more** shows all of them as an outline. Under them the pages opened last.
@@ -1020,3 +1023,8 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 ### Added in 0.10.7
 
 - **Fix:** the links in the words of a derived relation's nodes read as their names, not as "…".
+
+### Added in 0.11.0
+
+- **Two Searches:** Cmd-K opens a quick one, a centred box with words only (Logseq's own answer, ten rows in one list, the row Enter opens marked, Up and Down to move it, a keys line under it); Cmd-Shift-K (the **Search key**, taken before Logseq's own "search in the page") opens the full one in the right sidebar with kinds, values, months and sentences, and carries over the words typed in the quick one. The command palette and the corner list both.
+- **The quick Search** closes when a result is opened, puts the keys back in the bullet on Escape, keeps its words for two minutes, and keeps its keys from reaching the bullet under it.
