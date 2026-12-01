@@ -435,7 +435,7 @@ async function load(state) {
     // The names linked in a row's words and which rows have lines under them, asked together; a place that read the second
     // with its rows (Relations) is not asked it again.
     const unknown = made.flatMap(list => list.rows.filter(row => !row.linesRead).map(row => row.id));
-    const [names, holds] = await Promise.all([G.read.names(made.flatMap(list => list.rows.flatMap(row => [...W.named(W.firstLine(row.words).line), ...(row.where || []).flatMap(step => W.named(String(step.words || '')))]))), G.read.withLines(unknown)]);
+    const [names, holds] = await Promise.all([G.read.names(made.flatMap(list => [...list.rows.flatMap(row => [...W.named(W.firstLine(row.words).line), ...(row.where || []).flatMap(step => W.named(String(step.words || '')))]), ...(list.derived ? [...list.derived.nodes.values()].flatMap(one => W.named(W.firstLine(one.words).line)) : [])])), G.read.withLines(unknown)]);   // a derived relation's nodes too: their links read as names, not as ellipses
     if (turn !== state.turn || !state.el.isConnected) return;
     for (const list of made) for (const row of list.rows) if (!row.linesRead) row.holds = holds.has(row.id);
     if (state.leaves && state.last && !(await finished(state, made, statuses, turn))) return;
