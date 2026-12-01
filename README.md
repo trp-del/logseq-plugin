@@ -1032,3 +1032,7 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 ### Added in 0.11.1
 
 - **Search:** the quick one keeps its search line and keys line in place while only the list scrolls, and its lines come at once; the keys line is drawn in the plugin's quiet key style; a result's mark says what it is (a page the diamond, a tag the #, a property the P, a line its bullet).
+
+### Added in 0.11.2
+
+- **Fix:** the quick Search goes out of sight when closed (Escape, a press outside, Cmd-K again); an empty box had stayed on screen.
