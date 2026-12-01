@@ -1016,3 +1016,7 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 ### Added in 0.10.6
 
 - **A PDF quote's page** ("p. 2") plays the whole press on Logseq's own page number, so a press on it opens the PDF at that page.
+
+### Added in 0.10.7
+
+- **Fix:** the links in the words of a derived relation's nodes read as their names, not as "…".
