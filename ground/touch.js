@@ -2184,7 +2184,8 @@ const OPENED = `
 .lk-row > .lk-open > .lk-editor:has(.ls-page-title) .ls-page-blocks { margin-left: 12px !important; }
 .lk-editor textarea { font-size: inherit !important; }
 .lk-editor .ls-page-blocks:has(.ls-block[blockid]) .block-add-button { display: none !important; }   /* Logseq's dot for a first bullet, only where there is none yet */
-.lk-editor .ls-page-title-container, .lk-editor .ls-page-title-container :is(h1, .block-title-wrap, .ls-page-title-actions) { font-size: inherit !important; line-height: 24px !important; font-weight: 600 !important; min-height: 0 !important; margin: 0 !important; }
+.lk-editor .ls-page-title-container, .lk-editor .ls-page-title-container :is(h1, .block-title-wrap, .ls-page-title-actions) { font-size: inherit !important; line-height: 24px !important; font-weight: inherit !important; min-height: 0 !important; margin: 0 !important; }   /* the words' own weight, as the row's line has them: a node does not change form as it opens (the owner, 1 December 2026) */
+.lk-editor .is-page-title-row .ls-page-icon { display: none !important; }   /* nor does its icon come in before the words */
 .lk-editor .ls-page-properties { margin: 2px 0 0 24px !important; }   /* a page's rows start where its title's words do */
 .lk-dugopen > .lk-editor .ls-page-properties { margin: 0 !important; }
 .lk-dugopen > .lk-editor .ls-page-blocks:not(:has(.ls-block[blockid])) { display: none !important; }   /* no empty line at every level: a first bullet is added in the node opened from a row */
@@ -2433,6 +2434,41 @@ function here() {
   const off = logseq.App.onRouteChanged(() => set());
   return () => { try { off?.(); } catch (error) { /* gone with the plugin */ } offTags(); el.remove(); };
 }
+/* A PDF quote's page, after its bullet and quiet (the owner, 1 December 2026: "just have the quote as bullet, no yellow dot and
+   page number", "the page number could still be right after bullet but more subtle"): Logseq's coloured dot and bold "P2"
+   (its .prefix-link) are only hidden, and "p. 2" stands first in the words in their place. A press on it is played on Logseq's own
+   page number, which opens the PDF at the quote as before. */
+function quotePages() {
+  const doc = host(), win = doc.defaultView, PAGE = ':scope > .prefix-link > .hl-page', EVENTS = ['pointerdown', 'mousedown', 'mouseup', 'click'];
+  const mark = () => {
+    for (const page of doc.querySelectorAll('.block-title-wrap > .prefix-link > .hl-page')) {
+      const wrap = page.parentElement.parentElement, n = /\d+/.exec(page.textContent || '')?.[0];
+      if (!n) continue;
+      let el = [...wrap.children].find(child => child.classList.contains('lk-quote-page'));
+      if (!el) { el = doc.createElement('span'); el.className = 'lk-quote-page'; wrap.insertBefore(el, wrap.firstChild); }
+      if (el.textContent !== `p. ${n}`) el.textContent = `p. ${n}`;
+      if (wrap.getAttribute('data-lk-page') !== n) wrap.setAttribute('data-lk-page', n);
+    }
+    for (const wrap of doc.querySelectorAll('[data-lk-page]')) {
+      if (wrap.querySelector(PAGE)) continue;
+      wrap.removeAttribute('data-lk-page');
+      for (const el of wrap.querySelectorAll(':scope > .lk-quote-page')) el.remove();
+    }
+  };
+  const press = event => {
+    const el = event.target?.closest?.('.lk-quote-page');
+    if (!el) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (event.type === 'click') el.parentElement?.querySelector(PAGE)?.click();
+  };
+  for (const type of EVENTS) win.addEventListener(type, press, true);
+  const off = watch(mark);
+  return () => {
+    off();
+    for (const type of EVENTS) win.removeEventListener(type, press, true);
+    for (const wrap of doc.querySelectorAll('[data-lk-page]')) { wrap.removeAttribute('data-lk-page'); for (const el of wrap.querySelectorAll(':scope > .lk-quote-page')) el.remove(); }
+  };
+}
 /* Logseq's own screens, quieted, as the plugin drew them before the rebuild (the owner, 25 November 2026, choosing each from a
    picture of both). One sheet for each thing, so each can be switched off on its own. Nothing here is inside an opened node:
    those rows are laid out by OPENED. */
@@ -2452,6 +2488,18 @@ const CALM = {
   pictures: `
 .asset-title-slot { font-size: inherit !important; line-height: inherit !important; opacity: 1 !important; color: var(--lk-off) !important; }
 .asset-container img { outline: 1px solid var(--lk-hair); outline-offset: -1px; }`,
+  /* A file in the graph (a PDF, a document) is a link like any other: the words' colour, underlined, with Logseq's book icon
+     before it, and not Logseq's blue (the owner, 1 December 2026; as the plugin drew it before the rebuild). */
+  files: `
+${IN} a.asset-ref:not(a.page-ref *) { color: inherit !important; text-decoration: underline !important; text-decoration-color: var(--lk-link) !important; text-decoration-thickness: var(--lk-link-width) !important; text-underline-offset: .2em; }
+${IN} a.asset-ref:not(a.page-ref *):hover { text-decoration-color: currentColor !important; }`,
+  /* A quote from a PDF or a picture has a quotation mark for its bullet; its page stands after it, small and grey (quotePages). */
+  quotes: `
+${AREA} :is(.block-main-container:has(.block-content[data-type="annotation"]:not(.embed-block *)), .ls-block[data-block-title^="[["][data-block-title$="]]"] > .block-main-container:has(.block-title-wrap .hl-page)) > .block-control-wrap .bullet { display: flex; align-items: center; justify-content: center; width: 16px !important; height: 16px !important; background: none !important; color: var(--lk-quiet); }
+${AREA} :is(.block-main-container:has(.block-content[data-type="annotation"]:not(.embed-block *)), .ls-block[data-block-title^="[["][data-block-title$="]]"] > .block-main-container:has(.block-title-wrap .hl-page)) > .block-control-wrap .bullet::before { content: "\\201C"; font: 19px/16px Georgia, "Times New Roman", serif; height: 16px; transform: translateY(.28em); }
+${AREA} .block-title-wrap[data-lk-page] > .prefix-link { display: none !important; }
+.lk-quote-page { display: inline-block; margin-right: .5em; font-size: var(--lk-small); color: var(--lk-off); font-variant-numeric: tabular-nums; white-space: nowrap; text-decoration: none; cursor: alias; user-select: none; }
+.lk-quote-page:hover { color: var(--lk-text); }`,
   /* Logseq's time spent at the right end of a task's line ("16d1h"), left out (the owner, 28 November 2026: "remove the times"). */
   times: `
 .time-spent { display: none !important; }`,
@@ -3048,5 +3096,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

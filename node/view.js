@@ -72,7 +72,7 @@ function head(state, list, made, plus, today) {
   // it, that word goes to the next line with them, and the line starts on the edge every line of the head starts on.
   if (made.derived) kinds.push(...G.followed.tabs(made.derived));   // the derived relations of the list, after its own kinds (node/followed.js)
   const last = kinds.pop() || '';
-  return `${made.picking ? `<input type="checkbox" class="lk-tick lk-tick-all" aria-label="Pick every node of the list">` : ''}<span class="lk-tabs">${kinds.join('')}<span class="lk-head-last">${last}<span class="lk-head-do">${plus}${dots}</span></span></span><span class="lk-head-end">${said}${made.from && made.to ? `<span class="lk-span">${G.esc(D.short(made.from, today))} to ${G.esc(D.short(made.to, today))}</span>` : ''}</span>${G.followed.how(made.derived)}`;   // the span of the list's days at the head's right end, as before the rebuild (the owner's choice, 26 November 2026: "before for list head")
+  return `${made.picking ? `<input type="checkbox" class="lk-tick lk-tick-all" aria-label="Pick every node of the list">` : ''}<span class="lk-tabs">${kinds.join('')}<span class="lk-head-last">${last}<span class="lk-head-do">${plus}${dots}</span></span></span><span class="lk-head-end">${said}${made.from && made.to ? `<span class="lk-span">${G.esc(D.short(made.from, today))} to ${G.esc(D.short(made.to, today))}</span>` : ''}</span>`;   // the span of the list's days at the head's right end, as before the rebuild (the owner's choice, 26 November 2026: "before for list head")
 }
 // What stands under the head, in order: a group's line, a node's row, the line saying since when.
 const GROUP_FEW = 12;   // a group's nodes before its own "Show more", as before the rebuild
@@ -223,7 +223,7 @@ async function hiddenMenu(at, again) {
 G.listview = { dayPlaces, state, order, shape, head, items, paint, act, menu, viewOf, setView, VIEWED, hiddenMenu, drags, named: () => reads.get(), hidden: () => oneEnd.get() };
 G.listview.CSS = `
 /* Derived relations in the tab row (node/followed.js): an arrow from the kinds, the ƒ with its count, kept tabs in the property's face,
-   and the one being looked at with a dot (not kept) and a + (keep). Under the tabs, how it comes about on a light strip. */
+   and the one being looked at with a dot (not kept) and a + (keep).  */
 .lk-darrow { display: inline-flex; align-items: center; color: var(--lk-off); align-self: center; }
 .lk-fx { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; line-height: 1; color: var(--lk-quiet); cursor: pointer; white-space: nowrap; display: inline-flex; align-items: baseline; gap: .2em; }
 .lk-fx:hover, .lk-fx:focus-visible { color: var(--lk-text); outline: none; }
@@ -237,9 +237,6 @@ G.listview.CSS = `
 .lk-ddot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: currentColor; margin-right: 7px; vertical-align: .15em; }
 .lk-dkeep { appearance: none; border: 0; background: none; padding: 0; width: 20px; height: 20px; align-self: center; border-radius: var(--lk-corner); color: var(--lk-text); box-shadow: inset 0 0 0 1px var(--lk-line); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .lk-dkeep:hover, .lk-dkeep:focus-visible { background: var(--lk-wash); outline: none; }
-.lk-how { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 2px 7px; align-items: baseline; margin-top: calc(var(--lk-mark-gap) * 2); font: inherit; line-height: 1; color: var(--lk-quiet); }   /* the size of the tabs above it */
-.lk-hw-tag { font-family: var(--lk-tag-face); }
-.lk-hw-link { font-family: var(--lk-prop-face); font-size: var(--lk-prop-size); color: var(--lk-off); }
 /* The kinds, the + and the ⋯ and the days are one run of words that wraps where it must: the + and the ⋯ follow the last kind
    on whichever line it stands, and the days close that line at its right end (the owner, 25 November 2026, of kinds wrapped one
    a line beside the + and the days: "I see a lot of problems with alignment of elements"). */

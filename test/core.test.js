@@ -937,20 +937,6 @@ const through = require('../core/through.js');
     assert.deepEqual(through.rowsFor(through.candidates(base).find(c => c.ident === 'consulted')).find(r => r.id === 102).under, [{ member: 1 }]);
     assert.deepEqual(through.rowsFor(null), []);
   });
-  test('the kinds at a step are called together, the way a list head says its kinds', () => {
-    assert.equal(through.kindWord(['Clinician']), 'Clinician');
-    assert.equal(through.kindWord(['Doctor', 'Clinician', 'Doctor']), 'Doctor / Clinician');
-    assert.equal(through.kindWord(['Medication', 'Treatment Session', 'Procedure Event', 'Imaging Session']), 'Medication and 3 more');
-    assert.equal(through.kindWord([]), 'Any node');
-  });
-  test('the line that says how a relation comes about reads from what is found to this page', () => {
-    assert.deepEqual(through.how({ found: ['Medication', 'Treatment Session', 'Procedure Event'], prop: 'Ordered by', middle: ['Clinician'], srcProp: 'Works at', pageTag: 'Organization' }),
-      [{ t: 'tag', w: 'Medication and 2 more' }, { t: 'link', w: 'Ordered by' }, { t: 'tag', w: 'Clinician' }, { t: 'link', w: 'Works at' }, { t: 'tag', w: 'Organization' }]);
-  });
-  test('the how line ends on this page only where it has a tag; with none it stops at the list\'s kind', () => {
-    assert.deepEqual(through.how({ found: ['Credit Card', 'House Maintenance'], prop: 'Payment Source', middle: ['Bank Account'], srcProp: 'Bank backed by', pageTag: '' }),
-      [{ t: 'tag', w: 'Credit Card / House Maintenance' }, { t: 'link', w: 'Payment Source' }, { t: 'tag', w: 'Bank Account' }]);
-  });
   test('kept relations: kept for a list, once, taken away; a broken record is let go', () => {
     let rules = through.keep([], 'prop:a', 'ordered');
     rules = through.keep(through.keep(rules, 'prop:a', 'consulted'), 'prop:a', 'ordered');

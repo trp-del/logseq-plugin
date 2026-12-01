@@ -16,10 +16,6 @@
                          viewed) put before the rest, in that order; keep: idents the single-node cut does not take away.
    restrict(list, ok, { first, keep, few })   the same relations for the members ok(member) takes only, counted again (none left: gone)
    rowsFor(candidate)    [{ id, under: [{ member }] }]: each node found once, with the members it contains, in the order seen
-   kindWord(kinds)       "Clinician", "Doctor / Clinician", "Medication and 3 more": what the tags at a step are called together
-   how({ found, prop, middle, srcProp, pageTag })
-                         the line that says how a derived relation comes about, as [{ t: 'tag' | 'link', w }] in reading order:
-                         the kind found, the property, the kind of the list's nodes, the list's property, this page's tag
    The kept relations are a list of { key, ident }: key the list's, ident the relation's.
    clean(rules)  kept(rules, key)  keep(rules, key, ident)  drop(rules, key, ident)   (each answers a new list) */
 (function (root) {
@@ -62,22 +58,11 @@ function rowsFor(candidate) {
   }
   return [...out.values()];
 }
-function kindWord(kinds) {
-  const list = [...new Set((kinds || []).filter(Boolean))];
-  if (!list.length) return 'Any node';
-  return list.length <= 2 ? list.join(' / ') : `${list[0]} and ${list.length - 1} more`;
-}
-function how({ found = [], prop = '', middle = [], srcProp = '', pageTag = '' } = {}) {
-  // The path, read left to right: the kinds found, the property, the kind of the list's nodes; then, only where this page has a tag,
-  // the list's property and that tag. Without one the tail would end on a property with nothing after it, so it is left out.
-  const tail = pageTag ? [{ t: 'link', w: srcProp }, { t: 'tag', w: pageTag }] : [];
-  return [{ t: 'tag', w: kindWord(found) }, { t: 'link', w: prop }, { t: 'tag', w: kindWord(middle) }, ...tail].filter(one => one.w);
-}
 const clean = rules => (Array.isArray(rules) ? rules : []).filter(one => one && typeof one.key === 'string' && one.key && typeof one.ident === 'string' && one.ident).map(one => ({ key: one.key, ident: one.ident }));
 const kept = (rules, key) => clean(rules).filter(one => one.key === key).map(one => one.ident);
 const drop = (rules, key, ident) => clean(rules).filter(one => !(one.key === key && one.ident === ident));
 const keep = (rules, key, ident) => [...drop(rules, key, ident), { key, ident }];
-const api = { candidates, restrict, settle, rowsFor, kindWord, how, clean, kept, keep, drop };
+const api = { candidates, restrict, settle, rowsFor, clean, kept, keep, drop };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).through = api;
 })(typeof window !== 'undefined' ? window : globalThis);
