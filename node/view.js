@@ -237,9 +237,9 @@ G.listview.CSS = `
 .lk-ddot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: currentColor; margin-right: 7px; vertical-align: .15em; }
 .lk-dkeep { appearance: none; border: 0; background: none; padding: 0; width: 20px; height: 20px; align-self: center; border-radius: var(--lk-corner); color: var(--lk-text); box-shadow: inset 0 0 0 1px var(--lk-line); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .lk-dkeep:hover, .lk-dkeep:focus-visible { background: var(--lk-wash); outline: none; }
-.lk-how { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 2px 7px; align-items: baseline; margin-top: calc(var(--lk-mark-gap) * 2); font-size: var(--lk-small); line-height: 18px; color: var(--lk-quiet); }
+.lk-how { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 2px 7px; align-items: baseline; margin-top: calc(var(--lk-mark-gap) * 2); font: inherit; line-height: 1; color: var(--lk-quiet); }   /* the size of the tabs above it */
 .lk-hw-tag { font-family: var(--lk-tag-face); }
-.lk-hw-link { font-family: var(--lk-prop-face); font-size: .92em; color: var(--lk-off); }
+.lk-hw-link { font-family: var(--lk-prop-face); font-size: var(--lk-prop-size); color: var(--lk-off); }
 /* The kinds, the + and the ⋯ and the days are one run of words that wraps where it must: the + and the ⋯ follow the last kind
    on whichever line it stands, and the days close that line at its right end (the owner, 25 November 2026, of kinds wrapped one
    a line beside the + and the days: "I see a lot of problems with alignment of elements"). */
