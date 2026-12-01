@@ -299,8 +299,9 @@ goes, with the Undo arrow at the bottom right.
 ### Search (`arrive/search.js`, decided in `core/search.js` and `core/sentence.js`)
 
 Two Searches. **Cmd-K** opens the quick one, a box in the middle of the window: words only, Logseq's own answer with the
-nodes that hold the words first, ten rows in one list, Enter to the first (Shift: sidebar), Escape or a press outside to close
-(nothing of kinds, values, months or sentences). **Search in the sidebar** (corner, command palette, and the **Search key** in
+nodes that hold the words first, ten rows in one list with the row Enter opens marked (Up and Down move it, so does the pointer;
+Shift-Enter opens it in the sidebar), Escape or a press outside to close, and Escape puts the keys back in the bullet they were in.
+The words are kept for two minutes. A keys line under the list says what each key does (nothing of kinds, values, months or sentences). **Search in the sidebar** (corner, command palette, and the **Search key** in
 Logseq's plugin settings, `mod+shift+k` at first) opens the full one as a section of the right sidebar with the keys in its
 line; the key pressed while it is on screen takes it out again (a sidebar the key had opened is shut, and the keys go back to the
 bullet they were in); pressed in the quick Search it carries the typed words over. The full one does what Find did (the owner's choices of 26 November 2026), described below.
