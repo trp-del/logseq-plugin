@@ -19,7 +19,7 @@
    - A row: the fold arrow, or Right, opens the node in place under its line; a press on the line, or Enter, goes to the node in
      the main view, Shift to the sidebar; right-click is the line's own menu.
      Escape  empties the words, then lets go of the pieces, then of the line     Backspace on an empty line  takes the last piece off
-     Cmd-Enter  makes a page of the words
+     Cmd-Enter  adds the words as a bullet at the end of today's journal     Option-Enter  makes a page of them
    Two Searches (the owner, 1 December 2026): Cmd-K opens the quick one, a centred popover with words only (no kinds, values, months or
    sentences: Logseq's answer, the nodes that hold the words first, ten rows in one list). Everything above is the full one, in the
    right sidebar, opened by the Search key (Logseq's plugin settings, mod+shift+k at first), which also carries words typed in the quick one over. */
@@ -92,7 +92,7 @@ G.part({
     const told = text => `<span class="lk-key">${text}</span>`;   // a key told as the plugin tells one: faint, small, no box (look.js)
     const caps = combo => combo.split('+').map(part => mac ? ({ mod: '⌘', shift: '⇧', alt: '⌥' }[part] || part.toUpperCase()) : ({ mod: 'Ctrl', shift: 'Shift', alt: 'Alt' }[part] || (part.length === 1 ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1))));
     const hint = asked ? told(caps(asked).join(mac ? '' : '+')) : '';
-    const makeKey = mac ? '⌘↵' : 'Ctrl+↵';
+    const journalKey = mac ? '⌘' : 'Ctrl', pageKey = mac ? '⌥' : 'Alt';
     const boxes = new Set();   // every drawn Search (the sidebar's section; one at a time in practice)
     const plain = async nodes => { const names = await G.read.names(nodes.flatMap(node => G.words.named(node.words))); return nodes.map(node => ({ ...node, plain: G.words.plain(node.words, names) })); };
     // A kind's nodes with what each holds, read once a kind is taken and kept until the graph changes.
@@ -115,7 +115,7 @@ G.part({
       const quick = mode === 'quick';   // Cmd-K: words only, a short flat list; the sidebar's Search does the rest
       const doc = holder.ownerDocument, win = doc.defaultView;
       holder.classList.add('lk-search');
-      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words<span class="lk-search-make"> · ' + told(makeKey) + ' makes a page of them</span></div><div class="lk-rel"></div>' + (quick ? `<div class="lk-search-hint"><span>${told('↑↓')} move</span><span>${told('↵')} open</span><span>${told('⇧↵')} in sidebar</span><span>${told('esc')} close</span>${hint ? `<span>${hint} kinds, values, months</span>` : ''}</div>` : '');
+      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words</div><div class="lk-rel"></div>' + (quick ? `<div class="lk-search-hint"><span>${told(mac ? '⇧' : 'Shift')} in sidebar</span><span>${told(journalKey)} to journal</span><span>${told(pageKey)} new page</span>${hint ? `<span>${hint} kinds, values, months</span>` : ''}</div>` : '');
       const field = holder.querySelector('.lk-field'), piecesEl = holder.querySelector('.lk-search-pieces'), readEl = holder.querySelector('.lk-search-read'),
         timeEl = holder.querySelector('.lk-time'), choicesEl = holder.querySelector('.lk-search-choices'), noneEl = holder.querySelector('.lk-search-none'), rel = holder.querySelector('.lk-rel');
       const box = { quick, at: 0, busy: 0, holder, field, sentence: false, picks: [], text: '', more: new Set(), lit: null, choices: [], timer: 0, turn: 0, asked: '', upTo: new Map() };
@@ -349,7 +349,16 @@ G.part({
       const onInput = () => { box.text = field.value; box.at = 0; win.clearTimeout(box.timer); box.timer = win.setTimeout(again, tagOf() ? 0 : quick ? 60 : 140); };
       const make = async () => {
         const name = field.value.trim(); if (!name || tagOf()) return;
-        try { G.touch.open(await G.write.newPage(name)); } catch (error) { G.write.refused(`“${name}” could not be made`, error, 'Try again, or choose another name.'); }
+        try { G.touch.open(await G.write.newPage(name)); if (quick) pop.close({ opened: true }); } catch (error) { G.write.refused(`“${name}” could not be made`, error, 'Try again, or choose another name.'); }
+      };
+      // Words put at the end of today's journal as a bullet (Cmd-Enter); the quick Search lets go, the full one empties its line.
+      const note = async () => {
+        const words = field.value.trim(); if (!words) return;
+        try {
+          await G.write.addToday(words); G.say('Added to today’s journal', 'success');
+          field.value = ''; box.text = '';
+          if (quick) pop.close({ restore: true }); else again();
+        } catch (error) { G.write.refused('That could not be added to today’s journal', error, 'Try again.'); }
       };
       const onKey = event => {
         const first = () => rows()[box.at] || rel.querySelector('.lk-row > .lk-line');
@@ -360,7 +369,8 @@ G.part({
         }
         if (quick && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); box.at += event.key === 'ArrowDown' ? 1 : -1; if (box.at < 0) box.at = rows().length - 1; else if (box.at >= rows().length) box.at = 0; current(); return; }
         if (event.key === 'ArrowDown') { const line = first(); if (line) { event.preventDefault(); line.focus(); } return; }
-        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); make(); return; }
+        if (event.key === 'Enter' && event.altKey) { event.preventDefault(); make(); return; }   // a new page of the words
+        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); note(); return; }   // a bullet of the words in today's journal
         if (event.key === 'Enter') { const row = first()?.parentElement; if (row) { event.preventDefault(); G.touch.open(row.dataset.uuid, event.shiftKey); if (quick) pop.close({ opened: true }); } return; }
         if (event.key === 'Backspace' && !field.value && box.picks.length) { event.preventDefault(); box.picks.pop(); box.more.clear(); box.rolls = true; again(); return; }
         if (event.key === 'Escape') {
