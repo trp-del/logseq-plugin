@@ -1023,3 +1023,8 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 ### Added in 0.10.7
 
 - **Fix:** the links in the words of a derived relation's nodes read as their names, not as "…".
+
+### Added in 0.11.0
+
+- **Two Searches:** Cmd-K opens a quick one, a centred box with words only (Logseq's own answer, ten rows in one list, the row Enter opens marked, Up and Down to move it, a keys line under it); Cmd-Shift-K (the **Search key**, taken before Logseq's own "search in the page") opens the full one in the right sidebar with kinds, values, months and sentences, and carries over the words typed in the quick one. The command palette and the corner list both.
+- **The quick Search** closes when a result is opened, puts the keys back in the bullet on Escape, keeps its words for two minutes, and keeps its keys from reaching the bullet under it.
