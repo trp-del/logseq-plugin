@@ -31,6 +31,8 @@ G.part({
   settings: [{ key: 'searchKey', type: 'string', default: '', title: 'Search key', description: 'A key that opens Search and, pressed again, closes it, written as Logseq writes keys: mod+shift+k (mod is Cmd on a Mac, Ctrl away from it), alt+s, mod+/. Empty: none. A change takes effect after the plugin is reloaded.' }],
   start(base) {
     base.style('search', `
+.lk-search-pop { position: fixed; left: 50%; top: max(10vh, 60px); transform: translateX(-50%); z-index: 2147483000; width: min(640px, 76vw); max-height: 78vh; overflow: auto; padding: 14px 18px 18px; border-radius: 10px; background: var(--lk-paper, #fff); color: var(--lk-text); box-shadow: 0 12px 40px rgba(0,0,0,.22); }
+.lk-search-pop[data-on="0"] { display: none; }
 .lk-search { padding: 4px 4px 16px 10px; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
 .lk-search .lk-add { flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
 .lk-search .lk-add > .lk-field { flex: 1 1 8rem; min-width: 8rem; }
@@ -316,7 +318,7 @@ G.part({
         if (event.key === 'Backspace' && !field.value && box.picks.length) { event.preventDefault(); box.picks.pop(); box.more.clear(); box.rolls = true; again(); return; }
         if (event.key === 'Escape') {
           event.preventDefault(); event.stopPropagation();
-          if (field.value) { field.value = ''; box.text = ''; again(); } else if (box.picks.length) { box.picks = []; box.more.clear(); again(); } else field.blur();
+          if (field.value) { field.value = ''; box.text = ''; again(); } else if (box.picks.length) { box.picks = []; box.more.clear(); again(); } else pop.close();
         }
       };
       // The choices: a press takes one; Left and Right walk a line, Up and Down go between lines; Escape goes back to the words.
@@ -352,15 +354,36 @@ G.part({
         rel.removeEventListener('lk-drawn', mark); list.off();
       };
     };
-    const section = G.touch.section('lk-search', 'Search', draw, LOOK);
-    base.onStop(section.off);
+    /* Search as a centred popover over the page (the owner, 1 December 2026: "move the sidebar search to a centered popover"):
+       a fixed box in the middle of the window, drawn by draw(); Escape with nothing typed, or a press outside, closes it. */
+    const pop = (() => {
+      const doc = G.host();
+      let el = null, clear = null;
+      const isOpen = () => !!el && el.isConnected && el.dataset.on === '1';
+      const close = () => {
+        if (!el) return;
+        el.dataset.on = '0';
+        const off = clear; clear = null; try { off?.(); } catch (error) { /* gone with its element */ }
+        el.replaceChildren();
+      };
+      const outside = event => { if (isOpen() && !el.contains(event.target)) close(); };
+      const open = () => {
+        if (isOpen()) return;
+        if (!el) {
+          el = doc.createElement('div'); el.className = 'lk-section lk-search-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Search');
+          doc.body.appendChild(el);
+          doc.addEventListener('mousedown', outside, true);
+        }
+        el.dataset.on = '1';
+        try { clear = draw(el) || null; } catch (error) { console.error('Logseq Plugin: Search could not be drawn', error); }
+      };
+      return { open, close, isOpen, off() { close(); doc.removeEventListener('mousedown', outside, true); el?.remove(); el = null; } };
+    })();
+    base.onStop(pop.off);
     // Opened with its line ready for words: from the key, the command, the corner, or another place with a kind already taken.
-    const onScreen = () => G.touch.beside.isOpen() && [...boxes].find(one => one.holder.isConnected && one.field.offsetParent);
-    // What the key puts back when it takes Search away again: the sidebar as it was, and the keys where they were.
-    let before = null;
+    const onScreen = () => pop.isOpen() && [...boxes].find(one => one.holder.isConnected && one.field.offsetParent);
     const focus = async (how = {}) => {
-      if (!onScreen()) before = { shut: !G.touch.beside.isOpen(), keys: G.touch.keepPlace(), at: G.host().defaultView.location.hash };
-      section.open();
+      pop.open();
       for (let tries = 0; tries < 20; tries++) {
         const box = [...boxes].find(one => one.holder.isConnected && one.field.offsetParent);   // on screen: a line not yet shown takes no keys (the sidebar giving up a page shown beside)
         if (box) { if (how.tag) box.take(how.tag); box.field.focus(); box.field.select(); return; }
@@ -368,11 +391,7 @@ G.part({
       }
     };
     const hide = async box => {
-      const doc = box.holder.ownerDocument, keys = doc.activeElement, held = !keys || keys === doc.body || box.holder.contains(keys), was = before;
-      before = null;
-      await section.close();
-      if (was?.shut) G.touch.beside.setOpen(false);
-      if (held && was && was.at === doc.defaultView.location.hash) was.keys();
+      pop.close();
     };
     // The key set in the plugin's settings (none by default), through Logseq's own keys, so the key sheet and the corner's list show it.
     const asked = String(G.setting('searchKey') || '').trim().toLowerCase().replace(/\b(cmd|command|ctrl|control|meta)\b/g, 'mod').replace(/\b(option|opt)\b/g, 'alt').replace(/\s+/g, '');
