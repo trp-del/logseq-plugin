@@ -2459,7 +2459,10 @@ function quotePages() {
     const el = event.target?.closest?.('.lk-quote-page');
     if (!el) return;
     event.preventDefault(); event.stopImmediatePropagation();
-    if (event.type === 'click') el.parentElement?.querySelector(PAGE)?.click();
+    if (event.type !== 'click') return;
+    // Logseq opens the PDF on a press of its own page number (it may take the mouse's down or up rather than the click), so the whole press is played on it.
+    const page = el.parentElement?.querySelector(PAGE);
+    if (page) for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) page.dispatchEvent(new (type.startsWith('pointer') ? win.PointerEvent : win.MouseEvent)(type, { bubbles: true, cancelable: true, view: win, button: 0, buttons: type.endsWith('down') ? 1 : 0, pointerType: 'mouse', isPrimary: true, shiftKey: event.shiftKey }));
   };
   for (const type of EVENTS) win.addEventListener(type, press, true);
   const off = watch(mark);
