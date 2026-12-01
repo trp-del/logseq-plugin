@@ -999,3 +999,7 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 
 - **Derived relations** in a list's tab row (`node/followed.js`, `core/through.js`): an arrow from the list's kinds, a ƒ with the count of what could be looked at, a looked-at relation as a dotted tab with a + to keep it, kept tabs on this computer (right-click: Remove), and a line under the tabs saying how it comes about. Off until a **Happenings root tag** is named in settings; with none, pages are as they were.
 - **Development:** `real.js` checks the tab row's flow; `ground/read.js` gains `holdersOfMany`.
+
+### Added in 0.10.3
+
+- **Derived relations offered more freely:** where few are found, all stand (a property that takes any node, a single-node find, a holder no happening is); the cuts apply only past twelve or six. A list of one node gets the tab row too.
