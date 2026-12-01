@@ -947,6 +947,10 @@ const through = require('../core/through.js');
     assert.deepEqual(through.how({ found: ['Medication', 'Treatment Session', 'Procedure Event'], prop: 'Ordered by', middle: ['Clinician'], srcProp: 'Works at', pageTag: 'Organization' }),
       [{ t: 'tag', w: 'Medication and 2 more' }, { t: 'link', w: 'Ordered by' }, { t: 'tag', w: 'Clinician' }, { t: 'link', w: 'Works at' }, { t: 'tag', w: 'Organization' }]);
   });
+  test('the how line ends on this page only where it has a tag; with none it stops at the list\'s kind', () => {
+    assert.deepEqual(through.how({ found: ['Credit Card', 'House Maintenance'], prop: 'Payment Source', middle: ['Bank Account'], srcProp: 'Bank backed by', pageTag: '' }),
+      [{ t: 'tag', w: 'Credit Card / House Maintenance' }, { t: 'link', w: 'Payment Source' }, { t: 'tag', w: 'Bank Account' }]);
+  });
   test('kept relations: kept for a list, once, taken away; a broken record is let go', () => {
     let rules = through.keep([], 'prop:a', 'ordered');
     rules = through.keep(through.keep(rules, 'prop:a', 'consulted'), 'prop:a', 'ordered');

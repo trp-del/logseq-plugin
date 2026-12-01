@@ -68,7 +68,10 @@ function kindWord(kinds) {
   return list.length <= 2 ? list.join(' / ') : `${list[0]} and ${list.length - 1} more`;
 }
 function how({ found = [], prop = '', middle = [], srcProp = '', pageTag = '' } = {}) {
-  return [{ t: 'tag', w: kindWord(found) }, { t: 'link', w: prop }, { t: 'tag', w: kindWord(middle) }, { t: 'link', w: srcProp }, { t: 'tag', w: pageTag }].filter(one => one.w);
+  // The path, read left to right: the kinds found, the property, the kind of the list's nodes; then, only where this page has a tag,
+  // the list's property and that tag. Without one the tail would end on a property with nothing after it, so it is left out.
+  const tail = pageTag ? [{ t: 'link', w: srcProp }, { t: 'tag', w: pageTag }] : [];
+  return [{ t: 'tag', w: kindWord(found) }, { t: 'link', w: prop }, { t: 'tag', w: kindWord(middle) }, ...tail].filter(one => one.w);
 }
 const clean = rules => (Array.isArray(rules) ? rules : []).filter(one => one && typeof one.key === 'string' && one.key && typeof one.ident === 'string' && one.ident).map(one => ({ key: one.key, ident: one.ident }));
 const kept = (rules, key) => clean(rules).filter(one => one.key === key).map(one => one.ident);
