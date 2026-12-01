@@ -9,6 +9,7 @@
      write.setPriority(uuid, title) a task's priority by its name, or taken off with none
      write.setDeadline(uuid, day)   a task's deadline, or taken off with 0
      write.setScheduled(uuid, day)  a task's scheduled day, or taken off with 0
+     write.addToday(words)          a new bullet at the end of today's journal, the words as typed; answers its uuid
      write.setNode(uuid, ident, id) a node (or a day's journal page) put under one of the person's properties
      write.newTag(name)             a new tag of the person's, at the top; answers its uuid (made in ground/touch.js)
      write.untag(uuid, tag)         one of the person's tags taken off a node
@@ -161,6 +162,14 @@ G.write = {
     const page = await G.read.journal(today) || String((await logseq.Editor.createJournalPage(new Date()))?.uuid || '');
     if (!UUID.test(page)) throw no('today’s journal could not be found');
     const made = await adding(() => logseq.Editor.appendBlockInPage(page, text, { properties: { 'logseq.property/status': 'Todo', ...(G.days.valid(day) ? { 'logseq.property/deadline': new Date(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100).getTime() } : {}) } }));
+    return String(made?.uuid || '');
+  },
+  async addToday(words) {
+    const text = String(words || '').trim();
+    if (!text) throw no('a bullet needs words');
+    const page = await G.read.journal(G.days.number(new Date())) || String((await logseq.Editor.createJournalPage(new Date()))?.uuid || '');
+    if (!UUID.test(page)) throw no('today’s journal could not be found');
+    const made = await adding(() => logseq.Editor.appendBlockInPage(page, text));
     return String(made?.uuid || '');
   },
   setNode(uuid, ident, id) {

@@ -334,7 +334,8 @@ bullet they were in); pressed in the quick Search it carries the typed words ove
 | Tab | Takes the lit choice; with none lit, steps into the choices (arrows walk them, Escape goes back) |
 | A click on a piece, or Backspace on an empty line | Takes that piece, or the last, off |
 | Right-click | The line's own menu, and under it **Date position**: a result's day at the beginning or the end of its line (the end as it comes), kept for Search on this Mac |
-| Cmd-Enter | Makes a page of the words typed and goes to it |
+| Cmd-Enter | Adds the words typed as a bullet at the end of today's journal (the quick Search lets go, the full one empties its line) |
+| Option-Enter | Makes a page of the words typed and goes to it |
 | Escape | Empties the words, then lets go of the pieces |
 
 ### The corner (`beside/corner.js`)
@@ -914,7 +915,7 @@ Only what you do, where you do it. Into the graph:
 - **Logseq's tables**: a node's cell under Tags puts a tag on or takes it off, or makes a new tag.
 - **Todo**: a task at the end of today's journal, its Deadline the day its words say; a task's priority and deadline from its
   right-click.
-- **Search and the corner**: a page made (Cmd-Enter in Search; New page… in the corner, and words no command has); a bullet at
+- **Search and the corner**: a page made (Option-Enter in Search; a bullet in today's journal, Cmd-Enter; New page… in the corner, and words no command has); a bullet at
   the end of today's journal (Option-Enter, Add to Today).
 - **A page's place**: a page's tag changed from the path at its title; a tag put under another from its Parent line.
 - **While you write**: the sure values, on leaving a bullet; a web address typed without http:// made a link in the bullet's
@@ -1036,3 +1037,7 @@ A change to what shows in Logseq is tried in Logseq itself, on the ontology test
 ### Added in 0.11.2
 
 - **Fix:** the quick Search goes out of sight when closed (Escape, a press outside, Cmd-K again); an empty box had stayed on screen.
+
+### Added in 0.11.3
+
+- **Search:** Cmd-Enter adds the words typed as a bullet at the end of today's journal; Option-Enter makes a page of them (it was Cmd-Enter). The quick Search's keys line tells only the keys that are not plain: the sidebar, the journal, a new page and the full Search's key.
