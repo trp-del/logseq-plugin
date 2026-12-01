@@ -70,7 +70,10 @@ G.part({
 .lk-search-pop { border: 1px solid rgba(128,128,128,.22); animation: lk-pop-in .09s ease-out; }
 @keyframes lk-pop-in { from { opacity: 0; transform: translateX(-50%) translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .lk-search-pop { animation: none; } }
-.lk-search-pop.lk-search { padding: 10px 12px 8px; }
+.lk-search-pop.lk-search { display: flex; flex-direction: column; overflow: hidden; padding: 10px 12px 8px; }   /* the line above and the keys below stay; only the list between them scrolls */
+.lk-search-pop.lk-search > * { flex: none; }
+.lk-search-pop.lk-search > .lk-rel { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.lk-search-pop.lk-search > .lk-add { position: static; background: none; }
 .lk-search-pop.lk-search > .lk-add { margin: 0 0 4px; padding: 4px 14px 10px; border-bottom: 1px solid rgba(128,128,128,.22); }
 .lk-search-pop.lk-search .lk-add > .lk-field { padding: 2px 0; font-size: 1.18em; border: 0; box-shadow: none; background: none; }
 .lk-search-pop .lk-rel { padding-top: 6px; }
@@ -325,7 +328,7 @@ G.part({
       const at = G.touch.kept('lk.search-date-at', 'end');   // through the one keeper (ground/touch.js)
       const dayStart = () => at.get() === 'start';
       const more = () => [{ gap: true }, ...G.listview.dayPlaces(dayStart(), start => { at.set(start ? 'start' : 'end'); for (const one of boxes) if (one.holder.isConnected) one.again(); })];
-      G.node.arrive(holder, rel);   // what is under Search does not jump when its choices and lines come in
+      if (!quick) G.node.arrive(holder, rel);   // what is under Search does not jump when its choices and lines come in (the quick one's lines come at once)
       const list = G.node.listing(rel, read, { few: 8, dayStart, more, next: group => { box.upTo.set(group.key, (box.upTo.get(group.key) || STEP) + STEP); again(); }, press: (row, event) => { G.touch.open(row.dataset.uuid, event.shiftKey); if (quick) pop.close({ opened: true }); return true; },
         key: (row, event) => { if (event.key !== 'Enter') return false; G.touch.open(row.dataset.uuid, event.shiftKey); if (quick) pop.close({ opened: true }); return true; } });
       // Every typed word found in a row is marked, by the list's own marker (G.node.hit), in the one look of every list.
