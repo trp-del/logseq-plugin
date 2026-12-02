@@ -78,6 +78,7 @@ G.part({
 .lk-search-pop.lk-search .lk-add > .lk-field { padding: 2px 0; font-size: 1.18em; border: 0; box-shadow: none; background: none; }
 .lk-search-pop .lk-rel { padding-top: 6px; }
 .lk-search .lk-row > .lk-line { border-radius: var(--lk-corner, 6px); }
+.lk-search:not(.lk-search-pop) .lk-row > .lk-line .lk-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }   /* a found line two lines at most in the sidebar's width: its kind and where it matched stay in sight */
 .lk-search .lk-row > .lk-line.lk-cur { background: color-mix(in srgb, var(--lk-text) 6%, transparent); }
 .lk-search .lk-cmd-mark { flex: none; margin-right: 6px; color: var(--lk-quiet); font-size: var(--lk-line-size, 15px); line-height: 1; }
 .lk-search .lk-cmds { max-height: 420px; overflow-y: auto; margin-top: 4px; }
@@ -99,6 +100,8 @@ G.part({
     const caps = combo => combo.split('+').map(part => mac ? ({ mod: '⌘', shift: '⇧', alt: '⌥' }[part] || part.toUpperCase()) : ({ mod: 'Ctrl', shift: 'Shift', alt: 'Alt' }[part] || (part.length === 1 ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1))));
     const hint = asked ? told(caps(asked).join(mac ? '' : '+')) : '';
     const journalKey = mac ? '⌘' : 'Ctrl', pageKey = mac ? '⌥' : 'Alt';
+    const lessOnce = G.touch.kept('lk.search-less-folded', false);   // the less likely stand folded until the person opens them
+    if (!lessOnce.get()) { if (!G.node.folded.has('search:less')) G.node.folded.flip('search:less'); lessOnce.set(true); }
     const boxes = new Set();   // every drawn Search (the sidebar's section; one at a time in practice)
     const plain = async nodes => { const names = await G.read.names(nodes.flatMap(node => G.words.named(node.words))); return nodes.map(node => ({ ...node, plain: G.words.plain(node.words, names) })); };
     // A kind's nodes with what each holds, read once a kind is taken and kept until the graph changes.
@@ -205,6 +208,10 @@ G.part({
         return lines;
       };
       const groupsOf = (rows, near = []) => {
+        if (!quick && !tagOf() && !box.sentence && rows.length && rows[0].score != null) {   // plain words: one ranked list, then the less likely, folded at first
+          const likely = rows.filter(row => row.score >= S.LIKELY), less = rows.filter(row => row.score < S.LIKELY);
+          return [...(likely.length ? [{ key: 'search:found', kind: 'group', name: '', tag: '', rows: likely, waits: rows.waits || 0 }] : []), ...(less.length ? [{ key: 'search:less', kind: 'group', name: 'Less likely', tag: '', rows: less }] : [])];
+        }
         if (quick || tagOf() || box.sentence) return [...(rows.length ? [{ key: 'search:found', kind: 'group', name: '', tag: '', rows, waits: rows.waits || 0 }] : []), ...(near.length ? [{ key: 'search:near', kind: 'group', name: 'Near', tag: '', rows: near, waits: near.waits || 0 }] : [])];
         const groups = new Map();
         for (const row of rows) { const name = row.tag || (row.isPage ? 'Pages' : 'Lines'); if (!groups.has(name)) groups.set(name, []); groups.get(name).push(row); }
@@ -223,12 +230,9 @@ G.part({
       const searched = async words => {
         const nodes = await plain(await G.read.search(words, 80)), values = await G.read.values(nodes.map(node => node.id));
         const all = nodes.map(node => ({ ...node, values: values.get(node.id) || [], shown: node.words, words: node.plain }));
-        const own = S.rank(all, words), seen = new Set(own.map(node => node.uuid));
-        const through = S.narrow(all.filter(node => !seen.has(node.uuid)), words).filter(node => node.why.length);
-        for (const node of through) seen.add(node.uuid);
-        // Then the rest of Logseq's own answers, as Find gave them (the owner's choice, 26 November 2026), last, each node once.
-        const rest = all.filter(node => !seen.has(node.uuid) && seen.add(node.uuid));
-        return [...own, ...through, ...rest].map(node => ({ ...node, words: node.shown }));
+        // One ranked list (core/search.js ranked; the owner, 2 December 2026): a page named so first, then a name that starts so, a
+        // whole word, a value that holds it (said after the words), a line's words; what scores under S.LIKELY is less likely.
+        return S.ranked(all, words).map(node => ({ ...node, words: node.shown }));
       };
       const readPieces = async () => {
         const text = box.text.trim(), tag = tagOf(), rest = box.picks.filter(pick => pick.kind !== 'tag'), want = S.tokens(text);
@@ -254,10 +258,10 @@ G.part({
           const recent = (await G.read.recent(8)).filter(Boolean);
           return { rows: await placed(recent, true), recent: true };
         }
-        const found = await searched(text), spelled = S.kinds(tags, text), among = S.kindsAmong(found), titled = new Map([...tags.values()].map(one => [one.title, one]));
+        const found = await searched(text), spelled = S.kinds(tags, text), among = S.kindsAmong(found.filter(node => node.score >= S.LIKELY)), titled = new Map([...tags.values()].map(one => [one.title, one]));
         const kinds = [...spelled.map(one => ({ tag: one })), ...among.filter(one => titled.has(one.title) && !spelled.some(s => s.title === one.title)).map(one => ({ tag: titled.get(one.title), count: one.count }))];
         drawChoices(kinds.length ? [kindLine('kinds', kinds, new Map(spelled.map(one => [one.id, counts.get(one.id) || 0])), false)] : [], want);
-        return { rows: await placed(found, false) };
+        return { rows: await placed(found, true) };   // one list: each line says its kind after its words
       };
       const readSentence = async () => {
         const text = box.text, [{ tags, counts }, pages] = await Promise.all([kindCounts(), G.read.pageNames()]);
