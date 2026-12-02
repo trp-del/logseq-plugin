@@ -2038,6 +2038,11 @@ function hiddenToggles(base) {
         if (!HIDDEN_TOGGLE.test(said) || [...el.children].some(child => HIDDEN_TOGGLE.test((child.textContent || '').trim()))) continue;   // the deepest element that holds the words
         const to = el.closest('button') || el, state = /^Show/.test(said) ? 'hidden' : 'shown';
         if (to.dataset.lkHiddenToggle !== state) to.dataset.lkHiddenToggle = state;
+        // the mark stands as large as the property names round it (the owner, 2 December 2026)
+        const name = k => !k.closest('[data-lk-hidden-toggle]') && !HIDDEN_TOGGLE.test((k.textContent || '').trim()) && (k.textContent || '').trim();
+        const near = [...area.querySelectorAll('.property-k')].find(name) || [...area.querySelectorAll('.property-key-inner')].find(name);   // a name's own words first: its row may be larger
+        const size = near ? getComputedStyle(near).fontSize : '';
+        if (size && to.style.getPropertyValue('--lk-toggle-size') !== size) to.style.setProperty('--lk-toggle-size', size);
       }
     }
   };
@@ -2046,14 +2051,14 @@ function hiddenToggles(base) {
      size, then a bullet the size of Logseq's (its dot, with the ring of a folded bullet while the hidden properties are hidden),
      standing on the edge the property names start on; no words. The words stay in the page for a screen reader (aria-label). */
   base.style('hidden-toggles', `
-html body [data-lk-hidden-toggle][data-lk-hidden-toggle] { font-size: 0 !important; line-height: 0 !important; color: transparent !important; display: inline-flex !important; align-items: center !important; justify-content: flex-start !important; gap: var(--lk-mark-gap) !important; width: auto !important; min-width: 0 !important; height: var(--lk-mark-box) !important; min-height: 0 !important; align-self: flex-start !important; cursor: pointer; padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+html body [data-lk-hidden-toggle][data-lk-hidden-toggle] { font-size: 0 !important; line-height: 0 !important; color: transparent !important; display: inline-flex !important; align-items: center !important; justify-content: flex-start !important; --lk-toggle-box: calc(var(--lk-toggle-size, 13px) * 1.1); gap: calc(var(--lk-toggle-size, 13px) * .3) !important; width: auto !important; min-width: 0 !important; height: var(--lk-toggle-box) !important; min-height: 0 !important; align-self: flex-start !important; cursor: pointer; padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
 html body [data-lk-hidden-toggle][data-lk-hidden-toggle] > * { display: none !important; }
-html body [data-lk-hidden-toggle]::before { content: ''; flex: none; width: var(--lk-mark-box); height: var(--lk-mark-box); background: var(--lk-quiet); -webkit-mask: var(--lk-kind-property) center / contain no-repeat; mask: var(--lk-kind-property) center / contain no-repeat; }
-html body [data-lk-hidden-toggle]::after { content: ''; flex: none; width: var(--lk-mark-box); height: var(--lk-mark-box); border-radius: 50%; background: radial-gradient(circle, var(--lk-bullet) 3px, transparent 3.5px); }
-html body [data-lk-hidden-toggle="hidden"]::after { background: radial-gradient(circle, var(--lk-bullet) 3px, transparent 3.5px), var(--lk-bullet-ring); }
+html body [data-lk-hidden-toggle]::before { content: ''; flex: none; width: var(--lk-toggle-box); height: var(--lk-toggle-box); background: var(--lk-quiet); -webkit-mask: var(--lk-kind-property) center / contain no-repeat; mask: var(--lk-kind-property) center / contain no-repeat; }
+html body [data-lk-hidden-toggle]::after { content: ''; flex: none; width: var(--lk-toggle-box); height: var(--lk-toggle-box); border-radius: 50%; --lk-toggle-dot: calc(var(--lk-toggle-box) * .1875); background: radial-gradient(circle, var(--lk-bullet) var(--lk-toggle-dot), transparent calc(var(--lk-toggle-dot) + .5px)); }   /* the dot as Logseq's: 6 of 16 across */
+html body [data-lk-hidden-toggle="hidden"]::after { background: radial-gradient(circle, var(--lk-bullet) var(--lk-toggle-dot), transparent calc(var(--lk-toggle-dot) + .5px)), var(--lk-bullet-ring); }
 :is(.property-key-panel, .bottom-property-content, .bottom-property-pill):has(> [data-lk-hidden-toggle]) { justify-content: flex-start !important; text-align: left !important; }
 `);
-  base.onStop(() => { off(); for (const el of doc.querySelectorAll('[data-lk-hidden-toggle]')) delete el.dataset.lkHiddenToggle; });
+  base.onStop(() => { off(); for (const el of doc.querySelectorAll('[data-lk-hidden-toggle]')) { delete el.dataset.lkHiddenToggle; el.style.removeProperty('--lk-toggle-size'); } });
 }
 function addresses(base) {
   const doc = host(), view = doc.defaultView, mac = /Mac|iPhone|iPad/.test(view.navigator.platform);
