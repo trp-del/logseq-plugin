@@ -1625,7 +1625,7 @@ function topMenu(lines) {
 const MENUS = [
   { where: 'Right-click menus', box: '.ls-context-menu-content, .ui__context-menu-content', row: '[role="menuitem"], [role="menuitemcheckbox"]' },
   { where: '··· menus', box: '.ui__dropdown-menu-content:not(.ls-context-menu-content), .ui__dropdown-menu-sub-content', row: '[role="menuitem"], [role="menuitemcheckbox"]' },
-  { where: 'The / menu', box: '#ui__ac', row: '.menu-link-wrap' },
+  { where: 'The / menu', box: '#ui__ac:not(.cp__select #ui__ac)', row: '.menu-link-wrap' },   // not the lists of Logseq's selectors (Set Status, a property's choices), which share its id: a name hidden in the / menu left them without it
 ];
 const KEYS_SHOWN = '.shui-shortcut-combo, .ui__dropdown-menu-shortcut, .ui__context-menu-shortcut, .keyboard-shortcut, kbd, svg';
 const RULES = '.ui__dropdown-menu-separator, .ui__context-menu-separator, .menu-separator, [role="separator"], hr';
