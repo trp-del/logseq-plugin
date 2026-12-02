@@ -22,7 +22,7 @@ G.part({
         const made = await make();
         if (into === 'file') {
           const saved = await G.touch.save(`logseq-plugin-diagnostic-${new Date().toISOString().slice(0, 10)}.md`, made.text, '');
-          if (saved) G.say(said(made, `Saved ${saved.path}`), made.problems ? 'warning' : 'success', false, KEY); else G.say('Diagnostics: not saved.', 'info', false, KEY);
+          if (saved) G.say(said(made, `Saved ${saved.path}`), made.problems ? 'warning' : 'success', false, KEY); else G.say('Diagnostics: not saved', 'info', false, KEY);
         } else if (await G.touch.copy(made.text)) G.say(said(made, 'Report copied'), made.problems ? 'warning' : 'success', false, KEY);
         else G.say('The clipboard could not be reached. Use “Diagnostics: save report as file”.', 'warning', false, KEY);
       } catch (error) { console.error('Logseq Plugin: the diagnostic report could not be made', error); G.say('The diagnostic report could not be made.', 'error', false, KEY); }

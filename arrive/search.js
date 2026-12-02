@@ -34,7 +34,7 @@ G.part({
   settings: [{ key: 'searchKey', type: 'string', default: 'mod+shift+k', title: 'Search key', description: 'A key that opens the full Search in the right sidebar (kinds, values, months, sentences) and, pressed again, closes it; with words typed in the quick Search (Cmd-K) it takes them over, written as Logseq writes keys: mod+shift+k (mod is Cmd on a Mac, Ctrl away from it), alt+s, mod+/. Empty: none. A change takes effect after the plugin is reloaded.' }],
   start(base) {
     base.style('search', `
-.lk-search-pop { position: fixed; left: 50%; top: max(10vh, 60px); transform: translateX(-50%); z-index: 2147483000; width: min(640px, 76vw); max-height: 78vh; overflow: auto; padding: 14px 18px 18px; border-radius: 10px; background: var(--lk-paper, #fff); color: var(--lk-text); box-shadow: 0 12px 40px rgba(0,0,0,.22); }
+.lk-search-pop { position: fixed; left: 50%; top: max(10vh, 60px); transform: translateX(-50%); z-index: var(--lk-z-top); width: min(640px, 76vw); max-height: 78vh; overflow: auto; padding: 14px 18px 18px; border-radius: var(--lk-corner-float); background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); color: var(--lk-text); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); }
 .lk-search-pop[data-on="0"], .lk-search-pop.lk-search[data-on="0"] { display: none; }   /* shut: out of sight (the flex rule below must not bring it back) */
 .lk-search { padding: 4px 4px 16px 10px; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
 .lk-search .lk-add { flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
@@ -67,7 +67,7 @@ G.part({
 .lk-search .lk-rows { margin-left: -12px; }   /* the dots out near the edge of the line and the group's name */
 .lk-search-choices + .lk-search-none, .lk-search-choices:not([hidden]) ~ .lk-rel { margin-top: 8px; }
 .lk-search .lk-search-none { color: var(--lk-quiet); padding: 8px 0 0; }
-.lk-search-pop { border: 1px solid var(--lk-hair); animation: lk-pop-in .09s ease-out; }
+.lk-search-pop { animation: lk-pop-in .12s ease-out; }   /* the one recipe of a floating box (look.js): glass, the float corner, the float shadow and its faint ring, the short fade */
 @keyframes lk-pop-in { from { opacity: 0; transform: translateX(-50%) translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .lk-search-pop { animation: none; } }
 .lk-search-pop.lk-search { display: flex; flex-direction: column; overflow: hidden; padding: 10px 12px 8px; }   /* the line above and the keys below stay; only the list between them scrolls */

@@ -109,6 +109,21 @@ const CHECKS = [
     await page.keyboard.press('Escape'); await sleep(400);
     return got === 'rgb(220, 61, 67)' || String(got);
   }],
+  ['floating boxes share one recipe, small icon buttons one size and corner, group labels one form', async page => {
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000); await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+k'); await sleep(1500);
+    const search = await page.evaluate(() => { const p = document.querySelector('.lk-search-pop[data-on="1"]'), c = getComputedStyle(p), label = p.querySelector('.lk-list-name'); const l = label && getComputedStyle(label); return { radius: c.borderRadius, blur: /blur/.test(c.backdropFilter), shadow: c.boxShadow !== 'none', label: l ? [l.fontSize, l.fontWeight] : null }; });
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await sleep(500);
+    await page.click('#head [title="Commands and search"]'); await sleep(1000);
+    const menu = await page.evaluate(() => { const m = document.querySelector('.lk-menu'), c = getComputedStyle(m); return { radius: c.borderRadius, blur: /blur/.test(c.backdropFilter), z: c.zIndex }; });
+    await page.keyboard.press('Escape'); await sleep(400);
+    const [[tagged]] = await page.evaluate(() => window.logseq.api.datascript_query('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'));
+    await page.hover(`.ls-block[blockid="${tagged}"] .block-title-wrap`); await sleep(1600);
+    const plus = await page.evaluate(() => { const e = document.querySelector('.lk-empty-plus'); if (!e) return null; const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().width), c.borderRadius]; });
+    const edit = await page.evaluate(id => { const e = document.querySelector(`.ls-block[blockid="${id}"] .bottom-property-pill > .lk-edit`); if (!e) return null; const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().width), c.borderRadius]; }, tagged);
+    const ok = search.radius === '10px' && search.blur && search.shadow && menu.radius === '10px' && menu.blur && menu.z === '9999' && plus && plus[0] === 20 && plus[1] === '6px' && edit && edit[0] === 20 && edit[1] === '6px';
+    return ok || JSON.stringify({ search, menu, plus, edit });
+  }],
   ['a bullet’s right-click menu has no row of colours and no heading sizes', async page => {
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000);
     await page.click(`.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, { button: 'right' }); await sleep(800);

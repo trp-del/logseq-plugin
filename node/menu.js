@@ -382,7 +382,7 @@ G.menu.CSS = `
 /* A menu's glass and lines are Logseq's own menus' as Calm lays them on the same glass (touch.CALM.floats): 5 of glass round
    the lines, each line 28 high (14 px words on 21, 3 over and 4 under) with its words 14 in from the glass's edge, a rule
    between groups 5 from the lines and 9 in. One step and one inset for every menu, the plugin's and Logseq's. */
-.lk-menu { position: fixed; z-index: 9999; display: flex; flex-direction: column; min-width: 11rem; max-width: min(22rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: hidden; padding: 0; border-radius: var(--lk-corner-float);
+.lk-menu { position: fixed; z-index: var(--lk-z-menu); animation: lk-menu-in var(--lk-fade); display: flex; flex-direction: column; min-width: 11rem; max-width: min(22rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: hidden; padding: 0; border-radius: var(--lk-corner-float);
   background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); color: var(--lk-text); }
 .lk-menu .lk-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--lk-line-h); padding: 3px 9px 4px; border: 0; border-radius: var(--lk-corner); background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); text-align: left; cursor: default; }
 .lk-menu .lk-item:focus, .lk-menu .lk-item.lit, .lk-menu .lk-item.lk-under { background: var(--lk-lit); outline: none; }   /* one line lit: the keys' line, which the pointer moves; never a second under the pointer */
@@ -406,12 +406,14 @@ G.menu.CSS = `
 .lk-menu .lk-sits a.lk-step:hover { color: var(--lk-text); text-decoration-color: var(--lk-line); }
 .lk-menu .lk-found-first > a.lk-tag:hover { color: var(--lk-text); }
 /* The look beside the menu: the menu's glass and corner, under Logseq's own lists so a value pressed in it opens over it. */
-.lk-peek { position: fixed; z-index: 40; box-sizing: border-box; overflow: auto; padding: 8px 12px 12px 22px; border-radius: var(--lk-corner-float); background: var(--lk-paper); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); color: var(--lk-text); }
+.lk-peek { position: fixed; z-index: 40; box-sizing: border-box; overflow: auto; padding: 8px 12px 12px 22px; border-radius: var(--lk-corner-float); background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); color: var(--lk-text); }
 .lk-peek[hidden] { display: none; }
 .lk-peek > .lk-peeked { position: absolute; left: 22px; right: 12px; visibility: hidden; }
 .lk-peek > .lk-peeked.whole { position: static; visibility: visible; }
 .lk-menu .lk-menu-typed { padding: 4px 9px 2px; font-size: var(--lk-small); color: var(--lk-text); }   /* the letters typed into a quiet list, said at its head */
-.lk-menu .lk-group { padding: 4px 9px 2px; font-size: var(--lk-label); color: var(--lk-quiet); }
+.lk-menu .lk-group { padding: 4px 9px 2px; font-size: var(--lk-small); font-weight: 600; color: var(--lk-quiet); }   /* a group's name: the one form (13px, semibold, quiet) as Todo's and Search's (the owner, 2 December 2026) */
+@keyframes lk-menu-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lk-menu { animation: none; } }
 .lk-menu .lk-gap { height: 1px; margin: 5px 9px; background: var(--lk-hair); }
 .lk-menu [hidden] { display: none !important; }
 .lk-menu-list { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 5px; }   /* the lines scroll inside the glass: the line to type in and the last line stand on the glass itself, never a white box over it (the owner, 28 November 2026: "the input for the tag outline and other parts is just a white rectangle") */
@@ -436,6 +438,7 @@ G.menu.CSS = `
 .lk-outline-fold { flex: none; width: 16px; display: inline-flex; align-items: center; justify-content: center; align-self: stretch; color: var(--lk-off); opacity: 0; visibility: hidden; position: relative; z-index: 1; }
 .lk-outline-fold > * { transform: rotate(90deg); transition: transform var(--lk-fade); }   /* down while the tag is open, as Logseq's own arrow; the arrow is a letter of Logseq's icon face or a picture, and both turn (the rule named a picture only, so the arrow never turned) */
 .lk-kids > .lk-outline-fold { visibility: visible; cursor: pointer; }
+.lk-outline-fold:hover { color: var(--lk-text); }   /* as every fold arrow */
 .lk-kids:is(:hover, :focus-visible, .lit, .lk-shut) > .lk-outline-fold { opacity: 1; }
 .lk-shut > .lk-outline-fold > * { transform: none; }
 :is(.lk-menu .lk-item, .lk-outline-line).lk-shut > .lk-item-bul::before { box-shadow: 0 0 0 4.8px var(--lk-bullet-ring); }   /* folded: the ring Logseq puts round a folded bullet */

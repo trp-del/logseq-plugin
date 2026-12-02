@@ -40,6 +40,7 @@ G.look = {
   --lk-line-size: 14px; --lk-line-lead: 21px; --lk-line-h: 28px;
   --lk-mark-box: 16px; --lk-mark-gap: 4px;   /* a mark before words (a bullet, a fold arrow, a list's mark) stands in a box 16 wide that ends 4 before them */
   --lk-answers-gap: 4px;   /* a question's presses (lk-answers, node/ask.js) stand this much further under what is above them than the question's other lines do */
+  --lk-z-table: 9990; --lk-z-export: 9996; --lk-z-sheet: 9998; --lk-z-menu: 9999; --lk-z-top: 2147483000;   /* what stands over what: a table's pop-up, the export's page, the key sheet, every menu, and what stands over Logseq's own windows (Search, a menu over a menu of Logseq's) */
   --lk-fade: .12s ease;   /* the short fade: a fold arrow turning, a hairline darkening under the pointer (written after what changes: transition: transform var(--lk-fade)) */
   --lk-fade-show: .28s ease;   /* a press that comes only under the pointer, fading in and out where the eye can follow it (the owner, 28 November 2026: "the filter should be on left side and fade in and out") */
   --lk-bullet: var(--lx-gray-08, var(--ls-block-bullet-color, var(--rx-gray-08, color-mix(in srgb, var(--lk-text) 28%, transparent))));
@@ -138,7 +139,7 @@ input.lk-tick[type=checkbox]:checked::before { content: ""; position: absolute; 
 input.lk-tick[type=checkbox]:indeterminate::before { content: ""; position: absolute; left: 3px; right: 3px; top: 6.25px; height: 1.5px; border-radius: 1px; background: currentColor; }
 /* lk-window: a window in the middle of the screen, the page dimmed behind it (lk-clear leaves the page as it is); lk-pop: what
    floats beside the thing pressed, on the Mac's glass. As before the rebuild (the owner chose them back, 26 November 2026). */
-.lk-window { background: var(--lk-paper); color: var(--lk-text); border: 1px solid var(--lk-hair); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.14); font-size: var(--lk-line-size); line-height: 1.5; text-align: left; }
+.lk-window { background: var(--lk-paper); color: var(--lk-text); border: .5px solid var(--lk-line); border-radius: var(--lk-corner-float); box-shadow: var(--lk-float-shadow); font-size: var(--lk-line-size); line-height: 1.5; text-align: left; }
 .lk-window::backdrop { background: rgba(0,0,0,.16); }
 .lk-window.lk-clear::backdrop { background: transparent; }
 .lk-pop { background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); color: var(--lk-text); border: .5px solid var(--lk-line); border-radius: var(--lk-corner-float); box-shadow: var(--lk-float-shadow); font-size: var(--lk-line-size); line-height: 1.4; text-align: left; }
