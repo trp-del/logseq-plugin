@@ -1090,3 +1090,15 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   reach WCAG AA contrast.
 - **Development:** `tools/messy-graph.js` puts hurried, messy bullets into the test graph; `tools/virtual/formalise-score.js`
   scores Formalise on them and `tools/virtual/formalise-real.js` tries its writes, both in real Logseq.
+
+### Added in 0.15.0
+
+- **Formalise as you leave a bullet** (Plugin settings, **Formalise: fill as I leave a bullet**, off until switched on): what a
+  bullet's words say plainly is written into its empty properties as you leave it, a faint "filled 3" fading after its words;
+  what is less sure (a name with a slip, a value from last time, an amount without $) waits after its words as a dashed
+  suggestion with a ?, kept on this Mac and not in the graph for 30 days: a press fills it, its × leaves it for good.
+- **One $ when typing $:** Logseq types $$ for a $ and has no setting for it, so an amount such as $97.10 opened maths. A $
+  typed in a bullet now stays one $ (a part of its own, on by default).
+- **Show or collapse hidden properties** is the properties P and a bullet the size of Logseq's (ringed while hidden), no
+  words, as large as the property names round it and on their edge and line spacing: on a page, in the sidebar, under a
+  bullet and in a bullet's line of properties, where Logseq's own ring had covered the P.
