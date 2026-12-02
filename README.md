@@ -523,6 +523,11 @@ a slip, a value from last time, an amount without $) waits after its words as a 
 a press fills it, its × leaves it for good. Suggestions are kept on this Mac, not in the graph, for 30 days. A value it wrote
 and you took away is not written again (`lk.formalise-written`).
 
+### One $ when typing $ (`beside/dollar.js`, written in `ground/touch.js`)
+
+Logseq types $$ for a $ (it has no setting for it), so an amount such as $97.10 opened maths to the line's end. A $ typed in
+a bullet now stays one $; with words selected, Logseq's own wrapping stays. Switch the part off to have Logseq's $$ back.
+
 ### Tags as an outline on # (`write/where.js`)
 
 Typing `#` while writing shows your tags as their outline, each under the tags it sits under, in place of Logseq's flat list.
