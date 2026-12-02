@@ -106,7 +106,7 @@ async function addProperty(at, uuid, only = '') {
   G.menu(at, [...(given.length ? [{ group: 'From its tags' }, ...given.map(prop => ({ word: prop.title, face: 'prop', take: () => write(prop) })), { gap: true }] : []), ...rest.map(prop => ({ word: prop.title, face: 'prop', value: has[prop.title] ? 'has one' : '', take: () => write(prop) }))], { find: 'A property' });
 }
 async function menu(at, row, more) {
-  const uuid = row.dataset.uuid, statuses = row.dataset.status ? await G.read.statuses() : [], now = Number(row.dataset.status) || 0, face = row.closest('.lk-list, .lk-table')?.dataset.face || '';
+  const uuid = row.dataset.uuid, statuses = await G.read.statuses().catch(() => []), now = Number(row.dataset.status) || 0, face = row.closest('.lk-list, .lk-table')?.dataset.face || '';
   /* Whether the row is a tag or a property is asked of the node itself, so that Delete asks first in every place that shows one
      (Search, a page's Relations), not only where the list says what its rows are. A bullet is neither: only a page is asked after. */
   const what = face || row.dataset.page === '1' ? await G.ask.pageKind(uuid).catch(() => '') : '';   // 'tag' | 'property' | 'today' | 'page'; '' a bullet
