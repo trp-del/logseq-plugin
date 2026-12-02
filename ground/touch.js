@@ -2210,6 +2210,12 @@ const OPENED = `
 .ls-page-title .lk-editor .block-tags { margin-top: 0 !important; min-height: 0 !important; }
 .ls-page-title .lk-editor .block-main-container { gap: 4px !important; }
 .ls-page-title .lk-editor .ls-block-right { margin-left: 0 !important; }
+/* A page title's marks before its words (a task's circle, a day) stand level with the words, centred on the title's line, in
+   the title's own size (the owner, 2 December 2026: "even out properties that are in front of node in a page header"). */
+.ls-page-title .block-main-content:has(.block-left.positioned-properties):not(.lk-editor *) { display: flex !important; align-items: center !important; }
+.ls-page-title .block-left.positioned-properties:not(.lk-editor *) { display: inline-flex !important; align-items: center !important; align-self: center !important; gap: 10px !important; margin: 0 12px 0 0 !important; padding: 0 !important; font-size: inherit !important; line-height: inherit !important; }
+.ls-page-title .block-left.positioned-properties:not(.lk-editor *) :is(.property-value-inner, .jtrigger, a, .page-ref) { display: inline-flex !important; align-items: center !important; font-size: inherit !important; line-height: inherit !important; margin: 0 !important; }
+.ls-page-title .block-left.positioned-properties:not(.lk-editor *) :is(.ui__icon, svg) { width: 1em !important; height: 1em !important; font-size: inherit !important; }
 /* A node's block never grows wider than the node: Logseq lets its words' column take its widest word or name (min-width auto), and
    at 700 with both sidebars it stood 20 past the node's edge, its words, tags and values cut there. */
 .lk-editor .block-main-container > :not(.block-control-wrap) { min-width: 0; }
