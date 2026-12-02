@@ -81,6 +81,7 @@ G.part({
 .lk-search .lk-row > .lk-line.lk-cur { background: color-mix(in srgb, var(--lk-text) 6%, transparent); }
 .lk-search .lk-cmds { max-height: 420px; overflow-y: auto; margin-top: 4px; }
 .lk-search .lk-cmd { display: flex; justify-content: space-between; gap: 16px; padding: 3px 9px 4px; border-radius: var(--lk-corner, 6px); cursor: pointer; }
+.lk-search .lk-cmd.lk-cmd-gap { margin-top: 6px; border-top: 1px solid var(--lk-hair); border-radius: 0 0 var(--lk-corner, 6px) var(--lk-corner, 6px); padding-top: 7px; }
 .lk-search .lk-cmd.lk-cur { background: color-mix(in srgb, var(--lk-text) 6%, transparent); }
 .lk-search .lk-cmd .lk-key { color: var(--lk-off); font-size: var(--lk-small); white-space: nowrap; }
 .lk-search-pop .lk-row > .lk-line { padding-top: 4px; padding-bottom: 4px; }
@@ -409,14 +410,31 @@ G.part({
       const cmdEl = doc.createElement('div'); cmdEl.className = 'lk-cmds'; cmdEl.hidden = true; rel.after(cmdEl);
       let cmds = [], cmdAt = 0, cmdOn = false;
       const inCmd = () => field.value.startsWith(' ');
-      const allCmds = () => G.touch.commands().filter(one => one.name !== 'lk-corner').concat(G.touch.logseqCommands()).filter(one => one.label).map(one => ({ word: one.label, key: one.key || '', run: one.run }));
+      // The plugin's own commands in the corner's order and words, then the rest of them, then every one of Logseq's.
+      const LINES = { 'lk-search': 'Search', 'lk-search-side': 'Search in the sidebar', 'lk-todo-side': 'Todo', 'lk-ontology': 'Ontology', 'lk-ontology-side': 'Ontology in the sidebar', 'lk-recycle': 'Recycle', 'lk-update-plugins': 'Update plugins', 'lk-settings': 'Plugin settings' };
+      const allCmds = () => {
+        const mine = G.touch.commands().filter(one => one.name !== 'lk-corner' && one.name !== 'lk-todo'), named = Object.keys(LINES);
+        const first = named.map(name => mine.find(one => one.name === name)).filter(Boolean).map(one => ({ word: LINES[one.name], also: one.label, key: one.key || '', run: one.run }));
+        const rest = mine.filter(one => !named.includes(one.name)).map(one => ({ word: one.label, key: one.key || '', run: one.run }));
+        const theirs = G.touch.logseqCommands().filter(one => one.label).sort((a, b) => a.id.localeCompare(b.id)).map((one, i) => ({ word: one.label, key: one.key || '', run: one.run, theirs: true, firstTheirs: i === 0 }));
+        return first.concat(rest, theirs);
+      };
+      // Words no command is named by offer a new page of that name, as the corner's list did.
+      const makePage = async words => {
+        try {
+          if ((await G.read.pageNamed(words))?.gone) return G.say(`“${words}” was not made: a page of that name is in the Recycle. Restore it there: Recycle, in the commands.`, 'warning');
+          G.touch.open(await G.write.newPage(words));
+        } catch (error) { G.write.refused(`“${words}” could not be made`, error, 'Try again, or choose another name.'); }
+      };
       const drawCmds = () => {
-        const words = field.value.trim().toLowerCase();
-        const rank = one => { const w = one.word.toLowerCase(); return !words || w.startsWith(words) ? 0 : w.split(/\s+/).some(part => part.startsWith(words)) ? 1 : w.includes(words) ? 2 : 3; };
-        cmds = allCmds().map((one, i) => ({ ...one, i, r: rank(one) })).filter(one => one.r < 3).sort((a, b) => a.r - b.r || a.i - b.i).slice(0, 14);
+        const typed = field.value.trim(), words = typed.toLowerCase();
+        const rank = one => { const names = [one.word, one.also].filter(Boolean).map(w => w.toLowerCase()); return !words || names.some(w => w.startsWith(words)) ? 0 : names.some(w => w.split(/[\s:]+/).some(part => part.startsWith(words))) ? 1 : names.some(w => w.includes(words)) ? 2 : 3; };
+        const found = allCmds().map((one, i) => ({ ...one, i, r: rank(one) })).filter(one => one.r < 3).sort((a, b) => a.r - b.r || a.i - b.i).slice(0, 40);
+        const same = found.some(one => [one.word, one.also].filter(Boolean).some(w => w.toLowerCase() === words));
+        cmds = typed && !same ? found.concat({ word: `New page “${typed}”`, key: '', run: () => makePage(typed), made: true }) : found;
         cmdAt = Math.max(0, Math.min(cmdAt, cmds.length - 1));
         cmdEl.replaceChildren(...cmds.map((one, i) => {
-          const row = doc.createElement('div'); row.className = 'lk-cmd' + (i === cmdAt ? ' lk-cur' : ''); row.dataset.i = i;
+          const row = doc.createElement('div'); row.className = 'lk-cmd' + (i === cmdAt ? ' lk-cur' : '') + (words === '' && one.firstTheirs ? ' lk-cmd-gap' : ''); row.dataset.i = i;
           const word = doc.createElement('span'); word.textContent = one.word; row.append(word);
           if (one.key) { const key = doc.createElement('span'); key.className = 'lk-key'; key.textContent = one.key; row.append(key); }
           return row;
