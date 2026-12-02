@@ -17,7 +17,9 @@
                        in the words answers
      how: 'money' | 'date' | 'name' | 'cue' | 'choice' | 'id' | 'email' | 'last'; level: 'likely', or 'last' for history.
      at/end: where in the text the value was read (none for history). sensitive: an identifier or address, never to be logged.
-     spelled: a name read with one slip, as it was typed. */
+     spelled: a name read with one slip, as it was typed.
+     auto: read plainly enough to be filled as the bullet is left (the owner, 2 December 2026, choice C): not history, not a name
+     read with a slip, not an amount without its $; those wait as temporary suggestions. */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
 const Days = node ? require('./days.js') : root.PluginDoor.days, T = node ? require('./tags.js') : root.PluginDoor.tags;
@@ -36,7 +38,7 @@ const PAYING = /\b(paid|pd|pay|payment|refund(?:ed)?|charged?|cost|fee|bill(?:ed
 const BARE = /(?<![\w.$\/-])(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})(?![\w.\/-])/g;
 function money(text) {
   const out = [...String(text).matchAll(MONEY)].map(m => ({ value: Number(((m[1] || m[3]) + (m[2] || m[4] || '')).replace(/,/g, '')), at: m.index, end: m.index + m[0].length, label: m[0] }));
-  for (const m of String(text).matchAll(BARE)) if (!out.some(o => m.index < o.end && o.at < m.index + m[0].length) && PAYING.test(text.slice(Math.max(0, m.index - 25), m.index))) out.push({ value: Number(m[1].replace(/,/g, '') + '.' + m[2]), at: m.index, end: m.index + m[0].length, label: m[0] });
+  for (const m of String(text).matchAll(BARE)) if (!out.some(o => m.index < o.end && o.at < m.index + m[0].length) && PAYING.test(text.slice(Math.max(0, m.index - 25), m.index))) out.push({ value: Number(m[1].replace(/,/g, '') + '.' + m[2]), at: m.index, end: m.index + m[0].length, label: m[0], bare: true });
   return out.sort((a, b) => a.at - b.at);
 }
 // A day said without its year is in this year; said after a word that looks ahead ("due", "ends", "renews"), in a month
@@ -134,7 +136,7 @@ function extract(facts) {
     if (taken.has(prop.ident) && !prop.many) return;
     if (got.at != null) { if (!free(got.at, got.end)) return; used.push(got); }
     taken.add(prop.ident);
-    out.push({ ident: prop.ident, value: got.value, label: got.label, how, at: got.at, end: got.end, level: how === 'last' ? 'last' : 'likely', ...(got.sensitive ? { sensitive: true } : {}), ...(got.spelled ? { spelled: got.spelled } : {}) });
+    out.push({ ident: prop.ident, value: got.value, label: got.label, how, at: got.at, end: got.end, level: how === 'last' ? 'last' : 'likely', auto: how !== 'last' && !got.spelled && !got.bare, ...(got.sensitive ? { sensitive: true } : {}), ...(got.spelled ? { spelled: got.spelled } : {}) });
   };
   // Identifiers and addresses first: their digits are no amount and no day.
   for (const prop of open.filter(p => p.type === 'default' && !choices.has(p.ident))) { const got = identifier(text, prop); if (got) give(prop, got, 'id'); }

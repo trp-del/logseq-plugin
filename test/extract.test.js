@@ -107,6 +107,13 @@ test('a name typed with one slip is offered, said as spelled differently; never 
   assert.deepEqual(run('Northwand', [P.billed], { names: [{ id: 3, name: 'Northwind', tags: [1] }, { id: 4, name: 'Northward', tags: [1] }] }), []);
   assert.deepEqual(run('Comcast', [P.billed], { names: [{ id: 5, name: 'Comcast', tags: [1] }] }).map(v => v.spelled), [undefined]);
 });
+test('what is read plainly is filled as the bullet is left; a slip, history and an amount without $ wait', () => {
+  const names = [{ id: 1, name: 'Bright Utilities', tags: [1] }];
+  const auto = got => Object.fromEntries(got.map(v => [v.ident, v.auto]));
+  assert.deepEqual(auto(run('Paid Bright Utilities $90 completed Dec 1', [P.billed, P.amount, P.completed], { names })), { 'p/billed-by': true, 'p/dollar-amount': true, 'p/completed': true });
+  assert.deepEqual(auto(run('Brigth Utilities paid 90.00', [P.billed, P.amount], { names })), { 'p/billed-by': false, 'p/dollar-amount': false });
+  assert.deepEqual(auto(run('paid', [P.autopay], { last: new Map([['p/auto-pay', { value: true, label: 'yes' }]]) })), { 'p/auto-pay': false });
+});
 test('one stretch of words gives one value', () => {
   assert.deepEqual(pairs(run('order 113-20 completed Dec 1', [P.order, P.completed, P.amount])), { 'p/order-number': '113-20', 'p/completed': 20261201 });
   assert.deepEqual(pairs(run('conf $40', [P.id, P.amount])), { 'p/dollar-amount': 40 });

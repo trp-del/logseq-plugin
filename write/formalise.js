@@ -1,15 +1,21 @@
-/* WRITING: formalising a bullet. A command reads what the words of the bullet being written (or selected) say for the empty
-   properties its tags give it (core/extract.js), with where each value was read, and lists it in a menu: each line fills that
-   one property, the last line fills them all. (The owner, 2 December 2026: "formalizes the bullet into a unit for databases";
-   the accepting card, choice a.)
-   Safe by these rules: nothing is written but on a press, and only while "Formalise: fill properties" is switched on (off
-   until the person switches it on; the menu then says so and writes nothing). Right before each write the property is read
-   again: one that holds a value by then is left as it is. Where the bullet's words changed since they were read, nothing is
-   written. The Undo arrow takes back all that one press wrote, as does Logseq's Undo, a step for each value. Values are shown
-   on the screen, never put in the console: an account or policy number is the person's own. */
+/* WRITING: formalising a bullet, from its plain words (core/extract.js decides; the owner, 2 December 2026: "formalizes the bullet
+   into a unit for databases").
+   As a bullet is left (choice C, the owner: "if I see a mistake I can go back"): what its words say plainly (an amount with $, a
+   day, a labelled number, a node's exact name, a clear yes or no, a choice named) is written into its empty properties, and a
+   faint "filled 3" after its words fades. What is less sure (a name read with a slip, a value from last time, an amount without
+   $) is not written: it waits after the bullet's words as a temporary suggestion, dashed, faint and with a ?, kept on this Mac
+   and not in the graph, until a press fills it, its × leaves it, or 30 days pass. Off until "Formalise: fill as I leave a
+   bullet" is switched on.
+   The command "Formalise this bullet" lists all of it in a menu, each line filling one; filling from it waits on "Formalise:
+   fill properties".
+   Safe by these rules: only empty properties, read again right before each write; only a bullet whose words were changed, and
+   never while it is being written in; once per bullet and property (a value taken away is not written again, as Sure values,
+   kept in lk.formalise-written); nothing where the words changed since they were read. Each value is a step of Logseq's Undo.
+   Values show on the screen and never go to the console. */
 (function () {
 const G = window.PluginDoor;
-const TYPES = ['checkbox', 'node'];   // history never offers an amount
+const HISTORY = ['checkbox', 'node'];   // history never offers an amount
+const DAYS30 = 30 * 86400000;
 async function proposals(uuid) {
   const facts = await G.read.formalising(uuid);
   if (!facts) return null;
@@ -17,13 +23,15 @@ async function proposals(uuid) {
   let got = G.extract.extract({ ...facts, today });
   const named = got.find(v => v.how === 'name');
   if (named) {
-    const open = facts.props.filter(p => !facts.held.has(p.ident) && (TYPES.includes(p.type) || facts.choices.has(p.ident)) && !got.some(v => v.ident === p.ident)).map(p => p.ident);
+    const open = facts.props.filter(p => !facts.held.has(p.ident) && (HISTORY.includes(p.type) || facts.choices.has(p.ident)) && !got.some(v => v.ident === p.ident)).map(p => p.ident);
     const last = open.length ? await G.read.lastLike(facts.id, facts.tags, named.ident, named.value, open) : new Map();
     if (last.size) got = G.extract.extract({ ...facts, today, last });
   }
   // A mail address is a node of the graph: offered only where one by that name is there (none is made here).
-  got = got.filter(v => v.how !== 'email' || facts.names.some(n => n.name.toLowerCase() === String(v.value).toLowerCase()))
-    .map(v => v.how === 'email' ? { ...v, value: facts.names.find(n => n.name.toLowerCase() === String(v.value).toLowerCase()).id } : v);
+  const mail = v => facts.names.find(n => n.name.toLowerCase() === String(v.value).toLowerCase());
+  got = got.filter(v => v.how !== 'email' || mail(v)).map(v => v.how === 'email' ? { ...v, value: mail(v).id } : v);
+  // How each is written, decided once, so a waiting suggestion can be written later without reading the schema again.
+  got = got.map(v => { const p = prop(facts, v.ident); return { ...v, title: p.title, kind: p.type === 'date' ? 'day' : p.type === 'node' || facts.choices.has(v.ident) ? 'ref' : p.type === 'number' ? 'number' : 'text' }; });
   return { facts, got };
 }
 const prop = (facts, ident) => facts.props.find(p => p.ident === ident) || { ident, title: ident, type: 'default' };
@@ -31,38 +39,116 @@ const shown = v => v.how === 'money' ? (Number.isInteger(v.value) ? String(v.val
 const from = (facts, v) => v.how === 'last' ? 'last time' : v.spelled ? `spelled “${v.spelled}”` : `“${facts.text.slice(v.at, v.end)}”`;
 function said({ facts, got }) {
   if (!got.length) return 'Formalise: nothing in these words fills an empty property. Nothing was written.';
-  return `Formalise (preview, nothing written):\n${got.map(v => `${prop(facts, v.ident).title}: ${shown(v)}  (from ${from(facts, v)})`).join('\n')}`;
+  return `Formalise (preview, nothing written):\n${got.map(v => `${v.title}: ${shown(v)}  (from ${from(facts, v)})`).join('\n')}`;
 }
-// One value written, as its property takes it; answers the steps of Undo it made (0: it was left).
-async function one(uuid, facts, v) {
-  if ((await G.read.under(uuid, v.ident)).held.length) return 0;   // filled since it was read: the person's value stays
-  const p = prop(facts, v.ident);
-  if (p.type === 'date') return G.write.setDay(uuid, v.ident, v.value);
-  if (p.type === 'node' || facts.choices.has(v.ident)) { await G.write.setNode(uuid, v.ident, v.value); return 1; }
-  await G.write.setText(uuid, v.ident, p.type === 'number' ? Number(v.value) : v.value);
+// One value written, as its property takes it; answers the steps of Undo it made (0: it was left, filled meanwhile).
+async function one(uuid, v) {
+  if ((await G.read.under(uuid, v.ident)).held.length) return 0;
+  if (v.kind === 'day') return G.write.setDay(uuid, v.ident, v.value);
+  if (v.kind === 'ref') { await G.write.setNode(uuid, v.ident, v.value); return 1; }
+  await G.write.setText(uuid, v.ident, v.kind === 'number' ? Number(v.value) : v.value);
   return 1;
 }
 async function fill(uuid, facts, chosen) {
   if (!G.on('formaliseFill')) { G.say('Formalise: filling is off, so nothing was written. Switch on “Formalise: fill properties” in the plugin’s settings.', 'warning'); return 0; }
   if ((await G.read.typed(uuid)) !== facts.text) { G.say('Formalise: the bullet’s words changed since they were read. Nothing was written; run it again.', 'warning'); return 0; }
   let steps = 0, left = 0;
-  const writes = (async () => {
-    for (const v of chosen) {
-      const made = await one(uuid, facts, v);
-      if (made) { steps += made; console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}) on bullet ${uuid}; it was empty`); } else left++;
-    }
-    return steps;
-  })();
+  const writes = (async () => { for (const v of chosen) { const made = await one(uuid, v); if (made) { steps += made; console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}) on bullet ${uuid}; it was empty`); } else left++; } return steps; })();
   try { await G.undo.after(uuid, writes); }
   catch (error) { console.error('Logseq Plugin: formalise could not write a value', error?.message); G.say(`Formalise: a value was refused. ${steps ? 'What was written stays; Undo takes it back.' : 'Nothing was written.'}`, 'warning'); return steps; }
   const n = chosen.length - left;
   G.say(`Formalise: ${n} ${n === 1 ? 'property' : 'properties'} filled${left ? `; ${left} left as they were, filled meanwhile` : ''}. Undo takes ${n === 1 ? 'it' : 'them'} back.`);
   return steps;
 }
+const CSS = `
+.lk-pending { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 6px; vertical-align: baseline; font-size: var(--lk-label); line-height: 18px; user-select: none; }
+.lk-pend { display: inline-flex; align-items: center; gap: 4px; height: 20px; box-sizing: border-box; padding: 0 6px; border: 1px dashed var(--lk-line); border-radius: var(--lk-corner); color: var(--lk-off); cursor: pointer; white-space: nowrap; }
+.lk-pend:hover { color: var(--lk-quiet); background: var(--lk-wash); }
+.lk-pend-name { font-family: var(--lk-prop-face); }
+.lk-pend-x { opacity: 0; transition: opacity var(--lk-fade-show); padding: 0 2px; }
+.lk-pend:hover .lk-pend-x { opacity: 1; }
+.lk-filled { color: var(--lk-off); font-size: var(--lk-label); margin-left: 6px; transition: opacity 1.6s ease .4s; }
+.lk-filled.lk-gone { opacity: 0; }`;
 G.part({
-  key: 'formalise', title: 'Formalise', about: 'A command that lists what a bullet\'s words say for its empty properties, and where each was read. Filling them is a setting of its own, off until switched on.',
-  settings: [{ key: 'formaliseFillOn', type: 'boolean', default: false, title: 'Formalise: fill properties', description: 'Off unless switched on. With it on, a line of the Formalise menu fills that empty property of the bullet, and the last line fills them all. Nothing is written without a press, and a property that holds a value is never changed.' }],
-  start() {
+  key: 'formalise', title: 'Formalise', about: 'Reads a bullet\'s plain words for its empty properties. The command lists them; filling as you leave a bullet is a setting of its own, off until switched on.',
+  settings: [
+    { key: 'formaliseAutoOn', type: 'boolean', default: false, title: 'Formalise: fill as I leave a bullet', description: 'Off unless switched on. As you leave a bullet you wrote in, what its words say plainly is written into its empty properties (Cmd-Z takes each back), and what is less sure waits after its words as a temporary suggestion: a press fills it, its × leaves it. Suggestions are kept on this Mac, not in the graph, for 30 days.' },
+    { key: 'formaliseFillOn', type: 'boolean', default: false, title: 'Formalise: fill properties', description: 'Off unless switched on. With it on, a line of the Formalise menu fills that empty property of the bullet, and the last line fills them all.' }],
+  start(base) {
+    const written = G.touch.keptParts('lk.formalise-written', 2000), waiting = G.touch.keptParts('lk.formalise-pending', 500), left = G.touch.keptParts('lk.formalise-dismissed', 2000), filled = new Map(), busy = new Set(), taking = new Set(), drawn = new Set();   // drawn: bullets that show suggestions, so they are taken away once none wait
+    let stopped = false;
+    base.onStop(() => { stopped = true; for (const el of G.host().querySelectorAll('.lk-pending, .lk-filled')) el.remove(); });
+    base.style('formalise', CSS);
+    const live = () => { const now = Date.now(), out = new Map(); for (const uuid of waiting.keys()) { const one = waiting.get(uuid); if (!one || now - one.at > DAYS30 || !one.items?.length) waiting.drop(uuid); else out.set(uuid, one); } return out; };
+    let pending = live();
+    const save = (uuid, items) => { if (items.length) waiting.set(uuid, { at: pending.get(uuid)?.at || Date.now(), items }); else waiting.drop(uuid); pending = live(); draw(); };
+    async function accept(uuid, i) {
+      const items = [...(pending.get(uuid)?.items || [])], v = items[i];
+      if (!v) return;
+      items.splice(i, 1); save(uuid, items);
+      taking.add(`${uuid}|${v.ident}`);   // a bullet left meanwhile does not offer it again while it is written
+      try {
+        const made = await G.undo.after(uuid, one(uuid, v));
+        if (made) { written.set(`${uuid}|${v.ident}`, true); console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}, confirmed) on bullet ${uuid}`); }
+        else G.say(`Formalise: ${v.title} was filled meanwhile, so it was left as it is.`);
+      } catch (error) { console.error('Logseq Plugin: formalise could not write a value', error?.message); G.say('Formalise: the value was refused. Nothing was written.', 'warning'); }
+      finally { taking.delete(`${uuid}|${v.ident}`); }
+    }
+    function leave(uuid, i) {
+      const items = [...(pending.get(uuid)?.items || [])], v = items[i];
+      if (!v) return;
+      left.set(`${uuid}|${v.ident}|${v.value}`, true);
+      items.splice(i, 1); save(uuid, items);
+    }
+    function chips(uuid, items) {
+      const doc = G.host(), el = doc.createElement('span');
+      el.className = 'lk-pending'; el.dataset.key = JSON.stringify(items);
+      el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" title="Not written yet${v.how === 'last' ? ': from last time' : v.spelled ? `: spelled “${G.esc(v.spelled)}”` : ''}. Click to fill it; × to leave it."><span class="lk-pend-name">${G.esc(v.title)}</span><span>${G.esc(shown(v))}?</span><span class="lk-pend-x" data-x="${i}" aria-label="Leave it">×</span></span>`).join('');
+      const stop = event => { event.preventDefault(); event.stopPropagation(); };
+      for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // Logseq's own press would open the bullet
+      el.addEventListener('click', event => { stop(event); const x = event.target.closest('[data-x]'), chip = event.target.closest('[data-i]'); if (x) leave(uuid, Number(x.dataset.x)); else if (chip) accept(uuid, Number(chip.dataset.i)); }, true);
+      return el;
+    }
+    function draw() {
+      if (stopped) return;
+      for (const spot of G.touch.bulletSpots([...pending.keys(), ...filled.keys(), ...drawn])) {
+        const items = pending.get(spot.uuid)?.items || [];
+        if (!items.length) { spot.at?.remove(); drawn.delete(spot.uuid); }
+        else if (spot.at?.dataset.key !== JSON.stringify(items)) { spot.at?.remove(); spot.put(chips(spot.uuid, items)); drawn.add(spot.uuid); }
+        const n = filled.get(spot.uuid);
+        if (n && !spot.at?.parentElement?.querySelector(':scope > .lk-filled')) {
+          filled.delete(spot.uuid);
+          const note = G.host().createElement('span'); note.className = 'lk-filled'; note.textContent = `filled ${n}`;
+          spot.put(note); requestAnimationFrame(() => requestAnimationFrame(() => note.classList.add('lk-gone'))); setTimeout(() => note.remove(), 2400);
+        }
+      }
+    }
+    base.onStop(G.touch.watch(draw));
+    base.onStop(G.touch.left(async uuid => {
+      if (!G.on('formaliseAuto') || busy.has(uuid)) return;
+      busy.add(uuid);
+      try {
+        await new Promise(r => setTimeout(r, 500));   // Sure values first, from the links
+        if ((await G.touch.writingIn()) === uuid) return;   // gone back in: read again when it is next left
+        const found = await proposals(uuid);
+        if (!found) { save(uuid, []); return; }
+        const { facts, got } = found;
+        if ((await G.read.typed(uuid)) !== facts.text || (await G.touch.writingIn()) === uuid) return;
+        let n = 0;
+        for (const v of got.filter(v => v.auto && !written.get(`${uuid}|${v.ident}`))) {
+          const made = await G.undo.after(uuid, one(uuid, v));
+          if (made) { n++; written.set(`${uuid}|${v.ident}`, true); console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}) on leaving bullet ${uuid}; it was empty`); }
+        }
+        const done = new Set(got.filter(v => v.auto).map(v => v.ident));
+        const wait = got.filter(v => !v.auto && !done.has(v.ident) && !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`))
+          .map(({ ident, value, label, how, spelled, title, kind }) => ({ ident, value, label, how, title, kind, ...(spelled ? { spelled } : {}) }));
+        const still = [];   // a property filled meanwhile (by a press, or by hand) waits no more
+        for (const v of wait) if (!taking.has(`${uuid}|${v.ident}`) && !(await G.read.under(uuid, v.ident)).held.length) still.push(v);
+        if (n) filled.set(uuid, n);
+        save(uuid, still);
+      } catch (error) { console.error('Logseq Plugin: formalise could not read or fill the bullet just left', error?.message); }
+      finally { busy.delete(uuid); }
+    }));
     G.touch.command('lk-formalise', 'Formalise this bullet', async () => {
       const [uuid] = G.touch.actingBlocks();
       if (!uuid) { G.say('Formalise: write in a bullet or select one first.', 'warning'); return; }
@@ -73,11 +159,12 @@ G.part({
       if (!found.got.length) { G.say(said(found)); return; }
       const on = G.on('formaliseFill'), { facts, got } = found;
       const items = [{ group: on ? 'Formalise: nothing is written until you choose' : 'Formalise (filling is off in settings): a preview' },
-        ...got.map(v => ({ word: `${prop(facts, v.ident).title}: ${shown(v)}`, value: from(facts, v), take: () => fill(uuid, facts, [v]) }))];
+        ...got.map(v => ({ word: `${v.title}: ${shown(v)}`, value: from(facts, v), take: () => fill(uuid, facts, [v]) }))];
       if (got.length > 1) items.push({ gap: true }, { word: `Fill all ${got.length}`, take: () => fill(uuid, facts, got) });
       const doc = G.host(), win = doc.defaultView;
       G.menu({ x: Math.round(win.innerWidth / 2 - 180), y: 96, from: doc.activeElement || doc.body }, items);
     });
+    G.formalise.pending = () => Object.fromEntries(pending);
   },
 });
 G.formalise = { proposals, said, fill };

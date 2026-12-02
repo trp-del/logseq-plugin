@@ -516,6 +516,12 @@ until then the menu is a preview. Nothing is written without a press; a property
 read again right before each write); where the bullet's words changed since they were read, nothing is written. A property
 that holds any node is filled only from links; free words are never guessed. Each value is one step of Logseq's Undo, and the
 Undo arrow takes back all that one press wrote. Values show on the screen and never go to the console.
+**As you leave a bullet** (Plugin settings, **Formalise: fill as I leave a bullet**, off until switched on): what its words say
+plainly (an amount with $, a day, a labelled number, a node's exact name, a clear yes or no, a choice named) is written into its
+empty properties, a faint "filled 3" fading after its words; nothing while you type in it. What is less sure (a name read with
+a slip, a value from last time, an amount without $) waits after its words as a temporary suggestion, dashed, faint, with a ?:
+a press fills it, its × leaves it for good. Suggestions are kept on this Mac, not in the graph, for 30 days. A value it wrote
+and you took away is not written again (`lk.formalise-written`).
 
 ### Tags as an outline on # (`write/where.js`)
 
