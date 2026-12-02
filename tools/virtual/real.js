@@ -93,6 +93,22 @@ const CHECKS = [
     const ok = opened && opened.h > 320 && narrowed && narrowed.shown > 0 && narrowed.shown < opened.shown && narrowed.lit && !/\]\]c/.test(words) && /Continuant/.test(tagged);
     return ok || JSON.stringify({ opened, narrowed, words, tagged });
   }],
+  ['the quick Search shows once drawn and keeps its height while words are typed, so its bottom does not jump', async page => {
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000); await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+k');
+    const seen = []; for (let i = 0; i < 14; i++) { seen.push(await page.evaluate(() => { const m = document.querySelector('.lk-search-pop[data-on="1"]'); return m && m.style.opacity !== '0' ? Math.round(m.getBoundingClientRect().height) : 0; })); await sleep(60); }
+    await page.keyboard.type('zz', { delay: 80 }); await sleep(1200);
+    const after = await page.evaluate(() => Math.round(document.querySelector('.lk-search-pop').getBoundingClientRect().height));
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await sleep(400);
+    const shown = seen.filter(Boolean); return (shown.length > 0 && new Set(shown).size === 1 && after >= shown[0]) || JSON.stringify({ seen, after });
+  }],
+  ['the yes of the question before a page is deleted is red', async page => {
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    await page.mouse.click(782, 24); await sleep(700); await page.locator('text=Delete page').first().click(); await sleep(900);
+    const got = await page.evaluate(() => { const d = document.querySelector('.ui__alert-dialog-content'); return d && getComputedStyle(d.querySelector('.as-solid')).backgroundColor; });
+    await page.keyboard.press('Escape'); await sleep(400);
+    return got === 'rgb(220, 61, 67)' || String(got);
+  }],
   ['a bullet’s right-click menu has no row of colours and no heading sizes', async page => {
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000);
     await page.click(`.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, { button: 'right' }); await sleep(800);

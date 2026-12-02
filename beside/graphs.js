@@ -11,7 +11,9 @@ const WAIT = 160;   // ms of Control held before the list is drawn
 const RECENT = 'lk.graphs-recent';
 // The plugin's one menu in its look (node/menu.js), standing in the middle of the window.
 const CSS = `
-.lk-menu.lk-graphs { left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box; width: 17rem; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); user-select: none; }
+.lk-menu.lk-graphs { left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box; width: 28rem; max-width: calc(100vw - 32px); padding: 8px; max-height: calc(100vh - 32px); user-select: none; }
+
+.lk-menu.lk-graphs .lk-item { min-height: 44px; padding: 8px 16px; font-size: var(--lk-words-size); border-radius: 8px; }
 .lk-graphs .lk-item-word { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`;
 G.part({
   key: 'graphs', title: 'The graph switcher', about: 'Hold Control and press Tab to go through your graphs, as Cmd-Tab goes through apps.',
