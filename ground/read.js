@@ -71,6 +71,7 @@
                               hidden: the property is set to "Hide by default" in Logseq
                               at: where Logseq shows it, 'properties' | 'block-left' | 'block-right' | 'block-below'
      read.writing(uuid)       what a bullet's words say, as core/sure.js takes it; null for a bullet with no tag of the person's
+     read.formalising(uuid)   what core/extract.js takes to formalise a bullet (reads only); read.lastLike(…) its history
      read.typed(uuid)         a bullet's words as Logseq keeps them; null for a page, code or maths, and a property's value
      read.outline(uuid, isPage)  a node's bullets in their order: [{ id, uuid, depth, words, raw }], words as a person reads
                               them (a link as [[the node's name]]), raw as Logseq keeps them (a link as [[its id]])
@@ -541,6 +542,46 @@ async function writing(uuid) {
     page: isId(pageId) ? { id: pageId, tags: tagsFor(pageId), day: Number(pageDay) || 0 } : null, dated };
 }
 
+/* What core/extract.js takes to formalise a bullet: its words, the properties its tags give it, which already hold a value,
+   the set choices, and the nodes a plain name may mean (those of a tag at or under the range of an empty node property).
+   Asked afresh. null for a node with no tag of the person's, or no words of its own. Reads only. */
+async function formalising(uuid) {
+  const at = await node(uuid);
+  if (!at) return null;
+  const [tagIndex, known, mine, picks, text] = await Promise.all([tags(), schema(), tagsOf(at.id), choices(), typed(uuid)]);
+  const own = mine.filter(id => tagIndex.has(id));
+  if (!own.length || text == null) return null;
+  const idents = new Set();
+  for (const id of own) for (const up of G.tags.above(id, tagIndex)) for (const ident of known.byTag.get(up) || []) idents.add(ident);
+  const props = [...idents].map(ident => known.props.get(ident)).filter(Boolean);
+  const held = new Set((await q(`[:find ?a :where [${at.id} ?a _] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)).map(([a]) => bare(a)));
+  const ranges = new Set(props.filter(p => p.type === 'node' && !held.has(p.ident)).flatMap(p => p.range || []));
+  const within = [...tagIndex.keys()].filter(t => [...G.tags.above(t, tagIndex)].some(up => ranges.has(up)));
+  const rows = within.length ? await q(`[:find ?n ?t ?w :where ${among('?t', within)} [?n :block/tags ?t] [?n :block/title ?w] ${live('?n')}]`) : [];
+  const names = new Map();
+  for (const [n, t, w] of rows) { if (n === at.id) continue; if (!names.has(n)) names.set(n, { id: n, name: String(w), tags: [] }); names.get(n).tags.push(t); }
+  const [[day] = []] = await q(`[:find ?d :where [${at.id} :block/page ?p] [?p :block/journal-day ?d]]`);
+  return { id: at.id, uuid: at.uuid, text, tags: own, tagIndex, props, held, choices: picks, names: [...names.values()], day: Number(day) || 0 };
+}
+/* History for a bullet being formalised: the newest other node of one of its tags holding the same node under the same
+   property, and what it holds under the properties given (numbers, yes or no, nodes, choices): ident -> { value, label }. */
+async function lastLike(id, tagIds, ident, value, idents) {
+  if (!isId(id) || !isId(value) || !MINE.test(ident) || !tagIds.length) return new Map();
+  const rows = await q(`[:find ?b ?c :where ${among('?t', tagIds)} [?b :block/tags ?t] [?b :${ident} ${value}] [(get-else $ ?b :block/created-at 0) ?c] [(not= ?b ${id})] ${LIVE}]`);
+  if (!rows.length) return new Map();
+  const [b] = rows.sort((x, y) => y[1] - x[1])[0], out = new Map();
+  for (const [a, v] of await q(`[:find ?a ?v :where [${b} ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)) {
+    const key = bare(a);
+    if (!idents.includes(key)) continue;
+    if (typeof v === 'boolean') { out.set(key, { value: v, label: v ? 'yes' : 'no' }); continue; }
+    if (!isId(v)) continue;
+    const [[title, number] = []] = await q(`[:find ?t ?n :where [(ground ${v}) ?v] [?v :block/uuid _] [(get-else $ ?v :block/title "") ?t] [(get-else $ ?v :logseq.property/value "") ?n]]`);
+    if (typeof number === 'number') out.set(key, { value: number, label: String(number) });
+    else if (title) out.set(key, { value: v, label: String(title) });
+  }
+  return out;
+}
+
 /* The properties a node's tags give it that Logseq keeps out of sight while empty (a property set to Hide empty value: Logseq
    draws no row for it, so the + of empty properties finds none on the screen), and the node holds nothing in: [prop], by name.
    A property set to be hidden altogether is left out. */
@@ -966,5 +1007,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { holdersOfMany, hiddenEmpties, taskEmpties, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { formalising, lastLike, holdersOfMany, hiddenEmpties, taskEmpties, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

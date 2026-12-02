@@ -12,6 +12,7 @@
        facts.names     [{ id, name, tags: [tag id] }]: the nodes a plain name may mean
        facts.tagIndex  as core/tags.js takes it
        facts.today     today as Logseq keeps a day (20261202)
+       facts.day       the journal day the bullet is written on, 0 for none: "today" and "yesterday" are said from it
        facts.last      ident -> { value, label }: what the last node of these tags held (history); offered only where nothing
                        in the words answers
      how: 'money' | 'date' | 'name' | 'cue' | 'choice' | 'id' | 'email' | 'last'; level: 'likely', or 'last' for history.
@@ -29,8 +30,13 @@ const named = (text, at, prop) => { const before = low(text.slice(Math.max(0, at
 const pick = (text, at, open) => { if (open.length === 1) return open[0]; const by = open.filter(prop => named(text, at, prop)); return by.length === 1 ? by[0] : null; };
 
 const MONEY = /(?<![\w.])(?:\$\s?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?|(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?\s?(?:usd|dollars)\b)/gi;
+// An amount without its $ counts only with cents and a word of paying just before it ("refund of 12.99", "pd … 97.10").
+const PAYING = /\b(paid|pd|pay|payment|refund(?:ed)?|charged?|cost|fee|bill(?:ed)?|amount|owe[sd]?)\b/i;
+const BARE = /(?<![\w.$\/-])(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})(?![\w.\/-])/g;
 function money(text) {
-  return [...String(text).matchAll(MONEY)].map(m => ({ value: Number(((m[1] || m[3]) + (m[2] || m[4] || '')).replace(/,/g, '')), at: m.index, end: m.index + m[0].length, label: m[0] }));
+  const out = [...String(text).matchAll(MONEY)].map(m => ({ value: Number(((m[1] || m[3]) + (m[2] || m[4] || '')).replace(/,/g, '')), at: m.index, end: m.index + m[0].length, label: m[0] }));
+  for (const m of String(text).matchAll(BARE)) if (!out.some(o => m.index < o.end && o.at < m.index + m[0].length) && PAYING.test(text.slice(Math.max(0, m.index - 25), m.index))) out.push({ value: Number(m[1].replace(/,/g, '') + '.' + m[2]), at: m.index, end: m.index + m[0].length, label: m[0] });
+  return out.sort((a, b) => a.at - b.at);
 }
 // A day said without its year is in this year; said after a word that looks ahead ("due", "ends", "renews"), in a month
 // already past, it is next year's (the owner, 2 December 2026: "only if the month has already passed").
@@ -40,10 +46,11 @@ function dates(text, today) {
   const words = [...String(text).matchAll(/\S+/g)], out = [];
   for (let i = 0; i < words.length; i++) {
     const w = low(words[i][0]).replace(/[.,;:!?]+$/, ''), near = { today: 0, tomorrow: 1, yesterday: -1 }[w];
-    const iso = w.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    const iso = w.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/), slash = w.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?$/);   // 12/1: month first, as amounts here are in dollars
     let day = 0, len = 1;
     if (near != null) day = Days.shift(today, near);
     else if (iso) day = Days.real(+iso[1], +iso[2], +iso[3]);
+    else if (slash) { const y = slash[3] ? (slash[3].length === 2 ? 2000 + +slash[3] : +slash[3]) : yearOf(+slash[1], today, text.slice(Math.max(0, words[i].index - 25), words[i].index)); day = Days.real(y, +slash[1], +slash[2]); }
     else { const got = Days.said(words.map(x => x[0]), i); if (got && got.d) { day = Days.real(got.y || yearOf(got.m, today, text.slice(Math.max(0, words[i].index - 25), words[i].index)), got.m, got.d); len = got.len; } }
     if (!day) continue;
     const last = words[i + len - 1];
@@ -72,7 +79,7 @@ function choice(text, list) {
       if (m) { found.push({ value: one.raw, at: m.index, end: m.index + m[0].length, label: one.text }); break; }
     }
   }
-  return found.length === 1 ? found[0] : null;   // two choices named: not for us to choose
+  return found.length === 1 ? found[0] : found.length ? { torn: true } : null;   // two choices named: not for us to choose, nor for history
 }
 const LABEL = { order: ['order'], account: ['account', 'acct', 'acc'], policy: ['policy'], membership: ['membership', 'member'], id: ['confirmation', 'conf', 'reference', 'ref', 'id', 'invoice', 'transaction'] };
 function identifier(text, prop) {
@@ -89,14 +96,16 @@ function names(text, list) {
   const out = [];
   for (const one of [...(list || [])].sort((a, b) => b.name.length - a.name.length)) {
     if (low(one.name).trim().length < 3) continue;
-    const re = new RegExp('(?<![\\w])' + esc(low(one.name).trim()) + '(?![\\w])', 'gi');
+    const name = String(one.name).trim(), one_word = !/\s/.test(name);   // a one-word name ("Water") is a common word in lower case: only as written
+    const re = new RegExp('(?<![\\w])' + esc(one_word ? name : low(name)) + '(?![\\w])', one_word ? 'g' : 'gi');
     for (const m of String(text).matchAll(re)) if (!out.some(o => m.index < o.end && o.at < m.index + m[0].length)) out.push({ node: one, at: m.index, end: m.index + m[0].length, label: one.name });
   }
   return out.sort((a, b) => a.at - b.at);
 }
 
 function extract(facts) {
-  const { text: raw = '', props = [], held = new Set(), choices = new Map(), names: known = [], tagIndex = new Map(), today = Days.number(new Date()), last = new Map() } = facts || {};
+  const { text: raw = '', props = [], held = new Set(), choices = new Map(), names: known = [], tagIndex = new Map(), last = new Map() } = facts || {};
+  const today = (facts && (facts.day || facts.today)) || Days.number(new Date()), torn = new Set();
   const text = blank(raw), open = props.filter(prop => !held.has(prop.ident)), out = [], taken = new Set(), used = [];
   const free = (at, end) => !used.some(u => at < u.end && u.at < end);
   const give = (prop, got, how) => {
@@ -109,10 +118,11 @@ function extract(facts) {
   for (const prop of open.filter(p => p.type === 'default' && !choices.has(p.ident))) { const got = identifier(text, prop); if (got) give(prop, got, 'id'); }
   const email = EMAIL.exec(text);
   if (email) for (const prop of open.filter(p => p.type === 'node' && (p.range || []).length && /e-?mail/i.test(p.title))) give(prop, { value: email[0], at: email.index, end: email.index + email[0].length, label: email[0], sensitive: true }, 'email');
-  for (const got of money(text)) { const prop = pick(text, got.at, open.filter(p => p.type === 'number' && !taken.has(p.ident))); if (prop) give(prop, got, 'money'); }
+  const amounts = money(text);   // several amounts and nothing saying which is which ("$60 + $5"): none is offered
+  for (const got of amounts) { const can = open.filter(p => p.type === 'number' && !taken.has(p.ident)), prop = amounts.length > 1 ? (can.filter(p => named(text, got.at, p)).length === 1 ? can.find(p => named(text, got.at, p)) : null) : pick(text, got.at, can); if (prop) give(prop, got, 'money'); else for (const p of can) torn.add(p.ident); }
   for (const got of dates(text, today)) { const prop = pick(text, got.at, open.filter(p => p.type === 'date' && !taken.has(p.ident))); if (prop) give(prop, got, 'date'); }
   for (const prop of open.filter(p => p.type === 'checkbox')) { const got = cue(text, prop); if (got) give(prop, got, 'cue'); }
-  for (const prop of open.filter(p => choices.has(p.ident))) { const got = choice(text, choices.get(prop.ident)); if (got) give(prop, got, 'choice'); }
+  for (const prop of open.filter(p => choices.has(p.ident))) { const got = choice(text, choices.get(prop.ident)); if (got?.torn) torn.add(prop.ident); else if (got) give(prop, got, 'choice'); }
   // A plain name: only into a property whose range is narrowed, and only where it fits one empty property alone.
   const fits = (n, prop) => (n.tags || []).some(tag => { const up = T.above(tag, tagIndex); return prop.range.some(id => up.has(id)); });
   for (const got of names(text, known)) {
@@ -120,7 +130,8 @@ function extract(facts) {
     const prop = pick(text, got.at, where);
     if (prop) give(prop, { ...got, value: got.node.id }, 'name');
   }
-  for (const prop of open) if (!taken.has(prop.ident) && last.has(prop.ident)) give(prop, last.get(prop.ident), 'last');
+  // History: never an amount (it changes), never where the words named something and left it open.
+  for (const prop of open) if (!taken.has(prop.ident) && !torn.has(prop.ident) && prop.type !== 'number' && last.has(prop.ident)) give(prop, last.get(prop.ident), 'last');
   return out;
 }
 const api = { extract, money, dates, cue, choice, identifier, names };

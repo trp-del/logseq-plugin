@@ -88,6 +88,18 @@ test('history fills only what the words leave empty, and says so', () => {
   assert.deepEqual(pairs(got), { 'p/billed-by': 100, 'p/dollar-amount': 91, 'p/auto-pay': true });
   assert.equal(got.find(v => v.ident === 'p/auto-pay').level, 'last');
 });
+test('found on the messy test graph: bare cents after paying, 12/1, the journal day, two amounts, a one-word name, history held back', () => {
+  assert.deepEqual(money('refund of 12.99').map(m => m.value), [12.99]);
+  assert.deepEqual(money('room 12.50'), []);
+  assert.deepEqual(dates('done 12/1', TODAY).map(d => d.value), [20261201]);
+  assert.deepEqual(pairs(run('paid today', [P.completed], { day: 20261201 })), { 'p/completed': 20261201 });
+  assert.deepEqual(run('$60 + $5 late fee', [P.amount]), []);
+  const water = [{ id: 7, name: 'Water', tags: [1] }];
+  assert.deepEqual(extract({ text: 'the water company', props: [P.billed], names: water, tagIndex: INDEX }), []);
+  assert.equal(extract({ text: 'Water bill', props: [P.billed], names: water, tagIndex: INDEX }).length, 1);
+  const last = new Map([['p/frequency-paid', { value: 901, label: 'Yearly' }], ['p/dollar-amount', { value: 1, label: '1' }]]);
+  assert.deepEqual(run('yearly or monthly?', [P.freq, P.amount], { last }), []);
+});
 test('one stretch of words gives one value', () => {
   assert.deepEqual(pairs(run('order 113-20 completed Dec 1', [P.order, P.completed, P.amount])), { 'p/order-number': '113-20', 'p/completed': 20261201 });
   assert.deepEqual(pairs(run('conf $40', [P.id, P.amount])), { 'p/dollar-amount': 40 });
