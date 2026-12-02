@@ -711,6 +711,16 @@ function adder(holder, name, add, failed) {
   line.innerHTML = `<input class="lk-field" type="text" placeholder="${G.esc(name)}" aria-label="${G.esc(name)}" spellcheck="true" autocomplete="off">`;
   holder.prepend(line);
   const field = line.firstElementChild;
+  /* A sticky line stops where the scrolling box's padding ends, so a box with room above its content (Logseq's page) leaves a gap over the
+     line that rows scroll through (the owner, 2 December 2026: "don't allow a gap above toolbar input"). The line is pulled up by that room, to the edge. */
+  const edge = (tries = 0) => {
+    if (!line.isConnected) { if (tries < 20) view.setTimeout(() => edge(tries + 1), 100); return; }
+    let box = line.parentElement;
+    while (box && box !== doc.body && !/(auto|scroll)/.test(view.getComputedStyle(box).overflowY)) box = box.parentElement;
+    const room = box && box !== doc.body ? parseFloat(view.getComputedStyle(box).paddingTop) || 0 : 0;
+    line.style.top = room ? `${-room}px` : '';
+  };
+  edge();
   const show = (uuid, tries = 0) => {
     const row = uuid && holder.querySelector(`.lk-row[data-uuid="${uuid}"]`);
     if (!row) { if (tries < 20 && holder.isConnected) view.setTimeout(() => show(uuid, tries + 1), 150); return; }
