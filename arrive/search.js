@@ -412,7 +412,7 @@ G.part({
       let cmds = [], cmdAt = 0, cmdOn = false, cmdMode = false;
       /* The space is taken into a mark before the line, ' as Alfred draws it (the owner, 2 December 2026): the line then holds only the words
          that narrow the commands. Backspace on an empty line, or Escape, takes the mark off and brings the notes back. */
-      const cmdMark = doc.createElement('span'); cmdMark.className = 'lk-cmd-mark'; cmdMark.textContent = "'"; cmdMark.hidden = true; cmdMark.setAttribute('aria-hidden', 'true'); field.before(cmdMark);
+      const cmdMark = doc.createElement('span'); cmdMark.className = 'lk-cmd-mark'; cmdMark.textContent = '>'; cmdMark.hidden = true; cmdMark.setAttribute('aria-hidden', 'true'); field.before(cmdMark);
       const inCmd = () => cmdMode;
       const setMode = on => { cmdMode = on; cmdMark.hidden = !on; field.setAttribute('aria-label', on ? 'Commands' : 'Search'); field.placeholder = on ? 'Command' : 'Search'; if (!on && cmdOn) showCmds(false); };
       box.leaveCmd = () => { if (cmdMode) { setMode(false); } };
