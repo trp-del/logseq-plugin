@@ -68,13 +68,13 @@ const CHECKS = [
     const info = await page.evaluate(() => ({ old: !!document.querySelector('.lk-corner'), bar: [...document.querySelectorAll('#head .r a[title], #head .r button[title], #head [title="Commands and search"]')].map(e => e.title) }));
     return (!info.old && info.bar.includes('Commands and search')) || JSON.stringify(info);
   }],
-  ['Cmd-K opens the corner’s list, at least three quarters of the window high; again closes it; Cmd-P is not taken', async page => {
-    const size = () => page.evaluate(() => { const m = document.querySelector('.lk-menu'); return m ? { h: m.getBoundingClientRect().height, win: window.innerHeight, bottom: Math.round(window.innerHeight - m.getBoundingClientRect().bottom) } : null; });
+  ['Cmd-K opens the quick Search, a centred popover; again closes it; Cmd-P is not taken', async page => {
+    const size = () => page.evaluate(() => { const m = document.querySelector('.lk-search-pop[data-on="1"]'); if (!m) return null; const r = m.getBoundingClientRect(); return { centred: Math.abs(r.left + r.width / 2 - window.innerWidth / 2) < 4, top: Math.round(r.top) }; });
     await page.click('text=Plugin test: folded', { trial: true }).catch(() => {}); await page.keyboard.press('Escape'); await sleep(300);
     await page.keyboard.press('Control+k'); await sleep(1200); const open = await size();
     await page.keyboard.press('Control+k'); await sleep(900); const shut = await size();
-    await page.keyboard.press('Control+p'); await sleep(900); const p = await page.evaluate(() => !!document.querySelector('.lk-menu')); await page.keyboard.press('Escape');
-    return (open && open.h >= open.win * 0.75 && !shut && !p) || JSON.stringify({ open, shut, p });
+    await page.keyboard.press('Control+p'); await sleep(900); const p = await page.evaluate(() => !!document.querySelector('.lk-search-pop[data-on="1"]')); await page.keyboard.press('Escape');
+    return (open && open.centred && !shut && !p) || JSON.stringify({ open, shut, p });
   }],
   ['a bullet’s right-click menu has no row of colours and no heading sizes', async page => {
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000);
@@ -92,7 +92,7 @@ const CHECKS = [
   ['Cmd-K works while writing in a bullet and leaves its words alone', async page => {
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000);
     await page.click('text=A bullet with nothing under it'); await sleep(500);
-    await page.keyboard.press('Control+k'); await sleep(1000); const open = await page.evaluate(() => !!document.querySelector('.lk-menu'));
+    await page.keyboard.press('Control+k'); await sleep(1000); const open = await page.evaluate(() => !!document.querySelector('.lk-search-pop[data-on="1"]'));
     await page.keyboard.press('Escape'); await sleep(500); await page.keyboard.press('Escape'); await sleep(500);
     const words = await page.evaluate(async () => JSON.stringify(await window.logseq.api.datascript_query('[:find ?t :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")]]')));
     return (open && words === '[["A bullet with nothing under it"]]') || JSON.stringify({ open, words });

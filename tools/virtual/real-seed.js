@@ -19,7 +19,11 @@ const asset = ([name, type]) => ({ 'block/title': name, 'block/uuid': U(uuid(PAG
 const map = () => ({ properties: {}, classes: {}, 'pages-and-blocks': [{ page: { 'block/title': PAGE, 'block/uuid': U(uuid(PAGE)), 'build/keep-uuid?': true }, blocks: [
   { 'block/title': 'Unfolding, even when no children, add space', 'block/uuid': U(uuid(PAGE + 'folded')), 'build/keep-uuid?': true, 'block/collapsed?': true, 'build/children': [
     { 'block/title': 'Drag items in the ontology outline', 'build/properties': { 'logseq.property/status': K('logseq.property/status.doing') } }, ...FILES.map(asset)] },
-  { 'block/title': 'A bullet with nothing under it' }] }] });
+  { 'block/title': 'A bullet with nothing under it' },
+  // for the property list, the buttons after values and the sweep: a bullet with two tags (their properties are the test graph's)
+  { 'block/title': 'Tagged bill test', 'block/uuid': U(uuid(PAGE + 'tagged')), 'build/keep-uuid?': true },
+  // for the + on a task: a task with a child (its Deadline is set after the import, below)
+  { 'block/title': 'Parent with child', 'block/uuid': U(uuid(PAGE + 'parent')), 'build/keep-uuid?': true, 'build/properties': { 'logseq.property/status': K('logseq.property/status.todo') }, 'build/children': [{ 'block/title': 'The child' }] }] }] });
 const FOLDED = uuid(PAGE + 'folded');
 module.exports = { PAGE, FILES, FOLDED };
 if (require.main === module) (async () => {
@@ -29,5 +33,14 @@ if (require.main === module) (async () => {
   const assets = path.join(graph.path, 'assets'); fs.mkdirSync(assets, { recursive: true });
   for (const [name, type, bytes] of FILES) fs.writeFileSync(path.join(assets, `${uuid(PAGE + name)}.${type}`), bytes);
   const said = await page.evaluate(async body => { const api = window.logseq.api; if (await api.get_page(body.page)) return 'already there'; await api.import_edn(body.transit); return 'put in'; }, { transit: transit(map()), page: PAGE });
+  await page.evaluate(async () => {   // what the import cannot say: two tags and a Deadline (found by their words; the import does not keep a block's uuid)
+    const api = window.logseq.api, one = async q => (await api.datascript_query(q))[0]?.[0];
+    const tagged = await one('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'), parent = await one('[:find ?u :where [?b :block/title "Parent with child"] [?b :block/uuid ?u]]');
+    for (const name of ['Bills', 'Bill payment']) {
+      if (await one(`[:find ?t :where [?b :block/uuid #uuid "${tagged}"] [?b :block/tags ?t] [?t :block/title "${name}"]]`)) continue;
+      await api.add_block_tag(tagged, await one(`[:find ?u :where [?t :block/title "${name}"] [?t :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.class")] [?t :block/uuid ?u]]`));
+    }
+    if (!(await one(`[:find ?d :where [?b :block/uuid #uuid "${parent}"] [?b :logseq.property/deadline ?d]]`))) await api.upsert_block_property(parent, 'logseq.property/deadline', Date.UTC(2026, 10, 30));   // a Deadline is a datetime
+  });
   console.log(`${said}: “${PAGE}” in ${graph.name}`); process.exit(0);
 })().catch(e => { console.error(e.message); process.exit(1); });
