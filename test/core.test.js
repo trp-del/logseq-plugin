@@ -630,9 +630,13 @@ test('a file\'s name is the page\'s, and one that is there is left alone', async
   assert.equal(await X.freeName('Notes.md', async name => there.has(name)), 'Notes 3.md');
 });
 
-test('the graph switcher puts the graphs opened last first, the rest by name, and steps round past either end', () => {
+test('the graph switcher lists the graphs by name, each in its own place, a first Tab lights the one opened before, and steps round past either end', () => {
   const graphs = require('../core/graphs.js'), all = ['logseq_db_Beta', 'logseq_db_Delta', 'logseq_db_Alpha', 'logseq_db_Gamma'];
-  assert.deepEqual(graphs.order(all, graphs.opened(graphs.opened([], 'logseq_db_Gone'), 'logseq_db_Gamma')).map(graphs.name), ['Gamma', 'Alpha', 'Beta', 'Delta']);
+  const recent = graphs.opened(graphs.opened(graphs.opened([], 'logseq_db_Gone'), 'logseq_db_Gamma'), 'logseq_db_Beta');
+  assert.deepEqual(graphs.order(all).map(graphs.name), ['Alpha', 'Beta', 'Delta', 'Gamma']);   // however they were opened
+  assert.deepEqual(graphs.order(all.slice().reverse()).map(graphs.name), ['Alpha', 'Beta', 'Delta', 'Gamma']);
+  assert.equal(graphs.previous(all, recent, 'logseq_db_Beta'), 'logseq_db_Gamma');   // Gone is not in the list
+  assert.equal(graphs.previous(all, [], 'logseq_db_Beta'), null);
   assert.deepEqual(graphs.opened(['a', 'b'], 'b'), ['b', 'a']);
   assert.deepEqual([graphs.step(3, 1, 4), graphs.step(0, -1, 4), graphs.step(0, 1, 1)], [0, 3, 0]);
 });
