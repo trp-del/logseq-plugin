@@ -76,6 +76,23 @@ const CHECKS = [
     await page.keyboard.press('Control+p'); await sleep(900); const p = await page.evaluate(() => !!document.querySelector('.lk-search-pop[data-on="1"]')); await page.keyboard.press('Escape');
     return (open && open.centred && !shut && !p) || JSON.stringify({ open, shut, p });
   }],
+  ['the list a new page asks "What is it?" in is tall, narrows on letters typed with no #, keeps the bullet’s words, and Enter tags the page', async page => {
+    const plain = 'A bullet with nothing under it', name = 'Zebra crossing ' + Date.now().toString(36);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    await page.evaluate(async plain => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, plain); }, plain); await sleep(1500);
+    await page.click(`text=${plain}`); await sleep(500); await page.keyboard.press('End');
+    await page.keyboard.type(` [[${name}`, { delay: 50 }); await sleep(1000); await page.keyboard.press('Enter'); await sleep(2500);
+    const menu = () => page.evaluate(() => { const m = document.querySelector('.lk-menu'); return m ? { h: Math.round(m.getBoundingClientRect().height), win: innerHeight, shown: [...m.querySelectorAll('.lk-item')].filter(r => !r.hidden && !r.classList.contains('lk-path')).length, lit: m.querySelector('.lk-item.lit')?.innerText.trim() || '' } : null; });
+    const opened = await menu();
+    await page.keyboard.type('c', { delay: 50 }); await sleep(800); const narrowed = await menu();
+    const words = await page.evaluate(() => document.activeElement.value);
+    await page.keyboard.press('Enter'); await sleep(2000);
+    const tagged = await page.evaluate(async n => JSON.stringify(await window.logseq.api.datascript_query(`[:find ?t :where [?p :block/title "${n}"] [?p :block/tags ?c] [?c :block/title ?t]]`)), name);
+    await page.keyboard.press('Escape'); await sleep(300);
+    const kept = await page.evaluate(async n => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, 'A bullet with nothing under it'); await window.logseq.api.delete_page(n).catch(() => {}); return true; }, name);
+    const ok = opened && opened.h > 320 && narrowed && narrowed.shown > 0 && narrowed.shown < opened.shown && narrowed.lit && !/\]\]c/.test(words) && /Continuant/.test(tagged);
+    return ok || JSON.stringify({ opened, narrowed, words, tagged });
+  }],
   ['a bullet’s right-click menu has no row of colours and no heading sizes', async page => {
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000);
     await page.click(`.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, { button: 'right' }); await sleep(800);
