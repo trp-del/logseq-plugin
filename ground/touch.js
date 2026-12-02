@@ -80,6 +80,8 @@
      touch.toolbar(key, title, path, run)   a button in Logseq's toolbar, drawn as Logseq draws its own (path: the icon's line)
      touch.notices({ stay }) -> off()   each of Logseq's notices closed after stay ms, held while pointed at
      touch.icon(id), touch.statusIcon(icon)   one of Logseq's own icons as markup
+     touch.singleDollar(base)  a $ typed in a bullet stays one $ (Logseq puts $$); gives back what stops it
+     touch.bulletSpots(uuids) bullets on screen by uuid, not being written in: { uuid, at, put(el) }, as foldedSpots
      touch.foldedSpots()      Logseq's folded bullets on screen, each { uuid, at, put(el), bare(on) }: at, what the plugin put after its
                               words before; put(el) places el right after its words. touch.FOLDED the stylesheet that shows
                               it only while the bullet is folded
@@ -1983,6 +1985,30 @@ function foldedSpots() {
     return { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-held-note'), put: el => words ? words.append(el) : file.after(el), bare: on => block.toggleAttribute('data-lk-bare', !!on) };
   }).filter(Boolean);
 }
+/* A $ typed in a bullet stays one $. Logseq 2.0.2 puts $$ for a $ typed with nothing selected, always, with no setting for it
+   (read in its own code, frontend/handler/editor.cljs, keydown-not-matched-handler: (= "$" key) inserts "$$"), so an amount
+   typed as $97.10 opened maths to the line's end (the owner, 2 December 2026). The $ is put in as typed, through the editor's
+   own insert, so Logseq hears it as typing and its Undo takes it back; with words selected Logseq's own wrapping stays. */
+function singleDollar(base) {
+  return base.listen(host(), 'keydown', event => {
+    if (event.key !== '$' || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+    const box = event.target;
+    if (!box || box.tagName !== 'TEXTAREA' || !/^edit-block/.test(box.id || '') || box.selectionStart !== box.selectionEnd) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    host().execCommand('insertText', false, '$');
+  }, true);
+}
+// Bullets on screen by their uuids, wherever shown and not being written in: each { uuid, at, put(el) }; at, what the plugin
+// put after its words before (.lk-pending); put(el) places el right after its words.
+function bulletSpots(uuids) {
+  const want = new Set([...uuids].map(u => String(u).toLowerCase()));
+  if (!want.size) return [];
+  const own = (block, selector) => [...block.querySelectorAll(selector)].find(el => el.closest('.ls-block[blockid]') === block);
+  return [...host().querySelectorAll('.ls-block[blockid]')].filter(block => want.has(block.getAttribute('blockid').toLowerCase())).map(block => {
+    const words = own(block, '.block-title-wrap');
+    return words ? { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-pending'), put: el => words.append(el) } : null;
+  }).filter(Boolean);
+}
 // The bullets marked bare that are no longer folded (all of them, when the plugin stops) lose the mark.
 function unbare(all) {
   for (const block of host().querySelectorAll('.ls-block[data-lk-bare]')) if (all || !block.matches(CLOSED_LONE)) block.removeAttribute('data-lk-bare');
@@ -2006,23 +2032,38 @@ const HIDDEN_TOGGLE = /^(Show|Collapse) hidden properties$/;
 function hiddenToggles(base) {
   const doc = host();
   const mark = () => {
-    for (const area of doc.querySelectorAll('.ls-properties-area, .bottom-property-content, .bottom-property-pill, .page-properties, .block-properties, .ls-sidebar-page-properties')) {
-      for (const el of area.querySelectorAll('button, a, span, div')) {
-        const said = (el.textContent || '').trim();
+    for (const area of doc.querySelectorAll('.ls-properties-area, .bottom-properties-row, .bottom-properties-pills-strip, .bottom-property-content, .bottom-property-pill, .page-properties, .block-properties, .ls-sidebar-page-properties')) {
+      for (const el of [area, ...area.querySelectorAll('button, a, span, div')]) {   // the area itself may be the button (a bullet's capsule)
+        const said = (el.textContent || '').trim() || (el.matches('button') ? el.getAttribute('aria-label') || '' : '');   // the small button beside Add property has no words, only its label
         if (!HIDDEN_TOGGLE.test(said) || [...el.children].some(child => HIDDEN_TOGGLE.test((child.textContent || '').trim()))) continue;   // the deepest element that holds the words
         const to = el.closest('button') || el, state = /^Show/.test(said) ? 'hidden' : 'shown';
         if (to.dataset.lkHiddenToggle !== state) to.dataset.lkHiddenToggle = state;
+        // the mark stands as large as the property names round it (the owner, 2 December 2026)
+        const name = k => !k.closest('[data-lk-hidden-toggle]') && !HIDDEN_TOGGLE.test((k.textContent || '').trim()) && (k.textContent || '').trim();
+        const near = [...area.querySelectorAll('.property-k')].find(name) || [...area.querySelectorAll('.property-key-inner')].find(name);   // a name's own words first: its row may be larger
+        const size = near ? getComputedStyle(near).fontSize : '';
+        if (size && to.style.getPropertyValue('--lk-toggle-size') !== size) to.style.setProperty('--lk-toggle-size', size);
+        // and as tall as a property's row, so the lines keep one spacing (the owner, 2 December 2026)
+        // a name's own line (its key), not its row: in a narrow place the value stands under the name, and the row is two lines tall
+        const row = near?.closest('.bottom-property-pill, .property-key-panel') || near?.closest('.property-pair'), tall = row && !row.contains(to) ? Math.round(row.getBoundingClientRect().height) + 'px' : '';
+        if (tall && tall !== '0px' && to.style.getPropertyValue('--lk-toggle-row') !== tall) to.style.setProperty('--lk-toggle-row', tall);
       }
     }
   };
   const off = watch(mark, { words: true });
+  /* The owner, 2 December 2026: Logseq's own P for properties (--lk-kind-property, the mark Favorites and Recent use) at a mark's
+     size, then a bullet the size of Logseq's (its dot, with the ring of a folded bullet while the hidden properties are hidden),
+     standing on the edge the property names start on; no words. The words stay in the page for a screen reader (aria-label). */
   base.style('hidden-toggles', `
-[data-lk-hidden-toggle] { font-size: 0 !important; min-width: 36px; display: inline-flex !important; justify-content: center; align-items: center; }
-[data-lk-hidden-toggle] > * { display: none !important; }
-[data-lk-hidden-toggle]::before { content: ''; display: block; width: 32px; height: 20px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M5 17V3h5a4 4 0 0 1 0 8H5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='10' r='8' fill='black' fill-opacity='.28'/%3E%3Ccircle cx='23' cy='10' r='3.2' fill='black' fill-opacity='.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M5 17V3h5a4 4 0 0 1 0 8H5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='10' r='8' fill='black' fill-opacity='.28'/%3E%3Ccircle cx='23' cy='10' r='3.2' fill='black' fill-opacity='.8'/%3E%3C/svg%3E") center / contain no-repeat; }
-[data-lk-hidden-toggle="shown"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M5 17V3h5a4 4 0 0 1 0 8H5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='10' r='3.2' fill='black' fill-opacity='.8'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M5 17V3h5a4 4 0 0 1 0 8H5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='10' r='3.2' fill='black' fill-opacity='.8'/%3E%3C/svg%3E"); }
+html body [data-lk-hidden-toggle][data-lk-hidden-toggle] { flex: none !important; max-width: none !important; font-size: 0 !important; line-height: 0 !important; color: transparent !important; display: inline-flex !important; align-items: center !important; justify-content: flex-start !important; --lk-toggle-box: calc(var(--lk-toggle-size, 13px) * 1.05); gap: calc(var(--lk-toggle-size, 13px) * .3) !important; width: auto !important; min-width: 0 !important; height: var(--lk-toggle-row, var(--lk-toggle-box)) !important; min-height: 0 !important; align-self: flex-start !important; cursor: pointer; padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+html body [data-lk-hidden-toggle][data-lk-hidden-toggle] > * { display: none !important; }
+html body [data-lk-hidden-toggle][data-lk-hidden-toggle]::before { content: '' !important; flex: none; position: static !important; display: block !important; width: var(--lk-toggle-box); height: var(--lk-toggle-box); margin-left: calc(var(--lk-toggle-box) * -.2);   /* the P's stem stands 5 of 16 into its box: drawn back so the stem stands on the names' edge */ background: var(--lk-quiet); -webkit-mask: var(--lk-kind-property) center / contain no-repeat; mask: var(--lk-kind-property) center / contain no-repeat; }
+html body [data-lk-hidden-toggle][data-lk-hidden-toggle]::after { content: '' !important; flex: none; position: static !important; inset: auto !important; margin: 0 !important; display: block !important; width: var(--lk-toggle-box); height: var(--lk-toggle-box); border-radius: 50%; --lk-toggle-dot: calc(var(--lk-toggle-box) * .1875); background: radial-gradient(circle, var(--lk-bullet) var(--lk-toggle-dot), transparent calc(var(--lk-toggle-dot) + .5px)); }   /* the dot as Logseq's: 6 of 16 across */
+html body [data-lk-hidden-toggle="hidden"][data-lk-hidden-toggle]::after { background: radial-gradient(circle, var(--lk-bullet) var(--lk-toggle-dot), transparent calc(var(--lk-toggle-dot) + .5px)), var(--lk-bullet-ring); }
+:is(.property-key-panel, .bottom-property-content, .bottom-property-pill):has(> [data-lk-hidden-toggle]) { justify-content: flex-start !important; text-align: left !important; }
+html body :is(.bottom-properties-pills-strip, .bottom-properties-row) > [data-lk-hidden-toggle][data-lk-hidden-toggle] { align-self: center !important; }   /* in a bullet's line of properties: on the line's middle, as the properties beside it */
 `);
-  base.onStop(() => { off(); for (const el of doc.querySelectorAll('[data-lk-hidden-toggle]')) delete el.dataset.lkHiddenToggle; });
+  base.onStop(() => { off(); for (const el of doc.querySelectorAll('[data-lk-hidden-toggle]')) { delete el.dataset.lkHiddenToggle; el.style.removeProperty('--lk-toggle-size'); el.style.removeProperty('--lk-toggle-row'); } });
 }
 function addresses(base) {
   const doc = host(), view = doc.defaultView, mac = /Mac|iPhone|iPad/.test(view.navigator.platform);
@@ -2109,15 +2150,7 @@ const OPENED = `
 .lk-editor .bottom-properties-pills-strip { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 0 !important; overflow: visible !important; width: 100% !important; }
 .lk-editor :is(.bottom-property-pill, .property-pair.property-panel-row) { display: grid !important; grid-template-columns: calc(var(--lk-keycol) + var(--lk-gutter)) minmax(0, 1fr) !important; gap: 0 !important; align-items: start !important; min-height: var(--lk-line-h); height: auto !important; width: 100% !important; max-width: none !important; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; outline: 0 !important; overflow: visible !important; font-size: var(--lk-line-size) !important; line-height: 20px !important; transition: margin-bottom .14s ease; }
 .lk-editor .bottom-property-pill::after { content: none !important; }
-/* Logseq's own "Show hidden properties" is a capsule too: here one quiet line under the rows, not a row. */
-:is(#main-content-container, #right-sidebar, .lk-editor) button.bottom-property-pill.bottom-property-hidden-toggle-btn { display: inline-flex !important; align-self: flex-start; align-items: center !important; gap: 4px !important; width: auto !important; min-height: 24px; font-size: var(--lk-small) !important; color: var(--lk-off) !important; cursor: pointer; text-align: left; justify-content: flex-start; }
-.lk-editor button.bottom-property-pill.bottom-property-hidden-toggle-btn:is(:hover, :focus-visible) { color: var(--lk-text) !important; }
-.lk-editor button.bottom-property-pill.bottom-property-hidden-toggle-btn, .lk-editor button.bottom-property-pill.bottom-property-hidden-toggle-btn * { max-width: none !important; overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; flex-shrink: 0; }   /* its words in full: "Show hidden prope…" was cut (the owner, 2 December 2026) */
-.lk-editor button.bottom-property-pill.bottom-property-hidden-toggle-btn { font-size: 0 !important; min-width: 36px; justify-content: center; }   /* a mark alone, not the words (the owner, 2 December 2026): the plugin's P and a bullet, the bullet with its ring, as a folded one, while the hidden properties are hidden, a plain bullet once they are shown */
-:is(#main-content-container, #right-sidebar, .lk-editor) button.bottom-property-pill.bottom-property-hidden-toggle-btn > * { display: none !important; }
-:is(#main-content-container, #right-sidebar, .lk-editor) button.bottom-property-pill.bottom-property-hidden-toggle-btn::before { content: ''; display: block; width: 32px; height: 20px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M5 17V3h5a4 4 0 0 1 0 8H5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='10' r='8' fill='black' fill-opacity='.28'/%3E%3Ccircle cx='23' cy='10' r='3.2' fill='black' fill-opacity='.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M5 17V3h5a4 4 0 0 1 0 8H5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='10' r='8' fill='black' fill-opacity='.28'/%3E%3Ccircle cx='23' cy='10' r='3.2' fill='black' fill-opacity='.8'/%3E%3C/svg%3E") center / contain no-repeat; }
-:is(#main-content-container, #right-sidebar, .lk-editor) button.bottom-property-pill.bottom-property-hidden-toggle-btn:has(> .ls-icon-chevron-up)::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M5 17V3h5a4 4 0 0 1 0 8H5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='10' r='3.2' fill='black' fill-opacity='.8'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M5 17V3h5a4 4 0 0 1 0 8H5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='10' r='3.2' fill='black' fill-opacity='.8'/%3E%3C/svg%3E"); }
-.lk-editor .bottom-property-hidden-toggle-btn .bottom-property-action-icon { width: 14px !important; height: 14px !important; color: inherit !important; }
+/* Logseq's own "Show hidden properties" capsule under a bullet's rows is drawn as the P and bullet mark (hiddenToggles). */
 .lk-editor .bottom-property-pill > div:first-child { min-height: var(--lk-line-h); align-items: center; min-width: 0; }
 .lk-editor .bottom-property-pill > div:first-child > .select-none { display: none !important; }
 .lk-editor .bottom-property-pill .bottom-property-edit-icon, .lk-editor .property-panel-edit-btn { display: none !important; }
@@ -3142,5 +3175,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, singleDollar, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
