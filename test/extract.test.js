@@ -54,6 +54,13 @@ test('days: said, relative and ISO; two date properties need a word to choose', 
   assert.deepEqual(pairs(run('Ends Jan 31, 2027, completed Nov 4', [P.completed, P.end])), { 'p/end-date': 20270131, 'p/completed': 20261104 });
   assert.deepEqual(run('Nov 4', [P.completed, P.end]), []);
 });
+test('a day without its year: next year only after a word looking ahead, and only in a month already past', () => {
+  assert.deepEqual(dates('ends Jan 31', TODAY).map(d => d.value), [20270131]);
+  assert.deepEqual(dates('due Dec 1', TODAY).map(d => d.value), [20261201]);   // this month: not passed
+  assert.deepEqual(dates('renews Dec 20', TODAY).map(d => d.value), [20261220]);
+  assert.deepEqual(dates('completed Jan 31', TODAY).map(d => d.value), [20260131]);   // looks back: this year
+  assert.deepEqual(dates('due Jan 31, 2026', TODAY).map(d => d.value), [20260131]);   // a year said is kept
+});
 test('money: forms read and forms left', () => {
   assert.deepEqual(money('$1,250.50 and 30 USD and $ 7').map(m => m.value), [1250.5, 30, 7]);
   assert.deepEqual(money('room 40, v2.5, 1999'), []);

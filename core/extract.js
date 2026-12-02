@@ -32,6 +32,10 @@ const MONEY = /(?<![\w.])(?:\$\s?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?|(\d{1,3}(?
 function money(text) {
   return [...String(text).matchAll(MONEY)].map(m => ({ value: Number(((m[1] || m[3]) + (m[2] || m[4] || '')).replace(/,/g, '')), at: m.index, end: m.index + m[0].length, label: m[0] }));
 }
+// A day said without its year is in this year; said after a word that looks ahead ("due", "ends", "renews"), in a month
+// already past, it is next year's (the owner, 2 December 2026: "only if the month has already passed").
+const AHEAD = /\b(due|ends?|ending|expires?|expiring|renews?|renewing|until|till|starts?|starting|next|upcoming|scheduled|by)\b[^.;]*$/i;
+const yearOf = (m, today, before) => { const year = Math.floor(today / 10000); return AHEAD.test(before) && m < Math.floor(today / 100) % 100 ? year + 1 : year; };
 function dates(text, today) {
   const words = [...String(text).matchAll(/\S+/g)], out = [];
   for (let i = 0; i < words.length; i++) {
@@ -40,7 +44,7 @@ function dates(text, today) {
     let day = 0, len = 1;
     if (near != null) day = Days.shift(today, near);
     else if (iso) day = Days.real(+iso[1], +iso[2], +iso[3]);
-    else { const got = Days.said(words.map(x => x[0]), i); if (got && got.d) { day = Days.real(got.y || Days.yearFor(got.m, got.d, today, 'this'), got.m, got.d); len = got.len; } }
+    else { const got = Days.said(words.map(x => x[0]), i); if (got && got.d) { day = Days.real(got.y || yearOf(got.m, today, text.slice(Math.max(0, words[i].index - 25), words[i].index)), got.m, got.d); len = got.len; } }
     if (!day) continue;
     const last = words[i + len - 1];
     out.push({ value: day, at: words[i].index, end: last.index + last[0].replace(/[.,;:!?]+$/, '').length, label: Days.short(day, today) });
