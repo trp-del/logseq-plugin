@@ -857,7 +857,7 @@ ${nodes.length ? `<div class="lk-ask-rows">${nodes.map(node => `<div class="lk-a
          tags themselves (their properties, child tags and pages): few steps (made.steps), taken back first, with Logseq's Undo. */
       const mergeNodes = async (gone, kept, made) => {
         const { props } = await G.read.schema(), r = await G.read.reach(gone.id), link = new RegExp(`\\[\\[${gone.uuid}\\]\\]`, 'gi');
-        for (const one of r.named) { const words = one.words.replace(link, `[[${kept.uuid}]]`); if (words !== one.words) { await G.write.setWords(one.uuid, words); made.back.push({ gone: gone.uuid, words: one.uuid, was: one.words }); } }   // links in the words follow
+        for (const one of r.named) { const words = one.words.replace(link, `[[${kept.uuid}]]`); if (words !== one.words) { await G.write.setWords(one.uuid, words); made.back.push({ gone: gone.uuid, words: one.uuid, was: one.words, now: words }); } }   // links in the words follow
         for (const one of r.held) { const raws = [...new Set(one.raws.map(raw => raw === gone.id ? kept.id : raw))], many = !!props.get(one.ident)?.many; if (await G.write.setValues(one.uuid, one.ident, raws, { ref: true, many })) made.back.push({ gone: gone.uuid, values: one.uuid, ident: one.ident, was: one.raws, id: gone.id, many }); }
         for (const one of r.ranges) { await G.write.range(one.uuid, [...new Set(one.ids.map(id => id === gone.id ? kept.id : id))]); made.back.push({ gone: gone.uuid, range: one.uuid, was: one.ids, id: gone.id }); }
         G.read.forget();
@@ -879,15 +879,16 @@ ${nodes.length ? `<div class="lk-ask-rows">${nodes.map(node => `<div class="lk-a
           if (!id) throw Object.assign(new Error('the merged tag did not come back, so its nodes stay under the tag they were merged into'), { plain: true });
           number.set(uuid, id);
         }
-        const now = one => raw => raw === one.id ? number.get(one.gone) : raw;
+        const now = one => raw => raw === one.id ? number.get(one.gone) : raw, changed = [];
         for (const one of [...made.back].reverse()) {
           if (one.node) { await G.write.tag(one.node, one.gone); if (one.added) await G.write.untag(one.node, one.kept); }
           else if (one.bullet) await G.write.toPage(one.bullet, one.gone);
           else if (one.range) await G.write.range(one.range, one.was.map(now(one)));
           else if (one.values) await G.write.setValues(one.values, one.ident, one.was.map(now(one)), { ref: one.ref ?? true, many: one.many });
           else if (one.tagProps) await G.write.tagProperties(one.tagProps, one.was);
-          else if (one.words) await G.write.setWords(one.words, one.was);
+          else if (one.words) { if (one.now == null || String((await G.read.q(`[:find ?t :where [?b :block/uuid #uuid "${one.words}"] [?b :block/title ?t]]`))[0]?.[0]) === one.now) await G.write.setWords(one.words, one.was); else changed.push(one.words); }   // words changed since the merge are left as they are
         }
+        if (changed.length) G.say(`${changed.length} ${changed.length === 1 ? 'bullet was' : 'bullets were'} changed after the merge and ${changed.length === 1 ? 'keeps its' : 'keep their'} words, linking the kept tag.`, 'warning');
       };
       // One tag merged into another: the tag itself, once what pointed at it has gone over (mergeNodes). Each write is counted as it
       // is made (made.steps), so a merge refused part of the way still knows how many steps of Logseq's Undo take back what it wrote.

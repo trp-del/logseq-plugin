@@ -28,7 +28,7 @@ G.look = {
   TOKENS: `
 :root { --lk-text: var(--ls-primary-text-color, hsl(var(--foreground))); --lk-paper: var(--ls-primary-background-color, hsl(var(--background)));
   --lk-page: var(--lx-gray-01, var(--lk-paper));   /* the ground a page stands on, as Logseq paints it (a shade off --lk-paper in light), for a piece that stays in view while the page scrolls under it */
-  --lk-quiet: color-mix(in srgb, var(--lk-text) 70%, transparent); --lk-off: color-mix(in srgb, var(--lk-text) 46%, transparent);
+  --lk-quiet: color-mix(in srgb, var(--lk-text) 70%, transparent); --lk-off: color-mix(in srgb, var(--lk-text) 56%, transparent);   /* 56%: 4.6:1 on white, the least WCAG AA asks of 12-13px words */
   --lk-hair: color-mix(in srgb, var(--lk-text) 12%, transparent); --lk-line: color-mix(in srgb, var(--lk-text) 26%, transparent);
   --lk-link: color-mix(in srgb, var(--lk-text) 45%, transparent); --lk-link-width: .5px;
   --lk-wash: color-mix(in srgb, var(--lk-text) 7%, transparent); --lk-lit: color-mix(in srgb, var(--lk-text) 16%, transparent);
@@ -45,7 +45,7 @@ G.look = {
   --lk-fade-show: .28s ease;   /* a press that comes only under the pointer, fading in and out where the eye can follow it (the owner, 28 November 2026: "the filter should be on left side and fade in and out") */
   --lk-bullet: var(--lx-gray-08, var(--ls-block-bullet-color, var(--rx-gray-08, color-mix(in srgb, var(--lk-text) 28%, transparent))));
   --lk-bullet-ring: var(--lx-gray-04-alpha, var(--ls-block-bullet-border-color, var(--rx-gray-04-alpha, color-mix(in srgb, var(--lk-text) 7%, transparent))));   /* Logseq's bullet and the ring of a folded one, by Logseq's own names */
-  --lk-coming: var(--rx-green-11, #18794e); --lk-going: var(--rx-red-10, #dc3e42);
+  --lk-coming: var(--rx-green-11, #18794e); --lk-going: var(--rx-red-11, #ce2c31);   /* red 11, not 10: 5.2:1 on white (10 was 4.4), and white on it alike */
   --lk-tick-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.2 6.5 11.2 12.5 5.2'/%3E%3C/svg%3E");   /* the check in a ticked box (lk-tick, and Logseq's own box where the plugin shows a node) */
   /* What a page is, in a mark before its name (the owner, 28 November 2026: "have page as diamon, property as two circle, one
      inside the other, and tag as hashtag", then "make property just P", and "make diamond smaller"): a page a small diamond, a property a P, a tag a #. Each is

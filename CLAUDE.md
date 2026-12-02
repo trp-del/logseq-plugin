@@ -11,9 +11,9 @@ Releases and GitHub Actions runs are reserved for substantial releases: a versio
 one small fix or tweak. Do not raise the version in `package.json`, merge a bump to `main`, or run the release workflow for
 small changes; let them gather on `main` until there is enough for a release.
 
-A copy installed with **Install plugin from GitHub release** (effect box ticked) updates itself: twenty seconds after start and
-every six hours it asks Logseq's own updater for a newer release (`beside/update.js`, setting "Update itself"), so nothing is
-done by hand after a release. Only a copy loaded from a folder needs `sh ~/logseq-workspace/logseq-plugin/tools/sync-loaded.sh`,
+A copy installed with **Install plugin from GitHub release** (effect box ticked) updates itself only where the setting "Update
+itself" is switched on (off by default since the review of 2 December 2026): then twenty seconds after start and every six
+hours it asks Logseq's own updater for a newer release (`beside/update.js`). Otherwise u p or Logseq's plugins page brings it. Only a copy loaded from a folder needs `sh ~/logseq-workspace/logseq-plugin/tools/sync-loaded.sh`,
 which runs only on the owner's computer; say so rather than claiming it done.
 
 Build and release from your own copy (`logseq-workspace/work/<name>/`), never from `logseq-workspace/logseq-plugin/`, which only ever

@@ -31,7 +31,7 @@ Each layer uses only the layers under it. `node tools/layers.js` fails if a file
 | Beside the stack | `beside/` | Two pages side by side: ⌘-click a link and its page opens beside the one you are on. Focusing into a bullet and out glides. The key sheet: Option held alone shows the keys. Export: a page or some bullets out as a printed page (PDF) or as Markdown, with a preview whose words can be changed first. Update plugins: two keys bring every plugin to its newest: Logseq's own updater for those it installed (from its marketplace or a GitHub release), a reload for those from a folder. Alfred: the plugin answers the Alfred workflow (`alfred/`), so a node is found, seen whole and changed from Alfred as on its own page. |
 
 `core/` holds the pieces that decide (how words read, how rows are grouped and ordered, how a tag's path runs). They know
-nothing of Logseq and are checked without it (`node --test test/`). Each thing is decided in one of them: a day said in words
+nothing of Logseq and are checked without it (`node tools/check.js`, which runs each test file by name: `node --test test/` fails on Node 22). Each thing is decided in one of them: a day said in words
 ("nov 20", "20 november", "2026-11-20") is read by `core/days.js` wherever it is typed, and the word for several of a kind
 ("People", "Categories") is made by `core/lists.js`.
 
@@ -477,7 +477,8 @@ A task's right-click has **Priority…** (Urgent, High, Medium, Low, and Remove 
 
 ### Sure values (`write/sure.js`)
 
-When you leave a bullet you wrote in, what its words already say for certain is written into its empty properties:
+**Off until you switch it on** (Plugin settings, Sure values): it writes to your graph without asking. When you leave a bullet
+you wrote in, what its words already say for certain is written into its empty properties:
 
 - a node you linked, under the one property of the bullet's tags that takes that kind of node;
 - the page the bullet is on, under the one property that takes the page's kind, when no link fits it;
@@ -485,13 +486,15 @@ When you leave a bullet you wrote in, what its words already say for certain is 
   (three at least).
 
 Nothing is written where two things could be meant, into a property that already holds a value, or on a bullet you did not
-change. Each value is one step of Logseq's own Undo.
+change. Each value is one step of Logseq's own Undo, and is written once: a value you take away (by Undo or by hand) is not
+written again. Each write is kept on this Mac (`lk.sure-written`, the 2000 newest) and said in the console.
 
 A web address held by a plain-text property reads very short in the property's row: the site's name, `/…` when the address
 goes further, underlined like other links. No web address in a property has the arrow after it. Cmd-click opens it; the full address shows under the pointer,
 and a plain click stays Logseq's. Nothing in the graph is changed.
 
-A web address typed without http:// in front is made a link when you leave its bullet: `vanguard.com` is written as
+With its own switch on (**Sure values: link web addresses**, off by default), a web address typed without http:// in front is
+made a link when you leave its bullet: `vanguard.com` is written as
 `[vanguard.com](https://vanguard.com)`, so it reads as typed, with the arrow after it, and one step of Undo takes it back.
 An address starts with www. or ends in a common ending (.com, .org, .gov …); .in, .me, .app and the like need www. before
 or a / after. Mail addresses, file names, code, page names and a property's value are left as typed. Only bullets you write
@@ -768,6 +771,10 @@ answer, or Logseq could not update it). With nothing of its own to say, the firs
 The keys do nothing while you write in a bullet, and can be changed in Logseq's own keyboard settings. A folder is not fetched
 from anywhere: the key loads what the folder holds.
 
+**Update itself** (Plugin settings, off by default): when switched on, a copy installed from a GitHub release asks Logseq's
+updater for a newer release of itself twenty seconds after start and every six hours, and Logseq puts it in unasked. Off, a
+new release comes in only through u p or Logseq's own plugins page, when you choose.
+
 ### Export (`beside/export.js`, decided in `core/export.js`, written by `core/markdown.js` and `core/paper.js`)
 
 A page, or some bullets, out of Logseq as a printed page (PDF) or as Markdown. It reads your notes and never changes them.
@@ -820,7 +827,7 @@ are not copied.
 
 Two commands in the command palette: **Diagnostics: copy report for an LLM** and **Diagnostics: save report as file**. Each makes
 one Markdown report of the plugin's health as a whole, to paste to a language model, with a note at its top telling the model how
-to read it (a sample: `shots/diagnostic-report.md`). In order:
+to read it (a sample: `shots/diagnostic-report.md`, made by 0.8.2 and older than the rest of this page). In order:
 
 - **What looks wrong**, then a **health score** out of 100 with a grade: five areas (Start 25, Compatibility 20, Errors 20,
   Speed 20, Responsiveness 15), each rule that took points saying why;
@@ -964,6 +971,8 @@ node tools/check.js          the deciding pieces and the stack's layering, a sec
 ```
 
 A change to what shows in Logseq is tried in Logseq itself, on the ontology test graph (`tools/ontology-graph.js`).
+
+The notes below stop at 0.11.3; for 0.12.0 to 0.13.3 see the git log.
 
 ### Added in 0.8.0
 
