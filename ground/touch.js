@@ -80,6 +80,7 @@
      touch.toolbar(key, title, path, run)   a button in Logseq's toolbar, drawn as Logseq draws its own (path: the icon's line)
      touch.notices({ stay }) -> off()   each of Logseq's notices closed after stay ms, held while pointed at
      touch.icon(id), touch.statusIcon(icon)   one of Logseq's own icons as markup
+     touch.nativeSideSearch(words)  Logseq's own search as a section of the right sidebar; answers whether it came
      touch.singleDollar(base)  a $ typed in a bullet stays one $ (Logseq puts $$); gives back what stops it
      touch.bulletSpots(uuids) bullets on screen by uuid, not being written in: { uuid, at, put(el) }, as foldedSpots
      touch.foldedSpots()      Logseq's folded bullets on screen, each { uuid, at, put(el), bare(on) }: at, what the plugin put after its
@@ -1436,6 +1437,39 @@ const logseqCommands = () => palette().filter(({ id }) => !/(^|[/.])lk-/.test(id
   return { id, label: LOGSEQ_NAMES[id] || (typeof one.desc === 'string' && one.desc) || nameOf(id), key,
     run: () => (/[A-Z]/.test(id) && action) ? action() : logseq.App.invokeExternalCommand('logseq.' + id) };
 });
+/* Logseq's own search, as a section of the right sidebar (the owner, 2 December 2026: "keep the native sidebar", beside the
+   plugin's own Search there). Logseq makes it only from its search window, on Cmd-Enter (Ctrl-Enter away from the Mac), with
+   the words typed (read in its own code: cmdk-state consume-open-search-sidebar-keydown!, then sidebar-add-block! :search), and
+   its plugin API has no call for it. So its search window is opened by its own command, the words are put in as typed, and
+   the key is handed to it; within a moment the section stands in the sidebar, or the window is closed again and it says so.
+   Answers whether the section came. Nothing is written to the graph. */
+async function nativeSideSearch(words = '') {
+  const doc = host(), win = doc.defaultView, mac = /Mac/.test(win.navigator.platform || '');
+  const before = doc.querySelectorAll('#right-sidebar .sidebar-item').length;
+  const input = () => doc.querySelector('.cp__cmdk input, #ls-dialog-cmdk input, [data-cmdk-input], .cmdk input');
+  Promise.resolve(logseq.App.invokeExternalCommand('logseq.go/search')).catch(() => {});   // Logseq answers this call late or never: the window is watched for instead
+  let box = null;
+  for (let i = 0; i < 30 && !(box = input()); i++) await new Promise(r => win.setTimeout(r, 50));
+  if (!box) return false;
+  if (words) { box.focus(); doc.execCommand('selectAll'); doc.execCommand('insertText', false, String(words)); await new Promise(r => win.setTimeout(r, 120)); }
+  box.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, metaKey: mac, ctrlKey: !mac, bubbles: true, cancelable: true }));
+  for (let i = 0; i < 30; i++) {
+    await new Promise(r => win.setTimeout(r, 50));
+    if (doc.querySelectorAll('#right-sidebar .sidebar-item').length > before || doc.querySelector('#right-sidebar .cp__cmdk, #right-sidebar [class*="cmdk"]')) {
+      // Logseq's window can stand on after it handed the search over: closed, and the keys put in the sidebar's line
+      for (let j = 0; j < 10; j++) {
+        await new Promise(r => win.setTimeout(r, 60));
+        const left = [...doc.querySelectorAll('[role="dialog"] input')].find(one => !one.closest('#right-sidebar') && one.closest('[class*="cmdk"]'));
+        if (!left) break;
+        left.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }));
+      }
+      doc.querySelector('#right-sidebar [class*="cmdk"] input')?.focus();
+      return true;
+    }
+  }
+  if (input()) box.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+  return false;
+}
 /* The plugins Logseq runs, each { id, title, version }, as Update plugins took them before the rebuild (0.5.17, the owner,
    26 November 2026: "u p is still not working. look to pre 0.6.0 to find it correctly used").
    market() (async): the ones Logseq installed itself, from its marketplace or a GitHub release, read from Logseq's own list of
@@ -3175,5 +3209,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, singleDollar, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, singleDollar, nativeSideSearch, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

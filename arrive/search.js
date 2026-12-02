@@ -551,6 +551,8 @@ G.part({
       const box = onScreen(false); if (box && asked) hide(box); else focus();
     };
     G.touch.command('lk-search-side', 'Search in the sidebar', sideSearch, asked || undefined, 'global');
+    // Logseq's own search beside the plugin's in the sidebar, to be tried side by side (the owner, 2 December 2026); no key of its own until one is given in Logseq's Keymap.
+    G.touch.command('lk-search-native-side', 'Search in the sidebar (Logseq’s own)', async () => { if (!(await G.touch.nativeSideSearch(''))) G.say('Logseq’s own search could not be opened in the sidebar. Open it with Logseq’s search, then Cmd-Enter.', 'warning'); });
     // The key is taken before Logseq sees it: Logseq's own mod+shift+k is "search in the current page" and would open over this.
     if (asked) base.onStop(G.touch.key(asked, () => { sideSearch(); }));
     G.arrive = { ...(G.arrive || {}), search: async id => focus({ tag: (await G.read.tags()).get(id) || null }) };
