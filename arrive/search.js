@@ -79,6 +79,10 @@ G.part({
 .lk-search-pop .lk-rel { padding-top: 6px; }
 .lk-search .lk-row > .lk-line { border-radius: var(--lk-corner, 6px); }
 .lk-search .lk-row > .lk-line.lk-cur { background: color-mix(in srgb, var(--lk-text) 6%, transparent); }
+.lk-search .lk-cmds { max-height: 420px; overflow-y: auto; margin-top: 4px; }
+.lk-search .lk-cmd { display: flex; justify-content: space-between; gap: 16px; padding: 3px 9px 4px; border-radius: var(--lk-corner, 6px); cursor: pointer; }
+.lk-search .lk-cmd.lk-cur { background: color-mix(in srgb, var(--lk-text) 6%, transparent); }
+.lk-search .lk-cmd .lk-key { color: var(--lk-off); font-size: var(--lk-small); white-space: nowrap; }
 .lk-search-pop .lk-row > .lk-line { padding-top: 4px; padding-bottom: 4px; }
 .lk-search.lk-busy .lk-rel { opacity: .55; transition: opacity .12s .15s; }
 .lk-search .lk-search-make { color: var(--lk-quiet); }
@@ -115,7 +119,7 @@ G.part({
       const quick = mode === 'quick';   // Cmd-K: words only, a short flat list; the sidebar's Search does the rest
       const doc = holder.ownerDocument, win = doc.defaultView;
       holder.classList.add('lk-search');
-      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words</div><div class="lk-rel"></div>' + (quick ? `<div class="lk-search-hint"><span>${told(mac ? '⇧' : 'Shift')} in sidebar</span><span>${told(journalKey)} to journal</span><span>${told(pageKey)} new page</span>${hint ? `<span>${hint} full search in the sidebar</span>` : ''}</div>` : '');
+      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words</div><div class="lk-rel"></div>' + (quick ? `<div class="lk-search-hint"><span>${told('Space')} commands</span><span>${told(mac ? '⇧' : 'Shift')} in sidebar</span><span>${told(journalKey)} to journal</span><span>${told(pageKey)} new page</span>${hint ? `<span>${hint} full search in the sidebar</span>` : ''}</div>` : '');
       const field = holder.querySelector('.lk-field'), piecesEl = holder.querySelector('.lk-search-pieces'), readEl = holder.querySelector('.lk-search-read'),
         timeEl = holder.querySelector('.lk-time'), choicesEl = holder.querySelector('.lk-search-choices'), noneEl = holder.querySelector('.lk-search-none'), rel = holder.querySelector('.lk-rel');
       const box = { quick, at: 0, busy: 0, holder, field, sentence: false, picks: [], text: '', more: new Set(), lit: null, choices: [], timer: 0, turn: 0, asked: '', upTo: new Map() };
@@ -399,7 +403,47 @@ G.part({
         if (to) { event.preventDefault(); event.stopPropagation(); to.focus(); }
       };
       const onPiece = event => { const piece = event.target.closest('.lk-search-piece'); if (!piece) return; box.picks.splice(Number(piece.dataset.i), 1); box.more.clear(); box.rolls = true; again(); field.focus(); };
-      field.addEventListener('input', onInput); field.addEventListener('keydown', onKey);
+      /* Commands (the owner, 2 December 2026: "why not a space as first character"): a space first in the quick Search's line turns
+         its list to the commands, as Alfred does: the plugin's own first, then every one of Logseq's, each with its key; the words
+         narrow them, Up and Down move, Enter does the lit one. Deleting the space brings the notes back. */
+      const cmdEl = doc.createElement('div'); cmdEl.className = 'lk-cmds'; cmdEl.hidden = true; rel.after(cmdEl);
+      let cmds = [], cmdAt = 0, cmdOn = false;
+      const inCmd = () => field.value.startsWith(' ');
+      const allCmds = () => G.touch.commands().filter(one => one.name !== 'lk-corner').concat(G.touch.logseqCommands()).filter(one => one.label).map(one => ({ word: one.label, key: one.key || '', run: one.run }));
+      const drawCmds = () => {
+        const words = field.value.trim().toLowerCase();
+        const rank = one => { const w = one.word.toLowerCase(); return !words || w.startsWith(words) ? 0 : w.split(/\s+/).some(part => part.startsWith(words)) ? 1 : w.includes(words) ? 2 : 3; };
+        cmds = allCmds().map((one, i) => ({ ...one, i, r: rank(one) })).filter(one => one.r < 3).sort((a, b) => a.r - b.r || a.i - b.i).slice(0, 14);
+        cmdAt = Math.max(0, Math.min(cmdAt, cmds.length - 1));
+        cmdEl.replaceChildren(...cmds.map((one, i) => {
+          const row = doc.createElement('div'); row.className = 'lk-cmd' + (i === cmdAt ? ' lk-cur' : ''); row.dataset.i = i;
+          const word = doc.createElement('span'); word.textContent = one.word; row.append(word);
+          if (one.key) { const key = doc.createElement('span'); key.className = 'lk-key'; key.textContent = one.key; row.append(key); }
+          return row;
+        }));
+        cmdEl.querySelector('.lk-cur')?.scrollIntoView({ block: 'nearest' });
+      };
+      const showCmds = on => { cmdOn = on; cmdEl.hidden = !on; rel.hidden = on; if (on) noneEl.hidden = true; };
+      const takeCmd = () => {
+        const one = cmds[cmdAt]; if (!one) return;
+        pop.close({ opened: true });
+        win.setTimeout(() => Promise.resolve().then(() => one.run()).catch(error => G.write.refused(`“${one.word}” could not be done`, error, 'Try it again.')), 60);
+      };
+      cmdEl.addEventListener('click', event => { const row = event.target.closest('.lk-cmd'); if (row) { cmdAt = Number(row.dataset.i) || 0; takeCmd(); } });
+      const onInputQuick = event => {
+        if (inCmd()) { win.clearTimeout(box.timer); if (!cmdOn) cmdAt = 0; showCmds(true); drawCmds(); return; }
+        if (cmdOn) showCmds(false);
+        onInput(event);
+      };
+      const onKeyQuick = event => {
+        if (inCmd()) {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); cmdAt += event.key === 'ArrowDown' ? 1 : -1; if (cmdAt < 0) cmdAt = cmds.length - 1; else if (cmdAt >= cmds.length) cmdAt = 0; drawCmds(); return; }
+          if (event.key === 'Enter') { event.preventDefault(); if (!event.altKey && !event.metaKey && !event.ctrlKey) takeCmd(); return; }
+        }
+        onKey(event);
+        if (cmdOn && !inCmd()) showCmds(false);   // Escape emptied the line
+      };
+      field.addEventListener('input', quick ? onInputQuick : onInput); field.addEventListener('keydown', quick ? onKeyQuick : onKey);
       choicesEl.addEventListener('click', onChoice); choicesEl.addEventListener('keydown', onChoice);
       piecesEl.addEventListener('click', onPiece);
       drawPieces();
