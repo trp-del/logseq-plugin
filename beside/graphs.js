@@ -1,6 +1,6 @@
 /* BESIDE: the graph switcher (the owner, 27 November 2026: "add feature to tab through the different graphs almost like a cmd-tab
    on a mac", then "have it go vertical list"). Hold Control and press Tab: the graphs stand in a list in the middle of the
-   window, the open one first and the one before it lit. Tab again moves down, Shift-Tab up, as do the arrows; let Control go
+   window, by name, each graph always in its own place, the one before the open one lit. Tab again moves down, Shift-Tab up, as do the arrows; let Control go
    and the lit graph opens. A quick Control-Tab goes straight to the graph before, the list never drawn. Escape, or leaving the
    window, closes it and nothing changes; a press on a name opens that graph. From Logseq's list of commands and the corner the
    list stands without a key held: Enter opens, Escape or a press outside closes. Nothing is written to a graph. The order is
@@ -57,8 +57,9 @@ G.part({
     function ask(by, holding) {
       const all = G.touch.graphs.list();
       if (!all.length) return false;
-      list = R.order(all, here ? R.opened(recent(), here) : recent());
-      up = true; held = holding; at = list[0] === here ? R.step(0, by, list.length) : 0;
+      list = R.order(all);   // by name, every graph in its own place; the order they were opened in only says which one a first Tab lights
+      const open = Math.max(0, list.indexOf(here)), before = R.previous(list, recent(), here);
+      up = true; held = holding; at = by > 0 && before ? list.indexOf(before) : R.step(open, by, list.length);
       if (holding) timer = win.setTimeout(draw, WAIT); else { back = G.touch.keepPlace(); doc.activeElement?.blur?.(); draw(); }
       return true;
     }

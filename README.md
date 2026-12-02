@@ -429,7 +429,7 @@ set: Logseq's keyboard settings set them. The part can be switched off in the pl
 
 ### The graph switcher (`beside/graphs.js`, ordered by `core/graphs.js`, Logseq's markup in `ground/touch.js`)
 Hold Control and press Tab, and your graphs stand in a list in the middle of the window, in the look of the plugin's menus, gone through as Cmd-Tab goes through the Mac's apps.
-The open graph is first and the one you were in before it is lit.
+The graphs stand by name, each always in its own place; the one you were in before is lit.
 
 - Tab moves down and Shift-Tab up, round past either end; the arrows do the same, and so does the pointer.
 - Let Control go, press Enter or click a name, and that graph opens. A quick Control-Tab goes straight to the graph before,
