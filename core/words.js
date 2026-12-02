@@ -8,19 +8,20 @@
 const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
 const TOKEN = new RegExp([
   `\\[([^\\]\\n]+)\\]\\(\\[\\[(${UUID})\\]\\]\\)`,      // 1,2  [words]([[uuid]])
-  `\\[([^\\]\\n]+)\\]\\(((?:https?|file|assets):[^)\\s]+)\\)`,   // 3,4  [words](address)
+  `\\[([^\\]\\n]+)\\]\\(((?:https?|file|assets|mailto|tel):[^)\\s]+|(?!(?:javascript|data|vbscript):)[a-zA-Z][a-zA-Z0-9+.-]*:\\/\\/[^)\\s]+)\\)`,   // 3,4  [words](address): a web one, or an app's (message://, obsidian://), never a script's
   `#\\[\\[(${UUID})\\]\\]`,                              // 5    #[[uuid]]
   `\\[\\[(${UUID})\\]\\]`,                               // 6    [[uuid]]
   `\\(\\((${UUID})\\)\\)`,                               // 7    ((uuid))
   `(https?:\\/\\/[^\\s<>)\\]]+)`,                        // 8    a bare address
   '`([^`\\n]+)`',                                        // 9    code
-  '\\*\\*([^\\n]+?)\\*\\*',                              // 10   bold
-  '~~([^\\n]+?)~~',                                      // 11   struck
-  '(?:==|\\^\\^)([^\\n]+?)(?:==|\\^\\^)',                // 12   highlight
-  '(?<![\\w*])\\*(?!\\s)([^*\\n]+?)(?<!\\s)\\*(?![\\w*])', // 13 italic, stars
-  '(?<![\\w_])_(?!\\s)([^_\\n]+?)(?<!\\s)_(?![\\w_])',     // 14 italic, underscores
-  '#\\[\\[([^\\[\\]\\n]+)\\]\\]',                          // 15   #[[A name]]
-  '\\[\\[([^\\[\\]\\n]+)\\]\\]',                           // 16   [[A name]]
+  '\\*\\*\\*([^*\\n]+?)\\*\\*\\*',                        // 10   bold and italic
+  '\\*\\*([^\\n]+?)\\*\\*',                              // 11   bold
+  '~~([^\\n]+?)~~',                                      // 12   struck
+  '(?:==|\\^\\^)([^\\n]+?)(?:==|\\^\\^)',                // 13   highlight
+  '(?<![\\w*])\\*(?!\\s)([^*\\n]+?)(?<!\\s)\\*(?![\\w*])', // 14 italic, stars
+  '(?<![\\w_])_(?!\\s)([^_\\n]+?)(?<!\\s)_(?![\\w_])',     // 15 italic, underscores
+  '#\\[\\[([^\\[\\]\\n]+)\\]\\]',                          // 16   #[[A name]]
+  '\\[\\[([^\\[\\]\\n]+)\\]\\]',                           // 17   [[A name]]
 ].join('|'), 'g');
 const nameOf = (names, uuid) => { const name = names && names.get(String(uuid).toLowerCase()); return name == null || name === '' ? '…' : String(name); };
 
@@ -38,12 +39,12 @@ function parts(words, names, marks = []) {
     else if (m[7]) push({ kind: 'link', uuid: m[7].toLowerCase(), text: nameOf(names, m[7]) });
     else if (m[8]) { const href = m[8].replace(/[.,;:!?]+$/, ''); push({ kind: 'url', href, text: href }); at -= m[8].length - href.length; }
     else if (m[9] != null) push({ kind: 'text', text: m[9], marks: undefined, code: true });
-    else if (m[15] != null) push({ kind: 'tag', name: m[15], text: m[15] });
-    else if (m[16] != null) push({ kind: 'link', name: m[16], text: m[16] });
+    else if (m[16] != null) push({ kind: 'tag', name: m[16], text: m[16] });
+    else if (m[17] != null) push({ kind: 'link', name: m[17], text: m[17] });
     else {
-      const mark = m[10] != null ? 'b' : m[11] != null ? 'del' : m[12] != null ? 'mark' : 'i';
-      const inner = m[10] ?? m[11] ?? m[12] ?? m[13] ?? m[14];
-      for (const part of parts(inner, names, [...marks, mark])) out.push(part);
+      const made = m[10] != null ? ['b', 'i'] : m[11] != null ? ['b'] : m[12] != null ? ['del'] : m[13] != null ? ['mark'] : ['i'];
+      const inner = m[10] ?? m[11] ?? m[12] ?? m[13] ?? m[14] ?? m[15];
+      for (const part of parts(inner, names, [...marks, ...made])) out.push(part);
     }
   }
   if (at < text.length) push({ kind: 'text', text: text.slice(at) });

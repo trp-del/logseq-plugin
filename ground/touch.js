@@ -1992,7 +1992,7 @@ const FOLDED = `.ls-block:not([data-collapsed="true"]) > .block-main-container .
 .ls-block[data-lk-bare][haschild="false"] > .block-main-container > .block-control-wrap .bullet-container.bullet-closed { background-color: transparent !important; }
 .ls-block[data-lk-bare][haschild="false"]:has(> .block-main-container > .block-control-wrap .bullet-closed) > .block-main-container > .block-control-wrap > .block-control { visibility: hidden !important; pointer-events: none !important; }
 .block-head-wrap > a.asset-ref + .lk-held-note { margin-right: auto; align-self: center; flex: none; }`;
-const openUrl = url => logseq.App.openExternalLink(url);
+const openUrl = url => Promise.resolve(logseq.App.openExternalLink(url)).catch(() => host().defaultView.open(url));   // an app's address (message://) Logseq's own call may refuse: the window's own opens it
 /* A web address held by a plain-text property stands in Logseq as bare text, cut off at the edge (the owner, 27 November
    2026). Its row says it very short in the look of every web link, and Cmd-click opens it (Ctrl away from the Mac); a plain
    press stays Logseq's. Nothing of Logseq's words is changed: the element is marked, and the stylesheet draws the short form

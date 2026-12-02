@@ -19,6 +19,9 @@ test('an address that is a whole value is said very short', () => {
 test('a link with words of its own keeps them', () => {
   assert.deepEqual(words.parts(`Paid [the bill]([[${A}]]) today`, names)[1], { kind: 'link', uuid: A, text: 'the bill' });
   assert.deepEqual(words.parts('See [the site](https://example.org/a) now', names)[1], { kind: 'url', href: 'https://example.org/a', text: 'the site' });
+  assert.deepEqual(words.parts('[See email](message://%3c1@mail.yahoo.com%3e)', names), [{ kind: 'url', href: 'message://%3c1@mail.yahoo.com%3e', text: 'See email' }]);   // an app's address is a link too
+  assert.deepEqual(words.parts('[x](javascript://a)', names), [{ kind: 'text', text: '[x](javascript://a)' }]);   // a script's never
+  assert.deepEqual(words.parts('***If*** Mom', names)[0], { kind: 'text', text: 'If', marks: ['b', 'i'] });   // bold and italic together, no stray stars
 });
 test('a page named outright in the words is a link by its name', () => {
   assert.deepEqual(words.parts('Saw [[Dr. Helen Brooks]] #[[Visit]]', names), [
