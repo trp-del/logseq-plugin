@@ -2087,6 +2087,9 @@ const OPENED = `
 .lk-editor button.bottom-property-pill.bottom-property-hidden-toggle-btn { display: inline-flex !important; align-self: flex-start; align-items: center !important; gap: 4px !important; width: auto !important; min-height: 24px; font-size: var(--lk-small) !important; color: var(--lk-off) !important; cursor: pointer; text-align: left; justify-content: flex-start; }
 .lk-editor button.bottom-property-pill.bottom-property-hidden-toggle-btn:is(:hover, :focus-visible) { color: var(--lk-text) !important; }
 .lk-editor button.bottom-property-pill.bottom-property-hidden-toggle-btn, .lk-editor button.bottom-property-pill.bottom-property-hidden-toggle-btn * { max-width: none !important; overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; flex-shrink: 0; }   /* its words in full: "Show hidden prope…" was cut (the owner, 2 December 2026) */
+.lk-editor button.bottom-property-pill.bottom-property-hidden-toggle-btn { font-size: 0 !important; min-width: 24px; justify-content: center; }   /* an icon alone, not the words (the owner, 2 December 2026: "how about an icon for it instead") */
+.lk-editor button.bottom-property-pill.bottom-property-hidden-toggle-btn :not(.bottom-property-action-icon, :has(.bottom-property-action-icon)) { font-size: 0 !important; }
+.lk-editor .bottom-property-hidden-toggle-btn .bottom-property-action-icon { font-size: 14px !important; }
 .lk-editor .bottom-property-hidden-toggle-btn .bottom-property-action-icon { width: 14px !important; height: 14px !important; color: inherit !important; }
 .lk-editor .bottom-property-pill > div:first-child { min-height: var(--lk-line-h); align-items: center; min-width: 0; }
 .lk-editor .bottom-property-pill > div:first-child > .select-none { display: none !important; }
