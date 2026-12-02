@@ -1007,7 +1007,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
     const section = G.touch.section('lk-ontology', 'Ontology', holder => draw(holder, false), TREE);
     const page = G.touch.page('lk-ontology', 'Ontology', holder => draw(holder, true));
     base.onStop(section.off); base.onStop(page.off); base.onStop(() => { delete G.tending; });
-    G.touch.command('lk-ontology', 'Ontology', page.open, 'o n');
+    G.touch.command('lk-ontology', 'Ontology', page.open, 'g o');
     G.touch.command('lk-ontology-side', 'Ontology in the sidebar', section.open);
   },
 });

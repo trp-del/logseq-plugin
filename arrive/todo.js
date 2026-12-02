@@ -139,7 +139,7 @@ G.part({
     // In the sidebar from the corner; in the middle of the window, a page of its own, from the command or g then d.
     const section = G.touch.section('lk-todo', 'Todo', draw, CHECK), page = G.touch.page('lk-todo-page', 'Todo', draw);
     base.onStop(section.off); base.onStop(page.off);
-    G.touch.command('lk-todo', 'Todo', page.open, 't d');
+    G.touch.command('lk-todo', 'Todo', page.open, 'g d');
     G.touch.command('lk-todo-side', 'Todo in the sidebar', section.open);
   },
 });
