@@ -100,6 +100,13 @@ test('found on the messy test graph: bare cents after paying, 12/1, the journal 
   const last = new Map([['p/frequency-paid', { value: 901, label: 'Yearly' }], ['p/dollar-amount', { value: 1, label: '1' }]]);
   assert.deepEqual(run('yearly or monthly?', [P.freq, P.amount], { last }), []);
 });
+test('a name typed with one slip is offered, said as spelled differently; never a short name, never one a slip from two', () => {
+  const got = run('Brigth Utilities $90', [P.billed], { names: [{ id: 1, name: 'Bright Utilities', tags: [1] }] });
+  assert.deepEqual(got.map(v => [v.value, v.spelled]), [[1, 'Brigth Utilities']]);
+  assert.deepEqual(run('Chafe', [P.billed], { names: [{ id: 2, name: 'Chase', tags: [1] }] }), []);
+  assert.deepEqual(run('Northwand', [P.billed], { names: [{ id: 3, name: 'Northwind', tags: [1] }, { id: 4, name: 'Northward', tags: [1] }] }), []);
+  assert.deepEqual(run('Comcast', [P.billed], { names: [{ id: 5, name: 'Comcast', tags: [1] }] }).map(v => v.spelled), [undefined]);
+});
 test('one stretch of words gives one value', () => {
   assert.deepEqual(pairs(run('order 113-20 completed Dec 1', [P.order, P.completed, P.amount])), { 'p/order-number': '113-20', 'p/completed': 20261201 });
   assert.deepEqual(pairs(run('conf $40', [P.id, P.amount])), { 'p/dollar-amount': 40 });

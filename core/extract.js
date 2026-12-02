@@ -16,7 +16,8 @@
        facts.last      ident -> { value, label }: what the last node of these tags held (history); offered only where nothing
                        in the words answers
      how: 'money' | 'date' | 'name' | 'cue' | 'choice' | 'id' | 'email' | 'last'; level: 'likely', or 'last' for history.
-     at/end: where in the text the value was read (none for history). sensitive: an identifier or address, never to be logged. */
+     at/end: where in the text the value was read (none for history). sensitive: an identifier or address, never to be logged.
+     spelled: a name read with one slip, as it was typed. */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
 const Days = node ? require('./days.js') : root.PluginDoor.days, T = node ? require('./tags.js') : root.PluginDoor.tags;
@@ -100,7 +101,28 @@ function names(text, list) {
     const re = new RegExp('(?<![\\w])' + esc(one_word ? name : low(name)) + '(?![\\w])', one_word ? 'g' : 'gi');
     for (const m of String(text).matchAll(re)) if (!out.some(o => m.index < o.end && o.at < m.index + m[0].length)) out.push({ node: one, at: m.index, end: m.index + m[0].length, label: one.name });
   }
+  // A name of six letters or more typed with one slip (a letter swapped, missing, extra or wrong: "Brigth Utilities"), where
+  // the slip can mean that one name alone (the owner, 2 December 2026). Said as spelled differently.
+  const words = [...String(text).matchAll(/[\w'&.-]+/g)];
+  for (const one of list || []) {
+    const name = low(one.name).trim(), n = name.split(/\s+/).length;
+    if (name.replace(/\s/g, '').length < 6 || out.some(o => o.node === one)) continue;
+    for (let i = 0; i + n <= words.length; i++) {
+      const at = words[i].index, end = words[i + n - 1].index + words[i + n - 1][0].length, typed = low(text.slice(at, end)).replace(/\s+/g, ' ');
+      if (typed === name || slips(typed, name) !== 1 || out.some(o => at < o.end && o.at < end)) continue;
+      if ((list || []).some(other => other !== one && slips(typed, low(other.name).trim()) <= 1)) continue;
+      out.push({ node: one, at, end, label: one.name, spelled: text.slice(at, end) });
+    }
+  }
   return out.sort((a, b) => a.at - b.at);
+}
+// How many slips apart two words are: letters added, taken, changed, or two side by side swapped (more than 1 answers 2).
+function slips(a, b) {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  const rest = (x, y) => a.slice(x) === b.slice(y);
+  return rest(i + 1, i + 1) || rest(i + 1, i) || rest(i, i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(i + 2, i + 2)) ? 1 : 2;
 }
 
 function extract(facts) {
@@ -112,7 +134,7 @@ function extract(facts) {
     if (taken.has(prop.ident) && !prop.many) return;
     if (got.at != null) { if (!free(got.at, got.end)) return; used.push(got); }
     taken.add(prop.ident);
-    out.push({ ident: prop.ident, value: got.value, label: got.label, how, at: got.at, end: got.end, level: how === 'last' ? 'last' : 'likely', ...(got.sensitive ? { sensitive: true } : {}) });
+    out.push({ ident: prop.ident, value: got.value, label: got.label, how, at: got.at, end: got.end, level: how === 'last' ? 'last' : 'likely', ...(got.sensitive ? { sensitive: true } : {}), ...(got.spelled ? { spelled: got.spelled } : {}) });
   };
   // Identifiers and addresses first: their digits are no amount and no day.
   for (const prop of open.filter(p => p.type === 'default' && !choices.has(p.ident))) { const got = identifier(text, prop); if (got) give(prop, got, 'id'); }
@@ -128,13 +150,13 @@ function extract(facts) {
   for (const got of names(text, known)) {
     const where = open.filter(p => p.type === 'node' && (p.range || []).length && !(taken.has(p.ident) && !p.many) && fits(got.node, p));
     const prop = pick(text, got.at, where);
-    if (prop) give(prop, { ...got, value: got.node.id }, 'name');
+    if (prop) give(prop, { ...got, value: got.node.id, ...(got.spelled ? { spelled: got.spelled } : {}) }, 'name');
   }
   // History: never an amount (it changes), never where the words named something and left it open.
   for (const prop of open) if (!taken.has(prop.ident) && !torn.has(prop.ident) && prop.type !== 'number' && last.has(prop.ident)) give(prop, last.get(prop.ident), 'last');
   return out;
 }
-const api = { extract, money, dates, cue, choice, identifier, names };
+const api = { extract, money, dates, cue, choice, identifier, names, slips };
 if (node) module.exports = api;
 else (root.PluginDoor ||= {}).extract = api;
 })(typeof window !== 'undefined' ? window : globalThis);
