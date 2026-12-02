@@ -507,8 +507,9 @@ Words typed narrow it to the tags Logseq's list finds, the typed letters heavier
 ### A new tag asks where it goes (`write/place.js`)
 
 A tag made while you write (Logseq's "New tag …") stands at the top. A list of your tags opens next to your line, as an outline:
-Down or Up lights a tag and Enter puts the new tag under it. Escape, or simply writing on, leaves it at the top; the keys never
-leave your bullet. Logseq's own Undo takes the placing back. A tag made anywhere else is not asked about.
+Down or Up lights a tag and Enter puts the new tag under it. A letter typed while it stands narrows it, as words after `#` do (no `#`
+needed; the letters do not go into the bullet), Backspace takes one back, and the list stands as tall as the window allows; a space
+or a mark typed first, or Escape, leaves it at the top and writes on. The other keys never leave your bullet. Logseq's own Undo takes the placing back. A tag made anywhere else is not asked about.
 
 ### A new page asks what it is (`write/place.js`)
 

@@ -438,6 +438,12 @@ G.part({
           doc.addEventListener('mousedown', outside, true);
         }
         el.dataset.on = '1';
+        /* It does not show half drawn: it stays clear until the first list is in (at most 350 ms), then keeps that height as its least while
+           words are typed, so the bottom never jumps up and down under the line (the owner, 1 December 2026, in a recording). */
+        el.style.minHeight = ''; el.style.opacity = '0';
+        let wait = null;
+        const reveal = () => { clearTimeout(wait); el?.removeEventListener('lk-drawn', reveal, true); if (!el || el.dataset.on !== '1') return; el.style.opacity = ''; el.style.minHeight = el.offsetHeight + 'px'; };
+        el.addEventListener('lk-drawn', reveal, true); wait = setTimeout(reveal, 350);
         try { clear = draw(el, 'quick') || null; } catch (error) { console.error('Logseq Plugin: Search could not be drawn', error); }
       };
       return { open, close, isOpen, recall: () => (last && Date.now() - last.at < 120000 ? last.words : ''), off() { close(); doc.removeEventListener('mousedown', outside, true); el?.remove(); el = null; } };

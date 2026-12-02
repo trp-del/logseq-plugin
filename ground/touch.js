@@ -2575,6 +2575,7 @@ ${TOAST} .ui__toast-close svg { width: 14px; height: 14px; }`,
 .ui__alert-dialog-footer .ui__button { width: 100% !important; height: 28px !important; border-radius: 7px !important; border: 0 !important; font-size: var(--lk-small) !important; font-weight: 500 !important; box-shadow: none !important; }
 .ui__alert-dialog-footer .ui__button.as-outline { background: var(--lk-wash) !important; color: var(--lk-text) !important; }
 .ui__alert-dialog-footer .ui__button.as-solid { background: var(--lk-text) !important; color: var(--lk-paper) !important; }
+.ui__alert-dialog-content.lk-destroys .ui__alert-dialog-footer .ui__button.as-solid { background: var(--lk-going) !important; color: #fff !important; }   /* the yes that takes something away is red */
 .ui__alert-dialog-overlay { background: rgba(0,0,0,.14) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .ui__dialog-content { background: var(--lk-paper) !important; border: 1px solid var(--lk-hair) !important; border-radius: 8px !important; box-shadow: 0 10px 30px rgba(0,0,0,.14) !important; }
 .cp__settings-inner > aside { background: transparent !important; box-shadow: inset -1px 0 0 var(--lk-hair) !important; }
@@ -2799,6 +2800,13 @@ function titleEnd(el, name) {
 /* Each notice is timed as it comes: after stay ms its own x is pressed, Logseq's way out, an error too. It is held while the
    pointer or the keys are on the notices, and while it waits behind the ones Logseq shows. A notice the plugin asked to keep
    until it is closed (G.say with stays, its words in G.say.kept) is never timed: it waits for the person. -> off() */
+/* A question that ends in taking something away (Logseq's "Are you sure you want to permanently delete this page?") has its yes
+   in the red a taking-away is shown in everywhere else, not the ink of a plain yes (the owner, 2 December 2026). The dialog's own
+   words decide: its title says delete, remove or discard. */
+function destroying() {
+  const doc = host();
+  return watch(() => { for (const box of doc.querySelectorAll('.ui__alert-dialog-content')) box.classList.toggle('lk-destroys', /\b(delete|remove|erase|discard)/i.test(box.querySelector('.ui__alert-dialog-title')?.textContent || '')); });
+}
 function notices({ stay }) {
   const doc = host(), win = doc.defaultView, timed = new WeakSet(), timers = new Set();
   const time = toast => {
@@ -3099,5 +3107,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

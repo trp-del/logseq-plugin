@@ -13,6 +13,7 @@ G.part({
     if (G.setting('calm-pills') !== false) G.touch.valueButtons(base);   // a button after a node, a day or a choice, in the quiet line of properties
     if (G.setting('calm-side') !== false) base.onStop(G.touch.sidePages());
     if (G.setting('calm-quotes') !== false) base.onStop(G.touch.quotePages());
+    if (G.setting('calm-floats') !== false) base.onStop(G.touch.destroying());
     if (G.setting('calm-notices') !== false) base.onStop(G.touch.notices(G.look.NOTICE));
     if (G.setting('calm-left') !== false) base.onStop(G.touch.sideKinds({ favorite: G.read.favoriteKinds, recent: G.read.recentKinds }));
     // The top rows of the left sidebar marked, and the plugin's Ontology and Todo after Logseq's own (the owner, 28 November 2026:

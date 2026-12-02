@@ -123,7 +123,7 @@ function make(at, items, opts, parent) {
   if (opts.dock) Object.assign(menu.style, { left: 'auto', top: 'auto', right: '12px', bottom: '12px', width: Math.max(w, 352) + 'px', height: Math.min(opts.height || 420, win.innerHeight - band - 20) + 'px', boxSizing: 'border-box' });
   if (opts.quiet) {
     // Never over the line being written: under it where there is room for a good part of the list, else above it; the list scrolls.
-    const below = win.innerHeight - box.bottom - 12, above = box.top - 12, under = h <= below || below >= 220 || below >= above, room = Math.min(320, Math.max(120, under ? below : above));
+    const below = win.innerHeight - box.bottom - 12, above = box.top - 12, under = h <= below || below >= 220 || below >= above, room = Math.min(720, Math.max(120, under ? below : above));   // as tall as the window gives, so an ontology is seen whole (it stood 320 high)
     menu.style.maxHeight = room + 'px';
     menu.style.top = (under ? box.bottom + 4 : Math.max(band, box.top - 4 - Math.min(h, room))) + 'px';
   } else if (!parent && !opts.dock) menu.style.top = (box.bottom + 4 + h > win.innerHeight - 8 ? Math.max(band, box.top - 4 - h) : box.bottom + 4) + 'px';
@@ -200,8 +200,31 @@ function make(at, items, opts, parent) {
   const hover = event => { const row = event.target.closest('.lk-item'); if (!row || !menu.contains(row)) return; if (row.classList.contains('lk-has-sub')) openSub(row, false); else if (child) { child.shut(); child = null; } };
   const on = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); return () => target.removeEventListener(type, fn, opts); };
   let lit = -1;
-  const light = to => { const all = rows(); if (!all.length) return; lit = (to + all.length) % all.length; all.forEach((row, i) => row.classList.toggle('lit', i === lit)); all[lit].scrollIntoView({ block: 'nearest' }); lightUnder(all[lit]); };
+  const light = to => { const all = rows().filter(row => !row.classList.contains('lk-path')); if (!all.length) return; lit = (to + all.length) % all.length; all.forEach((row, i) => row.classList.toggle('lit', i === lit)); all[lit].scrollIntoView({ block: 'nearest' }); lightUnder(all[lit]); };
+  // opts.narrow: a letter typed while a quiet list stands narrows it, as words after "#" do, instead of letting go. A letter that
+  // starts a word narrows; a space or a mark with nothing typed is writing on (it lets go and goes into the bullet).
+  let query = ''; const typedEl = opts.narrow ? Object.assign(doc.createElement('div'), { className: 'lk-menu-typed', hidden: true }) : null;
+  if (typedEl) list.parentElement.insertBefore(typedEl, list);
+  const narrowQuiet = () => {
+    const want = query.toLowerCase().split(/\s+/).filter(Boolean);
+    menu.classList.toggle('lk-narrowed', want.length > 0);
+    for (const el of menu.querySelectorAll('.lk-group, .lk-gap')) el.hidden = want.length > 0;
+    if (!want.length) { foldUp(); for (const row of outline) { row.classList.remove('lk-path'); G.node.hit(row.querySelector('.lk-item-word'), []); } }
+    else {
+      for (const row of outline) row.hidden = !want.every(word => row.textContent.toLowerCase().includes(word));
+      const state = G.tags.found(outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: row })), row => !row.hidden);
+      outline.forEach((row, i) => { row.hidden = !state[i]; row.classList.toggle('lk-path', state[i] === 'path'); G.node.hit(row.querySelector('.lk-item-word'), state[i] === 'hit' ? want : []); });
+    }
+    const found = rows().filter(row => !row.classList.contains('lk-path'));
+    typedEl.hidden = !query; typedEl.textContent = found.length || !query ? query : `No tag holds “${query}”`;
+    for (const row of menu.querySelectorAll('.lk-item.lit')) row.classList.remove('lit');
+    if (found.length && query) light(0); else { lit = -1; lightUnder(null); }
+  };
   const onQuietKey = event => {
+    if (opts.narrow && tree && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      if (event.key === 'Backspace' && query) { query = query.slice(0, -1); narrowQuiet(); event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.(); return; }
+      if (event.key.length === 1 && (query ? true : /[\p{L}\p{N}]/u.test(event.key))) { query += event.key; narrowQuiet(); event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.(); return; }
+    }
     if (event.key === 'ArrowDown') light(lit + 1);
     else if (event.key === 'ArrowUp') light(lit < 0 ? -1 : lit - 1);
     else if ((event.key === 'Enter' || event.key === 'Tab') && lit >= 0) take(rows()[lit]);
@@ -387,6 +410,7 @@ G.menu.CSS = `
 .lk-peek[hidden] { display: none; }
 .lk-peek > .lk-peeked { position: absolute; left: 22px; right: 12px; visibility: hidden; }
 .lk-peek > .lk-peeked.whole { position: static; visibility: visible; }
+.lk-menu .lk-menu-typed { padding: 4px 9px 2px; font-size: var(--lk-small); color: var(--lk-text); }   /* the letters typed into a quiet list, said at its head */
 .lk-menu .lk-group { padding: 4px 9px 2px; font-size: var(--lk-label); color: var(--lk-quiet); }
 .lk-menu .lk-gap { height: 1px; margin: 5px 9px; background: var(--lk-hair); }
 .lk-menu [hidden] { display: none !important; }
