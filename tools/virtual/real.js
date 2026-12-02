@@ -107,7 +107,7 @@ const CHECKS = [
     await page.mouse.click(782, 24); await sleep(700); await page.locator('text=Delete page').first().click(); await sleep(900);
     const got = await page.evaluate(() => { const d = document.querySelector('.ui__alert-dialog-content'); return d && getComputedStyle(d.querySelector('.as-solid')).backgroundColor; });
     await page.keyboard.press('Escape'); await sleep(400);
-    return got === 'rgb(220, 61, 67)' || String(got);
+    return got === 'rgb(205, 43, 49)' || String(got);   // Logseq's red 11 (5.2:1 with white); red 10 was 4.4:1
   }],
   ['floating boxes share one recipe, small icon buttons one size and corner, group labels one form', async page => {
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000); await page.keyboard.press('Escape');
