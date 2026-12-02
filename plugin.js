@@ -1,5 +1,6 @@
 /* The frame every part stands in. Loaded first; holds nothing a person sees.
-     G.part({ key, title, about, start(base), stop() })   a part says what it is; main.js starts the ones switched on
+     G.part({ key, title, about, start(base), stop(), defaultOn })   a part says what it is; main.js starts the ones switched on
+                     (defaultOn: false for a part that writes to the graph unasked, which the person switches on)
      G.base(key)     what a part adds to Logseq's window, kept so that all of it goes when the part stops:
                      listen(target, type, fn, opts), style(id, css), onStop(fn), stop()
      G.setting(key)  what a setting holds
@@ -16,7 +17,13 @@ const G = (window.PluginDoor ||= {});
 G.parts = []; G.started = [];
 G.part = part => { G.parts.push(part); };
 G.setting = key => logseq.settings?.[key];
-G.on = key => G.setting(key + 'On') !== false;
+// A switch never set reads as its default: a part's defaultOn (true unless it says otherwise), or a part setting's own default.
+G.on = key => {
+  const value = G.setting(key + 'On');
+  if (typeof value === 'boolean') return value;
+  const part = G.parts.find(one => one.key === key), own = G.parts.flatMap(one => one.settings || []).find(one => one.key === key + 'On');
+  return part ? part.defaultOn !== false : own ? own.default !== false : true;
+};
 G.host = () => window.parent.document;
 G.esc = text => String(text ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 /* Logseq's showMsg takes { key, timeout } (read in Logseq 2.0.2's own code, 27 November 2026; not yet seen on screen): a key

@@ -114,7 +114,7 @@ function why(error) {
 }
 /* A change made of several of Logseq's writes, kept whole. did(write) counts each write that went through. When one is refused,
    the ones before it are taken back with Logseq's own Undo, a moment apart as the Undo arrow does; mend() then takes away what
-   may still stand; and the refusal goes on to the caller. Where a step could not be taken back the refusal says so (left) and
+   may still stand; and the refusal goes on to the caller. Should the person begin writing meanwhile, the steps stop (mend too). Where a step could not be taken back the refusal says so (left) and
    carries how many steps of Undo take the rest away (steps). */
 async function whole(run, mend) {
   let steps = 0;
@@ -122,7 +122,8 @@ async function whole(run, mend) {
   try { return await run(did); }
   catch (error) {
     let back = 0;
-    try { for (; back < steps; back++) { await pause(350); await G.write.undo(); } if (steps) await pause(350); if (mend) await mend(); }
+    // Logseq's Undo takes the newest change: once the person writes in a bullet, theirs would be the newest, so the steps stop there.
+    try { for (; back < steps; back++) { await pause(350); if (G.touch.writing()) break; await G.write.undo(); } if (steps) await pause(350); if (mend && back === steps) await mend(); }
     catch (failed) { console.warn('Logseq Plugin: a change refused halfway could not be taken back whole', failed); }
     if (back < steps && error && typeof error === 'object') { error.steps = steps - back; error.left = 'What was already written stays; Undo takes it back.'; }
     throw error;
