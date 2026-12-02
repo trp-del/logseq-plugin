@@ -79,6 +79,7 @@ G.part({
 .lk-search-pop .lk-rel { padding-top: 6px; }
 .lk-search .lk-row > .lk-line { border-radius: var(--lk-corner, 6px); }
 .lk-search .lk-row > .lk-line.lk-cur { background: color-mix(in srgb, var(--lk-text) 6%, transparent); }
+.lk-search .lk-cmd-mark { flex: none; margin-right: 6px; color: var(--lk-quiet); font-size: var(--lk-line-size, 15px); line-height: 1; }
 .lk-search .lk-cmds { max-height: 420px; overflow-y: auto; margin-top: 4px; }
 .lk-search .lk-cmd { display: flex; justify-content: space-between; gap: 16px; padding: 3px 9px 4px; border-radius: var(--lk-corner, 6px); cursor: pointer; }
 .lk-search .lk-cmd.lk-cmd-gap { margin-top: 6px; border-top: 1px solid var(--lk-hair); border-radius: 0 0 var(--lk-corner, 6px) var(--lk-corner, 6px); padding-top: 7px; }
@@ -408,8 +409,13 @@ G.part({
          its list to the commands, as Alfred does: the plugin's own first, then every one of Logseq's, each with its key; the words
          narrow them, Up and Down move, Enter does the lit one. Deleting the space brings the notes back. */
       const cmdEl = doc.createElement('div'); cmdEl.className = 'lk-cmds'; cmdEl.hidden = true; rel.after(cmdEl);
-      let cmds = [], cmdAt = 0, cmdOn = false;
-      const inCmd = () => field.value.startsWith(' ');
+      let cmds = [], cmdAt = 0, cmdOn = false, cmdMode = false;
+      /* The space is taken into a mark before the line, ' as Alfred draws it (the owner, 2 December 2026): the line then holds only the words
+         that narrow the commands. Backspace on an empty line, or Escape, takes the mark off and brings the notes back. */
+      const cmdMark = doc.createElement('span'); cmdMark.className = 'lk-cmd-mark'; cmdMark.textContent = "'"; cmdMark.hidden = true; cmdMark.setAttribute('aria-hidden', 'true'); field.before(cmdMark);
+      const inCmd = () => cmdMode;
+      const setMode = on => { cmdMode = on; cmdMark.hidden = !on; field.setAttribute('aria-label', on ? 'Commands' : 'Search'); field.placeholder = on ? 'Command' : 'Search'; if (!on && cmdOn) showCmds(false); };
+      box.leaveCmd = () => { if (cmdMode) { setMode(false); } };
       // The plugin's own commands in the corner's order and words, then the rest of them, then every one of Logseq's.
       const LINES = { 'lk-search': 'Search', 'lk-search-side': 'Search in the sidebar', 'lk-todo-side': 'Todo', 'lk-ontology': 'Ontology', 'lk-ontology-side': 'Ontology in the sidebar', 'lk-recycle': 'Recycle', 'lk-update-plugins': 'Update plugins', 'lk-settings': 'Plugin settings' };
       const allCmds = () => {
@@ -444,22 +450,24 @@ G.part({
       const showCmds = on => { cmdOn = on; cmdEl.hidden = !on; rel.hidden = on; if (on) noneEl.hidden = true; };
       const takeCmd = () => {
         const one = cmds[cmdAt]; if (!one) return;
+        setMode(false); field.value = ''; box.text = '';
         pop.close({ opened: true });
         win.setTimeout(() => Promise.resolve().then(() => one.run()).catch(error => G.write.refused(`“${one.word}” could not be done`, error, 'Try it again.')), 60);
       };
       cmdEl.addEventListener('click', event => { const row = event.target.closest('.lk-cmd'); if (row) { cmdAt = Number(row.dataset.i) || 0; takeCmd(); } });
       const onInputQuick = event => {
-        if (inCmd()) { win.clearTimeout(box.timer); if (!cmdOn) cmdAt = 0; showCmds(true); drawCmds(); return; }
-        if (cmdOn) showCmds(false);
+        if (!cmdMode && field.value.startsWith(' ')) { field.value = field.value.slice(1); cmdAt = 0; setMode(true); }
+        if (cmdMode) { win.clearTimeout(box.timer); showCmds(true); drawCmds(); return; }
         onInput(event);
       };
       const onKeyQuick = event => {
         if (inCmd()) {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); cmdAt += event.key === 'ArrowDown' ? 1 : -1; if (cmdAt < 0) cmdAt = cmds.length - 1; else if (cmdAt >= cmds.length) cmdAt = 0; drawCmds(); return; }
           if (event.key === 'Enter') { event.preventDefault(); if (!event.altKey && !event.metaKey && !event.ctrlKey) takeCmd(); return; }
+          if (event.key === 'Backspace' && !field.value) { event.preventDefault(); setMode(false); box.text = ''; again(); return; }
+          if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (field.value) { field.value = ''; cmdAt = 0; drawCmds(); } else { setMode(false); box.text = ''; again(); } return; }
         }
         onKey(event);
-        if (cmdOn && !inCmd()) showCmds(false);   // Escape emptied the line
       };
       field.addEventListener('input', quick ? onInputQuick : onInput); field.addEventListener('keydown', quick ? onKeyQuick : onKey);
       choicesEl.addEventListener('click', onChoice); choicesEl.addEventListener('keydown', onChoice);
