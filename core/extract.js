@@ -1,0 +1,125 @@
+/* Formalising a bullet: what its plain words say for the empty properties its tags give it, offered and never written here.
+   No Logseq here. Every value is a proposal for the person to accept (write/ never writes one unasked); what Sure values
+   answers for certain (core/sure.js, from links, the page, the journal day) is left to it.
+   (The owner, 2 December 2026: "extract from the bullets the information for properties ... formalizes the bullet into a unit
+   for databases"; rules first, by the property's type, with history from earlier nodes; a property that holds any node is
+   read from links only, until its range is narrowed.)
+     extract(facts) -> [{ ident, value, label, how, at, end, level, sensitive? }]
+       facts.text      the bullet's words as stored (links as [[uuid]], which are not read here)
+       facts.props     [{ ident, title, type: 'number' | 'date' | 'node' | 'checkbox' | 'default' …, range: [tag id], many }]
+       facts.held      Set of idents already holding a value: never offered
+       facts.choices   ident -> [{ raw, text }], a property's set choices
+       facts.names     [{ id, name, tags: [tag id] }]: the nodes a plain name may mean
+       facts.tagIndex  as core/tags.js takes it
+       facts.today     today as Logseq keeps a day (20261202)
+       facts.last      ident -> { value, label }: what the last node of these tags held (history); offered only where nothing
+                       in the words answers
+     how: 'money' | 'date' | 'name' | 'cue' | 'choice' | 'id' | 'email' | 'last'; level: 'likely', or 'last' for history.
+     at/end: where in the text the value was read (none for history). sensitive: an identifier or address, never to be logged. */
+(function (root) {
+const node = typeof module !== 'undefined' && module.exports;
+const Days = node ? require('./days.js') : root.PluginDoor.days, T = node ? require('./tags.js') : root.PluginDoor.tags;
+const LINKED = /#?\[\[[^\]\n]*\]\]|\(\([^)\n]*\)\)|\[[^\]\n]*\]\([^)\n]*\)|https?:\/\/\S+/g;
+const blank = text => String(text || '').replace(LINKED, m => ' '.repeat(m.length));   // links keep their place, unread
+const low = text => String(text || '').toLowerCase();
+const esc = text => text.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&');
+const titleWords = prop => low(prop.title).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 1 && !/^(the|of|and|by|no|number)$/.test(w));
+// A property's own words just before a place in the text ("refund $40", "completed nov 4") say which property it is.
+const named = (text, at, prop) => { const before = low(text.slice(Math.max(0, at - 30), at)); return titleWords(prop).some(w => w.length > 2 && before.includes(w)); };
+const pick = (text, at, open) => { if (open.length === 1) return open[0]; const by = open.filter(prop => named(text, at, prop)); return by.length === 1 ? by[0] : null; };
+
+const MONEY = /(?<![\w.])(?:\$\s?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?|(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?\s?(?:usd|dollars)\b)/gi;
+function money(text) {
+  return [...String(text).matchAll(MONEY)].map(m => ({ value: Number(((m[1] || m[3]) + (m[2] || m[4] || '')).replace(/,/g, '')), at: m.index, end: m.index + m[0].length, label: m[0] }));
+}
+function dates(text, today) {
+  const words = [...String(text).matchAll(/\S+/g)], out = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = low(words[i][0]).replace(/[.,;:!?]+$/, ''), near = { today: 0, tomorrow: 1, yesterday: -1 }[w];
+    const iso = w.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    let day = 0, len = 1;
+    if (near != null) day = Days.shift(today, near);
+    else if (iso) day = Days.real(+iso[1], +iso[2], +iso[3]);
+    else { const got = Days.said(words.map(x => x[0]), i); if (got && got.d) { day = Days.real(got.y || Days.yearFor(got.m, got.d, today, 'this'), got.m, got.d); len = got.len; } }
+    if (!day) continue;
+    const last = words[i + len - 1];
+    out.push({ value: day, at: words[i].index, end: last.index + last[0].replace(/[.,;:!?]+$/, '').length, label: Days.short(day, today) });
+    i += len - 1;
+  }
+  return out;
+}
+const NOT = /\b(not|no|never|without|isn't|isnt|wasn't|off|cancel(?:led|ed)?|stopp?(?:ed)?|turned off)\s+(?:\w+\s+){0,2}$/i;
+const OFF = /^\s*(?:is\s+|was\s+)?(?:off|disabled|stopped|cancel(?:led|ed))\b/i;
+function cue(text, prop) {
+  const words = low(prop.title).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+  if (!words.length) return null;
+  const m = new RegExp('\\b' + words.map(esc).join('[\\s-]?') + '(?:ment|ed|ing)?\\b', 'i').exec(text);
+  if (!m) return null;
+  const yes = !NOT.test(text.slice(Math.max(0, m.index - 30), m.index)) && !OFF.test(text.slice(m.index + m[0].length));
+  return { value: yes, at: m.index, end: m.index + m[0].length, label: yes ? 'yes' : 'no' };
+}
+const SAME = { monthly: ['every month', 'per month', 'a month', '/mo', 'monthly'], yearly: ['every year', 'per year', 'a year', '/yr', 'yearly', 'annually', 'annual'], annually: ['every year', 'per year', '/yr', 'yearly', 'annually', 'annual'], weekly: ['every week', 'per week', '/wk', 'weekly'], quarterly: ['every quarter', 'per quarter', 'quarterly', 'every 3 months'], daily: ['every day', 'per day', 'daily'] };
+function choice(text, list) {
+  const found = [];
+  for (const one of list || []) {
+    const name = low(one.text).trim();
+    for (const say of [name, ...(SAME[name] || [])]) {
+      const m = new RegExp('(?<![\\w])' + esc(say) + '(?![\\w])', 'i').exec(text);
+      if (m) { found.push({ value: one.raw, at: m.index, end: m.index + m[0].length, label: one.text }); break; }
+    }
+  }
+  return found.length === 1 ? found[0] : null;   // two choices named: not for us to choose
+}
+const LABEL = { order: ['order'], account: ['account', 'acct', 'acc'], policy: ['policy'], membership: ['membership', 'member'], id: ['confirmation', 'conf', 'reference', 'ref', 'id', 'invoice', 'transaction'] };
+function identifier(text, prop) {
+  const labels = LABEL[titleWords(prop)[0]];
+  if (!labels) return null;
+  const re = new RegExp('\\b(?:' + labels.map(esc).join('|') + ')\\.?(?:\\s*(?:no\\.?|number|num|#|:))?(?:\\s*ending(?:\\s+in)?)?\\s*[#:]?\\s*([A-Za-z0-9][A-Za-z0-9-]{2,})', 'i');
+  const m = re.exec(text);
+  if (!m || !/\d/.test(m[1])) return null;
+  const at = m.index + m[0].length - m[1].length;
+  return { value: m[1], at, end: at + m[1].length, label: m[1], sensitive: true };
+}
+const EMAIL = /(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
+function names(text, list) {
+  const out = [];
+  for (const one of [...(list || [])].sort((a, b) => b.name.length - a.name.length)) {
+    if (low(one.name).trim().length < 3) continue;
+    const re = new RegExp('(?<![\\w])' + esc(low(one.name).trim()) + '(?![\\w])', 'gi');
+    for (const m of String(text).matchAll(re)) if (!out.some(o => m.index < o.end && o.at < m.index + m[0].length)) out.push({ node: one, at: m.index, end: m.index + m[0].length, label: one.name });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+function extract(facts) {
+  const { text: raw = '', props = [], held = new Set(), choices = new Map(), names: known = [], tagIndex = new Map(), today = Days.number(new Date()), last = new Map() } = facts || {};
+  const text = blank(raw), open = props.filter(prop => !held.has(prop.ident)), out = [], taken = new Set(), used = [];
+  const free = (at, end) => !used.some(u => at < u.end && u.at < end);
+  const give = (prop, got, how) => {
+    if (taken.has(prop.ident) && !prop.many) return;
+    if (got.at != null) { if (!free(got.at, got.end)) return; used.push(got); }
+    taken.add(prop.ident);
+    out.push({ ident: prop.ident, value: got.value, label: got.label, how, at: got.at, end: got.end, level: how === 'last' ? 'last' : 'likely', ...(got.sensitive ? { sensitive: true } : {}) });
+  };
+  // Identifiers and addresses first: their digits are no amount and no day.
+  for (const prop of open.filter(p => p.type === 'default' && !choices.has(p.ident))) { const got = identifier(text, prop); if (got) give(prop, got, 'id'); }
+  const email = EMAIL.exec(text);
+  if (email) for (const prop of open.filter(p => p.type === 'node' && (p.range || []).length && /e-?mail/i.test(p.title))) give(prop, { value: email[0], at: email.index, end: email.index + email[0].length, label: email[0], sensitive: true }, 'email');
+  for (const got of money(text)) { const prop = pick(text, got.at, open.filter(p => p.type === 'number' && !taken.has(p.ident))); if (prop) give(prop, got, 'money'); }
+  for (const got of dates(text, today)) { const prop = pick(text, got.at, open.filter(p => p.type === 'date' && !taken.has(p.ident))); if (prop) give(prop, got, 'date'); }
+  for (const prop of open.filter(p => p.type === 'checkbox')) { const got = cue(text, prop); if (got) give(prop, got, 'cue'); }
+  for (const prop of open.filter(p => choices.has(p.ident))) { const got = choice(text, choices.get(prop.ident)); if (got) give(prop, got, 'choice'); }
+  // A plain name: only into a property whose range is narrowed, and only where it fits one empty property alone.
+  const fits = (n, prop) => (n.tags || []).some(tag => { const up = T.above(tag, tagIndex); return prop.range.some(id => up.has(id)); });
+  for (const got of names(text, known)) {
+    const where = open.filter(p => p.type === 'node' && (p.range || []).length && !(taken.has(p.ident) && !p.many) && fits(got.node, p));
+    const prop = pick(text, got.at, where);
+    if (prop) give(prop, { ...got, value: got.node.id }, 'name');
+  }
+  for (const prop of open) if (!taken.has(prop.ident) && last.has(prop.ident)) give(prop, last.get(prop.ident), 'last');
+  return out;
+}
+const api = { extract, money, dates, cue, choice, identifier, names };
+if (node) module.exports = api;
+else (root.PluginDoor ||= {}).extract = api;
+})(typeof window !== 'undefined' ? window : globalThis);
