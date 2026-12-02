@@ -283,7 +283,8 @@ G.listview.CSS = `
 .lk-group-head .lk-fold { opacity: 1; margin-top: 0; }
 .lk-group-head[aria-expanded="false"] .lk-fold svg { transform: none; }
 .lk-group-head .lk-fold svg { transform: rotate(90deg); }
-.lk-group-name { font-weight: 500; color: var(--lk-text); }
+.lk-group-head { font-size: var(--lk-small); }
+.lk-group-name { font-weight: 600; color: var(--lk-quiet); }   /* a group's name: the one form (13px, semibold, quiet), as Todo's and Search's (the owner, 2 December 2026) */
 .lk-since { margin-top: 10px; padding-left: 18px; gap: 4px; }
 .lk-since::after { content: ""; flex: 1; height: 1px; margin-left: 8px; background: var(--lk-hair); }
 .lk-row.lk-faint > .lk-line, .lk-row.lk-faint > .lk-day { opacity: .5; }

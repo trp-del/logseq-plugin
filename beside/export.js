@@ -14,7 +14,7 @@ const today = () => G.days.number(new Date());
 const stopped = error => G.write.refused('The export stopped', error, 'Your notes were not changed.');
 
 const CSS = `
-.lk-xp { position: fixed; inset: 0; z-index: 9998; display: flex; flex-direction: column; background: var(--lk-paper); color: var(--lk-text); font-size: var(--lk-line-size); line-height: var(--lk-line-lead); outline: none; pointer-events: auto; -webkit-app-region: no-drag; }
+.lk-xp { position: fixed; inset: 0; z-index: var(--lk-z-export); display: flex; flex-direction: column; background: var(--lk-paper); color: var(--lk-text); font-size: var(--lk-line-size); line-height: var(--lk-line-lead); outline: none; pointer-events: auto; -webkit-app-region: no-drag; }
 .lk-xp * { box-sizing: border-box; }
 .lk-xp[hidden], .lk-xp [hidden] { display: none !important; }
 .lk-xp-what { display: flex; align-items: center; justify-content: center; flex: none; font-size: var(--lk-small); color: var(--lk-quiet); }

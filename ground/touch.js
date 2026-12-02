@@ -1673,7 +1673,7 @@ function menuLines(base, isHidden, offer) {
     offer({ x: event.clientX, y: event.clientY, from: line.row }, line.where, line.name);
     [...doc.querySelectorAll('.lk-menu')].pop()?.classList.add('lk-over');   // over Logseq's menu, which keeps the pointer to itself
   };
-  base.style('hidden', '[data-lk-hidden] { display: none !important; } .lk-menu.lk-over { pointer-events: auto !important; z-index: 2147483000 !important; }');
+  base.style('hidden', '[data-lk-hidden] { display: none !important; } .lk-menu.lk-over { pointer-events: auto !important; z-index: var(--lk-z-top) !important; }');
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) base.listen(doc, type, onRight, true);
   base.listen(doc, 'contextmenu', onMenu, true);
   base.listen(doc, 'keydown', onArrow, true);
@@ -2562,7 +2562,7 @@ ${TOAST} .ui__toast-close svg { width: 14px; height: 14px; }`,
 .ui__popover-content .cp__select .menu-link { display: flex !important; padding: 3px 9px 4px !important; border-radius: var(--lk-corner) !important; }
 .ui__popover-content .cp__select .menu-link, .ui__popover-content .cp__select .menu-link * { font-size: var(--lk-line-size) !important; line-height: var(--lk-line-lead) !important; }
 .ui__popover-content .cp__select .menu-link svg { width: 14px !important; height: 14px !important; }
-.ui__alert-dialog-content { width: 260px !important; max-width: 260px !important; padding: 18px 14px 14px !important; gap: 4px !important; text-align: center !important; background: var(--lk-glass) !important; -webkit-backdrop-filter: var(--lk-glass-blur) !important; backdrop-filter: var(--lk-glass-blur) !important; border: .5px solid var(--lk-line) !important; border-radius: 14px !important; box-shadow: var(--lk-float-shadow) !important; }
+.ui__alert-dialog-content { width: 260px !important; max-width: 260px !important; padding: 18px 14px 14px !important; gap: 4px !important; text-align: center !important; background: var(--lk-glass) !important; -webkit-backdrop-filter: var(--lk-glass-blur) !important; backdrop-filter: var(--lk-glass-blur) !important; border: .5px solid var(--lk-line) !important; border-radius: var(--lk-corner-float) !important; box-shadow: var(--lk-float-shadow) !important; }
 .ui__alert-dialog-header { text-align: center !important; }
 .ui__alert-dialog-title { font-size: var(--lk-small) !important; line-height: 18px !important; font-weight: 600 !important; }
 .ui__alert-dialog-title > span { flex-direction: column !important; gap: 6px !important; }
@@ -2577,7 +2577,7 @@ ${TOAST} .ui__toast-close svg { width: 14px; height: 14px; }`,
 .ui__alert-dialog-footer .ui__button.as-solid { background: var(--lk-text) !important; color: var(--lk-paper) !important; }
 .ui__alert-dialog-content.lk-destroys .ui__alert-dialog-footer .ui__button.as-solid { background: var(--lk-going) !important; color: #fff !important; }   /* the yes that takes something away is red */
 .ui__alert-dialog-overlay { background: rgba(0,0,0,.14) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-.ui__dialog-content { background: var(--lk-paper) !important; border: 1px solid var(--lk-hair) !important; border-radius: 8px !important; box-shadow: 0 10px 30px rgba(0,0,0,.14) !important; }
+.ui__dialog-content { background: var(--lk-paper) !important; border: .5px solid var(--lk-line) !important; border-radius: var(--lk-corner-float) !important; box-shadow: var(--lk-float-shadow) !important; }
 .cp__settings-inner > aside { background: transparent !important; box-shadow: inset -1px 0 0 var(--lk-hair) !important; }
 .cp__settings-inner .settings-menu-item { background: transparent !important; border-radius: var(--lk-corner); }
 .cp__settings-inner .settings-menu-item:is(.active, :hover) { background: var(--lk-wash) !important; }
@@ -2649,7 +2649,7 @@ ${PILLS}${OUT} .bottom-property-pill { position: relative !important; }
 ${PILLS}${OUT} .bottom-property-content { position: static !important; }   /* Logseq clips what sticks out of its value box: the pencil stands outside it, by the property */
 ${AREA} .ls-block .bottom-property-edit-icon${OUT} { display: none !important; }
 ${PILLS}${OUT} .bottom-property-pill:has(> .lk-edit) { padding-right: 22px !important; }   /* a slot for the button, always: the line does not move as it comes, and nothing it holds is covered */
-${PILLS}${OUT} .bottom-property-pill > .lk-edit { position: absolute; right: 0; top: 50%; transform: translateY(-50%); margin: 0; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--lk-corner-round); background: none; color: var(--lk-off); opacity: 0; transition: opacity var(--lk-fade); cursor: pointer; }
+${PILLS}${OUT} .bottom-property-pill > .lk-edit { position: absolute; right: 0; top: 50%; transform: translateY(-50%); margin: 0; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); opacity: 0; transition: opacity var(--lk-fade); cursor: pointer; }
 ${PILLS}${OUT} .bottom-property-pill > .lk-edit svg { width: 14px; height: 14px; }
 ${PILLS}${OUT} .bottom-property-pill:is(:hover, :focus-within) > .lk-edit, ${PILLS}${OUT} .bottom-property-pill > .lk-edit:is(:hover, :focus-visible) { opacity: 1; }
 ${PILLS}${OUT} .bottom-property-pill > .lk-edit:hover { background: var(--lk-wash); color: var(--lk-text); }

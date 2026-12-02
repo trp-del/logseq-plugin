@@ -14,7 +14,7 @@ const HOLD = 700;   // ms of Option alone before the sheet comes; typing é take
 // The words first, each key right after them in a small box (the owner, 12 November 2026); nothing greyed, the page not dimmed.
 // A line's lead is the library's, as a line of a menu (G.outline.LEAD, 24): with 4 over and under, a pitch of 32.
 const CSS = `
-.lk-sheet { position: fixed; left: 50%; top: 50%; z-index: 9999; pointer-events: none; box-sizing: border-box; width: 94vw; max-width: 1500px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;
+.lk-sheet { position: fixed; left: 50%; top: 50%; z-index: var(--lk-z-sheet); pointer-events: none; box-sizing: border-box; width: 94vw; max-width: 1500px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;
   border-radius: var(--lk-corner-float); background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); color: var(--lk-text); font-size: var(--lk-words-size); line-height: ${G.outline.LEAD}px;
   opacity: 0; transform: translate(-50%, -50%) scale(.985); transition: opacity var(--lk-fade), transform var(--lk-fade); }
 .lk-sheet.on { opacity: 1; transform: translate(-50%, -50%); }

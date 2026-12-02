@@ -229,7 +229,7 @@ G.part({
   key: 'moving', title: 'Move values', about: 'The values of one property put into another, for a tag’s nodes or for every node, with a look at the result first and one Undo.',
   start(base) {
     base.style('moving', `
-.lk-table-pop { position: fixed; z-index: 9990; width: min(420px, calc(100vw - 16px)); max-height: calc(100vh - 120px); overflow-y: auto; border-radius: var(--lk-corner-float); background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); }
+.lk-table-pop { position: fixed; z-index: var(--lk-z-table); animation: lk-menu-in var(--lk-fade); width: min(420px, calc(100vw - 16px)); max-height: calc(100vh - 120px); overflow-y: auto; border-radius: var(--lk-corner-float); background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); }
 .lk-table-pop > .lk-ask { margin: 0; box-shadow: none; }
 .lk-ask-name { flex: 1; min-width: 8em; border: 0; border-bottom: 1px solid var(--lk-line); outline: 0; background: none; color: inherit; font: inherit; padding: 2px 0; box-shadow: none; border-radius: 0; }
 .lk-moving > .lk-answers + .lk-ask-said { margin-top: 8px; }   /* a second move's line, set apart from the first one's presses */`);
