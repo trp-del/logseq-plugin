@@ -407,7 +407,7 @@ the plugin's settings.
 
 Hold Option on its own for a moment (0.7 seconds) and a sheet of keys fills most of the window: **Writing**, **Arranging
 bullets**, **Finding**, **Moving around** and **Two letters, outside a bullet** (Logseq's and the plugin's, such as g j and
-g d). Each line is its words, then each key in a small box in mono, the Mac's marks (⌘⇧P); keys that do not fit beside their words go under them, on the words' edge. The columns share the sheet's width, and where the window is too low for every line the sheet scrolls down. Every key is read as it is when
+t d and o n). Each line is its words, then each key in a small box in mono, the Mac's marks (⌘⇧P); keys that do not fit beside their words go under them, on the words' edge. The columns share the sheet's width, and where the window is too low for every line the sheet scrolls down. Every key is read as it is when
 the sheet comes, a key changed in Logseq's keyboard settings included; a line with no key is left out, and so are Search's
 lines while Search is switched off. While Cmd-K opens the corner, Logseq's own search is not listed with it. The page is not
 dimmed.
