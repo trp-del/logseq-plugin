@@ -100,8 +100,6 @@ G.part({
     const caps = combo => combo.split('+').map(part => mac ? ({ mod: '⌘', shift: '⇧', alt: '⌥' }[part] || part.toUpperCase()) : ({ mod: 'Ctrl', shift: 'Shift', alt: 'Alt' }[part] || (part.length === 1 ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1))));
     const hint = asked ? told(caps(asked).join(mac ? '' : '+')) : '';
     const journalKey = mac ? '⌘' : 'Ctrl', pageKey = mac ? '⌥' : 'Alt';
-    const lessOnce = G.touch.kept('lk.search-less-folded', false);   // the less likely stand folded until the person opens them
-    if (!lessOnce.get()) { if (!G.node.folded.has('search:less')) G.node.folded.flip('search:less'); lessOnce.set(true); }
     const boxes = new Set();   // every drawn Search (the sidebar's section; one at a time in practice)
     const plain = async nodes => { const names = await G.read.names(nodes.flatMap(node => G.words.named(node.words))); return nodes.map(node => ({ ...node, plain: G.words.plain(node.words, names) })); };
     // A kind's nodes with what each holds, read once a kind is taken and kept until the graph changes.
@@ -208,9 +206,9 @@ G.part({
         return lines;
       };
       const groupsOf = (rows, near = []) => {
-        if (!quick && !tagOf() && !box.sentence && rows.length && rows[0].score != null) {   // plain words: one ranked list, then the less likely, folded at first
-          const likely = rows.filter(row => row.score >= S.LIKELY), less = rows.filter(row => row.score < S.LIKELY);
-          return [...(likely.length ? [{ key: 'search:found', kind: 'group', name: '', tag: '', rows: likely, waits: rows.waits || 0 }] : []), ...(less.length ? [{ key: 'search:less', kind: 'group', name: 'Less likely', tag: '', rows: less }] : [])];
+        if (!quick && !tagOf() && !box.sentence && rows.length && rows[0].score != null) {   // plain words: one ranked list; what Logseq found loosely is left out (the owner, 2 December 2026: no "Less likely")
+          const likely = rows.filter(row => row.score >= S.LIKELY);
+          return likely.length ? [{ key: 'search:found', kind: 'group', name: '', tag: '', rows: likely, waits: rows.waits || 0 }] : [];
         }
         if (quick || tagOf() || box.sentence) return [...(rows.length ? [{ key: 'search:found', kind: 'group', name: '', tag: '', rows, waits: rows.waits || 0 }] : []), ...(near.length ? [{ key: 'search:near', kind: 'group', name: 'Near', tag: '', rows: near, waits: near.waits || 0 }] : [])];
         const groups = new Map();
