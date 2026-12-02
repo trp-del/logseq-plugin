@@ -26,7 +26,7 @@ Each layer uses only the layers under it. `node tools/layers.js` fails if a file
 | 1 The node | `node/` | One line for any node. A press opens the node in place as Logseq's own editor, with the lists of what points at it underneath, each row a line that opens in turn. What the plugin changes carries a small faint Undo arrow right after its words. One table, its rows sorted by a press on a column's name and held in groups that fold (Ontology's properties). |
 | 2 The node's page | `page/` | Relations: under a page, one list for each property that points at it, then where it is mentioned. At the right end of a page's title, its tags and the tags above them; on a tag's page, its parent above the title. |
 | 3 Arriving | `arrive/` | Search: a section of the right sidebar to reach any node by its words, a kind or a value, opening in the main view. Todo: your open tasks by day, on a page of its own and in the right sidebar. |
-| 4 Writing | `write/` | Sure values: on leaving a bullet, what its words say for certain is written into its empty properties. Typing # shows your tags as an outline. A new tag asks where it goes, and a new page asks what it is. Not built yet: guessed values. |
+| 4 Writing | `write/` | Sure values: on leaving a bullet, what its words say for certain is written into its empty properties. Typing # shows your tags as an outline. A new tag asks where it goes, and a new page asks what it is. Formalise: a command lists what a bullet's plain words say for its empty properties, each filled only on a press (filling off until switched on). |
 | 5 Tending | `tend/` | Ontology: your tags as an outline and your properties as a table, on a page of its own and in the right sidebar; a press on a name goes to its page. Move values: the values of one property put into another. |
 | Beside the stack | `beside/` | Two pages side by side: ⌘-click a link and its page opens beside the one you are on. Focusing into a bullet and out glides. The key sheet: Option held alone shows the keys. Export: a page or some bullets out as a printed page (PDF) or as Markdown, with a preview whose words can be changed first. Update plugins: two keys bring every plugin to its newest: Logseq's own updater for those it installed (from its marketplace or a GitHub release), a reload for those from a folder. Alfred: the plugin answers the Alfred workflow (`alfred/`), so a node is found, seen whole and changed from Alfred as on its own page. |
 
@@ -501,6 +501,22 @@ or a / after. Mail addresses, file names, code, page names and a property's valu
 in are touched, and never one you are writing in at that moment: gone back into at once, a bullet gets its link when you
 next leave it.
 
+### Formalise (`write/formalise.js`, decided in `core/extract.js`, read in `ground/read.js`)
+
+Select a bullet (or write in it) and run **Formalise this bullet** from the command palette. A menu lists what the bullet's
+plain words say for the empty properties its tags give it, each with where it was read: an amount ($97.10, or "refund of
+12.99"), a day (Dec 1, 12/1, "today" said from the journal day it is written on; a day without its year after "due", "ends"
+or "renews" is next year's when its month has passed), yes or no ("not on autopay"), a set choice ("every month"), a labelled
+number ("conf BU-1201", "member no. M-9917"), a mail address you have a node for, and the name of a node a property's range
+takes (one slip allowed in a name of six letters or more, said as spelled differently). What the words leave empty may come
+from the last node of the same tag with the same name ("last time"); never an amount.
+
+A line fills that property, **Fill all** fills them all. **Filling is off until you switch on "Formalise: fill properties"**;
+until then the menu is a preview. Nothing is written without a press; a property that holds a value is never changed (it is
+read again right before each write); where the bullet's words changed since they were read, nothing is written. A property
+that holds any node is filled only from links; free words are never guessed. Each value is one step of Logseq's Undo, and the
+Undo arrow takes back all that one press wrote. Values show on the screen and never go to the console.
+
 ### Tags as an outline on # (`write/where.js`)
 
 Typing `#` while writing shows your tags as their outline, each under the tags it sits under, in place of Logseq's flat list.
@@ -972,7 +988,7 @@ node tools/check.js          the deciding pieces and the stack's layering, a sec
 
 A change to what shows in Logseq is tried in Logseq itself, on the ontology test graph (`tools/ontology-graph.js`).
 
-The notes below stop at 0.11.3; for 0.12.0 to 0.13.3 see the git log.
+The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 
 ### Added in 0.8.0
 
@@ -1051,3 +1067,15 @@ The notes below stop at 0.11.3; for 0.12.0 to 0.13.3 see the git log.
 ### Added in 0.11.3
 
 - **Search:** Cmd-Enter adds the words typed as a bullet at the end of today's journal; Option-Enter makes a page of them (it was Cmd-Enter). The quick Search's keys line tells only the keys that are not plain: the sidebar, the journal, a new page and the full Search's key.
+
+### Added in 0.14.0
+
+- **Formalise** (command palette, **Formalise this bullet**): a menu lists what a bullet's plain words say for its empty
+  properties, with where each was read; a line fills one, Fill all fills them. Filling is off until switched on (Plugin
+  settings, **Formalise: fill properties**).
+- **Safer by default, a change for current copies:** Sure values and Update itself are off until switched on (they were on);
+  Sure values writes each value once and links web addresses only with a switch of its own. A change refused halfway stops
+  taking itself back once you write; a merge's Undo leaves bullets you changed since. Faint words and the red of a delete
+  reach WCAG AA contrast.
+- **Development:** `tools/messy-graph.js` puts hurried, messy bullets into the test graph; `tools/virtual/formalise-score.js`
+  scores Formalise on them and `tools/virtual/formalise-real.js` tries its writes, both in real Logseq.
