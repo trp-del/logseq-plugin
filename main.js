@@ -49,6 +49,7 @@ async function main() {
     G.node.once(root);
     root.onStop(G.touch.goes());
     G.touch.addresses(root);
+    G.touch.hiddenToggles(root);
     G.diagnose.mark('parts starting');
     for (const part of G.parts) {
       if (!G.on(part.key)) { G.diagnose.part(part, 'off'); continue; }

@@ -47,6 +47,7 @@
      touch.open(uuid, side)   go to a node's page, or open it in the sidebar
      touch.inPage(uuid)       go to the page a bullet is on, scrolled to the bullet, as Logseq's scrollToBlockInPage does
      touch.openUrl(url)       a web address, in the browser
+     touch.hiddenToggles(base)  the Show / Collapse hidden properties button, drawn as the plugin's P mark
      touch.addresses(base)    a web address held as plain text in a property's row said short, opened by Cmd-click
      touch.floating(el)       whether an element lies in one of Logseq's own menus, lists or windows
      touch.busy()             whether one of Logseq's own menus, lists or windows is open
@@ -1998,6 +1999,31 @@ const openUrl = url => Promise.resolve(logseq.App.openExternalLink(url)).catch((
    press stays Logseq's. Nothing of Logseq's words is changed: the element is marked, and the stylesheet draws the short form
    in their place. */
 const STRING = ':is(.property-pair, .bottom-property-pill) .property-value-inner[data-type="string"] > .ls-string';
+/* Logseq's "Show hidden properties" / "Collapse hidden properties" button, found by its words (its classes differ between
+   Logseq's pages), marked so the stylesheet draws the plugin's mark for it in place of the words: "hidden" while the hidden
+   properties are hidden (a folded bullet), "shown" once they are (a plain bullet). The words stay in the page, unseen. */
+const HIDDEN_TOGGLE = /^(Show|Collapse) hidden properties$/;
+function hiddenToggles(base) {
+  const doc = host();
+  const mark = () => {
+    for (const area of doc.querySelectorAll('.ls-properties-area, .bottom-property-content, .bottom-property-pill, .page-properties, .block-properties, .ls-sidebar-page-properties')) {
+      for (const el of area.querySelectorAll('button, a, span, div')) {
+        const said = (el.textContent || '').trim();
+        if (!HIDDEN_TOGGLE.test(said) || [...el.children].some(child => HIDDEN_TOGGLE.test((child.textContent || '').trim()))) continue;   // the deepest element that holds the words
+        const to = el.closest('button') || el, state = /^Show/.test(said) ? 'hidden' : 'shown';
+        if (to.dataset.lkHiddenToggle !== state) to.dataset.lkHiddenToggle = state;
+      }
+    }
+  };
+  const off = watch(mark, { words: true });
+  base.style('hidden-toggles', `
+[data-lk-hidden-toggle] { font-size: 0 !important; min-width: 36px; display: inline-flex !important; justify-content: center; align-items: center; }
+[data-lk-hidden-toggle] > * { display: none !important; }
+[data-lk-hidden-toggle]::before { content: ''; display: block; width: 32px; height: 20px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M5 17V3h5a4 4 0 0 1 0 8H5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='10' r='8' fill='black' fill-opacity='.28'/%3E%3Ccircle cx='23' cy='10' r='3.2' fill='black' fill-opacity='.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M5 17V3h5a4 4 0 0 1 0 8H5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='10' r='8' fill='black' fill-opacity='.28'/%3E%3Ccircle cx='23' cy='10' r='3.2' fill='black' fill-opacity='.8'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-lk-hidden-toggle="shown"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M5 17V3h5a4 4 0 0 1 0 8H5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='10' r='3.2' fill='black' fill-opacity='.8'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M5 17V3h5a4 4 0 0 1 0 8H5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='10' r='3.2' fill='black' fill-opacity='.8'/%3E%3C/svg%3E"); }
+`);
+  base.onStop(() => { off(); for (const el of doc.querySelectorAll('[data-lk-hidden-toggle]')) delete el.dataset.lkHiddenToggle; });
+}
 function addresses(base) {
   const doc = host(), view = doc.defaultView, mac = /Mac|iPhone|iPad/.test(view.navigator.platform);
   const mark = () => {
@@ -3116,5 +3142,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
