@@ -1,5 +1,6 @@
 /* NODE: the one menu. A short list at the thing pressed; arrows walk it, Enter takes, Escape lets go and gives the focus back.
-     G.menu(at, items, opts)   at: the element pressed, or { x, y, from } for a right-click;
+     G.menu(at, items, opts)   at: the element pressed, or { x, y, from } for a right-click, or { box, from }: under the
+                               box (above it where the window has no room), the keys going back to from as it closes;
                                items: { word, icon?, on?, depth?, face?, goes?, value?, take } | { group } | { gap: true }
                                (goes: what takes something away, in red; value: a quiet word at the line's end, what a setting is at)
    item.sub: the choices under a line (an array, or a function answering one), shown as a menu of its own beside it, as the
@@ -100,7 +101,7 @@ function make(at, items, opts, parent) {
   foldUp();
   const typed = String(opts.hit || '').toLowerCase().split(/\s+/).filter(Boolean);
   if (typed.length) for (const row of menu.querySelectorAll('.lk-item:not(.lk-path)')) G.node.hit(row.querySelector('.lk-item-word'), typed);
-  const box = at.from ? { left: at.x, right: at.x, top: at.y, bottom: at.y } : from.getBoundingClientRect();
+  const box = at.box || (at.from ? { left: at.x, right: at.x, top: at.y, bottom: at.y } : from.getBoundingClientRect());
   /* The window's top band moves the window, and a press there reaches no line of a menu: a menu stands under it, and is no
      taller than the room under it (it stood from 8 px under the window's top where it was tall or opened upward). */
   const band = (G.touch.dragBand?.() || 48) + 4;
