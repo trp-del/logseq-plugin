@@ -1329,3 +1329,12 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   properties, Deleting and graphs, Appearance, Upkeep and other apps, Hidden menu items), the one chosen at the right as rounded
   boxes. A feature is a box: its name and what it does, a switch at the right, and its own options (Auto-fill's two
   switches, the Search key, the corner's keys) as further rows of the same box. g then , still opens it.
+
+### Added in 0.22.0
+
+- **Formalise is now Auto-fill properties:** the feature, its command (**Auto-fill this bullet's properties**) and its two
+  options (**Fill properties as I leave a bullet**, **Fill properties from the menu**). Only the names changed: the
+  switches keep how you set them.
+- **Preferences, a sketch of each feature:** under a feature's name stands a small drawing of what it looks like (Search's
+  list, a bullet being filled, the Ontology's two columns), in the page's own inks and with made-up words, dimmed while the
+  feature is off. The list's icons stand on no ground of their own.
