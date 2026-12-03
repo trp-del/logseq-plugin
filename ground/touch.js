@@ -2580,7 +2580,10 @@ function emptiesAt(target, any = false) {   // any: the node under the pointer a
   const children = target.closest('.block-children-container');
   if (!block || (children && block.contains(children))) return null;
   const own = [...block.querySelectorAll(PROP_ROW)].filter(row => row.parentElement.closest('.ls-block[blockid]') === block);
-  const rows = own.filter(row => row.matches(EMPTY_ROW) && !drawn(row) && drawn(row.parentElement))
+  /* Every empty row, shown or kept out of sight: with Logseq's "Toggle display hidden properties" on, the empty rows are all shown,
+     and the ones on screen were left out of the list while those Logseq hides when empty were in it (the owner's picture, 3 December
+     2026: Account missing from Empty here, Reference listed). */
+  const rows = own.filter(row => row.matches(EMPTY_ROW) && drawn(row.parentElement))
     .map(row => ({ row, name: row.querySelector('.property-k')?.textContent.trim() })).filter(one => one.name);
   if (!rows.length && !any) return null;
   const shown = own.filter(drawn), words = [...block.querySelectorAll('.block-title-wrap')].find(el => el.closest('.ls-block[blockid]') === block);
