@@ -201,7 +201,8 @@ function make(at, items, opts, parent) {
   const hover = event => { const row = event.target.closest('.lk-item'); if (!row || !menu.contains(row)) return; if (row.classList.contains('lk-has-sub')) openSub(row, false); else if (child) { child.shut(); child = null; } };
   const on = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); return () => target.removeEventListener(type, fn, opts); };
   let lit = -1;
-  const light = to => { const all = rows().filter(row => !row.classList.contains('lk-path')); if (!all.length) return; lit = (to + all.length) % all.length; all.forEach((row, i) => row.classList.toggle('lit', i === lit)); all[lit].scrollIntoView({ block: 'nearest' }); lightUnder(all[lit]); };
+  const lightable = () => rows().filter(row => !row.classList.contains('lk-path'));   // the lines an arrow lights: lit counts in these, never in the tags shown only as a path
+  const light = to => { const all = lightable(); if (!all.length) return; lit = (to + all.length) % all.length; all.forEach((row, i) => row.classList.toggle('lit', i === lit)); all[lit].scrollIntoView({ block: 'nearest' }); lightUnder(all[lit]); };
   // opts.narrow: a letter typed while a quiet list stands narrows it, as words after "#" do, instead of letting go. A letter that
   // starts a word narrows; a space or a mark with nothing typed is writing on (it lets go and goes into the bullet).
   let query = ''; const typedEl = opts.narrow ? Object.assign(doc.createElement('div'), { className: 'lk-menu-typed', hidden: true }) : null;
@@ -228,7 +229,7 @@ function make(at, items, opts, parent) {
     }
     if (event.key === 'ArrowDown') light(lit + 1);
     else if (event.key === 'ArrowUp') light(lit < 0 ? -1 : lit - 1);
-    else if ((event.key === 'Enter' || event.key === 'Tab') && lit >= 0) take(rows()[lit]);
+    else if ((event.key === 'Enter' || event.key === 'Tab') && lit >= 0 && lightable()[lit]) take(lightable()[lit]);
     else if (event.key === 'Escape') { done(false); if (opts.keys) return; }   // a list standing for Logseq's own: Escape goes on, to close that one too
     else { if (!/^(Shift|Control|Alt|Meta|CapsLock)$/.test(event.key)) done(false); return; }   // writing on: let go, and the key goes on into the bullet
     event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.();
