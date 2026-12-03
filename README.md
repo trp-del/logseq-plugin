@@ -1271,3 +1271,11 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   Logseq 2.0.2 then calls invalid and refuses every import over ("validation error"). **Repair** saves a backup of the graph
   (Logseq's own), then has Logseq take the mark off, and checks the bullets read as they did. It runs only where that is all
   Logseq's repair has to do in the graph.
+
+### Added in 0.19.2
+
+- **Tags as an outline on #:** Enter takes the tag that is lit. Once a tag shown only as a path (in the quieter ink) stood above
+  the lit line, Enter tagged the bullet with another tag than the one lit, or none: a bullet tagged this way since the outline
+  came in may carry a neighbour of the tag meant.
+- **Menus of tags as an outline:** the lit line is as strong as in every other menu (it still starts at the bullet), and the
+  words and lines are every menu's, 14 on 28. **Set tag** says what it does in its line to type in, with no heading under it.

@@ -27,8 +27,8 @@ G.part({
       const rest = list.rows.filter(row => !mine.has(lower(row.name)));
       if (items.length && rest.length) items.push({ gap: true });
       items.push(...rest.map(row => ({ word: row.name, take: () => row.press() })));
-      const takes = items.filter(item => !item.gap), typed = lower(list.typed);
-      const first = takes.findIndex(item => !item.path && lower(item.word) === typed), any = takes.findIndex(item => !item.path);
+      const takes = items.filter(item => !item.gap && !item.path), typed = lower(list.typed);   // counted as the menu counts its lit line: the tags shown only as a path are passed over
+      const first = takes.findIndex(item => lower(item.word) === typed), any = takes.length ? 0 : -1;
       shut = G.menu(list.at, items, { quiet: true, open: !!typed, lit: Math.max(0, first >= 0 ? first : any), keys: 'tagging', hit: typed });
       return true;
     };
