@@ -1321,3 +1321,11 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 - **Fix:** **Empty here** (the + after a bullet's words) lists every empty property once, also while Logseq's **Toggle display
   hidden properties** is on: an empty property on the screen was left out, and one Logseq hides while empty was listed though
   shown.
+
+### Added in 0.21.0
+
+- **Preferences:** Plugin settings is now **Preferences** (it read too much like Logseq's own Plugins and Settings), laid out
+  as the Mac's System Settings: the groups in a list at the left (Finding and moving, Pages and relations, Writing, Tags and
+  properties, Deleting and graphs, Appearance, Upkeep and other apps, Hidden menu items), the one chosen at the right as rounded
+  boxes. A feature is a box: its name and what it does, a switch at the right, and its own options (Formalise's two
+  switches, the Search key, the corner's keys) as further rows of the same box. g then , still opens it.
