@@ -515,7 +515,8 @@ next leave it.
 
 ### Formalise (`write/formalise.js`, decided in `core/extract.js`, read in `ground/read.js`)
 
-Select a bullet (or write in it) and run **Formalise this bullet** from the command palette. A menu lists what the bullet's
+Select a bullet (or write in it) and run **Formalise this bullet** from the command palette. A menu under the bullet's line
+(above it where the window has no room below, never over it) lists what the bullet's
 plain words say for the empty properties its tags give it, each with where it was read: an amount ($97.10, or "refund of
 12.99"), a day (Dec 1, 12/1, "today" said from the journal day it is written on; a day without its year after "due", "ends"
 or "renews" is next year's when its month has passed), yes or no ("not on autopay"), a set choice ("every month"), a labelled
@@ -533,7 +534,10 @@ plainly (an amount with $, a day, a labelled number, a node's exact name, a clea
 empty properties, a faint "filled 3" fading after its words; nothing while you type in it. What is less sure (a name read with
 a slip, a value from last time, an amount without $) waits after its words as a temporary suggestion, dashed, faint, with a ?:
 a press fills it, its × leaves it for good. Suggestions are kept on this Mac, not in the graph, for 30 days. A value it wrote
-and you took away is not written again (`lk.formalise-written`).
+and you took away is not written again (`lk.formalise-written`). The keys reach a suggestion too, and Tab stays Logseq's: where
+no bullet is selected, Tab and Shift-Tab come to it in the window's order (where a bullet is selected, Tab indents it, as
+ever); Enter or Space fills it, Delete leaves it, Left and Right go along the bullet's suggestions, Escape goes back to the
+bullet, selected. After a fill or a leave the keys stay on the bullet's next suggestion.
 
 ### One $ when typing $ (`beside/dollar.js`, written in `ground/touch.js`)
 

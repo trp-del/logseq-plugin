@@ -83,6 +83,7 @@
      touch.nativeSideSearch(words)  Logseq's own search as a section of the right sidebar; answers whether it came
      touch.singleDollar(base)  a $ typed in a bullet stays one $ (Logseq puts $$); gives back what stops it
      touch.bulletSpots(uuids) bullets on screen by uuid, not being written in: { uuid, at, put(el) }, as foldedSpots
+     touch.bulletBox(uuid)    where a bullet's own line stands on screen ({ left, right, top, bottom }), null where it is not
      touch.foldedSpots()      Logseq's folded bullets on screen, each { uuid, at, put(el), bare(on) }: at, what the plugin put after its
                               words before; put(el) places el right after its words. touch.FOLDED the stylesheet that shows
                               it only while the bullet is folded
@@ -2038,6 +2039,20 @@ function singleDollar(base) {
 }
 // Bullets on screen by their uuids, wherever shown and not being written in: each { uuid, at, put(el) }; at, what the plugin
 // put after its words before (.lk-pending); put(el) places el right after its words.
+/* Where a bullet's own line stands on screen, for something put beside it (Formalise's menu): the words being written, else
+   its line (the selected one first, where the bullet shows in more than one place); null where it is not on screen. */
+function bulletBox(uuid) {
+  const doc = host(), win = doc.defaultView, id = String(uuid || '').toLowerCase(), active = doc.activeElement;
+  const writing = active?.tagName === 'TEXTAREA' ? active.closest('.ls-block[blockid]') : null;
+  const blocks = writing?.getAttribute('blockid').toLowerCase() === id ? [writing]
+    : [...doc.querySelectorAll('.ls-block[blockid]')].filter(block => block.getAttribute('blockid').toLowerCase() === id).sort((a, b) => b.classList.contains('selected') - a.classList.contains('selected'));
+  for (const block of blocks) {
+    const line = block === writing ? active : [...block.querySelectorAll('.block-content-wrapper')].find(el => el.closest('.ls-block[blockid]') === block) || block.querySelector(':scope > .block-main-container');
+    const box = line?.getBoundingClientRect();
+    if (box?.height && box.bottom > 0 && box.top < win.innerHeight) return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+  }
+  return null;
+}
 function bulletSpots(uuids) {
   const want = new Set([...uuids].map(u => String(u).toLowerCase()));
   if (!want.size) return [];
@@ -3250,5 +3265,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

@@ -6,8 +6,12 @@
    $) is not written: it waits after the bullet's words as a temporary suggestion, dashed, faint and with a ?, kept on this Mac
    and not in the graph, until a press fills it, its × leaves it, or 30 days pass. Off until "Formalise: fill as I leave a
    bullet" is switched on.
-   The command "Formalise this bullet" lists all of it in a menu, each line filling one; filling from it waits on "Formalise:
-   fill properties".
+   Each suggestion is a press the keys reach too (the owner, 3 December 2026: "don't change behavior of Tab"): Tab and Shift-Tab
+   come to it in the window's own order where no bullet is selected (where one is, Tab stays Logseq's, which indents it);
+   Enter or Space fills it, Delete or Backspace leaves it, Left and Right go along the bullet's suggestions, Escape goes back
+   to the bullet, selected. After a fill or a leave the keys stay on the next suggestion of that bullet.
+   The command "Formalise this bullet" lists all of it in a menu under the bullet's line (above it where the window has no
+   room below), each line filling one; filling from it waits on "Formalise: fill properties".
    Safe by these rules: only empty properties, read again right before each write; only a bullet whose words were changed, and
    never while it is being written in; once per bullet and property (a value taken away is not written again, as Sure values,
    kept in lk.formalise-written); nothing where the words changed since they were read. Each value is a step of Logseq's Undo.
@@ -63,10 +67,10 @@ async function fill(uuid, facts, chosen) {
 const CSS = `
 .lk-pending { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 6px; vertical-align: baseline; font-size: var(--lk-label); line-height: 18px; user-select: none; }
 .lk-pend { display: inline-flex; align-items: center; gap: 4px; height: 20px; box-sizing: border-box; padding: 0 6px; border: 1px dashed var(--lk-line); border-radius: var(--lk-corner); color: var(--lk-off); cursor: pointer; white-space: nowrap; }
-.lk-pend:hover { color: var(--lk-quiet); background: var(--lk-wash); }
+.lk-pend:is(:hover, :focus-visible) { color: var(--lk-quiet); background: var(--lk-wash); outline: none; }   /* the keys' place takes the wash, never a ring, as every press of the plugin's */
 .lk-pend-name { font-family: var(--lk-prop-face); }
 .lk-pend-x { opacity: 0; transition: opacity var(--lk-fade-show); padding: 0 2px; }
-.lk-pend:hover .lk-pend-x { opacity: 1; }
+.lk-pend:is(:hover, :focus-visible) .lk-pend-x { opacity: 1; }
 .lk-filled { color: var(--lk-off); font-size: var(--lk-label); margin-left: 6px; transition: opacity 1.6s ease .4s; }
 .lk-filled.lk-gone { opacity: 0; }`;
 G.part({
@@ -100,13 +104,26 @@ G.part({
       left.set(`${uuid}|${v.ident}|${v.value}`, true);
       items.splice(i, 1); save(uuid, items);
     }
+    let keysOn = null;   // { uuid, i }: the suggestion the keys go back to once the bullet's suggestions are drawn again
     function chips(uuid, items) {
       const doc = G.host(), el = doc.createElement('span');
       el.className = 'lk-pending'; el.dataset.key = JSON.stringify(items);
-      el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" title="Not written yet${v.how === 'last' ? ': from last time' : v.spelled ? `: spelled “${G.esc(v.spelled)}”` : ''}. Click to fill it; × to leave it."><span class="lk-pend-name">${G.esc(v.title)}</span><span>${G.esc(shown(v))}?</span><span class="lk-pend-x" data-x="${i}" aria-label="Leave it">×</span></span>`).join('');
+      const why = v => `Not written yet${v.how === 'last' ? ': from last time' : v.spelled ? `: spelled “${v.spelled}”` : ''}`;
+      el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" tabindex="0" role="button" aria-label="${G.esc(`${v.title}: ${shown(v)}? ${why(v)}. Enter fills it, Delete leaves it.`)}" title="${G.esc(why(v))}. Click or Enter to fill it; × or Delete to leave it."><span class="lk-pend-name">${G.esc(v.title)}</span><span>${G.esc(shown(v))}?</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('');
       const stop = event => { event.preventDefault(); event.stopPropagation(); };
-      for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // Logseq's own press would open the bullet
+      for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // Logseq's own press would open the bullet (and a press gives no focus, so no wash stays)
       el.addEventListener('click', event => { stop(event); const x = event.target.closest('[data-x]'), chip = event.target.closest('[data-i]'); if (x) leave(uuid, Number(x.dataset.x)); else if (chip) accept(uuid, Number(chip.dataset.i)); }, true);
+      el.addEventListener('keydown', event => {
+        const chip = event.target.closest?.('[data-i]');
+        if (!chip || event.key === 'Tab' || event.metaKey || event.ctrlKey || event.altKey) return;   // Tab and Shift-Tab go on as the window takes them
+        const i = Number(chip.dataset.i), all = [...el.querySelectorAll('[data-i]')];
+        if (event.key === 'Enter' || event.key === ' ') { keysOn = { uuid, i }; accept(uuid, i); }
+        else if (event.key === 'Delete' || event.key === 'Backspace') { keysOn = { uuid, i }; leave(uuid, i); }
+        else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') all[i + (event.key === 'ArrowRight' ? 1 : -1)]?.focus();
+        else if (event.key === 'Escape') { chip.blur(); G.touch.editor.select(uuid); }
+        else return;
+        stop(event);   // the key was the suggestion's: Logseq's own ears do not hear it
+      }, true);
       return el;
     }
     function draw() {
@@ -114,7 +131,11 @@ G.part({
       for (const spot of G.touch.bulletSpots([...pending.keys(), ...filled.keys(), ...drawn])) {
         const items = pending.get(spot.uuid)?.items || [];
         if (!items.length) { spot.at?.remove(); drawn.delete(spot.uuid); }
-        else if (spot.at?.dataset.key !== JSON.stringify(items)) { spot.at?.remove(); spot.put(chips(spot.uuid, items)); drawn.add(spot.uuid); }
+        else if (spot.at?.dataset.key !== JSON.stringify(items)) {
+          spot.at?.remove(); const el = chips(spot.uuid, items); spot.put(el); drawn.add(spot.uuid);
+          if (keysOn?.uuid === spot.uuid) { const all = el.querySelectorAll('[data-i]'); all[Math.min(keysOn.i, all.length - 1)]?.focus({ preventScroll: true }); keysOn = null; }
+        }
+        if (!items.length && keysOn?.uuid === spot.uuid) keysOn = null;
         const n = filled.get(spot.uuid);
         if (n && !spot.at?.parentElement?.querySelector(':scope > .lk-filled')) {
           filled.delete(spot.uuid);
@@ -161,8 +182,9 @@ G.part({
       const items = [{ group: on ? 'Formalise: nothing is written until you choose' : 'Formalise (filling is off in settings): a preview' },
         ...got.map(v => ({ word: `${v.title}: ${shown(v)}`, value: from(facts, v), take: () => fill(uuid, facts, [v]) }))];
       if (got.length > 1) items.push({ gap: true }, { word: `Fill all ${got.length}`, take: () => fill(uuid, facts, got) });
-      const doc = G.host(), win = doc.defaultView;
-      G.menu({ x: Math.round(win.innerWidth / 2 - 180), y: 96, from: doc.activeElement || doc.body }, items);
+      // Under the bullet's line, never over it; where the bullet is not on screen, near the window's top as before
+      const doc = G.host(), win = doc.defaultView, keys = doc.activeElement || doc.body, box = G.touch.bulletBox(uuid);
+      G.menu(box ? { box, from: keys } : { x: Math.round(win.innerWidth / 2 - 180), y: 96, from: keys }, items);
     });
     G.formalise.pending = () => Object.fromEntries(pending);
   },

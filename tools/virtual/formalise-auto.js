@@ -2,7 +2,9 @@
 /* Formalise as a bullet is left, tried in real Logseq by typing, on the test graph only (tools/ontology-graph.js, then
    tools/messy-graph.js): node tools/virtual/formalise-auto.js [--port 9333]
    Nothing is written while typing; on leaving, what is read plainly is written and the rest waits as temporary suggestions;
-   a press on one fills it, its × leaves it for good; a value taken away is not written again; off writes nothing. */
+   a press on one fills it, its × leaves it for good; a value taken away is not written again; off writes nothing. The keys
+   reach a suggestion as a press (Tab where no bullet is selected, Enter fills, Delete leaves, Left and Right, Escape back to
+   the bullet) and Tab on a selected bullet still indents it; the command's menu stands under the bullet's line, never over it. */
 const path = require('node:path'), ROOT = path.resolve(__dirname, '..', '..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const DAY = 'Dec 2nd, 2026';
@@ -65,6 +67,53 @@ const DAY = 'Dec 2nd, 2026';
   check('a suggestion left with × does not come back', !c.some(t => /Bright Utilities/.test(t)), c);
   const kept = await frame().evaluate(() => Object.keys(window.PluginDoor.formalise.pending()).length);
   check('suggestions are kept on this Mac, not in the graph', kept >= 0 && !Object.keys(await values(b)).some(k => /Charged/.test(k)), kept);
+
+  // The keys (the owner, 3 December 2026: "don't change behavior of Tab. Go with A")
+  const e = await bullet('Brigth Utilities 97.10 on Dec 1');
+  const focused = () => page.evaluate(() => { const a = document.activeElement, b = a?.closest?.('.ls-block[blockid]'); return { chip: a?.classList?.contains('lk-pend') ? a.innerText.replace(/\s+/g, ' ').replace(' ×', '').trim() : '', uuid: b?.getAttribute('blockid') || '', selected: [...document.querySelectorAll('.ls-block.selected[blockid]')].map(s => s.getAttribute('blockid')) }; });
+  await page.keyboard.press('Escape'); await sleep(300); await page.evaluate(() => document.activeElement?.blur()); await sleep(300);   // no bullet selected, none written in
+  let steps = 0, f0 = await focused();
+  for (; steps < 60 && !(f0.uuid === e && f0.chip); steps++) { await page.keyboard.press('Tab'); await sleep(40); f0 = await focused(); }
+  check('Tab reaches a suggestion where no bullet is selected', f0.uuid === e && /Charged by/.test(f0.chip), { steps, f0 });
+  await page.keyboard.press('ArrowRight'); await sleep(150); const right = await focused();
+  await page.keyboard.press('ArrowLeft'); await sleep(150); const leftBack = await focused();
+  check('Right and Left go along the bullet’s suggestions', /Bill Occurence/.test(right.chip) && /Charged by/.test(leftBack.chip), { right, leftBack });
+  await page.keyboard.press('Delete'); await sleep(1200);
+  const afterDelete = await focused(); c = await chips(e); v = await values(e);
+  check('Delete leaves it, writes nothing, and the keys stay on the next one', !c.some(t => /Charged by/.test(t)) && !v['Charged-by'] && /Bill Occurence/.test(afterDelete.chip), { c, v, afterDelete });
+  await page.keyboard.press('Enter'); await sleep(2000);
+  v = await values(e); c = await chips(e);
+  check('Enter fills it', !!v['Bill-Occurence-of'] && !c.length, { v, c });
+  const g = await bullet('Brigth Utilities 97.10 on Dec 1');
+  await page.focus(`.ls-block[blockid="${g}"] .lk-pend`); await sleep(200); await page.keyboard.press('Escape'); await sleep(600);
+  const esc = await focused();
+  check('Escape on a suggestion goes back to the bullet, selected', esc.selected.includes(g) && !esc.chip, esc);
+  const parentOf = u => page.evaluate(async u => String((await window.logseq.api.datascript_query(`[:find ?pu :where [?b :block/uuid #uuid "${u}"] [?b :block/parent ?p] [?p :block/uuid ?pu]]`))[0]?.[0]), u);
+  const was = await parentOf(g); await page.keyboard.press('Tab'); await sleep(1000); const now = await parentOf(g);
+  await page.keyboard.press('Shift+Tab'); await sleep(1000); const back = await parentOf(g); await page.keyboard.press('Escape');
+  check('Tab on a selected bullet still indents it (Logseq’s own, unchanged)', was !== now && back === was, { was, now, back });
+  // The command's menu: under the bullet's line where there is room, above it where there is none; never over it
+  const menuAt = async u => {
+    await frame().evaluate(() => window.PluginDoor.touch.commands().find(c => c.name === 'lk-formalise').run()); await sleep(900);
+    const at = await page.evaluate(u => {
+      const block = document.querySelector(`.ls-block[blockid="${u}"]`), own = sel => [...block.querySelectorAll(sel)].find(el => el.closest('.ls-block[blockid]') === block);
+      const m = document.querySelector('.lk-menu')?.getBoundingClientRect(), r = (own('textarea') || own('.block-content-wrapper'))?.getBoundingClientRect();
+      return { menu: m && [m.top, m.bottom, m.left].map(Math.round), line: r && [r.top, r.bottom, r.left].map(Math.round), win: innerHeight, said: [...document.querySelectorAll('.notification-area, .ui__notifications')].map(n => n.innerText).join(' ').slice(0, 160) };
+    }, u);
+    await page.keyboard.press('Escape'); await sleep(400);
+    return at;
+  };
+  const h = await bullet('Brigth Utilities 97.10 on Dec 1', { leave: false });
+  await page.evaluate(u => document.querySelector(`.ls-block[blockid="${u}"]`).scrollIntoView({ block: 'center' }), h); await sleep(500);
+  const mid = await menuAt(h);
+  // the bullet at the window's foot: room made above the page's words on the screen alone (nothing written), taken away after;
+  // the window itself is never resized (in this Logseq a resize from here stays after the run)
+  await page.evaluate(u => { const pad = document.createElement('div'); pad.id = 'lk-test-pad'; pad.style.height = '2000px'; const main = document.querySelector('#main-content-container'); main.prepend(pad); document.querySelector(`.ls-block[blockid="${u}"]`).scrollIntoView({ block: 'end' }); }, h); await sleep(600);
+  const low = await menuAt(h);
+  await page.evaluate(() => document.getElementById('lk-test-pad')?.remove()); await page.keyboard.press('Escape'); await sleep(500);
+  const clear = at => at?.menu && at.line && (at.menu[0] >= at.line[1] || at.menu[1] <= at.line[0]);
+  check('the Formalise menu stands under the bullet’s line, and above it near the window’s foot, never over it', clear(mid) && mid.menu[0] >= mid.line[1] && Math.abs(mid.menu[2] - mid.line[2]) <= 1 && clear(low) && low.menu[1] <= low.line[0] && low.line[1] > low.win - 120, { mid, low });
+  console.log(`      measured: mid-window line ${mid?.line}, menu ${mid?.menu}; at the foot line ${low?.line}, menu ${low?.menu} (window ${low?.win} high)`);
 
   await setAuto(false); await sleep(300);
   const d = await bullet('Paid Metro Water $10 on Dec 1');
