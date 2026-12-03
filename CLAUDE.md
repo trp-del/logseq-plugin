@@ -7,6 +7,9 @@ version in `package.json` and merge to `main`. If no tag `v<version>` exists yet
 the tag and publishes a release with `dist/logseq-plugin-v<version>.zip` attached (it can also be run by hand from the Actions
 tab). Logseq's **Install plugin from GitHub release** reads the latest release and takes the first `.zip` attached to it.
 
+Finished work goes straight to `main`: commit, run the checks, and push to `main` without opening a pull request (the owner,
+3 December 2026: nobody reviews the code, so a pull request adds nothing). Open one only when the owner asks for it.
+
 Releases and GitHub Actions runs are reserved for substantial releases: a version bump needs a lot of changes behind it, not
 one small fix or tweak. Do not raise the version in `package.json`, merge a bump to `main`, or run the release workflow for
 small changes; let them gather on `main` until there is enough for a release.
