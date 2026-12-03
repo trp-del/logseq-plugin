@@ -994,3 +994,16 @@ const through = require('../core/through.js');
     assert.equal(copies.title({ what: 'recycle', pages: [{ title: 'Trip' }] }), '“Trip” from the Recycle');
   });
 }
+
+test('Search’s own index finds every typed word, the best first, and follows changes', () => {
+  const S = require('../core/search.js');
+  const ix = S.index([{ id: 1, words: 'Bright Utilities', isPage: true }, { id: 2, words: 'Paid Bright Utilities $97.10', page: 9 }, { id: 3, words: 'Brightness of the screen', page: 9 }, { id: 4, words: 'Utilities, bright side', page: 8 }]);
+  const found = ix.find('bright utilities');
+  assert.deepEqual([found[0], found.slice(1).sort()], [1, [2, 4]]);   // the page named so first, then the lines holding both words (shorter first at one score); never one holding only one
+  assert.deepEqual(ix.find('brig', 2).length, 2);
+  ix.put([{ id: 3, words: 'Bright utilities, again', page: 9 }]); ix.drop([4]);
+  assert.deepEqual(ix.find('bright utilities').sort(), [1, 2, 3]);
+  ix.dropPage(9);
+  assert.deepEqual([ix.find('bright'), ix.size], [[1], 1]);
+  assert.deepEqual(ix.find('   '), []);
+});

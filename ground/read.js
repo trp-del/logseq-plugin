@@ -372,10 +372,11 @@ async function names(uuids) {
 
 async function search(words, limit = 40, brief = false) {
   const typed = String(words).trim(), asked = typed.toLowerCase();
-  /* Logseq's search reads an index of its own, which can lack older notes (seen 27 November 2026): the name is asked of the graph
-     too. A page is found by its name in any case, a bullet by its exact words: both are looked up, where putting every node's
-     words in small letters went through the whole graph at each search. */
-  const [found, named] = await Promise.all([G.touch.search(typed, limit),
+  /* The words are looked up in the plugin's own index (ground/found.js; the owner, 3 December 2026), not Logseq's, which can lack
+     notes (seen 27 November 2026, and on a fresh graph it answered nothing); Logseq's is asked only where the plugin's could not
+     be built. A page is found by its name in any case, a bullet by its exact words: both are looked up too. */
+  const own = G.found.find(typed, limit).catch(error => { console.warn('Logseq Plugin: Search’s own index could not be read; Logseq’s search answers', error); return G.touch.search(typed, limit); });
+  const [found, named] = await Promise.all([own,
     asked ? Promise.all([q(`[:find ?b :where [?b :block/name ${JSON.stringify(asked)}] ${LIVE}]`), q(`[:find ?b :where [?b :block/title ${JSON.stringify(typed)}] ${LIVE}]`)]).then(rows => rows.flat()) : []]);
   const all = [...new Set([...named.map(([b]) => b), ...(found || [])].filter(isId))].slice(0, limit);
   if (!all.length) return [];

@@ -16,8 +16,11 @@
      With a kind, letters that read as a time are one only while it holds nodes of that kind or has some near it: "may" with
      Person taken still finds Maya.
      Tab puts the lit choice's name in place of the letters that lit it.
-   - A row: the fold arrow, or Right, opens the node in place under its line; a press on the line, or Enter, goes to the node in
-     the main view, Shift to the sidebar; right-click is the line's own menu.
+   - A row: the fold arrow, or Right, opens the node in place under its line, brief (the owner, 3 December 2026: a compact
+     preview, not the Relations dig): the node itself without its Relations, as a menu's look shows it, at most 320 high and
+     scrolled within; a press on the line, or Enter, goes to the node in the main view, Shift to the sidebar; right-click is
+     the line's own menu.
+   - The words are looked up in the plugin's own index (ground/found.js), built a few seconds after start, not in Logseq's.
      Escape  empties the words, then lets go of the pieces, then of the line     Backspace on an empty line  takes the last piece off
      Cmd-Enter  adds the words as a bullet at the end of today's journal     Option-Enter  makes a page of them
    Two Searches (the owner, 1 December 2026): Cmd-K opens the quick one, a centred popover with words only (no kinds, values, months or
@@ -96,6 +99,7 @@ G.part({
 .lk-search .lk-cmd .lk-key { color: var(--lk-off); font-size: var(--lk-small); white-space: nowrap; }
 .lk-search-pop .lk-row > .lk-line { padding-top: 4px; padding-bottom: 4px; }
 .lk-search.lk-busy .lk-rel { opacity: .55; transition: opacity .12s .15s; }
+.lk-search .lk-rel[data-lk-brief] .lk-open { max-height: 320px; overflow-y: auto; overscroll-behavior: contain; }   /* a found node opened in place stays a preview: the list goes on under it */
 .lk-search .lk-search-make { color: var(--lk-quiet); }
 .lk-search .lk-search-hint { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; padding: 8px 8px 0; border-top: 1px solid var(--lk-hair); color: var(--lk-off); font-weight: 400; font-size: var(--lk-small); letter-spacing: .01em; }
 .lk-search .lk-search-hint .lk-key, .lk-search .lk-search-make .lk-key { margin-right: 3px; color: color-mix(in srgb, var(--lk-text) 46%, transparent); font-size: var(--lk-small); font-weight: 400; letter-spacing: 0; }   /* a hint, very quiet (the owner, 2 December 2026): what it does at 56% (4.6:1), its key a mark at 46% (3.3:1, as an icon needs) */
@@ -130,7 +134,7 @@ G.part({
       const quick = mode === 'quick';   // Cmd-K: words only, a short flat list; the sidebar's Search does the rest
       const doc = holder.ownerDocument, win = doc.defaultView;
       holder.classList.add('lk-search');
-      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words</div><div class="lk-rel"></div>' + (quick ? `<div class="lk-search-hint"><span>${told('␣')} commands</span><span>${told('⇧')} in sidebar</span><span>${told(journalKey)} to journal</span><span>${told(pageKey)} new page</span>${hint ? `<span>${hint} full search in the sidebar</span>` : ''}</div>` : '');
+      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words</div><div class="lk-rel" data-lk-brief="1"></div>' + (quick ? `<div class="lk-search-hint"><span>${told('␣')} commands</span><span>${told('⇧')} in sidebar</span><span>${told(journalKey)} to journal</span><span>${told(pageKey)} new page</span>${hint ? `<span>${hint} full search in the sidebar</span>` : ''}</div>` : '');
       const field = holder.querySelector('.lk-field'), piecesEl = holder.querySelector('.lk-search-pieces'), readEl = holder.querySelector('.lk-search-read'),
         timeEl = holder.querySelector('.lk-time'), choicesEl = holder.querySelector('.lk-search-choices'), noneEl = holder.querySelector('.lk-search-none'), rel = holder.querySelector('.lk-rel');
       const box = { quick, at: 0, busy: 0, holder, field, sentence: false, picks: [], text: '', more: new Set(), lit: null, choices: [], timer: 0, turn: 0, asked: '', upTo: new Map() };
@@ -542,6 +546,8 @@ G.part({
       return { open, close, isOpen, recall: () => (last && Date.now() - last.at < 120000 ? last.words : ''), off() { close(); doc.removeEventListener('mousedown', outside, true); el?.remove(); el = null; } };
     })();
     base.onStop(pop.off);
+    const warm = setTimeout(() => G.found.warm().catch(error => console.warn('Logseq Plugin: Search’s own index could not be built yet', error)), 3000);   // the first search finds it built
+    base.onStop(() => clearTimeout(warm));
     const section = G.touch.section('lk-search', 'Search', holder => draw(holder, 'full'), LOOK);
     base.onStop(section.off);
     const onScreen = quick => [...boxes].find(one => one.quick === quick && one.holder.isConnected && one.field.offsetParent);   // on screen: a line not yet shown takes no keys
