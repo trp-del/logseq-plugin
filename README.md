@@ -1141,3 +1141,11 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 - **Deleted for good: backups** (command): the copies, what and when. Restore says what comes back and what does not, then
   brings the pages and bullets back under their own ids, so links point at them again, the tag back on its nodes and the links
   back in words; it writes over nothing changed since. Forget deletes a copy. Not kept: asset files, Logseq's Undo history.
+
+### Added in 0.17.1
+
+- **Formalise's suggestions by the keys:** Tab and Shift-Tab reach a dashed suggestion where no bullet is selected (Tab on a
+  selected bullet still indents it); Enter or Space fills it, Delete leaves it, Left and Right go along, Escape goes back to
+  the bullet.
+- **The Formalise menu under the bullet:** it opens under the bullet's line, or above it near the window's foot, never over
+  it.
