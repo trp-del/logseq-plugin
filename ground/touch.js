@@ -2116,7 +2116,7 @@ function singleDollar(base) {
 }
 // Bullets on screen by their uuids, wherever shown and not being written in: each { uuid, at, put(el) }; at, what the plugin
 // put after its words before (.lk-pending); put(el) places el right after its words.
-/* Where a bullet's own line stands on screen, for something put beside it (Formalise's menu): the words being written, else
+/* Where a bullet's own line stands on screen, for something put beside it (Auto-fill's menu): the words being written, else
    its line (the selected one first, where the bullet shows in more than one place); null where it is not on screen. */
 function bulletBox(uuid) {
   const doc = host(), win = doc.defaultView, id = String(uuid || '').toLowerCase(), active = doc.activeElement;

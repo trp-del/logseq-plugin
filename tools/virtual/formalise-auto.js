@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Formalise as a bullet is left, tried in real Logseq by typing, on the test graph only (tools/ontology-graph.js, then
+/* Auto-fill as a bullet is left, tried in real Logseq by typing, on the test graph only (tools/ontology-graph.js, then
    tools/messy-graph.js): node tools/virtual/formalise-auto.js [--port 9333]
    Nothing is written while typing; on leaving, what is read plainly is written and the rest waits as temporary suggestions;
    a press on one fills it, its × leaves it for good; a value taken away is not written again; off writes nothing. The keys
@@ -116,7 +116,7 @@ const DAY = 'Dec 2nd, 2026';
   const low = await menuAt(h);
   await page.evaluate(() => document.getElementById('lk-test-pad')?.remove()); await page.keyboard.press('Escape'); await sleep(500);
   const clear = at => at?.menu && at.line && (at.menu[0] >= at.line[1] || at.menu[1] <= at.line[0]);
-  check('the Formalise menu stands under the bullet’s line, and above it near the window’s foot, never over it', clear(mid) && mid.menu[0] >= mid.line[1] && Math.abs(mid.menu[2] - mid.line[2]) <= 1 && clear(low) && low.menu[1] <= low.line[0] && low.line[1] > low.win - 120, { mid, low });
+  check('the Auto-fill menu stands under the bullet’s line, and above it near the window’s foot, never over it', clear(mid) && mid.menu[0] >= mid.line[1] && Math.abs(mid.menu[2] - mid.line[2]) <= 1 && clear(low) && low.menu[1] <= low.line[0] && low.line[1] > low.win - 120, { mid, low });
   console.log(`      measured: mid-window line ${mid?.line}, menu ${mid?.menu}; at the foot line ${low?.line}, menu ${low?.menu} (window ${low?.win} high)`);
 
   await setAuto(false); await sleep(300);

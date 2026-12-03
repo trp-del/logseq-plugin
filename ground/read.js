@@ -565,7 +565,7 @@ async function formalising(uuid) {
   const { described, seen } = await meaningFacts(at.id, props.filter(p => !held.has(p.ident) && ((p.type === 'node' && (p.range || []).length) || picks.has(p.ident))), [...names.values()].filter(n => n.isPage).map(n => n.id), picks);
   return { id: at.id, uuid: at.uuid, text, tags: own, tagIndex, props, held, choices: picks, names: [...names.values()], day: Number(day) || 0, described, seen };
 }
-/* What Formalise reads by meaning (core/meaning.js) for the properties it may read so: the descriptions of those properties, of
+/* What Auto-fill reads by meaning (core/meaning.js) for the properties it may read so: the descriptions of those properties, of
    the pages they may take and of their set choices; and for each, the words of the earlier bullets holding each value, newest
    first, ten a value, links read as names. Nothing where no such property is empty. */
 async function meaningFacts(id, props, pages, picks) {
