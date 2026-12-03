@@ -122,7 +122,7 @@ async function askProperty(at, title, take, only = null) {
 }
 async function askTag(at, title, take) {
   const tags = await G.read.tags();
-  G.menu(at, [{ group: title }, ...G.tags.tree(tags).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag', take: () => take(tag) }))], { find: 'A tag' });
+  G.menu(at, G.tags.tree(tags).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag', take: () => take(tag) })), { find: title });   // what it does said in the line to type in, not in a heading under it
 }
 // This page taken out of what a node holds under the list's property; with another node given, that one put in its place.
 // before: the steps of Undo already made while that node was asked for (a new option's page).

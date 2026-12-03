@@ -36,7 +36,8 @@
                                  tag above (measured, 28 November 2026: the arrow's ink ends 22.1 before its own bullet's middle,
                                  so at 24 the hairline stands 1.4 clear of it), so a tag's name has more room (F194 of the rundown)
      G.outline.SIZE, LEAD, PAD   a line's words (the small size), its lead (24) and the room over and under it (1): a line of the
-                                 outline stands 26 high wherever it is drawn, in a menu as in Ontology (the owner, 27 November 2026)
+                                 outline outside a menu stands 26 high (Ontology, Search's kinds; the owner, 27 November 2026). In a
+                                 menu it is every menu's line instead, 28 high (3 December 2026)
      G.outline.state(items)      items [{ depth, name }]: for each { hidden, kids, shut } as G.folds has the tags folded
      G.outline.fold(els, items)  the same put on the elements drawn for the items: hidden, lk-kids (tags under it), lk-shut, aria-expanded
      G.outline.guides(at, step)  the hairlines down from each level's bullet, a background whose bullet stands at px at in its step
@@ -429,10 +430,12 @@ G.menu.CSS = `
 .lk-menu-find { display: block; flex: none; width: auto; box-sizing: border-box; margin: 5px 5px 4px; padding: 4px 9px; border: 0; border-bottom: 1px solid var(--lk-hair); outline: 0; background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); box-shadow: none; border-radius: 0; }
 /* A menu of tags as an outline: its lines as Ontology's (the owner, 27 November 2026: "the tag selector should copy the width of
    highligh selector, remove the small header so it can move closer to edge of left edge and be wider overall if necessary"):
-   the small size on a lead of 24 with 1 over and under, the fold arrow at the menu's edge, and room for a long name deep down. */
+   the fold arrow at the menu's edge, and room for a long name deep down. Its words and lines are every menu's, 14 on a line 28
+   high (the owner, 3 December 2026: the small size on 26 was smaller than every other menu); the lit line is as strong as
+   every menu's, and still starts at the bullet. */
 .lk-menu.lk-menu-tree { min-width: 16rem; max-width: min(30rem, calc(100vw - 16px)); }
-.lk-menu-tree .lk-item { position: relative; gap: 0; min-height: 0; padding-top: ${G.outline.PAD}px; padding-bottom: ${G.outline.PAD}px; font-size: ${G.outline.SIZE}; line-height: ${G.outline.LEAD}px; }
-.lk-menu-tree .lk-item[data-face] { font-size: ${G.outline.SIZE}; }
+.lk-menu-tree .lk-item { position: relative; gap: 0; min-height: 0; padding-top: ${G.outline.PAD}px; padding-bottom: ${G.outline.PAD}px; font-size: var(--lk-line-size); line-height: calc(var(--lk-line-h) - ${2 * G.outline.PAD}px); }
+.lk-menu-tree .lk-item[data-face] { font-size: var(--lk-line-size); }
 /* A line of the outline drawn outside a menu (Search's kinds: lk-outline-line, with --lk-d its depth and padding-left its step):
    the menu's line, 26 high at the small size, its fold arrow, its bullet and its hairlines (F81 of the rundown). */
 .lk-outline-line.lk-outline-line, .lk-outline-line.lk-outline-line[data-face] { position: relative; display: flex; align-items: center; gap: 0; padding-top: 0; padding-bottom: 0; font-size: ${G.outline.SIZE}; line-height: ${G.outline.LEAD + 2 * G.outline.PAD}px; background-clip: content-box; }   /* said twice over, past the place's own look for its buttons; lit from where the tag hangs, as the menu's one highlight is */
@@ -454,7 +457,7 @@ G.menu.CSS = `
    (the owner, 26 November 2026: "menus that have you select tags should probably have bullet outline too"). */
 :is(.lk-menu-tree .lk-item, .lk-outline-line)::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--lk-d, 0) * ${STEP}px); pointer-events: none; background: ${G.outline.guides(24)}; }   /* Logseq's step between levels, so a fold arrow stands clear of the line */
 .lk-menu-tree .lk-item:is(:focus, .lit, .lk-under) { background: none; }   /* the outline's one highlight is drawn under the line instead */
-.lk-menu .lk-glow { position: absolute; right: 5px; border-radius: var(--lk-corner); background: var(--lk-wash); pointer-events: none; opacity: 0; transition: left .14s ease-out, top .14s ease-out, height .14s ease-out, opacity .1s ease-out; }
+.lk-menu .lk-glow { position: absolute; right: 5px; border-radius: var(--lk-corner); background: var(--lk-lit); pointer-events: none; opacity: 0; transition: left .14s ease-out, top .14s ease-out, height .14s ease-out, opacity .1s ease-out; }
 .lk-menu .lk-glow.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .lk-menu .lk-glow { transition: none; } }
 .lk-menu .lk-item.lk-path { color: var(--lk-quiet); }   /* a tag shown only so that what is under it is seen in its place */
