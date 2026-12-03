@@ -112,7 +112,7 @@ Everything the plugin's Relations did before the rebuild, built again on the reb
 | The ⋯ on a head, or a right-click anywhere on it (one menu) | Group by, Sort by, Timeline, Date | Group by (tag, month, or a property whose groups hold two nodes each on the whole; a group shows twelve nodes, then **Show more**), Sort by (day, last changed, name, tag), Timeline, Date (which day the list goes by: its own, the day written, any date its nodes hold, Deadline, Scheduled, or none; and **Date position**, the beginning or the end of the line). What is not the default is said quietly on the head, and a press on it opens the same menu. Kept for the property on every page |
 | | Reads back as… (a property's list) | How the property reads on the pages it points to. By grammar unless you type a name: "Prescribed by" reads "Prescribed", "Symptom of" reads "Symptoms", "Provider" reads "Provider of", a plain noun keeps its name |
 | | Hide where it points (a property's list) | The list is no longer shown on the pages the property points to |
-| | Pick nodes | A tick box before each node and one on the head for all; Space picks the node the keys are on. The bar: Open in sidebar, Set tag, Set property, More (Select all, Clear a property, Take out this page, Change this page, and Make it… for mentions), Delete, which asks first and says where each thing picked goes (a bullet comes back with Undo, a page goes to the Recycle, today's journal loses its bullets, which only Undo brings back; tags and properties picked alone get the one question that counts what goes, and among other things they are left). The bar comes with the tick boxes, saying 0 with all but its × greyed until a node is picked, and goes with them (the ×, or Escape); it rolls in above the rows and out again without moving them: the rows stay where they stood, and what is above them gives way. One line then says what was done, with an Undo: the Undo arrow's own, for the steps that were made; the line and its Undo go at the next change to the graph (Cmd-Z among them), as the arrow does. Set property asks for the value by the property's kind: its set choices where it has them, a node (found by typing its name, however many there are), yes or no, a day ("Oct 7" is this year's), a day and a time ("Oct 7 14:30"), a number, words |
+| | Pick nodes | A tick box before each node and one on the head for all; Space picks the node the keys are on. The bar: Open in sidebar, Set tag, Set property, More (Select all, Clear a property, Take out this page, Change this page, and Make it… for mentions), Delete, which asks first and says where each thing picked goes (a bullet comes back with Undo, a page goes to the Recycle, today's journal loses its bullets, of which a copy is kept for 30 days; tags and properties picked alone get the one question that counts what goes, and among other things they are left). The bar comes with the tick boxes, saying 0 with all but its × greyed until a node is picked, and goes with them (the ×, or Escape); it rolls in above the rows and out again without moving them: the rows stay where they stood, and what is above them gives way. One line then says what was done, with an Undo: the Undo arrow's own, for the steps that were made; the line and its Undo go at the next change to the graph (Cmd-Z among them), as the arrow does. Set property asks for the value by the property's kind: its set choices where it has them, a node (found by typing its name, however many there are), yes or no, a day ("Oct 7" is this year's), a day and a time ("Oct 7 14:30"), a number, words |
 | | Move up, Move down | The list's place among the page's lists, kept for the page. A list's name can also be dragged above or below another |
 | The timeline | Click a dot, or drag across | A dot for each dated node from the first node's month to today. A dot narrows the list to its week; Left and Right walk the dots, Enter opens the node; a drag narrows to any span. By a property: a lane for each of its three most held values and one for the others; a lane's name narrows to it. Taller piles a week's dots. Where the months' names would run into each other, only every second, third or more is named, each month keeping its tick. Escape lets go of the lane, then of the span |
 | A node's line | Right-click | Open, Open in sidebar, Tags…, Set property…, the statuses of a task, what the place itself offers, Delete (Delete… on a page, which asks first). Words alone, Delete in red (the owner chose the short menu, 25 November 2026) |
@@ -127,6 +127,17 @@ brings a page back; Delete asks under the line, as every delete that asks does (
 Cancel), and deletes for good; with more than one page in it, **Delete all** at the list's top asks once for every page. A
 page is said to be back or gone only when it is: a restore or a delete Logseq refused is
 said, and its line stays.
+
+**Deleted for good: backups.** Before anything is deleted for good (a page deleted from the Recycle, Delete all, a tag deleted
+or merged into another with the bullets written on its page, the bullets of today's journal), the plugin keeps a copy: the pages
+with their bullets in order, their words, properties, tags and ids, and what pointed at them (the nodes holding the tag, values
+pointing at it, links in words). It is kept 30 days in the plugin's own storage on this computer (`~/.logseq/storages/logseq-plugin`),
+never anywhere else, read back before the delete goes ahead; where it cannot be kept, nothing is deleted. The command **Deleted
+for good: backups** lists the copies (what, when, how many bullets). **Restore** first says what would come back and what would
+not, and asks; it brings the pages and bullets back under their own ids, so links point at them again, puts the tag back on its
+nodes and the links back in words. It writes over nothing: a page whose name another page has now is left out, a node that holds
+another value now keeps it, and words changed since the delete are left as they are; each is said. **Forget** deletes a copy.
+Not kept: the files of pictures and other assets (only the bullets showing them), and Logseq's own Undo history.
 
 Everything inside an opened node is Logseq's own: its words, bullets, properties, menus and keys. How it is laid out, and how
 a node it points at is opened under it, is under "An opened node, and digging" below.
@@ -179,10 +190,11 @@ Nothing is written to the graph.
 - Delete on a page, from any row, and Delete in the Recycle list, ask first, in a box under the line: what goes, what that
   takes with it, a red yes and Cancel. The keys wait on Cancel; only a press on the red yes deletes. The question says where
   the page goes, as Logseq deals with it: a page goes to Logseq's Recycle with its bullets and can be restored from there;
-  today's journal keeps its page and loses every bullet on it, which only Undo brings back. A tag or a property is deleted one way from every
+  today's journal keeps its page and loses every bullet on it, of which a copy is kept for 30 days. A tag or a property is deleted one way from every
   place (Ontology, Search, a page's Relations): the question counts what truly goes (the nodes that hold the tag itself, its
   child tags, the bullets on its page; for a property the nodes that hold a value under it, which go with it), and the Undo
-  arrow follows a property, bringing back its values and the tags that gave it, and a tag that took nothing with it. A bullet is deleted at the press, with the Undo arrow.
+  arrow follows a property, bringing back its values and the tags that gave it, and a tag that took nothing with it; for a tag
+  that took more, the question says a copy is kept for 30 days (Deleted for good: backups). A bullet is deleted at the press, with the Undo arrow.
 - The presses are drawn as before the rebuild: the yes that decides filled in the ink, a plain press a quiet capsule, a
   third-level press with no ground, Delete in red on no ground with its bin; a small picture before a press's word where its job has one (Open in sidebar, Set tag, Set property,
   Undo, Restore, Move values).

@@ -3,7 +3,8 @@
    Cmd-Z and the same result as on the node's own page (tried in Logseq 2.0.2, 25 November 2026: a status and a value written
    from the plugin each went back with one Undo, the Task tag Logseq had added going with the status).
      write.setStatus(uuid, title)   a task's status, by the name Logseq shows it under
-     write.remove(uuid, isPage)     a bullet deleted; a page sent to Logseq's Recycle; a property's page through dropProperty
+     write.remove(uuid, isPage)     a bullet deleted; a page sent to Logseq's Recycle; a property's page through dropProperty; a
+                                    tag, or the bullets of today's journal, deleted for good once a copy is kept (ground/backup.js)
      (the five that add a bullet, addTask, addNode, addBullet, addLine and addFile, set down the bullet being written for the moment)
      write.addTask(words, day)      a new bullet at the end of today's journal, its status Todo, its Deadline the day when one is given; answers its uuid
      write.setPriority(uuid, title) a task's priority by its name, or taken off with none
@@ -56,7 +57,8 @@
      write.addLine(uuid, isPage)    a new, empty bullet at the end of what a page or a bullet keeps under it; answers its uuid
      write.moveIn(uuid)             a bullet set in under the bullet before it; write.moveOut(uuid) sets it out, after the one it
                                     sat under. Each answers how many writes it took (0: there was nowhere to move it)
-     write.restore(uuid), write.deleteForGood(uuid)   Logseq's Recycle: a page brought back; deleted for good
+     write.restore(uuid), write.deleteForGood(uuid)   Logseq's Recycle: a page brought back; deleted for good, once a copy
+                                    is kept (ground/backup.js)
      write.refused(what, error, then, { quiet })   the one way to say a refusal: a notice that says what was not done (what),
                                     why in everyday words, and what to do (then, a whole sentence, where the place knows
                                     it). Logseq's own error words go to the console, never into the notice. Answers the
@@ -139,10 +141,22 @@ G.write = {
   },
   setStatus: (uuid, title) => logseq.Editor.upsertBlockProperty(sure(uuid), 'logseq.property/status', String(title)),
   // A property of the person's own is deleted through dropProperty, with what it holds, whichever way the delete was started.
+  // A tag, and the bullets of today's journal, go for good: a copy is kept first (ground/backup.js), and without one nothing goes.
   async remove(uuid, isPage) {
     if (!isPage) return logseq.Editor.removeBlock(sure(uuid));
-    const [[ident] = []] = await G.read.q(`[:find ?i :where [?p :block/uuid #uuid "${sure(uuid)}"] [?p :db/ident ?i]]`);
-    return MINE.test(String(ident || '').replace(/^:/, '')) ? G.write.dropProperty(uuid) : logseq.Editor.deletePage(sure(uuid));
+    // A tag is known as Logseq knows it, by its #Tag, and by its ident's .class/ (user.class/, or plugin.class.<id>/ for one a
+    // plugin made: 3 December 2026, a tag made through the plugin's API went without a copy when only user.class/ was asked).
+    // A page that does not read is not deleted: what it is decides whether a copy is kept first.
+    const at = sure(uuid), [[[ident, day] = []], tagged] = await Promise.all([G.read.q(`[:find ?i ?d :where [?p :block/uuid #uuid "${at}"] [(get-else $ ?p :db/ident :none) ?i] [(get-else $ ?p :block/journal-day 0) ?d]]`),
+      G.read.q(`[:find ?p :where [?p :block/uuid #uuid "${at}"] [?p :block/tags :logseq.class/Tag]]`).then(rows => rows.length > 0)]);
+    if (ident === undefined) throw no('the page could not be read', 'Nothing was deleted.');
+    const own = String(ident || '').replace(/^:/, '');
+    if (MINE.test(own)) return G.write.dropProperty(uuid);
+    const what = tagged || /\.class\//.test(own) ? 'tag' : day && day === G.days.number(new Date()) ? 'today' : '';
+    if (what) await G.backup.cover(uuid, what);
+    const done = await logseq.Editor.deletePage(sure(uuid));
+    if (what) G.backup.used(uuid);
+    return done;
   },
   // A day as Logseq's own date picker writes it: that day's start, in this Mac's time.
   setPriority: (uuid, title) => title ? logseq.Editor.upsertBlockProperty(sure(uuid), 'logseq.property/priority', String(title)) : logseq.Editor.removeBlockProperty(sure(uuid), 'logseq.property/priority'),
@@ -402,7 +416,12 @@ G.write = {
   // Logseq's Recycle: what lies in it brought back, or deleted for good (which nothing takes back). The plugin API's own two
   // calls (tried on a deleted page in Logseq 2.0.2, 27 November 2026: each answered true and did it).
   restore: uuid => logseq.Editor.restorePage(sure(uuid)),
-  deleteForGood: uuid => logseq.Editor.deleteRecycledPagePermanently(sure(uuid)),
+  async deleteForGood(uuid) {   // a copy kept first (ground/backup.js), and without one nothing goes
+    await G.backup.cover(sure(uuid), 'recycle');
+    const done = await logseq.Editor.deleteRecycledPagePermanently(sure(uuid));
+    G.backup.used(uuid);
+    return done;
+  },
   /* Words, a number or yes/no written under one of the person's properties. Words written over the one value in words a node
      holds, where that value has bullets under it, change the value's own words as writing in it does: the bullets stay (tried
      in Logseq 2.0.2, 27 November 2026; a plain write would make a new value and leave the old one, with them, out of reach). */
