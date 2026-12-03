@@ -1117,7 +1117,7 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 - **Pictures**: a hairline round a picture, and its words under it as large as the page's, in grey (Logseq, quieted, **pictures**).
 - **A bullet's right-click menu** without the row of colours and the heading sizes (Logseq, quieted, **colors**).
 - **The corner**: its button in the right toolbar, its list three quarters of the window high, Cmd-K opens it; a Search key can be set in the plugin settings.
-- **Development**: `tools/virtual/` runs the plugin in real Logseq 2.0.2, headless in the cloud (`start.sh`, `real-seed.js`, `real.js`), and in a quick stand-in page (`run.js`).
+- **Development**: `tools/virtual/` runs the plugin in real Logseq 2.0.3, headless in the cloud (`start.sh`, `real-seed.js`, `real.js`), and in a quick stand-in page (`run.js`).
 
 ### Added in 0.8.1
 

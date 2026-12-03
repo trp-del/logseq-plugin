@@ -1706,12 +1706,28 @@ function menuLines(base, isHidden, offer) {
       close();
     }
     // The / menu lights its own line: never one left out, so Enter cannot take it.
-    const lit = doc.querySelector('#ui__ac .chosen');
-    if (lit?.closest('[data-lk-hidden]') && doc.querySelector('#ui__ac .menu-link-wrap:not([data-lk-hidden])')) arrow('ArrowDown');
+    if (litOut()) walk(way);
   };
-  let walked = 0;
-  const arrow = key => { if (Date.now() - walked < 120) return; walked = Date.now(); const code = key === 'ArrowDown' ? 40 : 38; (doc.activeElement || doc.body).dispatchEvent(new win.KeyboardEvent('keydown', { key, code: key, keyCode: code, which: code, bubbles: true })); };
-  const onArrow = event => { if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && event.isTrusted && doc.querySelector('#ui__ac')) win.setTimeout(() => { if (doc.querySelector('#ui__ac .chosen')?.closest('[data-lk-hidden]')) { walked = 0; arrow(event.key); } }, 60); };
+  /* The lit line is walked on, a line at a time, until it is one that shows: lines left out may stand together (a whole group,
+     or the first lines of the menu), and one step from a line left out landed on the next one left out, which Enter then
+     took (seen in Logseq 2.0.3, 3 December 2026: Node reference and Node embed hidden, Node embed lit). The way is the way
+     of the person's last arrow, down where there was none. */
+  const litOut = () => !!doc.querySelector('#ui__ac .chosen')?.closest('[data-lk-hidden]') && !!doc.querySelector('#ui__ac .menu-link-wrap:not([data-lk-hidden])');
+  const arrow = key => { const code = key === 'ArrowDown' ? 40 : 38; (doc.activeElement || doc.body).dispatchEvent(new win.KeyboardEvent('keydown', { key, code: key, keyCode: code, which: code, bubbles: true })); };
+  let walking = false, way = 'ArrowDown';
+  const walk = key => {
+    if (walking) return;
+    walking = true;
+    let left = 80;   // never more steps than a menu has lines
+    const step = () => { if (!litOut() || !left--) { walking = false; return; } arrow(key); win.setTimeout(step, 40); };
+    step();
+  };
+  const onArrow = event => {
+    if (!event.isTrusted) return;
+    const moved = event.key === 'ArrowDown' || event.key === 'ArrowUp';
+    way = event.key === 'ArrowUp' ? 'ArrowUp' : 'ArrowDown';   // any other key (a letter typed) starts from the top again
+    if (moved && doc.querySelector('#ui__ac')) win.setTimeout(() => { if (litOut()) walk(event.key); }, 60);
+  };
   const onRight = event => { if (event.button !== 2 || !found(event.target)) return; event.preventDefault(); event.stopImmediatePropagation(); };
   const onMenu = event => {
     const line = found(event.target); if (!line) return;
