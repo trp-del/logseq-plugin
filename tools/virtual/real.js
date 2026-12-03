@@ -109,7 +109,7 @@ const CHECKS = [
     await page.keyboard.press('Escape'); await sleep(400);
     return got === 'rgb(205, 43, 49)' || String(got);   // Logseq's red 11 (5.2:1 with white); red 10 was 4.4:1
   }],
-  ['floating boxes share one recipe, small icon buttons one size and corner, group labels one form', async page => {
+  ['floating boxes share one recipe, small icon buttons one size and corner, group labels one form', async (page, frame) => {
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000); await page.keyboard.press('Escape');
     await page.keyboard.press('Control+k'); await sleep(1500);
     const search = await page.evaluate(() => { const p = document.querySelector('.lk-search-pop[data-on="1"]'), c = getComputedStyle(p), label = p.querySelector('.lk-list-name'); const l = label && getComputedStyle(label); return { radius: c.borderRadius, blur: /blur/.test(c.backdropFilter), shadow: c.boxShadow !== 'none', label: l ? [l.fontSize, l.fontWeight] : null }; });
@@ -118,6 +118,10 @@ const CHECKS = [
     const menu = await page.evaluate(() => { const m = document.querySelector('.lk-menu'), c = getComputedStyle(m); return { radius: c.borderRadius, blur: /blur/.test(c.backdropFilter), z: c.zIndex }; });
     await page.keyboard.press('Escape'); await sleep(400);
     const [[tagged]] = await page.evaluate(() => window.logseq.api.datascript_query('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'));
+    // The button after a value needs a value to stand after: a day, written here (it passed only where a later check had written
+    // one, so alone after a full run, and failed in a full run on a fresh graph). The later check writes the same day again.
+    await frame().evaluate(async u => { const [[i]] = await PluginDoor.read.q('[:find ?i :where [?p :block/title "Completed"] [?p :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.property")]]'); await PluginDoor.write.setDay(u, String(i).replace(/^:/, ''), 20261128); }, tagged);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
     await page.hover(`.ls-block[blockid="${tagged}"] .block-title-wrap`); await sleep(1600);
     const plus = await page.evaluate(() => { const e = document.querySelector('.lk-empty-plus'); if (!e) return null; const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().width), c.borderRadius]; });
     const edit = await page.evaluate(id => { const e = document.querySelector(`.ls-block[blockid="${id}"] .bottom-property-pill > .lk-edit`); if (!e) return null; const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().width), c.borderRadius]; }, tagged);
