@@ -889,9 +889,11 @@ import EDN from one graph to another graph … very clear if there are issues an
   never anywhere else, for 30 days, and its export is put on the clipboard as Logseq's own "Export page EDN data" would.
 - In the graph it goes to: **Import: bring in from another graph** opens a page of the plugin's own, where the copy waits. An
   export pasted there (what Logseq's "Export page EDN data" or "Export block EDN data" copied) is taken too.
-- **Check** writes nothing. It says what **comes in** (green: pages with their bullets, pages that are only linked, new tags
-  and properties), what **stays as it is**, where you have **your say**, and what **does not come**. **Import** then writes all
-  of it or nothing (Logseq's own import), and the line after says what came in, with **Undo**.
+- **Preview** changes nothing. It says what **will be added** (green: pages with their bullets, pages that are only linked,
+  new tags and properties), what is **already here, not changed**, where there is **your choice**, and what is **left out**.
+  **Import** then writes all of it or nothing (Logseq's own import), and the line after says what was added, with **Undo**.
+- The page is written in the plainest words and says one thing to do at a time (the owner, 3 December 2026, of its first
+  version: "I have no idea what any of what the page means").
 
 What is never done, whatever the export holds (each tried against Logseq 2.0.2's own "Import EDN data", which does the
 opposite):
@@ -912,14 +914,27 @@ opposite):
   that is there. A pasted export holds only their names, and says so.
 
 **"The Imported EDN has 1 validation error(s)".** Before it writes, Logseq checks the whole graph as it would stand after,
-not only what comes in. One thing anywhere in the graph that it calls invalid (a value on a bullet that a bullet may not
-hold, say) has every import refused with those words, which blame the export. So Check first tries an import of nothing: where
-Logseq refuses even that, the page says the graph itself must be mended, and names each such thing (Logseq's desktop app
-writes them into the graph's own log, `db-worker-node-<date>.log` in the graph's folder, which is read), with **Open** to go
-to it and, where what is wrong is a value the thing may not hold, a press that takes that value off (Logseq's Undo puts it
-back). **Check again** then tries anew. Logseq's own "(Dev) Validate current graph" finds them too, and repairs by deleting what
-it cannot mend, so it is named but never run. Where an import is refused for what comes in, the things Logseq named are said
-the same way, and nothing was written.
+not only what comes in. One thing anywhere in the graph that it calls invalid has every import refused with those words,
+which blame the export. So Preview first tries an import of nothing: where Logseq refuses even that, the page says so, alone,
+before anything about the import (Logseq's desktop app writes what it found into the graph's own log,
+`db-worker-node-<date>.log` in the graph's folder, which is read).
+
+- **The mark Logseq leaves on pasted text, and Repair.** Text pasted into a bullet that begins with a paragraph and goes on
+  with a list or a heading (an answer copied from a chat, a web page) leaves its first bullet with a hidden mark of the older
+  file graphs (`pre-block?`), which Logseq 2.0.2 then calls invalid (tried 3 December 2026; the owner's graph held six). It
+  shows nowhere and does nothing. Where that is all that is wrong, the page says "One repair is needed" and has one press,
+  **Repair**: it saves a backup of the graph (Logseq's own, in the graph's `backup` folder), then runs Logseq's own repair
+  (the one behind "(Dev) Validate current graph"), the only thing that can take the mark off; no call of the plugin API does.
+  That repair does more wherever it finds more to do (it deletes values that are not among a property's choices, and whatever
+  else it cannot mend), so the plugin looks first that it has nothing else to do in the graph, and runs nothing where it
+  has, or where no backup could be made. Afterwards it checks that the bullets read as they did. Tried on a graph with
+  nothing else wrong: the marks went and no other fact of the graph changed. Logseq's Undo does not take it back; the backup
+  is the way back. The mark comes again with the next such paste, and Repair takes it off again.
+- **Anything else Logseq calls invalid** is named, each with **Open** to go to it and, where what is wrong is a value the
+  thing may not have, **Remove**, which takes that value off (Logseq's Undo puts it back). **Check again** then tries anew.
+  For the rest the page says how to run Logseq's own repair by hand, and that it deletes what it cannot fix.
+
+Where an import is refused for what comes in, the things Logseq named are said the same way, and nothing was written.
 
 **Undo.** Right after an import, Undo is Logseq's own, which takes all of it out again in one step (tags and properties it
 made too). Once anything else has changed, the list **Brought into this graph** still has an Undo for it, which asks first:
@@ -1246,3 +1261,13 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   may not hold, taken off; Logseq's Undo puts it back).
 - **Files:** after an import of a page copied with the plugin's command, **Copy the files** copies its pictures and other
   files from the other graph's folder, never over one that is there.
+
+### Added in 0.19.1
+
+- **Import from another graph, in plain words:** the page says what will be added, what is already here and not changed,
+  where there is a choice and what is left out; Check is now **Preview**. Where the graph must be repaired before anything
+  can be imported, the page says only that, with the one thing to press.
+- **Repair:** text pasted as a paragraph followed by a list or a heading leaves a hidden mark on its first bullet, which
+  Logseq 2.0.2 then calls invalid and refuses every import over ("validation error"). **Repair** saves a backup of the graph
+  (Logseq's own), then has Logseq take the mark off, and checks the bullets read as they did. It runs only where that is all
+  Logseq's repair has to do in the graph.
