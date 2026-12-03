@@ -1,4 +1,4 @@
-// node --test test/     Formalising a bullet (core/extract.js): the owner's schema of 2 December 2026, with made-up values.
+// node --test test/     Auto-filling a bullet (core/extract.js): the owner's schema of 2 December 2026, with made-up values.
 const test = require('node:test'), assert = require('node:assert/strict');
 const { extract, money, dates, cue, identifier } = require('../core/extract.js');
 const TODAY = 20261202;

@@ -955,7 +955,7 @@ const through = require('../core/through.js');
   });
 }
 
-// Formalise by meaning (the owner, 3 December 2026): word statistics on this computer, quiet unless one value stands clearly above.
+// Auto-fill by meaning (the owner, 3 December 2026): word statistics on this computer, quiet unless one value stands clearly above.
 {
   const M = require('../core/meaning.js');
   const bills = [{ value: 1, label: 'Electricity', oneWord: true }, { value: 2, label: 'Water', oneWord: true }, { value: 3, label: 'Internet', oneWord: true }, { value: 4, label: 'Alarm Monitoring' }, { value: 6, label: 'Home Insurance' }];

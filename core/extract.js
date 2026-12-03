@@ -1,4 +1,4 @@
-/* Formalising a bullet: what its plain words say for the empty properties its tags give it, offered and never written here.
+/* Auto-filling a bullet: what its plain words say for the empty properties its tags give it, offered and never written here.
    No Logseq here. Every value is a proposal for the person to accept (write/ never writes one unasked); what Sure values
    answers for certain (core/sure.js, from links, the page, the journal day) is left to it.
    (The owner, 2 December 2026: "extract from the bullets the information for properties ... formalizes the bullet into a unit

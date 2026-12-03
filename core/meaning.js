@@ -1,4 +1,4 @@
-/* Formalising by meaning, without a model and without the network (the owner, 3 December 2026: "Formalise matching by meaning:
+/* Auto-filling by meaning, without a model and without the network (the owner, 3 December 2026: "Auto-fill matching by meaning:
    a small sentence model or simple word statistics on this computer, no LLM, using property descriptions"). No Logseq here.
    Word statistics: each value a property can take (a page its range holds, or a set choice) is known by its name, its
    description, and the words of the earlier bullets that hold it under that property; a bullet's words that no other value

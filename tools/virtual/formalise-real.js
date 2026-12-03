@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Formalise's writes, tried in real Logseq on the messy test graph (tools/messy-graph.js), never on a real graph:
+/* Auto-fill's writes, tried in real Logseq on the messy test graph (tools/messy-graph.js), never on a real graph:
      node tools/virtual/formalise-real.js [--port 9333]
    Off writes nothing; on, Fill all writes each value; Undo takes them all back; a value the person put in meanwhile stays; words
    changed since they were read stop the write; the menu lists the values. */
