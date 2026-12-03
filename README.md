@@ -960,7 +960,7 @@ counted but not named.
 
 ### Diagnostics (`beside/diagnose.js`, its shape and score in `core/diagnose.js`, gathered by `ground/diagnose.js`)
 
-Two commands in the command palette: **Diagnostics: copy the plugin’s health report** and **Diagnostics: save the plugin’s health report as a file**. Each makes
+One command in the command palette, **Diagnostics: Run health check and copy to clipboard** (where the clipboard cannot be reached it offers the report as a file). It makes
 one Markdown report of the plugin's health as a whole, to paste to a language model, with a note at its top telling the model how
 to read it (a sample: `shots/diagnostic-report.md`, made by 0.8.2 and older than the rest of this page). In order:
 
@@ -1135,7 +1135,7 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 
 ### Added in 0.9.0
 
-- **Diagnostics** (command palette): **Diagnostics: copy the plugin’s health report** and **Diagnostics: save the plugin’s health report as a file** make one Markdown report of the plugin's health to paste to a language model: what looks wrong, a health score out of 100 over five areas, the start timeline, every read, write, command and query timed since the start, a short benchmark, responsiveness, memory and the plugin's footprint, the ontology's shape, parts, self-tests and errors by `file:line`. Private by construction: no words from the graph, the console or a notice reach it (`test/diagnose.test.js` checks this).
+- **Diagnostics** (command palette): **Diagnostics: Run health check and copy to clipboard** makes one Markdown report of the plugin's health to paste to a language model: what looks wrong, a health score out of 100 over five areas, the start timeline, every read, write, command and query timed since the start, a short benchmark, responsiveness, memory and the plugin's footprint, the ontology's shape, parts, self-tests and errors by `file:line`. Private by construction: no words from the graph, the console or a notice reach it (`test/diagnose.test.js` checks this).
 - **Diagnostics: measure how much the plugin slows Logseq** (about 40 s): the same ordinary work timed with the plugin on and off, and the plugin's cost to Logseq shown row by row in the next report.
 - **Ontology: Add child tag…** in a tag's right-click menu: type a name, and the new tag is made under it; the Undo arrow takes it back.
 
