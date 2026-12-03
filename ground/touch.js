@@ -2816,8 +2816,12 @@ ${PILLS}${OUT} .bottom-property-pill input.ui__input { field-sizing: content; wi
 ${PILLS}${OUT} .bottom-property-pill { position: relative !important; }
 ${PILLS}${OUT} .bottom-property-content { position: static !important; }   /* Logseq clips what sticks out of its value box: the pencil stands outside it, by the property */
 ${AREA} .ls-block .bottom-property-edit-icon${OUT} { display: none !important; }
-${PILLS}${OUT} .bottom-property-pill:has(> .lk-edit) { padding-right: 22px !important; }   /* a slot for the button, always: the line does not move as it comes, and nothing it holds is covered */
-${PILLS}${OUT} .bottom-property-pill > .lk-edit { position: absolute; right: 0; top: 50%; transform: translateY(-50%); margin: 0; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); opacity: 0; transition: opacity var(--lk-fade); cursor: pointer; }
+/* One step between a bullet's properties, the button after a value standing in it (decided 3 December 2026, measured in Logseq
+   2.0.2): Logseq's own step is 24, and a slot of 22 kept for the button made 46 after a day, a node or a choice and 24 after a
+   number, with nothing seen in the wider ones. Now every step is 32, and the button, faint until pointed at, stands 2 after its
+   value and 10 before the next name: the line does not move as it comes, and nothing it holds is covered. */
+${PILLS}${OUT} .bottom-properties-pills-strip { column-gap: 32px !important; }
+${PILLS}${OUT} .bottom-property-pill > .lk-edit { position: absolute; left: calc(100% + 2px); top: 50%; transform: translateY(-50%); margin: 0; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); opacity: 0; transition: opacity var(--lk-fade); cursor: pointer; }
 ${PILLS}${OUT} .bottom-property-pill > .lk-edit svg { width: 14px; height: 14px; }
 ${PILLS}${OUT} .bottom-property-pill:is(:hover, :focus-within) > .lk-edit, ${PILLS}${OUT} .bottom-property-pill > .lk-edit:is(:hover, :focus-visible) { opacity: 1; }
 ${PILLS}${OUT} .bottom-property-pill > .lk-edit:hover { background: var(--lk-wash); color: var(--lk-text); }

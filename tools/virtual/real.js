@@ -259,6 +259,24 @@ const CHECKS = [
       && ['day', 'node', 'choice'].every(k => out[k].opacity === '1' && out[k].same && out[k].opened && out[k].stayed) && (!plus || (plus.onWordsLine && plus.afterWords));
     return ok || JSON.stringify({ rest, out, plus });
   }],
+  ['a bullet’s properties stand one step apart (32), each value’s button in the step after it, and the hidden properties mark on the line’s middle at the names’ size', async (page, frame) => {
+    const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
+    const [[tagged]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'), [[notes, notesId]] = await q('[:find ?u ?i :where [?p :block/title "Notes"] [?p :logseq.property/type _] [?p :block/uuid ?u] [?p :db/ident ?i]]');
+    // a hidden property with a value, so Logseq shows its own Show hidden properties on the line of a bullet zoomed into; and values with buttons
+    await frame().evaluate(async ([u, n, ni]) => { await logseq.Editor.upsertBlockProperty(n, 'logseq.property/hide?', true); await logseq.Editor.upsertBlockProperty(u, String(ni).replace(/^:/, ''), 'hidden words'); const [[i]] = await PluginDoor.read.q('[:find ?i :where [?p :block/title "Completed"] [?p :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.property")]]'); await PluginDoor.write.setDay(u, String(i).replace(/^:/, ''), 20261128); }, [tagged, notes, notesId]);
+    await page.evaluate(u => window.logseq.api.push_state('page', { name: String(u) }), tagged); await sleep(3000); await page.mouse.move(900, 650); await sleep(500);
+    const line = await page.evaluate(() => {
+      const strip = document.querySelector('.bottom-properties-pills-strip'), pills = [...(strip?.children || [])].filter(e => e.getBoundingClientRect().width), f = n => Math.round(n * 10) / 10;
+      const names = pills.map(p => p.querySelector('.property-k')).filter(Boolean), mid = e => { const b = e.getBoundingClientRect(); return f((b.top + b.bottom) / 2); };
+      const mark = pills.find(p => p.dataset.lkHiddenToggle);
+      return { gaps: pills.slice(1).map((p, i) => f(p.getBoundingClientRect().left - pills[i].getBoundingClientRect().right)),
+        buttons: pills.filter(p => p.querySelector(':scope > .lk-edit')).map(p => f(p.querySelector(':scope > .lk-edit').getBoundingClientRect().left - p.querySelector('.bottom-property-content').getBoundingClientRect().right)),
+        mark: mark ? { mid: mid(mark), size: mark.style.getPropertyValue('--lk-toggle-size') } : null, nameMid: names[0] ? mid(names[0]) : null, nameSize: names[0] ? getComputedStyle(names[0]).fontSize : null };
+    });
+    await frame().evaluate(n => logseq.Editor.upsertBlockProperty(n, 'logseq.property/hide?', false), notes);   // Notes shown again, as the graph had it
+    const ok = line.gaps.length >= 2 && line.gaps.every(g => g === 32) && line.buttons.length && line.buttons.every(b => b === 2) && line.mark && Math.abs(line.mark.mid - line.nameMid) <= 0.5 && line.mark.size === line.nameSize;
+    return ok || JSON.stringify(line);
+  }],
   ['a list offers derived relations in its tab row: nothing with the setting empty, ƒ with a count where happenings contain its nodes, viewing one gives a dotted tab with a +, keeping drops the count, Remove takes it back', async (page, frame) => {
     const go = async name => { await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), name); await sleep(4200); };
     const read = () => page.evaluate(() => { const w = document.querySelector('.lk-relwrap'); const fx = w?.querySelector('.lk-fx[data-fx] .lk-n'); return { has: !!w?.querySelector('.lk-fx'), n: fx ? Number(fx.textContent) : 0, dot: !!w?.querySelector('.lk-ddot'), plus: !!w?.querySelector('.lk-dkeep'), tabs: [...(w?.querySelectorAll('.lk-dtab') || [])].map(t => t.innerText.replace(/\s+/g, ' ')) }; });
