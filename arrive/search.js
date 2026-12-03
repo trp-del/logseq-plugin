@@ -439,7 +439,7 @@ G.part({
       const setMode = on => { cmdMode = on; cmdMark.hidden = !on; field.setAttribute('aria-label', on ? 'Commands' : 'Search'); field.placeholder = on ? 'Command' : 'Search'; if (!on && cmdOn) showCmds(false); };
       box.leaveCmd = () => { if (cmdMode) { setMode(false); } };
       // The plugin's own commands in the corner's order and words, then the rest of them, then every one of Logseq's.
-      const LINES = { 'lk-search': 'Search', 'lk-search-side': 'Search in the sidebar', 'lk-todo-side': 'Todo', 'lk-ontology': 'Ontology', 'lk-ontology-side': 'Ontology in the sidebar', 'lk-recycle': 'Recycle', 'lk-update-plugins': 'Update plugins', 'lk-settings': 'Plugin settings' };
+      const LINES = { 'lk-search': 'Search', 'lk-search-side': 'Search in the sidebar', 'lk-todo-side': 'Todo', 'lk-ontology': 'Ontology', 'lk-ontology-side': 'Ontology in the sidebar', 'lk-recycle': 'Recycle', 'lk-update-plugins': 'Update plugins', 'lk-settings': 'Preferences' };
       const allCmds = () => {
         const mine = G.touch.commands().filter(one => one.name !== 'lk-corner' && one.name !== 'lk-todo'), named = Object.keys(LINES);
         const first = named.map(name => mine.find(one => one.name === name)).filter(Boolean).map(one => ({ word: LINES[one.name], also: one.label, key: one.key || '', run: one.run }));
@@ -586,7 +586,7 @@ G.part({
     if (asked) base.onStop(G.touch.key(asked, () => { sideSearch(); }));
     G.arrive = { ...(G.arrive || {}), search: async id => focus({ tag: (await G.read.tags()).get(id) || null }) };
     base.onStop(() => { G.arrive = { ...(G.arrive || {}), search() {} }; });
-    // Cmd-K opens the quick Search, centred, again, unless the corner is set to take it (Plugin settings); pressed again it closes.
+    // Cmd-K opens the quick Search, centred, again, unless the corner is set to take it (Preferences); pressed again it closes.
     base.onStop(G.touch.key('mod+k', () => { if (G.setting('cornerOpensOnCommandK') === true && G.started.some(part => part.key === 'corner')) return false; if (pop.isOpen()) pop.close({ restore: true }); else focusQuick(); }));
     base.onStop(G.touch.changed(() => kept.clear()));   // what is kept of a kind is forgotten; the list itself reads again at a change (node/node.js), once
   },

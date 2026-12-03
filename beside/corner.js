@@ -8,7 +8,7 @@
    owner: "actions is not meant to replace what can be done with right click"). Option-Enter adds the words typed to today's
    journal (the owner, 27 November 2026: "can add a bullet to Today with a modifier and enter"). The Todo and Ontology buttons of the top bar
    come here (the owner's answer on "A Leaner Logseq", 26 November 2026). It is the command list: Cmd-Shift-P opens it only
-   where Plugin settings say so (the owner, 28 November 2026), it stands in the corner at one size while words narrow it, and Ontology and Todo stand in
+   where Preferences say so (the owner, 28 November 2026), it stands in the corner at one size while words narrow it, and Ontology and Todo stand in
    Logseq's own top right menu too (26 November 2026). */
 (function () {
 const G = window.PluginDoor;
@@ -65,7 +65,7 @@ G.part({
       const add = (name, word, value = '') => { if (have.has(name) && !used.has(name)) { used.add(name); items.push({ word, value: have.get(name).key || value, also: have.get(name).label, take: run(name) }); } };   // found by its command's name too
       add('lk-search', 'Search'); add('lk-search-side', 'Search in the sidebar'); add('lk-todo-side', 'Todo'); add('lk-ontology', 'Ontology'); add('lk-ontology-side', 'Ontology in the sidebar');
       items.push({ word: 'New page…', take: () => G.menu(at, [], { find: 'The new page’s name', enter: make, dock: true }) });
-      add('lk-recycle', 'Recycle'); add('lk-update-plugins', 'Update plugins'); add('lk-settings', 'Plugin settings');
+      add('lk-recycle', 'Recycle'); add('lk-update-plugins', 'Update plugins'); add('lk-settings', 'Preferences');
       for (const one of mine) if (one.name !== 'lk-todo') add(one.name, one.label);   // Todo stands once, in the sidebar, where it opens; found by "Todo in the sidebar" too
       const theirs = G.touch.logseqCommands().filter(one => !(taken() && one.id === 'command-palette/toggle')).sort((a, b) => a.id.localeCompare(b.id));   // the ones of a kind together: editor, go, graph, ui
       if (theirs.length) items.push({ gap: true });
@@ -84,7 +84,7 @@ G.part({
     G.touch.command('lk-corner', 'Commands (the corner)', () => { open(); });
     base.onStop(G.touch.key('mod+shift+p', () => { if (!taken()) return false; if (isOpen()) shut?.(); else open(); }));
     // Logseq's own menu at the top right offers the plugin's two places too.
-    base.onStop(G.touch.topMenu([{ word: 'Search', icon: 'search', key: 'search', take: run('lk-search') }, { word: 'Search in the sidebar', icon: 'layout-sidebar-right', key: 'search', take: run('lk-search-side') }, { word: 'Ontology', icon: 'sitemap', take: run('lk-ontology') }, { word: 'Todo', icon: 'checkbox', take: run('lk-todo-side') }, { word: 'Plugin settings', icon: 'adjustments', key: 'settings', take: run('lk-settings') }].filter(line => G.parts.some(part => G.on(part.key) && part.key === (line.key || line.word.toLowerCase())))));
+    base.onStop(G.touch.topMenu([{ word: 'Search', icon: 'search', key: 'search', take: run('lk-search') }, { word: 'Search in the sidebar', icon: 'layout-sidebar-right', key: 'search', take: run('lk-search-side') }, { word: 'Ontology', icon: 'sitemap', take: run('lk-ontology') }, { word: 'Todo', icon: 'checkbox', take: run('lk-todo-side') }, { word: 'Preferences', icon: 'adjustments', key: 'settings', take: run('lk-settings') }].filter(line => G.parts.some(part => G.on(part.key) && part.key === (line.key || line.word.toLowerCase())))));
   },
 });
 })();

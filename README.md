@@ -145,7 +145,7 @@ a node it points at is opened under it, is under "An opened node, and digging" b
 
 ### Derived relations in a list's tab row (`node/followed.js`, decided in `core/through.js`)
 
-Off until a tag is named in the setting **Happenings root tag** (Plugin settings; for example Occurent). Every tag under it is a
+Off until a tag is named in the setting **Happenings root tag** (Preferences; for example Occurent). Every tag under it is a
 happening. With none named nothing is read, offered or drawn, and every page is as it was.
 
 On a list of nodes (Employer of: the people who work at City of Hope), other nodes, the happenings, may contain one of those
@@ -356,7 +356,7 @@ bullet they were in); pressed in the quick Search it carries the typed words ove
 The corner is a list of commands and a search, out of the way of what you read and write. Its button stands in Logseq's right
 toolbar (the ⌘ icon), and **Cmd-K** opens it too and, pressed again, closes it (a setting, **The corner opens on ⌘K**, gives Cmd-K
 back to Logseq's own search). The list stands in the window's bottom right corner, at least three quarters of the window
-high. Cmd-P is left as Logseq has it. With **The corner's commands open on ⌘⇧P** ticked in Plugin settings (off at first), **Cmd-Shift-P** opens them, in place of
+high. Cmd-P is left as Logseq has it. With **The corner's commands open on ⌘⇧P** ticked in Preferences (off at first), **Cmd-Shift-P** opens them, in place of
 Logseq's palette, and the same key or Escape lets go. The list stands at one size, which does
 not change while the words narrow it. Ontology and Todo stand in Logseq's own top right menu too, over Settings (pressed with the pointer). It
 is a list to type into, as Logseq's own command palette, and a quick search of everything: under the commands, **In your
@@ -377,13 +377,13 @@ What is done to a node stays on its right-click.
 **Keys of your own.** Every command of the plugin has a line in Logseq's **Settings → Keymap** (g then s outside a bullet),
 marked with the plugin's name, where a key can be given to it or changed: Search, Todo, Todo in the sidebar, Ontology, the
 corner, Show the keys, the exports and the rest. Those that come with no key read **Unset**. Cmd-K and
-Cmd-Shift-P for the corner are not those lines: they are ticks in Plugin settings, and a key given in the Keymap comes on
+Cmd-Shift-P for the corner are not those lines: they are ticks in Preferences, and a key given in the Keymap comes on
 top of them. A key given there shows beside the command in the corner's list.
 
-### Hidden menu items and Plugin settings (`beside/hidden.js`, `beside/settings.js`)
+### Hidden menu items and Preferences (`beside/hidden.js`, `beside/settings.js`)
 
 A right-click on a line of one of Logseq's menus (a bullet's or a page's right-click menu, a ··· menu, the / menu) offers
-**Hide**: the line is left out from then on. Only the screen changes; a hidden line's key still works. **Plugin settings** (in
+**Hide**: the line is left out from then on. Only the screen changes; a hidden line's key still works. **Preferences** (in
 the corner's commands, Logseq's top right menu, or g then , outside a bullet) is one short page: the hidden items, each with
 **Bring back**; a tick for each of the two keys the plugin takes; and a tick for each part, a change taking effect the next
 time the plugin is loaded.
@@ -490,7 +490,7 @@ A task's right-click has **Priority…** (Urgent, High, Medium, Low, and Remove 
 
 ### Sure values (`write/sure.js`)
 
-**Off until you switch it on** (Plugin settings, Sure values): it writes to your graph without asking. When you leave a bullet
+**Off until you switch it on** (Preferences, Sure values): it writes to your graph without asking. When you leave a bullet
 you wrote in, what its words already say for certain is written into its empty properties:
 
 - a node you linked, under the one property of the bullet's tags that takes that kind of node;
@@ -542,7 +542,7 @@ until then the menu is a preview. Nothing is written without a press; a property
 read again right before each write); where the bullet's words changed since they were read, nothing is written. A property
 that holds any node is filled only from links; free words are never guessed. Each value is one step of Logseq's Undo, and the
 Undo arrow takes back all that one press wrote. Values show on the screen and never go to the console.
-**As you leave a bullet** (Plugin settings, **Formalise: fill as I leave a bullet**, off until switched on): what its words say
+**As you leave a bullet** (Preferences, **Formalise: fill as I leave a bullet**, off until switched on): what its words say
 plainly (an amount with $, a day, a labelled number, a node's exact name, a clear yes or no, a choice named) is written into its
 empty properties, a faint "filled 3" fading after its words; nothing while you type in it. What is less sure (a name read with
 a slip, a value from last time, an amount without $) waits after its words as a temporary suggestion, dashed, faint, with a ?:
@@ -827,7 +827,7 @@ answer, or Logseq could not update it). With nothing of its own to say, the firs
 The keys do nothing while you write in a bullet, and can be changed in Logseq's own keyboard settings. A folder is not fetched
 from anywhere: the key loads what the folder holds.
 
-**Update itself** (Plugin settings, off by default): when switched on, a copy installed from a GitHub release asks Logseq's
+**Update itself** (Preferences, off by default): when switched on, a copy installed from a GitHub release asks Logseq's
 updater for a newer release of itself twenty seconds after start and every six hours, and Logseq puts it in unasked. Off, a
 new release comes in only through u p or Logseq's own plugins page, when you choose.
 
@@ -1201,7 +1201,7 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 
 ### Added in 0.15.0
 
-- **Formalise as you leave a bullet** (Plugin settings, **Formalise: fill as I leave a bullet**, off until switched on): what a
+- **Formalise as you leave a bullet** (Preferences, **Formalise: fill as I leave a bullet**, off until switched on): what a
   bullet's words say plainly is written into its empty properties as you leave it, a faint "filled 3" fading after its words;
   what is less sure (a name with a slip, a value from last time, an amount without $) waits after its words as a dashed
   suggestion with a ?, kept on this Mac and not in the graph for 30 days: a press fills it, its × leaves it for good.

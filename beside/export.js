@@ -93,7 +93,7 @@ function open(sheet, what) {
   root.className = 'lk-xp'; root.tabIndex = -1; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', `Export ${what}`);
   const offered = key => E.OFFERED[key];
   const pick = (key, name) => `<button type="button" class="lk-xp-row" data-pick="${key}" aria-haspopup="menu"><span>${name}</span><span class="lk-xp-value"></span></button>`;
-  const turn = (key, name) => `<label class="lk-xp-row lk-xp-turn"><input type="checkbox" class="lk-tick" data-switch="${key}"><span>${name}</span></label>`;   // a yes or no: the library's tick box before its words, as in Plugin settings
+  const turn = (key, name) => `<label class="lk-xp-row lk-xp-turn"><input type="checkbox" class="lk-tick" data-switch="${key}"><span>${name}</span></label>`;   // a yes or no: the library's tick box before its words, as in Preferences
   const field = (key, name, value) => `<label class="lk-xp-row"><span>${name}</span><input type="text" class="lk-field" data-field="${key}" value="${esc(value)}" placeholder="None" spellcheck="false" autocomplete="off"></label>`;
   const group = (name, rows, target = '') => `<div class="lk-xp-group" role="group" aria-label="${name}"${target ? ` data-for="${target}"` : ''}><div class="lk-xp-head">${name}</div>${rows}</div>`;
   const blocks = sheet.kind === 'blocks';

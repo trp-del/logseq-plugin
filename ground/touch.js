@@ -2547,7 +2547,7 @@ ${valueMark('.lk-editor .bottom-property-pill', DAY, 'calendar', 'last')}
 const MENDS = `
 .ls-property-ui-position-sub-pane [data-value] * { pointer-events: none !important; }
 ${PAGE} .ls-page-title .is-page-title-row :is(.flex-col, .block-main-content, .block-content-or-editor-wrap, .block-content-or-editor-inner, .block-row, .block-content-wrapper, .block-content) { min-width: 0 !important; }
-.lk-page > .lk-page-title { padding: 2px 0 0 10px; }   /* a page of the plugin's own (Todo, Ontology, Plugin settings, the Recycle list) titled on Logseq's title edge and baseline, Calm or not: Logseq's page stands 8 in, its title row 2 more, its words 2 lower */
+.lk-page > .lk-page-title { padding: 2px 0 0 10px; }   /* a page of the plugin's own (Todo, Ontology, Preferences, the Recycle list) titled on Logseq's title edge and baseline, Calm or not: Logseq's page stands 8 in, its title row 2 more, its words 2 lower */
 `;   /* and a page's title stays inside its pane however narrow: Logseq's title row holds its words in boxes as wide as their longest
         word, which ran 11 px past the title's own edge and, with the right sidebar open and the main page 174 px wide, across the
         sidebar's edge line; let shrink, the words wrap inside, as Logseq already breaks a word too long for a line */
