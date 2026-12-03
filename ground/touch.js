@@ -2168,10 +2168,22 @@ function hiddenToggles(base) {
         // a name's own line (its key), not its row: in a narrow place the value stands under the name, and the row is two lines tall
         const row = near?.closest('.bottom-property-pill, .property-key-panel') || near?.closest('.property-pair'), tall = row && !row.contains(to) ? Math.round(row.getBoundingClientRect().height) + 'px' : '';
         if (tall && tall !== '0px' && to.style.getPropertyValue('--lk-toggle-row') !== tall) to.style.setProperty('--lk-toggle-row', tall);
+        // with no property name beside it (a task whose other properties are all hidden), a line's height: the mark stands one
+        // line under its bullet's words and the bullets under it one line further, as any line (the owner, 3 December 2026: "wrong spacing")
+        if (!near) {
+          const words = to.closest('.ls-block')?.querySelector('.block-content, .block-title-wrap'), lead = words ? getComputedStyle(words).lineHeight : '';
+          const line = /px$/.test(lead) ? Math.round(parseFloat(lead)) + 'px' : '';
+          if (line && to.style.getPropertyValue('--lk-toggle-row') !== line) to.style.setProperty('--lk-toggle-row', line);
+          const box = to.closest('.ls-properties-area, .block-properties, .bottom-properties-row, .positioned-properties.block-below');
+          if (box && box.dataset.lkToggleOnly !== '1') box.dataset.lkToggleOnly = '1';
+        } else { const box = to.closest('[data-lk-toggle-only]'); if (box) delete box.dataset.lkToggleOnly; }   // names shown beside it again: the box keeps its own room
       }
     }
   };
   const off = watch(mark, { words: true });
+  const view = doc.defaultView;
+  const letGo = event => { const to = event.target.closest?.('[data-lk-hidden-toggle]'); if (to && event.detail > 0) view.setTimeout(() => { if (doc.activeElement && to.contains(doc.activeElement)) doc.activeElement.blur(); else if (doc.activeElement === to) to.blur(); }, 0); };
+  base.listen(doc, 'click', letGo, true);
   /* The owner, 2 December 2026: Logseq's own P for properties (--lk-kind-property, the mark Favorites and Recent use) at a mark's
      size, then a bullet the size of Logseq's (its dot, with the ring of a folded bullet while the hidden properties are hidden),
      standing on the edge the property names start on; no words. The words stay in the page for a screen reader (aria-label). */
@@ -2181,11 +2193,13 @@ html body [data-lk-hidden-toggle][data-lk-hidden-toggle] > * { display: none !im
 html body [data-lk-hidden-toggle][data-lk-hidden-toggle]::before { content: '' !important; flex: none; position: static !important; display: block !important; width: var(--lk-toggle-box); height: var(--lk-toggle-box); margin-left: calc(var(--lk-toggle-box) * -.2);   /* the P's stem stands 5 of 16 into its box: drawn back so the stem stands on the names' edge */ background: var(--lk-quiet); -webkit-mask: var(--lk-kind-property) center / contain no-repeat; mask: var(--lk-kind-property) center / contain no-repeat; }
 html body [data-lk-hidden-toggle][data-lk-hidden-toggle]::after { content: '' !important; flex: none; position: static !important; inset: auto !important; margin: 0 !important; display: block !important; width: var(--lk-toggle-box); height: var(--lk-toggle-box); border-radius: 50%; --lk-toggle-dot: calc(var(--lk-toggle-box) * .1875); background: radial-gradient(circle, var(--lk-bullet) var(--lk-toggle-dot), transparent calc(var(--lk-toggle-dot) + .5px)); }   /* the dot as Logseq's: 6 of 16 across */
 html body [data-lk-hidden-toggle="hidden"][data-lk-hidden-toggle]::after { background: radial-gradient(circle, var(--lk-bullet) var(--lk-toggle-dot), transparent calc(var(--lk-toggle-dot) + .5px)), var(--lk-bullet-ring); }
+html body [data-lk-hidden-toggle][data-lk-hidden-toggle]:focus:not(:focus-visible), html body [data-lk-hidden-toggle][data-lk-hidden-toggle]:focus:not(:focus-visible)::after { outline: none !important; box-shadow: none !important; }   /* no ring left after a press with the pointer (the owner, 3 December 2026: "a selection outline that gets stuck") */
 html body [data-lk-hidden-toggle][data-lk-hidden-toggle]:focus-visible { outline: 2px solid var(--lk-line) !important; outline-offset: 2px; border-radius: var(--lk-corner-tick) !important; }   /* reached by Tab, it shows where the keys are */
+html body [data-lk-toggle-only="1"]:has([data-lk-hidden-toggle]) { margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; min-height: 0 !important; gap: 0 !important; }   /* only the mark in it: its line is the only room, so the bullets under it start one line on */
 :is(.property-key-panel, .bottom-property-content, .bottom-property-pill):has(> [data-lk-hidden-toggle]) { justify-content: flex-start !important; text-align: left !important; }
 html body :is(.bottom-properties-pills-strip, .bottom-properties-row) > [data-lk-hidden-toggle][data-lk-hidden-toggle] { align-self: center !important; }   /* in a bullet's line of properties: on the line's middle, as the properties beside it */
 `);
-  base.onStop(() => { off(); for (const el of doc.querySelectorAll('[data-lk-hidden-toggle]')) { delete el.dataset.lkHiddenToggle; el.style.removeProperty('--lk-toggle-size'); el.style.removeProperty('--lk-toggle-row'); } });
+  base.onStop(() => { off(); for (const el of doc.querySelectorAll('[data-lk-hidden-toggle]')) { delete el.dataset.lkHiddenToggle; el.style.removeProperty('--lk-toggle-size'); el.style.removeProperty('--lk-toggle-row'); } for (const el of doc.querySelectorAll('[data-lk-toggle-only]')) delete el.dataset.lkToggleOnly; });
 }
 function addresses(base) {
   const doc = host(), view = doc.defaultView, mac = /Mac|iPhone|iPad/.test(view.navigator.platform);
