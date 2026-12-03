@@ -1176,3 +1176,8 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   pointed at; the hidden properties mark checked on Logseq's own button.
 - **Safer addresses:** a file is never opened inside Logseq's window, and a script's or data's address never at all.
 - **One small size:** labels and hints at 13px, as group names.
+
+### Added in 0.18.1
+
+- **Restoring pages deleted from the Recycle** (Deleted for good: backups): the question before the restore says they come
+  back as pages, not into the Recycle.
