@@ -479,6 +479,7 @@ G.menu.CSS = `
 .lk-menu-tree.lk-narrowed .lk-outline-fold { visibility: hidden !important; }
 .lk-menu-tree .lk-outline-fold { width: ${MENU_ARROW}px; left: -2px; }   /* a menu's left side at half its length: the arrow, a little smaller, reaches left into the glass's own 5 and ends short of the highlight, as it did in its 16 */
 .lk-menu-tree .lk-outline-fold > * { flex: none; font-size: 12px; width: 12px; height: 12px; }
+.lk-menu-tree > .lk-menu-list { padding-left: 13px; }   /* the first level's arrow as far from the glass's edge as an arrow under it is from the hairline at its left (the owner, 3 December 2026) */
 .lk-menu.lk-menu-tree .lk-item::after { background: ${G.outline.guides(MENU_ARROW + 8)}; }
 .lk-outline-line.lk-outline-line:is(:hover, :focus-visible, .lit) { background: none; isolation: isolate; }
 .lk-outline-line.lk-outline-line:is(:hover, :focus-visible, .lit)::before { content: ""; position: absolute; z-index: -1; left: calc(var(--lk-d, 0) * ${STEP}px + ${ARROW_W}px); right: 0; top: 0; bottom: 0; border-radius: var(--lk-corner); background: var(--lk-wash); pointer-events: none; }   /* the highlight of Ontology's line: from the bullet, in its quiet wash (the owner, 28 November 2026) */
