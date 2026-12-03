@@ -68,7 +68,8 @@ G.folds = {
   shut: name => kept().has(name),
   set(name, on) { if (on) kept().add(name); else kept().delete(name); keep.set([...kept()]); },
 };
-const STEP = 29, NARROW = 24, ARROW_W = 16;   // ARROW_W: the fold arrow's width; the outline's highlight starts after it, at the bullet, as Ontology's does
+const STEP = 29, NARROW = 24, ARROW_W = 16, MENU_ARROW = 8;   // MENU_ARROW: the arrow's room in a menu, half of it, the arrow reaching into the glass's own 5 (the owner, 3 December 2026: the left side at half its length)
+const ARROWS = `` + '';   // ARROW_W: the fold arrow's width; the outline's highlight starts after it, at the bullet, as Ontology's does
 G.outline = {
   STEP, NARROW, SIZE: 'var(--lk-small)', LEAD: 24, PAD: 1,
   state: items => G.tags.folds(items, G.folds.shut),
@@ -141,7 +142,7 @@ function make(at, items, opts, parent) {
     if (!row || row.hidden || !row.isConnected) return void glow.classList.remove('on');
     const fresh = !glow.classList.contains('on'), depth = items[Number(row.dataset.i)]?.depth || 0;
     if (fresh) glow.style.transition = 'none';
-    Object.assign(glow.style, { left: row.offsetLeft + depth * STEP + ARROW_W + 'px', top: row.offsetTop + 'px', height: row.offsetHeight + 'px' });
+    Object.assign(glow.style, { left: row.offsetLeft + depth * STEP + MENU_ARROW + 'px', top: row.offsetTop + 'px', height: row.offsetHeight + 'px' });
     glow.classList.add('on');
     if (fresh) { void glow.offsetWidth; glow.style.transition = ''; }
   };
@@ -467,6 +468,8 @@ G.menu.CSS = `
 .lk-shut > .lk-outline-fold > * { transform: none; }
 :is(.lk-menu .lk-item, .lk-outline-line).lk-shut > .lk-item-bul::before { box-shadow: 0 0 0 4.8px var(--lk-bullet-ring); }   /* folded: the ring Logseq puts round a folded bullet */
 .lk-menu-tree.lk-narrowed .lk-outline-fold { visibility: hidden !important; }
+.lk-menu-tree .lk-outline-fold { width: ${MENU_ARROW}px; }   /* a menu's left side at half its length: the arrow keeps its size and reaches past its room, clear of the bullet */
+.lk-menu.lk-menu-tree .lk-item::after { background: ${G.outline.guides(MENU_ARROW + 8)}; }
 .lk-outline-line.lk-outline-line:is(:hover, :focus-visible, .lit) { background: none; isolation: isolate; }
 .lk-outline-line.lk-outline-line:is(:hover, :focus-visible, .lit)::before { content: ""; position: absolute; z-index: -1; left: calc(var(--lk-d, 0) * ${STEP}px + ${ARROW_W}px); right: 0; top: 0; bottom: 0; border-radius: var(--lk-corner); background: var(--lk-wash); pointer-events: none; }   /* the highlight of Ontology's line: from the bullet, in its quiet wash (the owner, 28 November 2026) */
 .lk-menu-tree.lk-narrowed .lk-item.lk-shut > .lk-item-bul::before { box-shadow: none; }
