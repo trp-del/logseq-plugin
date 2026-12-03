@@ -32,10 +32,20 @@ test('text that is not an export is refused in words that say what to do', () =>
   assert.throws(() => I.understand('{:a 1}'), error => error.plain && /no pages, tags or properties/.test(error.message));
   assert.throws(() => I.understand('hello there'), error => error.plain);
 });
-test('a whole graph is never brought into an open graph', () => {
-  for (const text of ['{:logseq.db.sqlite.export/graph-format :datoms, :datoms [[1 :block/title "x"]]}', '{:pages-and-blocks [{:page {:block/title "T"}}], :logseq.db.sqlite.export/export-type :graph-human}'])
-    assert.throws(() => I.understand(text), error => error.plain && /whole graph/.test(error.message) && /replace everything in this graph/.test(error.then));
+test('a whole graph in the form that takes a graph’s place is refused; one written as pages is planned as pages, its settings left behind', () => {
+  assert.throws(() => I.understand('{:logseq.db.sqlite.export/graph-format :datoms, :datoms [[1 :block/title "x"]]}'), error => error.plain && /whole graph/.test(error.message) && /replace everything in this graph/.test(error.then) && /Copy this whole graph/.test(error.then));
   assert.equal(I.plan(E.read('{:datoms []}'), {}).map, null);
+  const text = '{:pages-and-blocks [{:page {:block/title "One"} :blocks [{:block/title "a"}]} {:page {:block/title "Two"} :blocks [{:block/title "b"}]} {:page {:build/journal 20261203} :blocks [{:block/title "c"}]}], :logseq.db.sqlite.export/kv-values [{:db/ident :logseq.kv/graph-uuid :kv/value 1}], :logseq.db.sqlite.export/graph-files [{:file/path "logseq/config.edn"}], :logseq.db.sqlite.export/export-type :graph-human}';
+  const here = 'bbbbbbbb-0000-4000-8000-000000000009', facts = { names: { two: [page(here, 'Two')] }, days: { 20261203: { kind: 'journal', uuid: MINE, title: 'Dec 3rd, 2026' } }, pages: { [here]: { tops: [], last: '' }, [MINE]: { tops: [], last: '' } } };
+  const made = I.plan(map(text), facts);
+  assert.deepEqual([made.whole, made.news.pages.map(one => one.title), made.adds.map(one => one.title), made.asks.length], [true, ['One'], ['Two', 'Dec 3rd, 2026'], 2]);
+  assert.ok(!out(made).includes('kv-values') && !out(made).includes('graph-files') && !out(made).includes('export-type'));
+  // one choice said for every page already here; pages left out by name; the pages holding what Logseq named
+  const skipped = I.plan(map(text), facts, { 'page:*': 'skip' });
+  assert.deepEqual([skipped.adds.length, skipped.asks.map(ask => ask.chosen), I.summary(skipped)], [0, ['skip', 'skip'], 'Adds 1 page with 1 bullet. Nothing already in this graph is changed.']);
+  assert.deepEqual(I.culprits(made, [{ uuid: '', title: 'a' }, { uuid: '', title: 'b' }, { uuid: '', title: 'nowhere' }]), { keys: ['page:one', 'page:two'], titles: ['One', 'Two'], unknown: 1 });
+  const without = I.plan(map(text), facts, { omit: ['page:one'] });
+  assert.deepEqual([without.omitted, without.news.pages.length, I.summary(without)], [['One'], 0, 'Adds 2 bullets to 2 pages already here. 1 page left out. Nothing already in this graph is changed.']);
 });
 test('into a graph that has none of it, all of it comes in as it is', () => {
   const made = I.plan(map(TRIP), {});
@@ -89,6 +99,10 @@ test('a value pointing at what is in neither graph is left out and named; a link
   assert.deepEqual([made.lost, made.broken.length], [[{ on: `points nowhere ((${B}))`, property: 'Friend' }], 1]);
   assert.ok(!out(made).includes('build/properties'));
   assert.equal(I.plan(map(text), { uuids: { [A]: page(A, 'Alex') } }).lost.length, 0);   // it stands here: kept
+  // a value pointing at a page that is here under another id points at that page, and is kept
+  const named = `{:properties {:user.property/friend-A {:logseq.property/type :node :db/cardinality :db.cardinality/one :block/title "Friend"}} :pages-and-blocks [{:page {:block/title "Alex" :block/uuid #uuid "${A}" :build/keep-uuid? true}} {:page {:block/title "P"} :blocks [{:block/title "x" :build/properties {:user.property/friend-A [:block/uuid #uuid "${A}"]}}]}]}`;
+  const kept = I.plan(map(named), { names: { alex: [page(MINE, 'Alex')] } });
+  assert.deepEqual([kept.lost, out(kept).includes(`:user.property/friend-A [:block/uuid #uuid "${MINE}"]`)], [[], true]);
 });
 test('a property of the same name that holds another kind of value: brought in apart, or its values left out; the one here stays', () => {
   const text = '{:properties {:user.property/Auto-pay-O6 {:logseq.property/type :checkbox :db/cardinality :db.cardinality/one :block/title "Auto-pay"}} :classes {:user.class/Bills-e {:block/title "Bills" :build/class-properties [:user.property/Auto-pay-O6]}} :pages-and-blocks [{:page {:block/title "Electricity" :build/tags #{:user.class/Bills-e} :build/properties {:user.property/Auto-pay-O6 true}}}]}';
