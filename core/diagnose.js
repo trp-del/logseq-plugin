@@ -135,7 +135,7 @@ function health(data) {
   area('Speed', 20, [[slowReads > 0, Math.min(8, slowReads * 4), `${slowReads} read(s) slower than 500 ms at the 95th percentile`], [slowCommands > 0, Math.min(6, slowCommands * 3), `${slowCommands} command(s) slower than 1.5 s at the 95th percentile`],
     [bench > 2000, 6, `the cold reads benchmark took ${Math.round(bench)} ms (over 2 s)`], [bench > 800 && bench <= 2000, 3, `the cold reads benchmark took ${Math.round(bench)} ms (over 0.8 s)`], [failedCalls > 0, Math.min(6, failedCalls), `${failedCalls} timed call(s) failed`],
     [extra > 300, 6, `opening a page takes ${Math.round(extra)} ms longer with the plugin on`], [extra > 100 && extra <= 300, 3, `opening a page takes ${Math.round(extra)} ms longer with the plugin on`]]);
-  const lag = data.runtime?.lag || {}, longs = data.runtime?.longTasks || {}, perMin = longs.count && data.environment?.up ? longs.count / Math.max(1, data.environment.up / 60000) : 0;   // over a minute at least
+  const longs = data.runtime?.longTasks || {}, lag = busy(data.runtime?.lag?.p95, longs.count) ? data.runtime?.lag || {} : {}, perMin = longs.count && data.environment?.up ? longs.count / Math.max(1, data.environment.up / 60000) : 0;   // over a minute at least
   area('Responsiveness', 15, [[lag.p95 > 250, 8, `the page stalled ${Math.round(lag.p95)} ms at the 95th percentile`], [lag.p95 > 100 && lag.p95 <= 250, 4, `the page stalled ${Math.round(lag.p95)} ms at the 95th percentile`],
     [lag.max > 2000, 3, `the longest stall was ${Math.round(lag.max)} ms`], [perMin > 5, 4, `${perMin.toFixed(1)} long tasks a minute`]]);
   const score = areas.reduce((n, one) => n + one.got, 0);
@@ -161,7 +161,9 @@ function findings(data) {
   for (const one of data.timing?.commands || []) if (one.p95 > 1500) add('note', `Command ${one.name} is slow: ${ms(one.p95)} at the 95th percentile.`);
   for (const one of [...(data.timing?.reads || []), ...(data.timing?.writes || []), ...(data.timing?.commands || [])]) if (one.failed) add('problem', `${one.name} failed ${one.failed} of ${one.calls} times.`);
   if (data.ontology?.loops) add('problem', `The tags’ outline has ${data.ontology.loops} loop(s): a tag under itself through others.`);
-  if (data.runtime?.lag?.max > 2000) add('note', `Logseq’s page stalled once for ${ms(data.runtime.lag.max)}.`);
+  if (!busy(data.runtime?.lag?.p95, data.runtime?.longTasks?.count)) add('note', `The plugin’s timer came late (${ms(data.runtime.lag.p95)} at the 95th percentile) with no long task on Logseq’s page: the page was not busy; Logseq’s window was most likely in the background, where timers are slowed. Not counted as a stall.`);
+  else if (data.runtime?.lag?.max > 2000) add('note', `Logseq’s page stalled once for ${ms(data.runtime.lag.max)}.`);
+  if (data.runtime?.hiddenTicks) add('note', `${data.runtime.hiddenTicks} timer tick(s) came while Logseq’s page was hidden and were left out of the stalls.`);
   if (data.baseline) for (const k of Object.keys(data.baseline.on.visits || {})) { const d = (data.baseline.on.visits[k] ?? 0) - (data.baseline.off.visits?.[k] ?? 0); if (d > 300) add('note', `The plugin adds ${ms(d)} to “${k}”.`); }
   if (data.startup?.took > 6000) add('note', `The start took ${ms(data.startup.took)}.`);
   return out.sort((a, b) => (a.level === 'problem' ? 0 : 1) - (b.level === 'problem' ? 0 : 1));
@@ -190,8 +192,9 @@ function markdown(data, now = new Date()) {
     for (const k of Object.keys(bl.on.visits || {})) add(k, bl.on.visits[k], bl.off.visits?.[k]);
     add('Logseq’s smallest query (median of 10)', bl.on.query, bl.off.query); add('page stall over 8 s idle (95th percentile)', bl.on.stall, bl.off.stall);
     add('long tasks over 8 s idle', bl.on.longTasks, bl.off.longTasks, ''); add('elements on the page', bl.on.elements, bl.off.elements, ''); add('memory of the page', bl.on.memoryMB, bl.off.memoryMB, 'MB');
-    out.push('## The plugin on against off (its cost to Logseq)', '', `Measured ${age} min ago with plugin ${bl.version}${bl.version !== env.version ? ` (this report is of ${env.version}: measure again)` : ''}. The same work twice, after a warm round: with every part running, then with every part stopped. A visit is timed until Logseq’s main view is still; each is the median of three. The off side ran second, so anything Logseq kept from the first helps it a little.`, '',
-      table(['work', 'plugin on', 'plugin off', 'the plugin adds'], rows), '');
+    const was = version(bl.version), timerOnly = ['on', 'off'].filter(side => !busy(bl[side].stall, bl[side].longTasks) || bl[side].hidden);
+    out.push('## The plugin on against off (its cost to Logseq)', '', `Measured ${age} min ago with plugin ${was}${was !== version(env.version) ? ` (this report is of ${version(env.version)}: measure again)` : ''}. The same work twice, after a warm round: with every part running, then with every part stopped. A visit is timed until Logseq’s main view is still; each is the median of three. The off side ran second, so anything Logseq kept from the first helps it a little.`, '',
+      table(['work', 'plugin on', 'plugin off', 'the plugin adds'], rows), '', ...(timerOnly.length ? [`The page stall with the plugin ${timerOnly.join(' and ')} is not a busy page: ${timerOnly.map(side => bl[side].hidden ? `${bl[side].hidden} tick(s) came while Logseq’s page was hidden` : 'the ticks came late with no long task').join('; ')}. Logseq’s window was most likely in the background then. Keep Logseq in front and measure again for this row.`, ''] : []));
   } else out.push('## The plugin on against off', '', 'Not measured yet: run “Diagnostics: compare with the plugin off”, then make the report again.', '');
   out.push('## Start timeline (ms from the moment the plugin’s frame began to load)', '', table(['moment', 'at'], (data.timeline || []).map(m => [m.name, m.at])), '');
   out.push('## Timing since the start', '', 'Each name is one in the plugin’s code. p50 and p95 are of the last 200 calls; total is all calls.', '',
@@ -223,7 +226,14 @@ function markdown(data, now = new Date()) {
   out.push('## Data as JSON', '', '```json', JSON.stringify(data, null, 1), '```', '');
   return out.join('\n');
 }
-const api = { where, shape, setting, Log, stats, Meter, shapeOf, health, findings, markdown };
+/* A version as the report says it: "v0.19.0" (as an installed copy keeps it) and "0.19.0" (as a folder's package.json) are the
+   same one; anything else is '?'. */
+const version = value => { const v = String(value ?? '').trim().replace(/^v(?=\d)/, ''); return /^\d+\.\d+\.\d+$/.test(v) ? v : '?'; };
+/* Whether late ticks say the page was busy. A page busy for 50 ms or more leaves a long task each time (tried in Logseq 2.0.2,
+   3 December 2026: four 400 ms holds, four stalls and four long tasks). Ticks that came late with no long task at all were
+   held back by the window itself (a window in the background has its timers slowed), not by work: they are not counted. */
+const busy = (stall, longTasks) => !(stall > 100 && longTasks === 0);
+const api = { where, shape, setting, Log, stats, Meter, shapeOf, health, findings, markdown, version, busy };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).report = api;
 })(typeof window !== 'undefined' ? window : globalThis);
