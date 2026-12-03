@@ -92,7 +92,7 @@ const CHECKS = [
     const row = page.locator('#right-sidebar .lk-search .lk-rel .lk-row').first();
     await row.locator('> .lk-line').hover(); await sleep(300); await row.locator('> .lk-fold').click(); await sleep(3000);
     const seen = await page.evaluate(() => { const open = document.querySelector('#right-sidebar .lk-search .lk-rel .lk-open'); if (!open) return null; return { relations: !!open.querySelector('.lk-relhead, .lk-rel'), editor: !!open.querySelector('.lk-editor'), h: Math.round(open.getBoundingClientRect().height), most: getComputedStyle(open).maxHeight }; });
-    await page.keyboard.press('Escape'); await frame().evaluate(() => window.PluginDoor.touch.commands().find(c => c.name === 'lk-search-side').run()); await sleep(800);
+    await page.keyboard.press('Escape'); await page.evaluate(async () => { try { await window.logseq.api.set_right_sidebar_visible(false); } catch (e) { /* as it stands */ } }); await sleep(800);   // the sidebar shut: the checks after press the toolbar where it stands without it
     return (seen && seen.editor && !seen.relations && seen.h <= 320 && seen.most === '320px') || JSON.stringify(seen);
   }],
   ['the list a new page asks "What is it?" in is tall, narrows on letters typed with no #, keeps the bullet’s words, and Enter tags the page', async page => {
