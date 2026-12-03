@@ -1887,8 +1887,8 @@ const keep = settings => {
 async function copy(text) {
   try { await host().defaultView.navigator.clipboard.writeText(text); return true; } catch (error) { console.warn('Logseq Plugin: the clipboard could not be reached', error); return false; }
 }
-/* An export out of a graph and into one, by the two calls Logseq's documentation leaves out (export_edn and import_edn, reached
-   through its plugin API as exportEdn and importEdn; tried in Logseq 2.0.2, 3 December 2026).
+/* An export out of a graph and into one, by the two calls Logseq's documentation leaves out (export_edn and import_edn; tried
+   in Logseq 2.0.2, 3 December 2026).
    ednOut(options): the export, in Transit. Logseq hands back an object of its own making rather than plain data; the export
    stands in it as one string, found by how it opens.
    ednIn(transit): Logseq checks the whole graph as it would stand after, and writes all of it or nothing; a refusal is thrown
@@ -1898,14 +1898,17 @@ async function copy(text) {
    copyFile(from, to): a file copied by Logseq's own bridge, never over one that is there; answers 'copied', 'there' (a file
    of that name stands already) or 'missing' (no file to copy). */
 async function ednOut(options) {
-  const got = await logseq.Editor.exportEdn(options);
+  /* Asked of Logseq's own window, not through the plugin API's proxy: a call through the proxy is given up after ten seconds
+     (libs, LSPlugin.caller.ts), while a whole graph may take longer, and an import given up on would still be written. The
+     options are made an object of Logseq's own window, which is the only kind its code reads. */
+  const view = host().defaultView, got = await view.logseq.api.export_edn(view.JSON.parse(JSON.stringify(options)));
   let found = '';
   const look = (value, depth) => { if (found || depth > 4) return; if (typeof value === 'string') { if (value.startsWith('["^ "')) found = value; } else if (value && typeof value === 'object') for (const key of Object.keys(value)) look(value[key], depth + 1); };
   look(got, 0);
   if (!found) throw new Error('Logseq handed back no export');
   return found;
 }
-const ednIn = transit => logseq.Editor.importEdn(String(transit));
+const ednIn = transit => host().defaultView.logseq.api.import_edn(String(transit));
 const served = path => 'assets://' + String(path).split('/').map(encodeURIComponent).join('/');
 async function workerLog() {
   let folder = '';

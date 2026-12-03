@@ -380,6 +380,19 @@ const CHECKS = [
     const ok = marked >= 1 && ill.ok === false && ill.items.length === marked && ill.items.every(item => item.leftover) && got.ok === true && got.repaired === marked && !!got.backup && got.changed === 0 && left === 0 && after === before;
     return ok || JSON.stringify({ marked, ill, got, left, same: after === before });
   }],
+  ['Copy this page to another graph, run from the command list on a page, copies that page and says which graph to open; a whole graph copied finds all of itself here already', async (page, frame) => {
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), PAGE); await sleep(2000);
+    await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-imports-copy').run()); await sleep(3000);
+    const said = await page.evaluate(() => document.querySelector('.lk-imports-box')?.innerText || '');
+    const whole = await frame().evaluate(async () => {
+      const C = PluginDoor.carried, got = await C.carryGraph(), c = await C.check({ id: got.id });
+      const found = { whole: c.whole, nothing: c.made.nothing, news: c.made.news.pages.length, adds: c.made.adds.length, tags: c.made.news.tags.length };
+      for (const kept of await C.waiting()) if (kept.here) await C.dropped(kept.id);   // what the check copied is not left ready in the other graphs
+      return found;
+    });
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), PAGE); await sleep(1500);
+    return (said.includes(`“${PAGE}” is copied`) && whole.whole && whole.nothing && !whole.news && !whole.adds && !whole.tags) || JSON.stringify({ said: said.slice(0, 120), whole });
+  }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
 async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in

@@ -881,14 +881,23 @@ are not copied.
 
 ### Import from another graph (`page/imports.js`, decided in `core/imports.js`, read by `core/edn.js`, written by `ground/imports.js`, Logseq's calls in `ground/touch.js`)
 
-A page brought from one graph into another, with a look at what it would do first (the owner, 3 December 2026: "safely
-import EDN from one graph to another graph … very clear if there are issues and how to deal with the issues").
+A page, or every page of a graph, brought from one graph into another, with a look at what it would do first (the owner, 3
+December 2026: "safely import EDN from one graph to another graph … very clear if there are issues and how to deal with the
+issues"; then "the commands are confusing and why can't I import the pages of a whole graph here into another").
 
-- In the graph the page is in: **Import: copy this page for another graph** (Logseq's command list), or **Copy for another
-  graph** in the page's menu. The page is kept in the plugin's own storage on this computer (`~/.logseq/storages/logseq-plugin`),
-  never anywhere else, for 30 days, and its export is put on the clipboard as Logseq's own "Export page EDN data" would.
-- In the graph it goes to: **Import: bring in from another graph** opens a page of the plugin's own, where the copy waits. An
-  export pasted there (what Logseq's "Export page EDN data" or "Export block EDN data" copied) is taken too.
+Three commands, each named for what it does:
+
+- **Copy this page to another graph** (Logseq's command list; **Copy to another graph** in a page's menu), in the graph the
+  page is in.
+- **Copy this whole graph to another graph** (the command list; a press on the import page too): every page of the open graph,
+  with its tags and properties and their times, as Logseq writes a graph for people. Not copied: what is in that graph's
+  Recycle, and what belongs to the graph itself (its files, its settings, its history of values).
+- **Import from another graph**: a page of the plugin's own, with what is ready to import, a place to paste an export (what
+  Logseq's "Export page EDN data" or "Export block EDN data" copied), and what was imported before.
+
+A copy is kept in the plugin's own storage on this computer (`~/.logseq/storages/logseq-plugin`), never anywhere else, for 30
+days; a page's export is put on the clipboard as well. After a copy, the page says "Now open the graph to import it into" and
+names your other graphs, each a press: the graph opens, and the preview of the copy stands there.
 - **Preview** changes nothing. It says what **will be added** (green: pages with their bullets, pages that are only linked,
   new tags and properties), what is **already here, not changed**, where there is **your choice**, and what is **left out**.
   **Import** then writes all of it or nothing (Logseq's own import), and the line after says what was added, with **Undo**.
@@ -900,7 +909,11 @@ opposite):
 
 - nothing that stands in the graph is changed: a page keeps its name, tags and properties, a tag its parents and properties,
   a property its kind and choices, a bullet its words and its place;
-- a whole graph's export is refused (Logseq's own import puts it in the place of the open graph, all of it);
+- a whole graph in the form Logseq writes for itself (its "Export graph as EDN", a list of raw facts) is refused: Logseq's
+  own import puts it in the place of the open graph, all of it. A whole graph copied with the command above is planned page
+  by page like any other, by the same rules; many pages already here are asked about once, for all of them;
+- where Logseq refuses an import for something on a page coming in, that page is named and **Leave that page out** imports
+  the rest (values that pointed at it are left out with it, and said);
 - a tag or a property of the same name is used as it stands, under its own id, and no second one is made; a link to a page
   that stands here points at that page; a name differing only in capitals is the page that stands;
 - a page that stands gets only the bullets that are not on it yet, after its last one, so bringing the same page in twice
@@ -941,7 +954,7 @@ made too). Once anything else has changed, the list **Brought into this graph** 
 the pages it made go to Logseq's Recycle, the bullets it added that still read the same are deleted (one changed since is
 left), and the tags and properties it made stay and are named.
 
-Not done: several pages in one copy (one page at a time; a pasted export may hold several); the tags and properties of a
+Not done: a chosen few pages in one copy (one page, or all of them; a pasted export may hold several); the tags and properties of a
 page that already stands are not added to it; where Logseq's log cannot be read (not the desktop app), the invalid things are
 counted but not named.
 
@@ -1271,3 +1284,17 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   Logseq 2.0.2 then calls invalid and refuses every import over ("validation error"). **Repair** saves a backup of the graph
   (Logseq's own), then has Logseq take the mark off, and checks the bullets read as they did. It runs only where that is all
   Logseq's repair has to do in the graph.
+
+### Added in 0.20.0
+
+- **A whole graph into another:** **Copy this whole graph to another graph** copies every page; in the other graph its
+  preview says what will be added and what is already there, by the same rules as one page (nothing already there is
+  changed; a second import adds nothing). Pages in the other graph's Recycle stay there.
+- **Commands that say what they do:** **Copy this page to another graph**, **Copy this whole graph to another graph**,
+  **Import from another graph**. After a copy the page names your other graphs: a press opens one with the preview ready.
+- **Fix:** the copy command run from Logseq's command list copied nothing in 0.19 ("there is no page here to copy"); only the
+  page's menu worked.
+- **Leave that page out:** where Logseq refuses an import over something on one page, the page is named and the rest can be
+  imported without it.
+- **Fix:** a value pointing at a page that is already in the graph under another id was left out as pointing nowhere; it now
+  points at that page.
