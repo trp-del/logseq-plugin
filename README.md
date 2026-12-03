@@ -1161,3 +1161,17 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   the bullet.
 - **The Formalise menu under the bullet:** it opens under the bullet's line, or above it near the window's foot, never over
   it.
+
+### Added in 0.18.0
+
+- **Search's own index:** the words are looked up in the plugin's own index, in memory and kept as the graph changes, not in
+  Logseq's (which on a fresh graph found nothing a person could use for "bill"). A lookup takes a few milliseconds at ten
+  thousand nodes. In the sidebar's Search a found node opens in place as a preview: the node without its Relations, at most
+  320 high.
+- **Formalise by meaning:** words that do not name a value can still point at one ("electric bill" is Electricity; "wifi" is
+  Internet where its description says so), read from names, descriptions and earlier bullets on this computer, no model. Only
+  where one value stands clearly above the others, and only as a dashed suggestion, never filled unasked.
+- **A bullet's properties one step apart (32):** the button after a day, a node or a choice stands in the step, faint until
+  pointed at; the hidden properties mark checked on Logseq's own button.
+- **Safer addresses:** a file is never opened inside Logseq's window, and a script's or data's address never at all.
+- **One small size:** labels and hints at 13px, as group names.
