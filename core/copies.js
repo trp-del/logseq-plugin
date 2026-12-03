@@ -32,7 +32,8 @@
                                 page (a restore cut short goes on from there), a name another page has now keeps that page
                                 and leaves this one out, a node holding another value where one is taken keeps it, words
                                 changed since the delete are left as they are.
-     said(copy, plan)           { words, note }: the question before a restore
+     said(copy, plan)           { words, note }: the question before a restore; for pages from the Recycle it says they come
+                                back as pages, not into the Recycle
      done(plan, failed)         the line said after it: what came back, and what did not */
 (function (root) {
 const DAYS = 30, DAY = 86400000;
@@ -130,7 +131,9 @@ function said(copy, p) {
   if (not.nodes) nots.push(`${n(not.nodes, 'node')} that pointed at it ${not.nodes === 1 ? 'is' : 'are'} gone`);
   if (not.lost) nots.push(`${n(not.lost, 'value')} pointing at what is gone`);
   const words = p.steps.length ? `Bring back ${title(copy).replace(/^The /, 'the ')}?` : 'There is nothing to bring back.';
-  const note = [comes.length ? `Comes back: ${comes.join(', ')}.` : (p.steps.length ? '' : 'All of it stands in the graph already.'), nots.length ? `Not brought back: ${nots.join('; ')}.` : ''].filter(Boolean).join(' ');
+  // pages deleted from the Recycle come back as pages, not into the Recycle (the owner, 3 December 2026): said before it is done
+  const where = copy.what === 'recycle' && back.pages ? `${back.pages === 1 ? 'It comes' : 'They come'} back as ${back.pages === 1 ? 'a page' : 'pages'}, not into the Recycle.` : '';
+  const note = [comes.length ? `Comes back: ${comes.join(', ')}.` : (p.steps.length ? '' : 'All of it stands in the graph already.'), where, nots.length ? `Not brought back: ${nots.join('; ')}.` : ''].filter(Boolean).join(' ');
   return { words, note };
 }
 function done(p, failed) {

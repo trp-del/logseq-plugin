@@ -1023,6 +1023,10 @@ const through = require('../core/through.js');
     const now = Date.UTC(2026, 11, 31), day = 86400000;
     assert.deepEqual(copies.expired([{ id: 'a', at: now - 29 * day }, { id: 'b', at: now - 31 * day }, { id: 'c' }], now), ['b', 'c']);
     assert.equal(copies.title({ what: 'recycle', pages: [{ title: 'Trip' }] }), '“Trip” from the Recycle');
+    // pages from the Recycle come back as pages, said before the restore; a tag's copy says nothing of the Recycle
+    const trip = { what: 'recycle', pages: [{ uuid: T, title: 'Trip', kind: 'page', props: [], tags: [], bullets: [] }], links: [], names: {} };
+    assert.match(copies.said(trip, copies.plan(trip, { here: [], named: {}, nodes: {} })).note, /^Comes back: 1 page\. It comes back as a page, not into the Recycle\.$/);
+    assert.doesNotMatch(copies.said(copy, copies.plan(copy, { here: [], named: {}, nodes: {} })).note, /Recycle/);
   });
 }
 
