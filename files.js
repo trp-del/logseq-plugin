@@ -2,6 +2,7 @@
 // decide (core, no Logseq in them), the ground, the node, then each part that stands on them. main.js, last, starts the parts.
 window.PluginFiles = [
   'plugin.js',
+  'core/meaning.js',   // reading by meaning (core/extract.js asks it), needing no other piece
   'core/words.js', 'core/days.js', 'core/lists.js', 'core/tags.js', 'core/sentence.js', 'core/todo.js', 'core/sure.js', 'core/extract.js', 'core/search.js', 'core/move.js', 'core/update.js', 'core/view.js', 'core/reads.js', 'core/time.js', 'core/export.js', 'core/diagnose.js', 'core/markdown.js', 'core/paper.js', 'core/sheet.js', 'core/hidden.js', 'core/graphs.js', 'core/groups.js', 'core/through.js', 'core/copies.js',
   'ground/look.js', 'ground/read.js', 'ground/write.js', 'ground/backup.js', 'ground/outside.js', 'ground/touch.js', 'ground/found.js', 'ground/diagnose.js',
   'node/menu.js', 'node/undo.js', 'node/ask.js', 'node/line.js', 'node/node.js', 'node/view.js', 'node/followed.js', 'node/add.js', 'node/pick.js', 'node/time.js', 'node/table.js', 'node/empty.js',

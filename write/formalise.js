@@ -3,7 +3,7 @@
    As a bullet is left (choice C, the owner: "if I see a mistake I can go back"): what its words say plainly (an amount with $, a
    day, a labelled number, a node's exact name, a clear yes or no, a choice named) is written into its empty properties, and a
    faint "filled 3" after its words fades. What is less sure (a name read with a slip, a value from last time, an amount without
-   $) is not written: it waits after the bullet's words as a temporary suggestion, dashed, faint and with a ?, kept on this Mac
+   $, a value read by meaning: core/meaning.js) is not written: it waits after the bullet's words as a temporary suggestion, dashed, faint and with a ?, kept on this Mac
    and not in the graph, until a press fills it, its × leaves it, or 30 days pass. Off until "Formalise: fill as I leave a
    bullet" is switched on.
    Each suggestion is a press the keys reach too (the owner, 3 December 2026: "don't change behavior of Tab"): Tab and Shift-Tab
@@ -40,7 +40,7 @@ async function proposals(uuid) {
 }
 const prop = (facts, ident) => facts.props.find(p => p.ident === ident) || { ident, title: ident, type: 'default' };
 const shown = v => v.how === 'money' ? (Number.isInteger(v.value) ? String(v.value) : v.value.toFixed(2)) : v.label;
-const from = (facts, v) => v.how === 'last' ? 'last time' : v.spelled ? `spelled “${v.spelled}”` : `“${facts.text.slice(v.at, v.end)}”`;
+const from = (facts, v) => v.how === 'last' ? 'last time' : v.how === 'meaning' ? `by meaning: “${(v.rests || []).join(' ')}”` : v.spelled ? `spelled “${v.spelled}”` : `“${facts.text.slice(v.at, v.end)}”`;
 function said({ facts, got }) {
   if (!got.length) return 'Formalise: nothing in these words fills an empty property. Nothing was written.';
   return `Formalise (preview, nothing written):\n${got.map(v => `${v.title}: ${shown(v)}  (from ${from(facts, v)})`).join('\n')}`;
@@ -108,7 +108,7 @@ G.part({
     function chips(uuid, items) {
       const doc = G.host(), el = doc.createElement('span');
       el.className = 'lk-pending'; el.dataset.key = JSON.stringify(items);
-      const why = v => `Not written yet${v.how === 'last' ? ': from last time' : v.spelled ? `: spelled “${v.spelled}”` : ''}`;
+      const why = v => `Not written yet${v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : ''}`;
       el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" tabindex="0" role="button" aria-label="${G.esc(`${v.title}: ${shown(v)}? ${why(v)}. Enter fills it, Delete leaves it.`)}" title="${G.esc(why(v))}. Click or Enter to fill it; × or Delete to leave it."><span class="lk-pend-name">${G.esc(v.title)}</span><span>${G.esc(shown(v))}?</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('');
       const stop = event => { event.preventDefault(); event.stopPropagation(); };
       for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // Logseq's own press would open the bullet (and a press gives no focus, so no wash stays)
@@ -162,7 +162,7 @@ G.part({
         }
         const done = new Set(got.filter(v => v.auto).map(v => v.ident));
         const wait = got.filter(v => !v.auto && !done.has(v.ident) && !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`))
-          .map(({ ident, value, label, how, spelled, title, kind }) => ({ ident, value, label, how, title, kind, ...(spelled ? { spelled } : {}) }));
+          .map(({ ident, value, label, how, spelled, rests, title, kind }) => ({ ident, value, label, how, title, kind, ...(spelled ? { spelled } : {}), ...(rests ? { rests } : {}) }));
         const still = [];   // a property filled meanwhile (by a press, or by hand) waits no more
         for (const v of wait) if (!taking.has(`${uuid}|${v.ident}`) && !(await G.read.under(uuid, v.ident)).held.length) still.push(v);
         if (n) filled.set(uuid, n);

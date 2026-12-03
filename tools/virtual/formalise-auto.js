@@ -68,6 +68,10 @@ const DAY = 'Dec 2nd, 2026';
   const kept = await frame().evaluate(() => Object.keys(window.PluginDoor.formalise.pending()).length);
   check('suggestions are kept on this Mac, not in the graph', kept >= 0 && !Object.keys(await values(b)).some(k => /Charged/.test(k)), kept);
 
+  // By meaning (core/meaning.js): "electric" is Electricity, offered and never written unasked
+  const m = await bullet('Electric bill $103.40 went out of everyday checking');
+  const mc = await chips(m), mv = await values(m), mt = await page.evaluate(u => [...document.querySelectorAll(`.ls-block[blockid="${u}"] .lk-pend`)].map(e => e.title).join(' | '), m);
+  check('a value read by meaning waits as a suggestion, said so, and is not written', mc.some(t => /Bill Occurence of\s*Electricity\?/.test(t)) && /by meaning from “electric”/.test(mt) && !mv['Bill-Occurence-of'] && !!mv['Dollar-Amount'], { mc, mv, mt });
   // The keys (the owner, 3 December 2026: "don't change behavior of Tab. Go with A")
   const e = await bullet('Brigth Utilities 97.10 on Dec 1');
   const focused = () => page.evaluate(() => { const a = document.activeElement, b = a?.closest?.('.ls-block[blockid]'); return { chip: a?.classList?.contains('lk-pend') ? a.innerText.replace(/\s+/g, ' ').replace(' ×', '').trim() : '', uuid: b?.getAttribute('blockid') || '', selected: [...document.querySelectorAll('.ls-block.selected[blockid]')].map(s => s.getAttribute('blockid')) }; });
