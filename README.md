@@ -1306,3 +1306,10 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   imported without it.
 - **Fix:** a value pointing at a page that is already in the graph under another id was left out as pointing nowhere; it now
   points at that page.
+
+### Added in 0.20.1
+
+- **Fix:** the hidden properties mark alone under a bullet (a task whose other properties are all hidden) stands one line under
+  the bullet's words, and the bullets under it one line further, as any line; it sat closer to the words with a wider gap after.
+- **Fix:** pressing the hidden properties mark with the pointer no longer leaves a ring round it until a press elsewhere; a
+  mark reached by Tab still shows where the keys are.
