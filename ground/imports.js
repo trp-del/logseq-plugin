@@ -19,7 +19,11 @@
                                 plainly where the text is no export
      carried.health()           whether Logseq takes an import into this graph at all: { ok } or { ok: false, count, items:
                                 [{ words, uuid, fix }], why }
-     carried.mend(fix)          the one mend offered: a value a thing may not hold, taken off it (Logseq's Undo brings it back)
+     carried.mend(fix)          a value a thing may not hold, taken off it (Logseq's Undo brings it back)
+     carried.repair()           where all that is wrong with the graph is marks Logseq itself left on bullets: a backup of
+                                the graph (Logseq's own), then Logseq's own repair, run only where it has nothing else to
+                                do in the graph. Answers { ok, repaired, backup, changed, health }; throws plainly, having
+                                changed nothing, where it may not be run
      carried.bring(checked)     brings it in. Answers { ok: true, receipt } or { ok: false, words, then, items }
      carried.done()             what was brought into this graph: [receipt], newest first; carried.letGo(id) lets one go; carried.whole(id): whether Logseq’s own Undo still takes it back whole
      carried.undo(id)           takes one back: Logseq's own Undo while nothing else was changed since (all of it goes); after
@@ -140,7 +144,7 @@ async function told(since) {
     attrs.length ? q(`[:find ?i ?t :where [(ground [${attrs.map(a => ':' + a).join(' ')}]) [?i ...]] [?p :db/ident ?i] [?p :block/title ?t]]`).catch(() => []) : [],
     q(`[:find ?u ?pt :where ${amongUuids('?u', items.map(item => item.uuid))} [?b :block/uuid ?u] [?b :block/page ?p] [?p :block/title ?pt]]`).catch(() => [])]);
   const names = Object.fromEntries(named.map(([i, t]) => [bare(i), String(t)])), on = new Map(where.map(([u, pt]) => [low(u), String(pt)]));
-  return items.map(item => { const said = I.explain(item, names); return { id: item.id, uuid: item.uuid, title: item.title, words: said.words + (on.has(item.uuid) ? ` It is on “${on.get(item.uuid)}”.` : ''), fix: said.fix }; });
+  return items.map(item => { const said = I.explain(item, names); return { id: item.id, uuid: item.uuid, title: item.title, words: said.words + (on.has(item.uuid) ? (said.leftover ? `, on “${on.get(item.uuid)}”` : ` It is on the page “${on.get(item.uuid)}”.`) : ''), fix: said.fix, leftover: said.leftover }; });
 }
 const counted = error => Number((/(\d+) validation error/i.exec(String(error?.message || error || '')) || [])[1]) || 0;
 async function health() {
@@ -151,6 +155,34 @@ async function health() {
     if (!count) return { ok: false, count: 0, items: [], why: G.write.refused('Logseq takes no import into this graph now', error, '', { quiet: true }) };
     return { ok: false, count, items: await told(since), why: '' };
   }
+}
+/* The marks Logseq itself left (core/imports.js LEFTOVER), taken off by Logseq's own repair (ground/touch.js graphRepair), which
+   is the only thing that can. That repair does more than this where it finds more to do (frontend/worker/db/validate.cljs,
+   2.0.2): it deletes the values of a property with set choices that are not among them, takes every icon off where icons are
+   kept in an old form, renames ids that begin with a figure, and deletes or changes whatever else it calls invalid. So each
+   of those is looked for first, and where one is found nothing is run. Tried on a graph with nothing else to do: the marks
+   went, and no other fact of the graph changed. A backup is made first (Logseq's own), and nothing is run without one. */
+async function repair() {
+  const first = await health();
+  if (first.ok) return { ok: true, repaired: 0, backup: '', changed: 0, health: first };
+  if (!first.items.length || !first.items.every(item => item.leftover)) throw plain('this graph has other problems too, which this repair does not cover', 'Nothing was changed.');
+  const [icons, idents, loose] = await Promise.all([q('[:find ?e :where [?e :db/ident :logseq.property/icon] [?e :db/valueType :db.type/ref]]'), q('[:find ?i :where [_ :db/ident ?i]]'),
+    q('[:find ?b ?p :where [?c :block/closed-value-property ?pe] [?pe :db/ident ?p] [?b ?p ?v] (not [?v :block/closed-value-property ?pe]) (not [?v :db/ident :logseq.property/empty-placeholder])]')]);
+  const more = [icons.length ? 'icons' : '', idents.some(([i]) => /\/\d/.test(String(i))) ? 'the ids of some tags or properties' : '', loose.length ? `${loose.length} ${loose.length === 1 ? 'value that is' : 'values that are'} not among a property’s choices` : ''].filter(Boolean);
+  if (more.length) throw plain(`Logseq’s repair would also change other things in this graph (${more.join(', ')}), so it was not run`, 'Nothing was changed.');
+  const uuids = first.items.map(item => item.uuid).filter(Boolean), count = async () => Number((await q('[:find (count ?e) :where [?e :block/uuid]]')).flat()[0]) || 0;
+  const [was, n] = await Promise.all([standing(uuids), count()]);
+  const resume = await G.touch.setDown();
+  try {
+    const backup = await G.touch.graphBackup();
+    if (!backup) throw plain('a backup of the graph could not be made first', 'Nothing was changed.');
+    await G.touch.graphRepair();
+    await pause(600); G.read.forget();
+    const [now, after, well] = [await standing(uuids), await count(), await health()];
+    const changed = uuids.filter(u => now.get(u) !== was.get(u)).length + Math.abs(after - n);
+    console.info('Logseq Plugin: Logseq’s own repair was run, as asked', { marks: first.items.length, backup, changed });
+    return { ok: well.ok, repaired: first.items.length, backup, changed, health: well };
+  } finally { await resume(); }
 }
 async function mend(fix) {
   if (!fix || !UUID.test(String(fix.uuid)) || !/^[\w.-]+\/[\w.?!*+<>=-]+$/.test(String(fix.ident))) throw plain('there is nothing here to mend');
@@ -176,7 +208,7 @@ async function check(source) {
 const maxId = async () => Number((await q('[:find (max ?e) :where [?e :block/uuid]]')).flat()[0]) || 0;
 const fresh = new Map();   // receipt id -> what stops hearing: nothing but the import changed the graph since (Logseq's Undo is the import)
 async function bring(checked, made = checked.made) {
-  if (!made?.map || made.stops.length) throw plain('there is nothing to bring in');
+  if (!made?.map || made.stops.length) throw plain('there is nothing to import');
   const resume = await G.touch.setDown();   // a bullet being written is left first, so its words are in the graph before the import
   let receipt = null;
   try {
@@ -184,10 +216,10 @@ async function bring(checked, made = checked.made) {
     try { await G.touch.ednIn(E.toTransit(made.map)); }
     catch (error) {
       const count = counted(error);
-      if (!count) return { ok: false, words: G.write.refused('It was not brought in', error, '', { quiet: true }), then: 'Nothing was written.', items: [] };
+      if (!count) return { ok: false, words: G.write.refused('It was not imported', error, '', { quiet: true }), then: 'Nothing was changed.', items: [] };
       const items = await told(since), mine = items.filter(item => item.id > before || !item.id);
-      const one = items.length === 1, whose = !items.length ? '' : mine.length === items.length ? (one ? 'It is' : 'They are') + ' in what is coming in.' : mine.length ? '' : (one ? 'It stands' : 'They stand') + ' in this graph already, not in what is coming in.';
-      return { ok: false, words: `Logseq checked the graph as it would stand after, found ${count === 1 ? '1 thing' : count + ' things'} it calls invalid, and wrote nothing.` + (whose ? ' ' + whose : ''), then: items.length ? '' : 'Logseq wrote what it found into its own log in the graph’s folder (db-worker-node, today’s date).', items, ofGraph: items.length > 0 && !mine.length };
+      const one = items.length === 1, whose = !items.length ? '' : mine.length === items.length ? (one ? 'It is' : 'They are') + ' in what you are importing.' : mine.length ? '' : (one ? 'It is' : 'They are') + ' already in this graph, not in what you are importing.';
+      return { ok: false, words: `Logseq found ${count === 1 ? '1 problem' : count + ' problems'} and changed nothing.` + (whose ? ' ' + whose : ''), then: items.length ? '' : 'Logseq wrote what it found into its own log in the graph’s folder (db-worker-node, today’s date).', items, ofGraph: items.length > 0 && !mine.length };
     }
     G.read.forget();
     // What it made: everything with a number past the last one before it.
@@ -229,7 +261,7 @@ async function undo(id) {
   if (fresh.has(id)) {
     fresh.get(id)(); fresh.delete(id);
     await G.write.undo(); await pause(900); G.read.forget();
-    if (!(await standing(all)).size) { await letGo(id); return 'Taken back: all of it is out of the graph again.'; }
+    if (!(await standing(all)).size) { await letGo(id); return 'Undone: everything it added is out of the graph again.'; }
     // the Undo took something else back: put that back, and take the import out piece by piece instead
     await logseq.App.invokeExternalCommand('logseq.editor/redo').catch(() => {}); await pause(600);
   }
@@ -241,7 +273,7 @@ async function undo(id) {
   const kept = [...receipt.tags, ...receipt.props].filter(one => here.has(one.uuid)).map(one => `“${one.title}”`);
   await letGo(id);
   const n = (count, one) => `${count} ${one}${count === 1 ? '' : 's'}`;
-  return [[pages ? `${n(pages, 'page')} sent to Logseq’s Recycle` : '', bullets ? `${n(bullets, 'added bullet')} deleted` : ''].filter(Boolean).join(', ') || 'Nothing of it was left to take back', changed ? `${n(changed, 'bullet')} changed since ${changed === 1 ? 'is' : 'are'} left as ${changed === 1 ? 'it is' : 'they are'}` : '',
+  return [[pages ? `${n(pages, 'page')} sent to Logseq’s Recycle` : '', bullets ? `${n(bullets, 'added bullet')} deleted` : ''].filter(Boolean).join(', ') || 'Nothing of it was left to undo', changed ? `${n(changed, 'bullet')} changed since ${changed === 1 ? 'is' : 'are'} left as ${changed === 1 ? 'it is' : 'they are'}` : '',
     kept.length ? `the tags and properties it made stay (${kept.slice(0, 4).join(', ')}${kept.length > 4 ? ' and ' + (kept.length - 4) + ' more' : ''}): delete them in Ontology if you do not want them` : ''].filter(Boolean).join('; ') + '.';
 }
 async function files(id) {
@@ -254,5 +286,5 @@ async function files(id) {
   }
   return out;
 }
-G.carried = { carry, waiting, dropped, check, health, mend, bring, done, letGo, undo, files, whole: id => fresh.has(id) };
+G.carried = { carry, waiting, dropped, check, health, mend, repair, bring, done, letGo, undo, files, whole: id => fresh.has(id) };
 })();

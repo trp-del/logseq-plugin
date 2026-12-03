@@ -109,6 +109,7 @@
      touch.ednOut(options), touch.ednIn(transit)   an export out of the graph, and one into it, by Logseq's own two calls
      touch.workerLog()        what Logseq's desktop app wrote today into the open graph's own log
      touch.copyFile(from, to) a file copied, never over one that is there: 'copied', 'there' or 'missing'
+     touch.graphBackup(), touch.graphRepair()   Logseq's own backup of the open graph (answers its path), and its own repair
      touch.save(name, text, folder)   a file written where the person picks, in Logseq's folder window (opened at folder); a file
                               of that name is left alone and the next number taken. Answers { path, folder }, or null
      touch.print(html)        a page of the plugin's own handed to the Mac's print window; settles when that closes
@@ -1913,6 +1914,24 @@ async function workerLog() {
   const now = new Date(), two = n => String(n).padStart(2, '0');
   try { const got = await fetch(served(`${folder.replace(/\/$/, '')}/db-worker-node-${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}.log`)); return got.ok ? await got.text() : ''; } catch (error) { return ''; }
 }
+/* A graph Logseq calls invalid, mended by Logseq itself. Its plugin API has no call that takes a mark off a bullet which is not
+   one of its properties, so two things of Logseq's own are asked for (tried in Logseq 2.0.2, 3 December 2026):
+   graphBackup(): the backup Logseq's desktop app makes of the open graph (its db-export, forced), into the graph's own backup
+   folder; answers the file's path, '' where none was made.
+   graphRepair(): the function behind Logseq's "(Dev) Validate current graph" (frontend.handler.common.developer), which
+   mends what it can and says what it found in a notice of its own. ground/imports.js looks first that it has nothing else
+   to do in the graph than what is asked of it. Logseq's Undo does not take it back: the backup is the way back. */
+async function graphBackup() {
+  const apis = host().defaultView.apis, url = String((await logseq.App.getCurrentGraph())?.url || '');
+  if (!apis?.doAction || !url) return '';
+  const got = await apis.doAction(['db-export', url, true]);
+  try { const said = typeof got === 'string' ? G.edn.fromTransit(got) : null; return said?.get?.(G.edn.K('created?')) === true ? String(said.get(G.edn.K('path')) || '') : ''; } catch (error) { return ''; }
+}
+async function graphRepair() {
+  const run = host().defaultView.frontend?.handler?.common?.developer?.validate_db;
+  if (typeof run !== 'function') throw Object.assign(new Error('this Logseq lends no repair'), { plain: true });
+  await run();
+}
 async function copyFile(from, to) {
   const apis = host().defaultView.apis;
   if (!apis?.doAction) throw new Error('this Logseq lends plugins no way to copy a file');
@@ -3319,5 +3338,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { ednOut, ednIn, workerLog, copyFile, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

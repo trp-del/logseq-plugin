@@ -34,13 +34,13 @@ test('text that is not an export is refused in words that say what to do', () =>
 });
 test('a whole graph is never brought into an open graph', () => {
   for (const text of ['{:logseq.db.sqlite.export/graph-format :datoms, :datoms [[1 :block/title "x"]]}', '{:pages-and-blocks [{:page {:block/title "T"}}], :logseq.db.sqlite.export/export-type :graph-human}'])
-    assert.throws(() => I.understand(text), error => error.plain && /whole graph/.test(error.message) && /take the place of everything/.test(error.then));
+    assert.throws(() => I.understand(text), error => error.plain && /whole graph/.test(error.message) && /replace everything in this graph/.test(error.then));
   assert.equal(I.plan(E.read('{:datoms []}'), {}).map, null);
 });
 test('into a graph that has none of it, all of it comes in as it is', () => {
   const made = I.plan(map(TRIP), {});
   assert.deepEqual([made.counts, made.asks.length, made.news.tags], [{ pages: 2, bullets: 4, tags: 1, props: 0 }, 0, ['Travel']]);
-  assert.equal(I.summary(made), 'Brings in 2 pages with 4 bullets and 1 new tag. Nothing that stands in this graph is changed.');
+  assert.equal(I.summary(made), 'Adds 2 pages with 4 bullets and 1 new tag. Nothing already in this graph is changed.');
   assert.ok(out(made).includes(`[[${A}]]`));
 });
 test('a page and a tag that stand under other ids are used as they stand: links point at them, no second one is made', () => {
@@ -61,7 +61,7 @@ test('a page that stands: only the bullets not there yet, after its last one, an
   const entry = made.map.get(K('pages-and-blocks')).find(one => one.get(K('blocks'))?.length);
   assert.equal(E.write(entry.get(K('page'))).trim(), `{:block/uuid #uuid "${here}"}`);
   assert.deepEqual(entry.get(K('blocks')).map(block => [block.get(K('block/title')).slice(0, 14), block.get(K('block/order'))]), [['Book the hotel', 'a5'], ['Plan the route', 'a6']]);
-  assert.equal(I.summary(made), 'Brings in 1 page, 3 bullets more on “Trip notes” and 1 new tag. Nothing that stands in this graph is changed.');
+  assert.equal(I.summary(made), 'Adds 1 page, 3 bullets to “Trip notes” and 1 new tag. Nothing already in this graph is changed.');
   // every bullet there already: nothing is asked, nothing is written for the page
   const all = I.plan(map(TRIP), { ...facts, names: { ...facts.names, 'alex rivera': [page(A, 'Alex Rivera')], travel: [{ kind: 'tag', uuid: TAG, title: 'Travel', ident: 'user.class/Travel-S8T8m_ZQ' }] }, pages: { [here]: { tops: map(TRIP).get(K('pages-and-blocks'))[1].get(K('blocks')).map(block => I.sign(block.get(K('block/title')), (block.get(K('build/children')) || []).map(kid => I.sign(kid.get(K('block/title')))))), last: 'a2' } } });
   assert.deepEqual([all.nothing, all.same, all.map], [true, ['Trip notes'], null]);
@@ -95,7 +95,7 @@ test('a property of the same name that holds another kind of value: brought in a
   const mine = { kind: 'property', uuid: 'cccccccc-0000-4000-8000-000000000001', title: 'Auto-pay', ident: 'user.property/Auto-pay-MINE', type: 'default', many: false, choices: [] };
   const mint = { ident: title => 'user.property/' + title.replace(/\W+/g, '-') + 'NEW', uuid: () => 'dddddddd-0000-4000-8000-000000000001' };
   const apart = I.plan(map(text), { names: { 'auto-pay': [mine] } }, {}, mint);
-  assert.match(apart.asks[0].words, /holds a tick box there and words here/);
+  assert.match(apart.asks[0].words, /exists in both graphs, but it holds a checkbox there and text here/);
   assert.deepEqual([apart.asks[0].chosen, apart.news.props], ['apart', ['Auto-pay (imported)']]);
   assert.ok(out(apart).includes(':user.property/Auto-pay-imported-NEW true') && !out(apart).includes('Auto-pay-MINE') && !out(apart).includes('Auto-pay-O6'));
   const skip = I.plan(map(text), { names: { 'auto-pay': [mine] } }, { 'prop:user.property/Auto-pay-O6': 'skip' }, mint);
@@ -129,7 +129,10 @@ test('what Logseq’s log says of a refused import is read, and said in everyday
     line(' {:entity {:db/id 215, :block/title "a bullet"}, :dispatch-key :block, :errors {:block/properties {0 ["should be a boolean" "should be a boolean"]}, :block/order {"whiteboard-block" ["disallowed key"]}}}]')].join('\n');
   const items = I.logged(log, Date.parse(at));
   assert.deepEqual(items.map(item => [item.id, item.uuid, item.errors]), [[234, B, [{ attr: 'logseq.property/hide?', says: ['disallowed key'] }]], [215, '', [{ attr: 'block/properties', says: ['should be a boolean'] }]]]);
-  assert.deepEqual(I.explain(items[0], { 'logseq.property/hide?': 'Hide?' }), { words: 'The bullet “odd one” holds “Hide?”, which a bullet may not hold.', fix: { uuid: B, ident: 'logseq.property/hide?', name: 'Hide?' } });
-  assert.deepEqual(I.explain(items[1]), { words: 'The bullet “a bullet” holds a value under one of its properties that the property does not take (Logseq says: should be a boolean).', fix: null });
+  assert.deepEqual(I.explain(items[0], { 'logseq.property/hide?': 'Hide?' }), { words: 'The bullet “odd one” has “Hide?” set on it, which Logseq does not allow on a bullet.', fix: { uuid: B, ident: 'logseq.property/hide?', name: 'Hide?' }, leftover: false });
+  assert.deepEqual(I.explain(items[1]), { words: 'The bullet “a bullet” has a property value of the wrong kind (Logseq says: should be a boolean).', fix: null, leftover: false });
+  // the mark Logseq itself leaves on the first line of pasted text: said by the bullet's words alone, and marked as one its own repair takes off
+  const pasted = I.logged([`${at} [stdio] [console.error] Imported EDN has 1 validation error(s)`, line(`[{:entity {:db/id 240, :block/uuid #uuid "${B}", :block/title "**The short version:** you cannot get it back"}, :dispatch-key :block, :errors {:block/pre-block? {"normal-block" ["disallowed key"], "whiteboard-block" ["disallowed key"]}, :block/order {"whiteboard-block" ["disallowed key"]}}}]`)].join('\n'), Date.parse(at));
+  assert.deepEqual(I.explain(pasted[0]), { words: '“**The short version:** you cannot get it back”', fix: null, leftover: true });
   assert.deepEqual(I.logged(log, Date.parse(at) + 60000), []);   // said before the import asked about: not this one's
 });

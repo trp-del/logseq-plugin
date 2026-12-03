@@ -363,6 +363,23 @@ const CHECKS = [
       && ill.ok === false && ill.count === 1 && /“three”/.test(item?.words || '') && !!item?.fix && well.ok === true;
     return ok || JSON.stringify({ a: a.ok, again: again.made.nothing, b: b.ok, now, whole, ill, well });
   })],
+  ['text pasted as a paragraph and a list leaves Logseq’s hidden mark on its first bullet, which has every import refused; Repair backs the graph up, takes the mark off and leaves the words as they were', async (page, frame) => {
+    const name = 'Paste check ' + Date.now().toString(36), q = s => page.evaluate(s => window.logseq.api.datascript_query(s), s);
+    const made = await page.evaluate(async t => (await window.logseq.api.create_page(t, {}, { redirect: false })).uuid, name);
+    await page.evaluate(u => window.logseq.api.push_state('page', { name: u }), made); await sleep(1500);
+    const blk = await page.evaluate(async u => (await window.logseq.api.append_block_in_page(u, '')).uuid, made);
+    await page.evaluate(u => window.logseq.api.edit_block(u), blk); await sleep(500);
+    await page.evaluate(() => navigator.clipboard.writeText('**The short version:** a first paragraph.\n\n- point one\n- point two'));
+    await page.keyboard.press('Control+v'); await sleep(1500); await page.keyboard.press('Escape'); await sleep(500);
+    const words = async () => (await q(`[:find ?t :where [?p :block/title "${name}"] [?b :block/page ?p] [?b :block/title ?t]]`)).flat().sort().join('|');
+    const marked = (await q('[:find ?b :where [?b :block/pre-block? _]]')).length, before = await words();
+    const ill = await frame().evaluate(() => PluginDoor.carried.health());
+    const got = await frame().evaluate(() => PluginDoor.carried.repair().catch(error => ({ threw: String(error.message) })));
+    const left = (await q('[:find ?b :where [?b :block/pre-block? _]]')).length, after = await words();
+    await page.evaluate(u => window.logseq.api.delete_page(u), made); await sleep(500);
+    const ok = marked >= 1 && ill.ok === false && ill.items.length === marked && ill.items.every(item => item.leftover) && got.ok === true && got.repaired === marked && !!got.backup && got.changed === 0 && left === 0 && after === before;
+    return ok || JSON.stringify({ marked, ill, got, left, same: after === before });
+  }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
 async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in

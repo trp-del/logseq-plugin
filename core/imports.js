@@ -31,7 +31,9 @@
      after(last, n)             n places in a page's order after the place last, as Logseq writes them
      logged(text, since)        what Logseq's own log says of an import it refused: [{ id, uuid, title, kind, errors:
                                 [{ attr, says }] }], [] where it says nothing since that moment (ms)
-     explain(item, names)       one of those in everyday words: { words, fix: { uuid, ident, name } | null } */
+     explain(item, names)       one of those in everyday words: { words, fix: { uuid, ident, name } | null, leftover };
+                                leftover: all that is wrong with it is a mark Logseq itself left there (LEFTOVER), which
+                                Logseq's own repair takes off */
 (function (root) {
 const E = typeof module !== 'undefined' && module.exports ? require('./edn.js') : root.PluginDoor.edn;
 const { K, U, isK, isU, isMap, isSet } = E;
@@ -50,7 +52,7 @@ const keyEnding = (map, end) => { for (const key of map.keys()) if (isK(key) && 
 const refTo = value => Array.isArray(value) && value.length === 2 && value[0] === k.uuid && isU(value[1]) ? value[1].u : '';
 const pageIn = value => Array.isArray(value) && value.length === 2 && value[0] === k.inPage && isMap(value[1]) ? value[1] : null;
 const listOf = value => Array.isArray(value) ? value : isSet(value) ? value.items : [];
-const TYPES = { default: 'words', number: 'a number', date: 'a day', datetime: 'a day and a time', checkbox: 'a tick box', node: 'a node', url: 'a web address', asset: 'a file' };
+const TYPES = { default: 'text', number: 'a number', date: 'a date', datetime: 'a date and time', checkbox: 'a checkbox', node: 'a link to a page', url: 'a web address', asset: 'a file' };
 const typeWord = type => TYPES[type] || type || 'something else';
 
 function shape(map) {
@@ -67,11 +69,11 @@ function understand(text) {
   try { map = E.read(text); }
   catch (error) {
     if (!error?.plain) throw error;
-    if (error.empty) throw plain('There is nothing here to bring in.', 'Copy a page in the other graph first, or paste an export here.');
-    throw plain('This is not an export Logseq wrote: ' + error.message + '.', error.cut ? 'It looks cut off. Copy the whole export again.' : 'Copy the export again, all of it and nothing else.');
+    if (error.empty) throw plain('There is nothing here to import.', 'Copy a page in the other graph first, or paste an export here.');
+    throw plain('This is not a Logseq export: ' + error.message + '.', error.cut ? 'It looks cut off. Copy the whole export again.' : 'Copy the export again, all of it and nothing else.');
   }
   const is = shape(map);
-  if (is === 'graph') throw plain('This is a whole graph, not a page.', 'Brought into an open graph it would take the place of everything in it, so it is not brought in here. To open it as a graph of its own, use Logseq’s own Import, which makes a new graph from it. To bring over a part, copy that page in the other graph.');
+  if (is === 'graph') throw plain('This is a whole graph, not a page.', 'Importing it here would replace everything in this graph, so it is not imported. To open it as its own graph, use Logseq’s Import, which makes a new graph from it. To import one page, copy that page in the other graph.');
   if (is === 'none') throw plain(isMap(map) ? 'This holds no pages, tags or properties.' : 'This is not an export: it is not a list of pages, tags and properties.', 'Copy a page in the other graph, or use Logseq’s “Export page EDN data” there.');
   return { map, shape: is };
 }
@@ -137,7 +139,7 @@ const MINT = {
 function plan(given, facts = {}, choices = {}, mint = MINT) {
   const out = { stops: [], asks: [], news: { pages: [], tags: [], props: [], named: [], days: [] }, adds: [], same: [], used: { tags: [], props: [] }, lost: [], broken: [], files: [], copies: 0, left: 0, counts: { pages: 0, bullets: 0, tags: 0, props: 0 }, map: null, nothing: false };
   const is = shape(given);
-  if (is === 'graph') { out.stops.push({ words: 'This is a whole graph, not a page.', then: 'Brought into an open graph it would take the place of everything in it, so it is not brought in here.' }); return out; }
+  if (is === 'graph') { out.stops.push({ words: 'This is a whole graph, not a page.', then: 'Importing it here would replace everything in this graph, so it is not imported.' }); return out; }
   if (is === 'none') { out.stops.push({ words: 'This holds no pages, tags or properties.', then: 'Copy a page in the other graph first.' }); return out; }
   const idents = facts.idents || {}, standing = facts.uuids || {}, byName = facts.names || {}, days = facts.days || {}, pagesHere = facts.pages || {}, source = facts.source || '';
   const stands = uuid => !!uuid && !!standing[uuid];
@@ -172,10 +174,10 @@ function plan(given, facts = {}, choices = {}, mint = MINT) {
   const fits = (def, found) => {
     const typeKey = typeKeyOf(def), type = isK(def.get(typeKey)) ? def.get(typeKey).k : 'default', many = def.get(k.many) === MANY;
     if (type !== (found.type || 'default')) return 'it holds ' + typeWord(type) + ' there and ' + typeWord(found.type || 'default') + ' here';
-    if (many && !found.many) return 'it takes several values there and one here';
+    if (many && !found.many) return 'it takes several values there and only one here';
     const theirs = listOf(def.get(k.closed)).filter(isMap), mine = found.choices || [];
-    if (theirs.length && !mine.length) return 'it has set choices there and none here';
-    if (!theirs.length && mine.length) return 'it has set choices here and none there';
+    if (theirs.length && !mine.length) return 'it has a fixed list of choices there and none here';
+    if (!theirs.length && mine.length) return 'it has a fixed list of choices here and none there';
     const missing = theirs.map(one => one.get(k.value)).filter(value => !mine.some(own => String(own.value) === String(value)));
     return missing.length ? some(quoted(missing.map(String))) + (missing.length === 1 ? ' is' : ' are') + ' not among its choices here' : '';
   };
@@ -198,8 +200,8 @@ function plan(given, facts = {}, choices = {}, mint = MINT) {
       const names = aparts(title), again = names.map(name => named(name, ['property'])).find(one => one && !fits(def, one));
       const free = names.find(name => !(byName[low(name)] || []).length) || names[names.length - 1];
       const askKey = 'prop:' + key.k, chosen = choices[askKey] === 'skip' ? 'skip' : 'apart';
-      out.asks.push({ key: askKey, kind: 'property', title, words: '“' + title + '” is a property here too, and ' + why + '.', chosen,
-        choices: [{ key: 'apart', word: again ? 'Use “' + again.title + '”' : 'Bring it in as “' + free + '”', note: again ? 'An earlier import made that property; its values go there.' : 'A property of its own. “' + title + '” here stays as it is.' }, { key: 'skip', word: 'Leave its values out', note: 'What stands under it in the other graph is not brought in.' }] });
+      out.asks.push({ key: askKey, kind: 'property', title, words: 'The property “' + title + '” exists in both graphs, but ' + why + '.', chosen,
+        choices: [{ key: 'apart', word: again ? 'Use “' + again.title + '”' : 'Import it as a separate property, “' + free + '”', note: again ? 'An earlier import made that property; these values go there.' : '“' + title + '” in this graph is not changed.' }, { key: 'skip', word: 'Skip its values', note: 'Its values are not imported. Everything else is.' }] });
       if (chosen === 'skip') { dropped.add(key); continue; }
       if (again) { use(key, def, again); out.used.props.push({ title: again.title, was: title }); continue; }
       const made = K(mint.ident(free));
@@ -281,14 +283,14 @@ function plan(given, facts = {}, choices = {}, mint = MINT) {
       const here = pagesHere[found.uuid] || { tops: [], last: '' }, has = new Set(here.tops || []);
       const fresh = blocks.filter(block => !has.has(signOf(block)));
       if (blocks.length && !fresh.length) { out.same.push(called); continue; }
-      const what = isDay ? 'The journal day ' + called + ' stands here' : found.kind === 'tag' ? '“' + called + '” is a tag here' : found.kind === 'property' ? '“' + called + '” is a property here' : '“' + called + '” stands here already';
+      const what = isDay ? 'The journal day ' + called + ' is already in this graph' : found.kind === 'tag' ? '“' + called + '” is a tag in this graph' : found.kind === 'property' ? '“' + called + '” is a property in this graph' : 'The page “' + called + '” is already in this graph';
       const can = [];
-      if (fresh.length) can.push({ key: 'add', word: fresh.length === blocks.length ? 'Add its ' + n(fresh.length, 'bullet') + ' to it' : 'Add the ' + n(fresh.length, 'bullet') + ' that ' + (fresh.length === 1 ? 'is' : 'are') + ' not there yet', note: 'After what is on the page. Nothing on it is changed' + (one.hasMore ? ', its tags and properties neither' : '') + '.' });
+      if (fresh.length) can.push({ key: 'add', word: fresh.length === blocks.length ? 'Add the ' + n(fresh.length, 'bullet') + ' to that page' : 'Add only the ' + n(fresh.length, 'bullet') + ' it does not have yet', note: 'They go at the end of the page. Nothing on the page is changed' + (one.hasMore ? ', and neither are its tags or properties' : '') + '.' });
       const free = besides(title, source).find(name => !(byName[low(name)] || []).length);
-      if (!isDay && found.kind === 'page' && title && free) can.push({ key: 'beside', word: 'Bring it in beside it, as “' + free + '”', note: 'A second page. The one here stays as it is.' });
-      can.push({ key: 'skip', word: 'Leave it out', note: 'The page here stays as it is.' });
+      if (!isDay && found.kind === 'page' && title && free) can.push({ key: 'beside', word: 'Import it as a separate page, “' + free + '”', note: 'A second page is made. The page already here is not changed.' });
+      can.push({ key: 'skip', word: 'Skip this page', note: 'The page already here is not changed.' });
       const chosen = can.some(c => c.key === choices[one.key]) ? choices[one.key] : fresh.length ? 'add' : 'skip';
-      const tail = fresh.length && fresh.length < blocks.length ? ' ' + n(blocks.length - fresh.length, 'bullet') + ' of it ' + (blocks.length - fresh.length === 1 ? 'is' : 'are') + ' on it already.' : !blocks.length ? ' An import does not change its tags or properties.' : '';
+      const tail = fresh.length && fresh.length < blocks.length ? ' It already has ' + (blocks.length - fresh.length) + ' of the ' + n(blocks.length, 'bullet') + '.' : !blocks.length ? ' An import never changes a page’s tags or properties.' : '';
       out.asks.push({ key: one.key, kind: 'page', title: called, words: what + '.' + tail, chosen, choices: can });
       if (chosen !== 'add') continue;
       const places = here.last ? after(here.last, fresh.length) : [];
@@ -317,7 +319,7 @@ function plan(given, facts = {}, choices = {}, mint = MINT) {
   const final = new Map([[k.pages, pagesOut], [k.classes, classesNow], [k.props, propsNow]]);
   const undescribed = new Set();
   walk(pagesOut, value => { if (!isMap(value)) return; for (const tag of listOf(value.get(k.tags))) if (ours(tag) && !classesNow.has(tag)) undescribed.add(tag.name); if (isMap(value.get(k.values))) for (const key of value.get(k.values).keys()) if (ours(key) && !propsNow.has(key)) undescribed.add(key.name); });
-  if (undescribed.size) out.stops.push({ words: 'It names ' + some(quoted([...undescribed])) + ' without saying what ' + (undescribed.size === 1 ? 'it is' : 'they are') + '.', then: 'A part of the export is missing. Export the page again in the other graph.' });
+  if (undescribed.size) out.stops.push({ words: 'It uses ' + some(quoted([...undescribed])) + ' without describing ' + (undescribed.size === 1 ? 'it' : 'them') + '.', then: 'Part of the export is missing. Export the page again in the other graph.' });
   // A value pointing at what is in neither graph would have the whole import refused: it is left out, and said.
   walk(final, value => { if (isMap(value)) { if (isU(value.get(k.uuid))) defined.add(value.get(k.uuid).u); if (isU(value.get(k.choiceId))) defined.add(value.get(k.choiceId).u); } });
   const known = uuid => defined.has(uuid) || stands(uuid);
@@ -344,15 +346,12 @@ function plan(given, facts = {}, choices = {}, mint = MINT) {
 }
 
 function summary(made, done = false) {
-  if (made.stops.length) return 'This cannot be brought in.';
-  if (made.nothing) return made.same.length || made.asks.length ? 'There is nothing to bring in: what it holds is in this graph already, or is left out.' : 'There is nothing in it to bring in.';
+  if (made.stops.length) return 'This cannot be imported.';
+  if (made.nothing) return made.same.length || made.asks.length ? 'There is nothing to import: all of it is already in this graph, or you chose to skip it.' : 'There is nothing in it to import.';
   const c = made.counts, added = made.adds.reduce((sum, one) => sum + one.bullets, 0), fresh = c.bullets - added;
-  const onto = made.adds.length === 1 ? '“' + made.adds[0].title + '”' : n(made.adds.length, 'page') + ' that stand here';
-  const others = [c.pages ? n(c.pages, 'page') + (fresh ? ' with ' + n(fresh, 'bullet') : '') : '', c.tags ? n(c.tags, 'new tag') : '', c.props ? n(c.props, 'new property', 'new properties') : ''].filter(Boolean);
-  const tail = done ? '' : ' Nothing that stands in this graph is changed.';
-  if (!others.length) return (done ? 'Added ' : 'Adds ') + n(added, 'bullet') + ' to ' + onto + '.' + tail;
-  const parts = made.adds.length ? [others[0], n(added, 'bullet') + ' more on ' + onto, ...others.slice(1)] : others;
-  return (done ? 'Brought in ' : 'Brings in ') + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]) + '.' + tail;
+  const onto = made.adds.length === 1 ? '“' + made.adds[0].title + '”' : n(made.adds.length, 'page') + ' already here';
+  const parts = [c.pages ? n(c.pages, 'page') + (fresh ? ' with ' + n(fresh, 'bullet') : '') : '', made.adds.length ? n(added, 'bullet') + ' to ' + onto : '', c.tags ? n(c.tags, 'new tag') : '', c.props ? n(c.props, 'new property', 'new properties') : ''].filter(Boolean);
+  return (done ? 'Added ' : 'Adds ') + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]) + '.' + (done ? '' : ' Nothing already in this graph is changed.');
 }
 
 /* Logseq's desktop app keeps a log for each graph, and writes there what it found when it refused an import: the line
@@ -387,19 +386,25 @@ function logged(text, since = 0) {
   });
 }
 const KINDS = { block: 'bullet', 'normal-page': 'page', page: 'page', journal: 'journal day', class: 'tag', property: 'property', 'property-value-block': 'value', 'closed-value-block': 'choice', 'whiteboard-page': 'whiteboard', 'asset-block': 'file' };
+/* A mark Logseq itself leaves on a bullet and then calls invalid (tried in Logseq 2.0.2, 3 December 2026: text pasted into a
+   bullet that begins with a paragraph and goes on with a list or a heading leaves its first bullet marked pre-block?, a mark
+   of the older file graphs that the newer ones no longer allow). It shows nowhere and does nothing; Logseq's own repair takes
+   it off and leaves the bullet as it reads. */
+const LEFTOVER = new Set(['block/pre-block?']);
 function explain(item, names = {}) {
-  const kind = KINDS[item.kind] || 'node', an = /^[aeiou]/.test(kind) ? 'an' : 'a';
-  const called = item.title ? 'The ' + kind + ' “' + (item.title.length > 60 ? item.title.slice(0, 59) + '…' : item.title) + '”' : (an === 'an' ? 'An ' : 'A ') + kind + ' with no words';
+  const kind = KINDS[item.kind] || 'item', short = item.title.length > 60 ? item.title.slice(0, 59) + '…' : item.title;
+  const called = item.title ? 'The ' + kind + ' “' + short + '”' : 'A ' + kind + ' with no text';
   const nameOf = attr => names[attr] || attr.replace(/^.*\//, '').replace(/[-_]/g, ' ');
+  if (item.errors.length && item.errors.every(error => LEFTOVER.has(error.attr) && error.says.includes('disallowed key'))) return { words: item.title ? '“' + short + '”' : 'A ' + kind + ' with no text', fix: null, leftover: true };
   const parts = [];
   let fix = null;
   for (const { attr, says } of item.errors) {
-    if (says.includes('disallowed key')) { parts.push('holds “' + nameOf(attr) + '”, which ' + an + ' ' + kind + ' may not hold'); if (!fix && item.uuid && /property/.test(attr.split('/')[0])) fix = { uuid: item.uuid, ident: attr, name: nameOf(attr) }; }
-    else if (says.includes('missing required key')) parts.push('has no ' + nameOf(attr));
-    else if (/\/properties$/.test(attr)) parts.push('holds a value under one of its properties that the property does not take' + (says.length ? ' (Logseq says: ' + says.join('; ') + ')' : ''));
-    else parts.push('holds something under “' + nameOf(attr) + '” that Logseq does not take there' + (says.length ? ' (it says: ' + says.join('; ') + ')' : ''));
+    if (says.includes('disallowed key')) { parts.push('has “' + nameOf(attr) + '” set on it, which Logseq does not allow on a ' + kind); if (!fix && item.uuid && /property/.test(attr.split('/')[0])) fix = { uuid: item.uuid, ident: attr, name: nameOf(attr) }; }
+    else if (says.includes('missing required key')) parts.push('is missing its ' + nameOf(attr));
+    else if (/\/properties$/.test(attr)) parts.push('has a property value of the wrong kind' + (says.length ? ' (Logseq says: ' + says.join('; ') + ')' : ''));
+    else parts.push('has something under “' + nameOf(attr) + '” that Logseq does not accept' + (says.length ? ' (it says: ' + says.join('; ') + ')' : ''));
   }
-  return { words: called + ' ' + (parts.length ? parts.join(', and ') : 'is not as Logseq expects it') + '.', fix };
+  return { words: called + ' ' + (parts.length ? parts.join(', and ') : 'is not as Logseq expects') + '.', fix, leftover: false };
 }
 
 const api = { shape, understand, wants, plan, summary, sign, after, logged, explain, typeWord, MINT };
