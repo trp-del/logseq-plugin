@@ -103,7 +103,58 @@ function marks(text, words) {
   for (const one of found) if (one[0] >= end) { out.push(one); end = one[0] + one[1]; }
   return out;
 }
-const api = { tokens, kinds, narrow, rank, choices, holds, kindsAmong, within, taken, marks };
+
+/* How well a node answers the words typed, as a number, and where it answered (the owner, 2 December 2026: Search "in terms of
+   how results are shown, it is very bad": "tadi" put Padia, Lenz and Gemcitabine beside Ravikanth R Tadi).
+     score(node, words) -> { score, where: 'name' | 'text' | 'value' | 'slip' | 'loose', value? }
+       a page's name: exact 100, starts with the words 90, every word a whole word of it 80, every word begins one of its words 55
+       a line's words: every word a whole word 60, every word begins one of its words 50, inside a word 40
+       a value it holds (where its own words lack a word): a whole word 70, a beginning 45 (value: the value that answered)
+       a word typed with one slip, six letters or more: 30; anything else Logseq's own search gave: 10
+     ranked(nodes, words) -> the nodes, each with score, where, why ([value] where a value answered), best first: score, then a
+       page before a line, then the order they came in. LIKELY (30): what scores under it is less likely, shown apart. */
+const LIKELY = 30;
+const SLIP = typeof module !== 'undefined' && module.exports ? require('./extract.js').slips : (root.PluginDoor.extract || {}).slips;
+const wordsOf = text => String(text == null ? '' : text).toLowerCase().split(/[^a-z0-9\u00c0-\uffff]+/).filter(Boolean);
+function score(node, words) {
+  const want = tokens(words);
+  if (!want.length) return { score: 0, where: 'loose' };
+  const own = String(node.words || '').toLowerCase().replace(/\s+/g, ' ').trim(), parts = wordsOf(own), whole = want.join(' ');
+  const wholeWord = w => parts.includes(w), begins = w => parts.some(p => p.startsWith(w)), inside = w => own.includes(w);
+  if (want.every(inside)) {
+    if (node.isPage) {
+      if (own === whole) return { score: 100, where: 'name' };
+      if (own.startsWith(whole)) return { score: 90, where: 'name' };
+      if (want.every(wholeWord)) return { score: 80, where: 'name' };
+      if (want.every(begins)) return { score: 55, where: 'name' };
+      return { score: 40, where: 'name' };
+    }
+    if (want.every(wholeWord)) return { score: 60, where: 'text' };
+    if (want.every(begins)) return { score: 50, where: 'text' };
+    return { score: 40, where: 'text' };
+  }
+  const values = (node.values || []).map(String);
+  const inValue = (w, test) => values.find(v => test(wordsOf(v), w));
+  const lacking = want.filter(w => !inside(w));
+  // a word typed with marks in it (EV-301) is matched as written, at a word's edge: "ev-301" is whole in EV-301-778
+  const edge = w => new RegExp('(^|[^a-z0-9\u00c0-\uffff])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9\u00c0-\uffff]|$)');
+  const wholeIn = lacking.map(w => values.find(v => edge(w).test(v.toLowerCase()))), beginIn = lacking.map(w => inValue(w, (ps, x) => ps.some(p => p.startsWith(x))) || values.find(v => v.toLowerCase().includes(w)));
+  if (wholeIn.every(Boolean)) return { score: 70, where: 'value', value: wholeIn[0] };
+  if (beginIn.every(Boolean)) return { score: 45, where: 'value', value: beginIn[0] };
+  if (SLIP && want.every(w => inside(w) || (w.length >= 6 && parts.some(p => SLIP(p, w) <= 1)))) return { score: 30, where: 'slip' };
+  return { score: 10, where: 'loose' };
+}
+function ranked(nodes, words) {
+  const seen = new Set(), out = [];
+  (nodes || []).forEach((node, at) => {
+    if (!node || seen.has(node.uuid)) return;
+    seen.add(node.uuid);
+    const got = score(node, words);
+    out.push({ ...node, score: got.score, where: got.where, why: got.value ? [got.value] : (node.why || []), at });
+  });
+  return out.sort((a, b) => b.score - a.score || (b.isPage ? 1 : 0) - (a.isPage ? 1 : 0) || a.at - b.at).map(({ at, ...node }) => node);
+}
+const api = { tokens, kinds, narrow, rank, choices, holds, kindsAmong, within, taken, marks, score, ranked, LIKELY };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).search = api;
 })(typeof window !== 'undefined' ? window : globalThis);

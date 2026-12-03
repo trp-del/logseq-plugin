@@ -77,7 +77,16 @@ G.part({
 .lk-search-pop.lk-search > .lk-add { margin: 0 0 4px; padding: 4px 14px 10px; border-bottom: 1px solid var(--lk-hair); }
 .lk-search-pop.lk-search .lk-add > .lk-field { padding: 2px 0; font-size: 1.18em; border: 0; box-shadow: none; background: none; }
 .lk-search-pop .lk-rel { padding-top: 6px; }
+/* Two edges in the pop-up (the owner, 2 December 2026, the measured review): what is typed starts where the found lines' words
+   start, and a group's name, the line saying nothing was found and the keys start where the lines' marks do. The keys stand at
+   the box's foot, the room the box keeps (it does not jump while words are typed) above them. */
+.lk-search-pop.lk-search > .lk-add { padding-left: 26px; }   /* typed words at 38 from the box's edge, where a found line's words start (measured) */
+.lk-search-pop .lk-list-head { padding-left: 8px; }   /* a group's name at 22, where a line's mark starts */
+.lk-search-pop .lk-search-none { padding-left: 10px; }   /* at 22 */
+.lk-search-pop.lk-search > .lk-search-hint { margin-top: auto !important; padding-left: 10px; }   /* at 22, at the box's foot */
+.lk-search-pop .lk-row > .lk-line { min-height: var(--lk-line-h) !important; padding-top: 2px !important; padding-bottom: 2px !important; }   /* 28 high, as a menu's line */
 .lk-search .lk-row > .lk-line { border-radius: var(--lk-corner, 6px); }
+.lk-search:not(.lk-search-pop) .lk-row > .lk-line .lk-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }   /* a found line two lines at most in the sidebar's width: its kind and where it matched stay in sight */
 .lk-search .lk-row > .lk-line.lk-cur { background: color-mix(in srgb, var(--lk-text) 6%, transparent); }
 .lk-search .lk-cmd-mark { flex: none; margin-right: 6px; color: var(--lk-quiet); font-size: var(--lk-line-size, 15px); line-height: 1; }
 .lk-search .lk-cmds { max-height: 420px; overflow-y: auto; margin-top: 4px; }
@@ -88,8 +97,8 @@ G.part({
 .lk-search-pop .lk-row > .lk-line { padding-top: 4px; padding-bottom: 4px; }
 .lk-search.lk-busy .lk-rel { opacity: .55; transition: opacity .12s .15s; }
 .lk-search .lk-search-make { color: var(--lk-quiet); }
-.lk-search .lk-search-hint { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; padding: 8px 8px 0; border-top: 1px solid var(--lk-hair); color: var(--lk-off); font-size: var(--lk-small); }
-.lk-search .lk-search-hint .lk-key, .lk-search .lk-search-make .lk-key { margin-right: 3px; color: var(--lk-quiet); }
+.lk-search .lk-search-hint { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; padding: 8px 8px 0; border-top: 1px solid var(--lk-hair); color: var(--lk-off); font-weight: 400; font-size: var(--lk-label); letter-spacing: .01em; }
+.lk-search .lk-search-hint .lk-key, .lk-search .lk-search-make .lk-key { margin-right: 3px; color: color-mix(in srgb, var(--lk-text) 46%, transparent); font-size: var(--lk-label); font-weight: 400; letter-spacing: 0; }   /* a hint, very quiet (the owner, 2 December 2026): what it does at 56% (4.6:1), its key a mark at 46% (3.3:1, as an icon needs) */
 /* What a node is, in the mark before its words (look.js, data-lk-kind): a page the diamond, a tag the #, a property the P; a line keeps its bullet. */
 .lk-search .lk-bul[data-lk-kind]::before { width: var(--lk-mark-box); height: var(--lk-mark-box); border-radius: 0; background: var(--lk-off); opacity: 1; box-shadow: none; -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; }`);
     // The key set in the plugin's settings (mod+shift+k at first), through Logseq's own keys, so the key sheet and the corner's list show it.
@@ -98,7 +107,7 @@ G.part({
     const told = text => `<span class="lk-key">${text}</span>`;   // a key told as the plugin tells one: faint, small, no box (look.js)
     const caps = combo => combo.split('+').map(part => mac ? ({ mod: '⌘', shift: '⇧', alt: '⌥' }[part] || part.toUpperCase()) : ({ mod: 'Ctrl', shift: 'Shift', alt: 'Alt' }[part] || (part.length === 1 ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1))));
     const hint = asked ? told(caps(asked).join(mac ? '' : '+')) : '';
-    const journalKey = mac ? '⌘' : 'Ctrl', pageKey = mac ? '⌥' : 'Alt';
+    const journalKey = mac ? '⌘' : '⌃', pageKey = '⌥';   // the keys as the Mac draws them, everywhere (the owner, 2 December 2026)
     const boxes = new Set();   // every drawn Search (the sidebar's section; one at a time in practice)
     const plain = async nodes => { const names = await G.read.names(nodes.flatMap(node => G.words.named(node.words))); return nodes.map(node => ({ ...node, plain: G.words.plain(node.words, names) })); };
     // A kind's nodes with what each holds, read once a kind is taken and kept until the graph changes.
@@ -121,7 +130,7 @@ G.part({
       const quick = mode === 'quick';   // Cmd-K: words only, a short flat list; the sidebar's Search does the rest
       const doc = holder.ownerDocument, win = doc.defaultView;
       holder.classList.add('lk-search');
-      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words</div><div class="lk-rel"></div>' + (quick ? `<div class="lk-search-hint"><span>${told('Space')} commands</span><span>${told(mac ? '⇧' : 'Shift')} in sidebar</span><span>${told(journalKey)} to journal</span><span>${told(pageKey)} new page</span>${hint ? `<span>${hint} full search in the sidebar</span>` : ''}</div>` : '');
+      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words</div><div class="lk-rel"></div>' + (quick ? `<div class="lk-search-hint"><span>${told('␣')} commands</span><span>${told('⇧')} in sidebar</span><span>${told(journalKey)} to journal</span><span>${told(pageKey)} new page</span>${hint ? `<span>${hint} full search in the sidebar</span>` : ''}</div>` : '');
       const field = holder.querySelector('.lk-field'), piecesEl = holder.querySelector('.lk-search-pieces'), readEl = holder.querySelector('.lk-search-read'),
         timeEl = holder.querySelector('.lk-time'), choicesEl = holder.querySelector('.lk-search-choices'), noneEl = holder.querySelector('.lk-search-none'), rel = holder.querySelector('.lk-rel');
       const box = { quick, at: 0, busy: 0, holder, field, sentence: false, picks: [], text: '', more: new Set(), lit: null, choices: [], timer: 0, turn: 0, asked: '', upTo: new Map() };
@@ -205,6 +214,10 @@ G.part({
         return lines;
       };
       const groupsOf = (rows, near = []) => {
+        if (!quick && !tagOf() && !box.sentence && rows.length && rows[0].score != null) {   // plain words: one ranked list; what Logseq found loosely is left out (the owner, 2 December 2026: no "Less likely")
+          const likely = rows.filter(row => row.score >= S.LIKELY);
+          return likely.length ? [{ key: 'search:found', kind: 'group', name: '', tag: '', rows: likely, waits: rows.waits || 0 }] : [];
+        }
         if (quick || tagOf() || box.sentence) return [...(rows.length ? [{ key: 'search:found', kind: 'group', name: '', tag: '', rows, waits: rows.waits || 0 }] : []), ...(near.length ? [{ key: 'search:near', kind: 'group', name: 'Near', tag: '', rows: near, waits: near.waits || 0 }] : [])];
         const groups = new Map();
         for (const row of rows) { const name = row.tag || (row.isPage ? 'Pages' : 'Lines'); if (!groups.has(name)) groups.set(name, []); groups.get(name).push(row); }
@@ -223,12 +236,17 @@ G.part({
       const searched = async words => {
         const nodes = await plain(await G.read.search(words, 80)), values = await G.read.values(nodes.map(node => node.id));
         const all = nodes.map(node => ({ ...node, values: values.get(node.id) || [], shown: node.words, words: node.plain }));
-        const own = S.rank(all, words), seen = new Set(own.map(node => node.uuid));
-        const through = S.narrow(all.filter(node => !seen.has(node.uuid)), words).filter(node => node.why.length);
-        for (const node of through) seen.add(node.uuid);
-        // Then the rest of Logseq's own answers, as Find gave them (the owner's choice, 26 November 2026), last, each node once.
-        const rest = all.filter(node => !seen.has(node.uuid) && seen.add(node.uuid));
-        return [...own, ...through, ...rest].map(node => ({ ...node, words: node.shown }));
+        // One ranked list (core/search.js ranked; the owner, 2 December 2026): a page named so first, then a name that starts so, a
+        // whole word, a value that holds it (said after the words), a line's words; what scores under S.LIKELY is less likely.
+        // A node another points at through a property is found through it (the owner, 2 December 2026: "does this pick up nodes and
+        // property values?"): the bills Charged by Bright Utilities come with Bright Utilities, the name said after their words.
+        const named = S.ranked(all, words).filter(node => node.score >= 80).slice(0, 5), seen = new Set(all.map(node => node.id)), through = [];
+        const holders = named.length ? [...new Set((await G.read.holdersOfMany(named.map(node => node.id))).map(([holder]) => holder))].filter(id => !seen.has(id)).slice(0, 40) : [];
+        if (holders.length) {
+          const found = await plain([...(await G.read.describe(holders)).values()]), held = await G.read.values(found.map(one => one.id));
+          for (const one of found) through.push({ ...one, values: held.get(one.id) || [], shown: one.words, words: one.plain });
+        }
+        return S.ranked([...all, ...through], words).map(node => ({ ...node, words: node.shown }));
       };
       const readPieces = async () => {
         const text = box.text.trim(), tag = tagOf(), rest = box.picks.filter(pick => pick.kind !== 'tag'), want = S.tokens(text);
@@ -243,8 +261,8 @@ G.part({
         }
         if (quick) {   // the quick Search: Logseq's own answer, the nodes that hold the words in their own words, best first, a few
           if (!text) return { rows: await placed((await G.read.recent(8)).filter(Boolean), true), recent: true };
-          const found = await plain(await G.read.search(text, 40));
-          return { rows: await placed(S.rank(found.map(node => ({ ...node, shown: node.words, words: node.plain })), text).slice(0, QUICK).map(node => ({ ...node, words: node.shown })), true) };
+          // ranked as the sidebar's Search is, values and the nodes that point at a node named so among them (the owner, 2 December 2026)
+          return { rows: await placed((await searched(text)).filter(node => node.score >= S.LIKELY).slice(0, QUICK), true) };
         }
         const { tags, counts } = await kindCounts();
         if (!text) {
@@ -254,10 +272,10 @@ G.part({
           const recent = (await G.read.recent(8)).filter(Boolean);
           return { rows: await placed(recent, true), recent: true };
         }
-        const found = await searched(text), spelled = S.kinds(tags, text), among = S.kindsAmong(found), titled = new Map([...tags.values()].map(one => [one.title, one]));
+        const found = await searched(text), spelled = S.kinds(tags, text), among = S.kindsAmong(found.filter(node => node.score >= S.LIKELY)), titled = new Map([...tags.values()].map(one => [one.title, one]));
         const kinds = [...spelled.map(one => ({ tag: one })), ...among.filter(one => titled.has(one.title) && !spelled.some(s => s.title === one.title)).map(one => ({ tag: titled.get(one.title), count: one.count }))];
         drawChoices(kinds.length ? [kindLine('kinds', kinds, new Map(spelled.map(one => [one.id, counts.get(one.id) || 0])), false)] : [], want);
-        return { rows: await placed(found, false) };
+        return { rows: await placed(found, true) };   // one list: each line says its kind after its words
       };
       const readSentence = async () => {
         const text = box.text, [{ tags, counts }, pages] = await Promise.all([kindCounts(), G.read.pageNames()]);
@@ -461,6 +479,8 @@ G.part({
         onInput(event);
       };
       const onKeyQuick = event => {
+        // Tab and Shift-Tab walk the found lines as Down and Up do; the keys stay in the line (the keyboard review, 2 December 2026)
+        if (event.key === 'Tab' && !event.altKey && !event.metaKey && !event.ctrlKey) { event.preventDefault(); onKey({ key: event.shiftKey ? 'ArrowUp' : 'ArrowDown', shiftKey: false, altKey: false, metaKey: false, ctrlKey: false, target: event.target, preventDefault: () => {}, stopPropagation: () => {} }); return; }
         if (inCmd()) {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); cmdAt += event.key === 'ArrowDown' ? 1 : -1; if (cmdAt < 0) cmdAt = cmds.length - 1; else if (cmdAt >= cmds.length) cmdAt = 0; drawCmds(); return; }
           if (event.key === 'Enter') { event.preventDefault(); if (!event.altKey && !event.metaKey && !event.ctrlKey) takeCmd(); return; }
@@ -469,13 +489,16 @@ G.part({
         }
         onKey(event);
       };
+      // Escape on a found line that is not open goes back to the line to type in (it stayed on the line: the keyboard review)
+      const backUp = event => { if (event.key !== 'Escape' || event.defaultPrevented) return; const row = event.target.closest?.('.lk-row'); if (!row || row.querySelector(':scope > .lk-open')) return; event.preventDefault(); event.stopPropagation(); field.focus(); };
+      rel.addEventListener('keydown', backUp);
       field.addEventListener('input', quick ? onInputQuick : onInput); field.addEventListener('keydown', quick ? onKeyQuick : onKey);
       choicesEl.addEventListener('click', onChoice); choicesEl.addEventListener('keydown', onChoice);
       piecesEl.addEventListener('click', onPiece);
       drawPieces();
       return () => {
         boxes.delete(box); win.clearTimeout(box.timer); holder.removeEventListener('keydown', keep);
-        field.removeEventListener('input', onInput); field.removeEventListener('keydown', onKey);
+        field.removeEventListener('input', onInput); field.removeEventListener('keydown', onKey); rel.removeEventListener('keydown', backUp);
         choicesEl.removeEventListener('click', onChoice); choicesEl.removeEventListener('keydown', onChoice);
         piecesEl.removeEventListener('click', onPiece);
         rel.removeEventListener('lk-drawn', mark); rel.removeEventListener('lk-drawn', current); rel.removeEventListener('mouseover', onHover); list.off();
@@ -551,6 +574,8 @@ G.part({
       const box = onScreen(false); if (box && asked) hide(box); else focus();
     };
     G.touch.command('lk-search-side', 'Search in the sidebar', sideSearch, asked || undefined, 'global');
+    // Logseq's own search beside the plugin's in the sidebar, to be tried side by side (the owner, 2 December 2026); no key of its own until one is given in Logseq's Keymap.
+    G.touch.command('lk-search-native-side', 'Search in the sidebar (Logseq’s own)', async () => { if (!(await G.touch.nativeSideSearch(''))) G.say('Logseq’s own search could not be opened in the sidebar. Open it with Logseq’s search, then Cmd-Enter.', 'warning'); });
     // The key is taken before Logseq sees it: Logseq's own mod+shift+k is "search in the current page" and would open over this.
     if (asked) base.onStop(G.touch.key(asked, () => { sideSearch(); }));
     G.arrive = { ...(G.arrive || {}), search: async id => focus({ tag: (await G.read.tags()).get(id) || null }) };

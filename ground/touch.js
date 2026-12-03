@@ -80,6 +80,7 @@
      touch.toolbar(key, title, path, run)   a button in Logseq's toolbar, drawn as Logseq draws its own (path: the icon's line)
      touch.notices({ stay }) -> off()   each of Logseq's notices closed after stay ms, held while pointed at
      touch.icon(id), touch.statusIcon(icon)   one of Logseq's own icons as markup
+     touch.nativeSideSearch(words)  Logseq's own search as a section of the right sidebar; answers whether it came
      touch.singleDollar(base)  a $ typed in a bullet stays one $ (Logseq puts $$); gives back what stops it
      touch.bulletSpots(uuids) bullets on screen by uuid, not being written in: { uuid, at, put(el) }, as foldedSpots
      touch.foldedSpots()      Logseq's folded bullets on screen, each { uuid, at, put(el), bare(on) }: at, what the plugin put after its
@@ -1436,6 +1437,43 @@ const logseqCommands = () => palette().filter(({ id }) => !/(^|[/.])lk-/.test(id
   return { id, label: LOGSEQ_NAMES[id] || (typeof one.desc === 'string' && one.desc) || nameOf(id), key,
     run: () => (/[A-Z]/.test(id) && action) ? action() : logseq.App.invokeExternalCommand('logseq.' + id) };
 });
+/* Logseq's own search, as a section of the right sidebar (the owner, 2 December 2026: "keep the native sidebar", beside the
+   plugin's own Search there). Logseq makes it only from its search window, on Cmd-Enter (Ctrl-Enter away from the Mac), with
+   the words typed (read in its own code: cmdk-state consume-open-search-sidebar-keydown!, then sidebar-add-block! :search), and
+   its plugin API has no call for it. So its search window is opened by its own command, the words are put in as typed, and
+   the key is handed to it; within a moment the section stands in the sidebar, or the window is closed again and it says so.
+   Answers whether the section came. Nothing is written to the graph. */
+async function nativeSideSearch(words = '') {
+  const doc = host(), win = doc.defaultView, mac = /Mac/.test(win.navigator.platform || '');
+  const before = doc.querySelectorAll('#right-sidebar .sidebar-item').length;
+  const input = () => doc.querySelector('.cp__cmdk input, #ls-dialog-cmdk input, [data-cmdk-input], .cmdk input');
+  Promise.resolve(logseq.App.invokeExternalCommand('logseq.go/search')).catch(() => {});   // Logseq answers this call late or never: the window is watched for instead
+  let box = null;
+  for (let i = 0; i < 30 && !(box = input()); i++) await new Promise(r => win.setTimeout(r, 50));
+  if (!box) return false;
+  if (words) { box.focus(); doc.execCommand('selectAll'); doc.execCommand('insertText', false, String(words)); await new Promise(r => win.setTimeout(r, 120)); }
+  box.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, metaKey: mac, ctrlKey: !mac, bubbles: true, cancelable: true }));
+  for (let i = 0; i < 30; i++) {
+    await new Promise(r => win.setTimeout(r, 50));
+    if (doc.querySelectorAll('#right-sidebar .sidebar-item').length > before || doc.querySelector('#right-sidebar .cp__cmdk, #right-sidebar [class*="cmdk"]')) {
+      // Logseq's window can stand on after it handed the search over: closed, and the keys put in the sidebar's line
+      for (let j = 0; j < 10; j++) {
+        await new Promise(r => win.setTimeout(r, 60));
+        const left = [...doc.querySelectorAll('[role="dialog"] input')].find(one => !one.closest('#right-sidebar') && one.closest('[class*="cmdk"]'));
+        if (!left) break;
+        left.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }));
+      }
+      const line = doc.querySelector('#right-sidebar [class*="cmdk"] input'); line?.focus(); line?.select();   // Logseq puts its last words back: chosen, so what is typed takes their place
+      return true;
+    }
+  }
+  if (input()) box.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+  return false;
+}
+// Logseq's own search in the sidebar: each group marked with its name (data-lk-group), so the sheet (CALM.search) can leave some out.
+function nativeSearchGroups() {
+  return watch(() => { for (const head of host().querySelectorAll('#right-sidebar .cp__cmdk [class*="h-8"] > .font-bold')) { const group = head.closest('[class*="border-b"]'), name = (head.textContent || '').trim(); if (group && group.dataset.lkGroup !== name) group.dataset.lkGroup = name; } });
+}
 /* The plugins Logseq runs, each { id, title, version }, as Update plugins took them before the rebuild (0.5.17, the owner,
    26 November 2026: "u p is still not working. look to pre 0.6.0 to find it correctly used").
    market() (async): the ones Logseq installed itself, from its marketplace or a GitHub release, read from Logseq's own list of
@@ -2060,6 +2098,7 @@ html body [data-lk-hidden-toggle][data-lk-hidden-toggle] > * { display: none !im
 html body [data-lk-hidden-toggle][data-lk-hidden-toggle]::before { content: '' !important; flex: none; position: static !important; display: block !important; width: var(--lk-toggle-box); height: var(--lk-toggle-box); margin-left: calc(var(--lk-toggle-box) * -.2);   /* the P's stem stands 5 of 16 into its box: drawn back so the stem stands on the names' edge */ background: var(--lk-quiet); -webkit-mask: var(--lk-kind-property) center / contain no-repeat; mask: var(--lk-kind-property) center / contain no-repeat; }
 html body [data-lk-hidden-toggle][data-lk-hidden-toggle]::after { content: '' !important; flex: none; position: static !important; inset: auto !important; margin: 0 !important; display: block !important; width: var(--lk-toggle-box); height: var(--lk-toggle-box); border-radius: 50%; --lk-toggle-dot: calc(var(--lk-toggle-box) * .1875); background: radial-gradient(circle, var(--lk-bullet) var(--lk-toggle-dot), transparent calc(var(--lk-toggle-dot) + .5px)); }   /* the dot as Logseq's: 6 of 16 across */
 html body [data-lk-hidden-toggle="hidden"][data-lk-hidden-toggle]::after { background: radial-gradient(circle, var(--lk-bullet) var(--lk-toggle-dot), transparent calc(var(--lk-toggle-dot) + .5px)), var(--lk-bullet-ring); }
+html body [data-lk-hidden-toggle][data-lk-hidden-toggle]:focus-visible { outline: 2px solid var(--lk-line) !important; outline-offset: 2px; border-radius: var(--lk-corner-tick) !important; }   /* reached by Tab, it shows where the keys are */
 :is(.property-key-panel, .bottom-property-content, .bottom-property-pill):has(> [data-lk-hidden-toggle]) { justify-content: flex-start !important; text-align: left !important; }
 html body :is(.bottom-properties-pills-strip, .bottom-properties-row) > [data-lk-hidden-toggle][data-lk-hidden-toggle] { align-self: center !important; }   /* in a bullet's line of properties: on the line's middle, as the properties beside it */
 `);
@@ -2548,6 +2587,42 @@ const PLAIN_SIDE = '#right-sidebar:not([data-lk-split]) .sidebar-item.item-type-
 const PILLS = `${AREA} .ls-block .positioned-properties.block-below`, PILLS_AREA = `:is(#main-content-container, #right-sidebar) .ls-block .positioned-properties.block-below`;
 const TOASTS = '.ui__toaster-viewport', TOAST = `${TOASTS} .ui__toast`;
 const CALM = {
+
+  /* Logseq's own search as a section of the right sidebar (the owner, 2 December 2026: "it needs to be calmer and use all the
+     main elements from my design system"): no grey grounds or boxes; the line to type in as the plugin's find line, a hairline
+     under it; a group's name the one form (13 px, semibold, quiet) with its count fainter; each line a menu's line (14 px on 21,
+     28 high, 9 in, a corner of 6, the lit line in --lk-lit); the marks before the words the plugin's own, unboxed, in a box 16
+     wide that ends 4 before them (a page's diamond, a bullet's dot, a tag's #); the typed letters a step heavier, not yellow;
+     the page a line stands on small and faint above it; keys as faint marks with no box. A page made from the words and Logseq's
+     commands are left out here: this is for finding notes (both stay in Logseq's own search window). */
+  search: `
+#right-sidebar .cp__cmdk__block, #right-sidebar .cp__cmdk__block .cp__cmdk { background: none !important; border: 0 !important; box-shadow: none !important; }
+#right-sidebar .cp__cmdk .cp__cmdk-input-row { background: none !important; border: 0 !important; border-bottom: 1px solid var(--lk-hair) !important; margin: 0 0 6px; }
+#right-sidebar .cp__cmdk .cp__cmdk-search-input { font-size: var(--lk-words-size) !important; line-height: var(--lk-line-lead) !important; font-weight: 400 !important; padding: 6px 9px !important; color: var(--lk-text) !important; }
+#right-sidebar .cp__cmdk .cp__cmdk-search-input::placeholder { color: var(--lk-off) !important; }
+#right-sidebar .cp__cmdk > div[style*="gray-02"] { background: none !important; min-height: 0 !important; }
+#right-sidebar .cp__cmdk [class*="border-b"] { border: 0 !important; padding-bottom: 6px !important; }
+#right-sidebar .cp__cmdk [class*="bg-gray-02"][class*="h-8"] { background: none !important; height: auto !important; padding: 4px 9px 2px !important; font-size: var(--lk-small) !important; color: var(--lk-quiet) !important; gap: 6px !important; justify-content: flex-start !important; }
+#right-sidebar .cp__cmdk [class*="bg-gray-02"][class*="h-8"] .font-bold { font-weight: 600 !important; color: var(--lk-quiet) !important; padding: 0 !important; }
+#right-sidebar .cp__cmdk [class*="bg-gray-02"][class*="h-8"] .rounded-full { font-size: var(--lk-small) !important; color: var(--lk-off) !important; padding: 0 !important; background: none !important; }
+#right-sidebar .cp__cmdk [data-cmdk-item] { padding: 3px 9px 4px !important; min-height: var(--lk-line-h); border-radius: var(--lk-corner) !important; background: none !important; gap: 0 !important; transition: none !important; }
+#right-sidebar .cp__cmdk [data-cmdk-item]:is([data-kb-highlighted="true"], [data-highlighted="true"], :hover) { background: var(--lk-lit) !important; }
+#right-sidebar .cp__cmdk [data-cmdk-item] > .flex.items-start { gap: var(--lk-mark-gap) !important; align-items: flex-start !important; }
+#right-sidebar .cp__cmdk .cp__cmdk-item-main-text { font-size: var(--lk-line-size) !important; line-height: var(--lk-line-lead) !important; font-weight: 400 !important; color: var(--lk-text) !important; gap: 4px !important; }
+#right-sidebar .cp__cmdk .cp__cmdk-item-main-text .text-xs { font-size: var(--lk-small) !important; color: var(--lk-quiet) !important; }
+#right-sidebar .cp__cmdk mark { background: none !important; color: var(--lk-text) !important; font-weight: 600 !important; padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }
+#right-sidebar .cp__cmdk .cp__cmdk-item-main-text:has(mark) { color: var(--lk-quiet) !important; }   /* as the plugin's own found letters (mark.lk-hit): the typed letters dark, the rest quieter */
+#right-sidebar .cp__cmdk [data-cmdk-item] .w-5.h-5 { background: none !important; width: var(--lk-mark-box) !important; height: var(--lk-line-lead) !important; flex: none; color: var(--lk-quiet) !important; border-radius: 0 !important; }
+#right-sidebar .cp__cmdk [data-cmdk-item] .w-5.h-5 .ui__icon svg { width: 14px; height: 14px; stroke-width: 1.6; }
+#right-sidebar .cp__cmdk [data-cmdk-item] .w-5.h-5:has(:is(.ls-icon-file, .ls-icon-page, .ls-icon-point-filled, .ls-icon-hash)) .ui__icon { display: none !important; }
+#right-sidebar .cp__cmdk [data-cmdk-item] .w-5.h-5:has(:is(.ls-icon-file, .ls-icon-page, .ls-icon-hash))::before { content: ''; width: var(--lk-mark-box); height: var(--lk-mark-box); background: var(--lk-quiet); -webkit-mask: var(--lk-kind-page) center / contain no-repeat; mask: var(--lk-kind-page) center / contain no-repeat; }
+#right-sidebar .cp__cmdk [data-cmdk-item] .w-5.h-5:has(.ls-icon-hash)::before { -webkit-mask-image: var(--lk-kind-tag); mask-image: var(--lk-kind-tag); }
+#right-sidebar .cp__cmdk [data-cmdk-item] .w-5.h-5:has(.ls-icon-point-filled)::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--lk-bullet); }
+#right-sidebar .cp__cmdk .breadcrumb--search-result, #right-sidebar .cp__cmdk [data-cmdk-item] > div[class*="pl-8"] { font-size: var(--lk-label) !important; font-weight: 400 !important; color: var(--lk-off) !important; }
+#right-sidebar .cp__cmdk [data-cmdk-item] > div[class*="pl-8"] { padding-left: calc(var(--lk-mark-box) + var(--lk-mark-gap)) !important; margin: 0 !important; }
+#right-sidebar .cp__cmdk kbd, #right-sidebar .cp__cmdk .ui__button-shortcut-key, #right-sidebar .cp__cmdk [class*="shortcut"] :is(kbd, span) { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--lk-off) !important; font-size: var(--lk-small) !important; padding: 0 1px !important; min-width: 0 !important; }
+#right-sidebar .cp__cmdk [class*="border-b"]:has([data-cmdk-item] .ls-icon-new-page), #right-sidebar .cp__cmdk [data-lk-group="Commands"] { display: none !important; }
+`,
   /* The two rows at the top of a bullet's right-click menu left out (the owner, 29 November 2026: "remove the color from menu",
      then the heading sizes too, which Cmd-1 to Cmd-6 do): the colours, a link for each, and the heading sizes, a button for each.
      Tried in Logseq 2.0.2. */
@@ -3175,5 +3250,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, singleDollar, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
