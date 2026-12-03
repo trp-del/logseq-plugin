@@ -1102,3 +1102,17 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 - **Show or collapse hidden properties** is the properties P and a bullet the size of Logseq's (ringed while hidden), no
   words, as large as the property names round it and on their edge and line spacing: on a page, in the sidebar, under a
   bullet and in a bullet's line of properties, where Logseq's own ring had covered the P.
+
+### Added in 0.16.0
+
+- **Search ranks what it finds**, in the sidebar and in the Cmd-K pop-up: a page named so first, then a name that starts so, a
+  whole word, a property value that holds the words (said after the line), a line's words; loose answers are left out. One
+  list, each line's kind after it. Nodes that point at a page the words name come with it (the bills Charged by Bright
+  Utilities), and a value is found by part of it as written (EV-301 in EV-301-778).
+- **Found letters** in the ink and semibold, the rest of the line at 80% and its tags at 56%.
+- **The Cmd-K pop-up:** two edges (typed words on the found words' edge, the rest on the marks' edge), its keys at its foot,
+  lines 28 high, quiet hints with the keys as the Mac draws them, Tab and Shift-Tab walk the lines.
+- **Logseq's own search in the sidebar** (command **Search in the sidebar (Logseq's own)**), beside the plugin's, drawn in the
+  plugin's look (a switch under Logseq, quieted), without Create page and Commands.
+- **Keys:** Escape on a found line in the sidebar's Search goes back to the line to type in; the hidden properties mark shows
+  where the keys are.
