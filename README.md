@@ -1356,3 +1356,10 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 ### Added in 0.22.3
 
 - **Menus of tags:** the highlight starts after the bullet and covers the tag's name only, clear of a folded bullet's ring.
+
+### Added in 0.22.4
+
+- **Tags as an outline, the arrows fold:** in the list on # and the lists a new tag or a new page asks in, Right opens the
+  lit tag and Left shuts it (Cmd-Down and Cmd-Up too), until letters narrow the list.
+- **Tags…** from a row's menu has a line to type in, and words no tag has make a new one, as under Tags in a table.
+- **A new page asks what it is:** a tag made there then asks which tag it goes under, as one made on # does.
