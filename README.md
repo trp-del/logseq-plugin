@@ -1232,3 +1232,17 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 
 - **Restoring pages deleted from the Recycle** (Deleted for good: backups): the question before the restore says they come
   back as pages, not into the Recycle.
+
+### Added in 0.19.0
+
+- **Import from another graph:** **Import: copy this page for another graph** (or **Copy for another graph** in a page's
+  menu) in one graph, **Import: bring in from another graph** in the other, where the copy waits (a pasted export is taken
+  too). **Check** writes nothing and says what comes in, what stays as it is, where you have a say and what does not come;
+  **Import** writes all of it or nothing, with **Undo**. Nothing that stands is changed: a tag or property of the same name
+  is used and not made twice, a page that stands gets only the bullets not on it yet, a bullet whose id is taken comes in as a
+  copy, links point at the pages that stand here, and a whole graph's export is refused.
+- **"The Imported EDN has N validation error(s)":** Logseq refuses every import while the graph itself holds something it
+  calls invalid. Check says so, names each such thing with a way to it, and offers the one mend there is (a value the thing
+  may not hold, taken off; Logseq's Undo puts it back).
+- **Files:** after an import of a page copied with the plugin's command, **Copy the files** copies its pictures and other
+  files from the other graph's folder, never over one that is there.
