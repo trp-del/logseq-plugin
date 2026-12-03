@@ -1352,3 +1352,7 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 
 - **Menus of tags:** the first level's fold arrow stands as far from the menu's edge as an arrow under it stands from the
   line at its left.
+
+### Added in 0.22.3
+
+- **Menus of tags:** the highlight starts after the bullet and covers the tag's name only, clear of a folded bullet's ring.
