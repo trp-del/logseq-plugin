@@ -65,13 +65,13 @@ async function fill(uuid, facts, chosen) {
   return steps;
 }
 const CSS = `
-.lk-pending { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 6px; vertical-align: baseline; font-size: var(--lk-label); line-height: 18px; user-select: none; }
+.lk-pending { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 6px; vertical-align: baseline; font-size: var(--lk-small); line-height: 18px; user-select: none; }
 .lk-pend { display: inline-flex; align-items: center; gap: 4px; height: 20px; box-sizing: border-box; padding: 0 6px; border: 1px dashed var(--lk-line); border-radius: var(--lk-corner); color: var(--lk-off); cursor: pointer; white-space: nowrap; }
 .lk-pend:is(:hover, :focus-visible) { color: var(--lk-quiet); background: var(--lk-wash); outline: none; }   /* the keys' place takes the wash, never a ring, as every press of the plugin's */
 .lk-pend-name { font-family: var(--lk-prop-face); }
 .lk-pend-x { opacity: 0; transition: opacity var(--lk-fade-show); padding: 0 2px; }
 .lk-pend:is(:hover, :focus-visible) .lk-pend-x { opacity: 1; }
-.lk-filled { color: var(--lk-off); font-size: var(--lk-label); margin-left: 6px; transition: opacity 1.6s ease .4s; }
+.lk-filled { color: var(--lk-off); font-size: var(--lk-small); margin-left: 6px; transition: opacity 1.6s ease .4s; }
 .lk-filled.lk-gone { opacity: 0; }`;
 G.part({
   key: 'formalise', title: 'Formalise', about: 'Reads a bullet\'s plain words for its empty properties. The command lists them; filling as you leave a bullet is a setting of its own, off until switched on.',

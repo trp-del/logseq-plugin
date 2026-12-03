@@ -35,7 +35,7 @@ G.look = {
   --lk-glass: color-mix(in srgb, var(--lk-paper) 72%, transparent); --lk-glass-blur: blur(22px) saturate(1.6); --lk-float-shadow: 0 12px 34px rgba(0,0,0,.22);
   --lk-tag-face: "LK Commissioner", system-ui, sans-serif; --lk-tag-size: .92em;
   --lk-prop-face: "LK Fragment", Menlo, Monaco, monospace; --lk-prop-weight: 400;
-  --lk-words-size: 16px; --lk-small: 13px; --lk-label: 12px; --lk-prop-size: .87em;   /* the sizes: a page's words (a window's and a menu's are --lk-line-size), small, a label; a property's name a touch under the words beside it */
+  --lk-words-size: 16px; --lk-small: 13px; --lk-prop-size: .87em;   /* the sizes: a page's words (a window's and a menu's are --lk-line-size), small (a label too: the 12px label was merged into it, 3 December 2026, at the 13px the owner set for group names); a property's name a touch under the words beside it */
   --lk-corner: 6px; --lk-corner-float: 10px; --lk-corner-round: 999px; --lk-corner-tick: 4px;   /* the corners: a lit line, a field and a small box; what floats; a press; a tick box, Logseq's own box's */
   --lk-line-size: 14px; --lk-line-lead: 21px; --lk-line-h: 28px;
   --lk-mark-box: 16px; --lk-mark-gap: 4px;   /* a mark before words (a bullet, a fold arrow, a list's mark) stands in a box 16 wide that ends 4 before them */
@@ -69,7 +69,7 @@ G.look = {
 ${['pages', 'flashcards', 'graph', 'assets', 'ontology', 'todo'].map(kind => `[data-lk-kind="${kind}"] { --lk-kind: var(--lk-kind-${kind}); }`).join(' ')} [data-lk-kind="tasks"] { --lk-kind: var(--lk-kind-tag); }`,
   /* The kind mark (above) drawn before what at names, inside something marked with data-lk-kind: one box, ending a gap
      before the words; where what at names carries data-lk-day, those figures in the box instead. */
-  kind: at => `${at}::before { content: ""; flex: none; display: inline-block; width: var(--lk-mark-box); height: var(--lk-mark-box); margin-right: var(--lk-mark-gap); background: var(--lk-off); -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; } ${at}[data-lk-day]::before { content: attr(data-lk-day); background: none; -webkit-mask: none; mask: none; color: var(--lk-off); font-size: var(--lk-label); font-weight: 600; line-height: var(--lk-mark-box); text-align: center; font-variant-numeric: tabular-nums; }`,
+  kind: at => `${at}::before { content: ""; flex: none; display: inline-block; width: var(--lk-mark-box); height: var(--lk-mark-box); margin-right: var(--lk-mark-gap); background: var(--lk-off); -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; } ${at}[data-lk-day]::before { content: attr(data-lk-day); background: none; -webkit-mask: none; mask: none; color: var(--lk-off); font-size: var(--lk-small); font-weight: 600; line-height: var(--lk-mark-box); text-align: center; font-variant-numeric: tabular-nums; }`,
   /* What is pressed, and what a change will do. One kind for each job: the yes that decides (filled), a plain press (a quiet
      capsule), a third-level press (no ground), Delete in red with its bin, a word that opens a
      menu, a tick box, a key told and the return sign after the word plain Enter takes; a small picture before a press's word where its job has one. What a change brings is green text; what it takes away is struck

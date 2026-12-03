@@ -280,6 +280,15 @@ const CHECKS = [
     const ok = !unset.has && rest.has && rest.n > 0 && !rest.dot && viewing.dot && viewing.plus && kept.n === rest.n - 1 && !kept.dot && kept.tabs.length === 1 && removed.n === rest.n && !removed.tabs.length && !after.has;
     return ok || JSON.stringify({ unset, rest, viewing, kept, removed, after });
   }],
+  ['an address opens through Logseq; where Logseq refuses, only an app’s goes to the window’s own open, never a file’s or a script’s', (page, frame) => frame().evaluate(async () => {
+    const G = window.PluginDoor, win = G.host().defaultView, real = { link: logseq.App.openExternalLink, open: win.open }, opened = [], asked = [];
+    logseq.App.openExternalLink = async url => { asked.push(url); throw new Error('refused (test)'); };
+    win.open = url => { opened.push(url); return null; };
+    try { for (const url of ['message://%3c1@mail%3e', 'file:///etc/hosts', 'assets/x.pdf', 'javascript:alert(1)', 'data:text/html,hi', 'https://example.org']) await G.touch.openUrl(url); }
+    finally { logseq.App.openExternalLink = real.link; win.open = real.open; }
+    const ok = JSON.stringify(opened) === JSON.stringify(['message://%3c1@mail%3e', 'https://example.org']) && !asked.some(u => /^(javascript|data):/.test(u)) && asked.includes('file:///etc/hosts');
+    return ok || JSON.stringify({ opened, asked });
+  })],
   ['a tag deleted for good is copied first and comes back whole: its bullets by their ids, the nodes holding it, links in words, and no tag named by its id', (page, frame) => frame().evaluate(async () => {
     const E = logseq.Editor, q = s => logseq.DB.datascriptQuery(s), G = window.PluginDoor, name = 'Copy check ' + Date.now().toString(36);
     const tag = await E.createTag(name), b = await E.appendBlockInPage(tag.uuid, 'On its page'), host = await E.createPage(name + ' host', {}, { redirect: false });
