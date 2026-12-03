@@ -14,7 +14,7 @@ G.part({
     base.onStop(G.touch.changed(what => { if (!what?.words) read().catch(() => {}); }));   // the tags change with the schema only (F88)
     const here = () => !!G.host().querySelector('.lk-menu.lk-tagging');
     const show = list => {
-      if (list === undefined) return here();
+      if (list === undefined) { const stands = here(); if (stands) shut?.fresh?.(); return stands; }   // Logseq's list holds what ours shows
       if (!list) { shut?.(false); shut = null; return false; }
       const lower = name => name.trim().toLowerCase(), listed = new Map(list.rows.map(row => [lower(row.name), row]));
       const tree = G.tags.tree(tags), mine = new Set(tree.map(one => lower(one.tag.title))), keep = new Set();
@@ -29,7 +29,7 @@ G.part({
       items.push(...rest.map(row => ({ word: row.name, take: () => row.press() })));
       const takes = items.filter(item => !item.gap && !item.path), typed = lower(list.typed);   // counted as the menu counts its lit line: the tags shown only as a path are passed over
       const first = takes.findIndex(item => lower(item.word) === typed), any = takes.length ? 0 : -1;
-      shut = G.menu(list.at, items, { quiet: true, open: !!typed, lit: Math.max(0, first >= 0 ? first : any), keys: 'tagging', hit: typed });
+      shut = G.menu(list.at, items, { quiet: true, stay: true, swap: here(), open: !!typed, lit: Math.max(0, first >= 0 ? first : any), keys: 'tagging', hit: typed });
       return true;
     };
     base.style('tagging', G.touch.TAGGING);

@@ -49,6 +49,9 @@
    A line keeps what it shows; what is folded is folded in every place, by the tag's name (G.folds).
    opts.keys: a name for a list standing for one of Logseq's own (the class lk-<name>; Escape goes on to close Logseq's); opts.open:
    an outline with every tag shown, none folded away; item.path: a tag shown only so that what is under it is seen in its place.
+   opts.stay: a quiet list that stands while letters are typed (they go on into the bullet); its opener puts the next list in its
+   place (opts.swap: it stands at once, with no fade) or lets it go. Enter is the bullet's until the opener calls fresh() on what
+   G.menu gave back: the lines are then those of the words as they stand.
    opts.hit: words typed elsewhere that found the lines (in a bullet, after "#"): their letters are marked as in Search.
    opts.quiet: a list offered while a bullet is being written, as Logseq offers its own: the keys stay in the bullet, nothing is
    lit until an arrow is pressed, Enter takes only a lit line, Escape lets go, and any other key lets go and goes on into the
@@ -81,7 +84,7 @@ G.outline = {
 G.menu = (at, items, opts = {}) => { close?.(); return make(at, items, opts, null); };
 function make(at, items, opts, parent) {
   const from = at.from || at, doc = from.ownerDocument, win = doc.defaultView;
-  const menu = doc.createElement('div'); menu.className = 'lk-menu' + (opts.keys ? ' lk-' + opts.keys : ''); menu.setAttribute('role', 'menu');
+  const menu = doc.createElement('div'); menu.className = 'lk-menu' + (opts.keys ? ' lk-' + opts.keys : '') + (opts.swap ? ' lk-swapped' : ''); menu.setAttribute('role', 'menu');
   const tree = items.some(item => item.depth != null);   // tags as an outline: each a bullet, a line down from it along the tags under it
   if (tree) menu.classList.add('lk-menu-tree');
   menu.innerHTML = (opts.find ? `<input class="lk-menu-find" type="text" placeholder="${G.esc(opts.find === true ? 'Find' : opts.find)}" aria-label="${G.esc(opts.find === true ? 'Find' : opts.find)}" spellcheck="false" autocomplete="off">` : '') + '<div class="lk-menu-list">' + items.map((item, i) => item.gap ? '<div class="lk-gap"></div>' : item.group ? `<div class="lk-group">${G.esc(item.group)}</div>`
@@ -219,10 +222,11 @@ function make(at, items, opts, parent) {
       outline.forEach((row, i) => { row.hidden = !state[i]; row.classList.toggle('lk-path', state[i] === 'path'); G.node.hit(row.querySelector('.lk-item-word'), state[i] === 'hit' ? want : []); });
     }
     const found = rows().filter(row => !row.classList.contains('lk-path'));
-    typedEl.hidden = !query; typedEl.textContent = found.length || !query ? query : `No tag holds “${query}”`;
+    typedEl.hidden = !query; typedEl.innerHTML = `<span class="lk-typed-words">${G.esc(query)}</span>` + (found.length || !query ? '' : '<span class="lk-typed-none">No tag holds this</span>');
     for (const row of menu.querySelectorAll('.lk-item.lit')) row.classList.remove('lit');
     if (found.length && query) light(0); else { lit = -1; lightUnder(null); }
   };
+  let stale = false; done.fresh = () => { stale = false; };
   const onQuietKey = event => {
     if (opts.narrow && tree && !event.metaKey && !event.ctrlKey && !event.altKey) {
       if (event.key === 'Backspace' && query) { query = query.slice(0, -1); narrowQuiet(); event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.(); return; }
@@ -230,9 +234,15 @@ function make(at, items, opts, parent) {
     }
     if (event.key === 'ArrowDown') light(lit + 1);
     else if (event.key === 'ArrowUp') light(lit < 0 ? -1 : lit - 1);
+    else if ((event.key === 'Enter' || event.key === 'Tab') && stale) return;   // the lines are those of the words before the last letter: the key goes on to the list this one stands for
     else if ((event.key === 'Enter' || event.key === 'Tab') && lit >= 0 && lightable()[lit]) take(lightable()[lit]);
     else if (event.key === 'Escape') { done(false); if (opts.keys) return; }   // a list standing for Logseq's own: Escape goes on, to close that one too
-    else { if (!/^(Shift|Control|Alt|Meta|CapsLock)$/.test(event.key)) done(false); return; }   // writing on: let go, and the key goes on into the bullet
+    else {
+      if (/^(Shift|Control|Alt|Meta|CapsLock)$/.test(event.key)) return;
+      // opts.stay: the list stands while its words are typed, and whoever opened it puts the next in its place or lets it go
+      if (opts.stay && !event.metaKey && !event.ctrlKey && (event.key.length === 1 || event.key === 'Backspace')) { stale = true; return; }
+      done(false); return;   // writing on: let go, and the key goes on into the bullet
+    }
     event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.();
   };
   const offs = [opts.quiet ? on(doc, 'keydown', onQuietKey, true) : on(menu, 'keydown', onKey), on(menu, 'click', event => { const row = event.target.closest('.lk-item'); if (!row) return; const link = event.target.closest('a[data-to]'); if (link) { event.preventDefault(); all(); G.touch.open(link.dataset.to, event.shiftKey); return; } if (event.target.closest('.lk-outline-fold') && fold(row)) return; take(row); }), on(menu, 'pointerover', hover),
@@ -413,7 +423,16 @@ G.menu.CSS = `
 .lk-peek[hidden] { display: none; }
 .lk-peek > .lk-peeked { position: absolute; left: 22px; right: 12px; visibility: hidden; }
 .lk-peek > .lk-peeked.whole { position: static; visibility: visible; }
-.lk-menu .lk-menu-typed { padding: 4px 9px 2px; font-size: var(--lk-small); color: var(--lk-text); }   /* the letters typed into a quiet list, said at its head */
+/* The letters typed into a quiet list, said at its head as a line to type in says them (.lk-menu-find): the line's size, a caret
+   after them, a rule under (they stood at 13px with nothing to tell them from a line of the list). */
+.lk-menu .lk-menu-typed { display: flex; align-items: baseline; gap: 10px; flex: none; margin: 5px 5px 4px; padding: 4px 9px; border-bottom: 1px solid var(--lk-hair); font-size: var(--lk-line-size); line-height: var(--lk-line-lead); color: var(--lk-text); }
+.lk-menu .lk-menu-typed[hidden] { display: none; }
+.lk-menu .lk-typed-words { font-weight: 600; white-space: pre; }
+.lk-menu .lk-typed-words::after { content: ""; display: inline-block; width: 1.5px; height: 1.15em; margin-left: 1px; vertical-align: text-bottom; background: var(--lk-accent, currentColor); animation: lk-caret 1.1s steps(1) infinite; }
+.lk-menu .lk-typed-none { color: var(--lk-off); font-size: var(--lk-small); white-space: nowrap; }
+.lk-menu .lk-menu-typed:not([hidden]) + .lk-menu-list { padding-top: 0; }
+@keyframes lk-caret { 50% { opacity: 0; } }
+.lk-menu.lk-swapped { animation: none; }   /* a list put in another's place as its words are typed stands at once: fading in at each letter was a flash */
 .lk-menu .lk-group { padding: 4px 9px 2px; font-size: var(--lk-small); font-weight: 600; color: var(--lk-quiet); }   /* a group's name: the one form (13px, semibold, quiet) as Todo's and Search's (the owner, 2 December 2026) */
 @keyframes lk-menu-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .lk-menu { animation: none; } }
