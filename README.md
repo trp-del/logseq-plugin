@@ -145,7 +145,7 @@ a node it points at is opened under it, is under "An opened node, and digging" b
 
 ### Derived relations in a list's tab row (`node/followed.js`, decided in `core/through.js`)
 
-Off until a tag is named in the setting **Happenings root tag** (Plugin settings; for example Occurent). Every tag under it is a
+Off until a tag is named in the setting **Happenings root tag** (Preferences; for example Occurent). Every tag under it is a
 happening. With none named nothing is read, offered or drawn, and every page is as it was.
 
 On a list of nodes (Employer of: the people who work at City of Hope), other nodes, the happenings, may contain one of those
@@ -356,7 +356,7 @@ bullet they were in); pressed in the quick Search it carries the typed words ove
 The corner is a list of commands and a search, out of the way of what you read and write. Its button stands in Logseq's right
 toolbar (the ⌘ icon), and **Cmd-K** opens it too and, pressed again, closes it (a setting, **The corner opens on ⌘K**, gives Cmd-K
 back to Logseq's own search). The list stands in the window's bottom right corner, at least three quarters of the window
-high. Cmd-P is left as Logseq has it. With **The corner's commands open on ⌘⇧P** ticked in Plugin settings (off at first), **Cmd-Shift-P** opens them, in place of
+high. Cmd-P is left as Logseq has it. With **The corner's commands open on ⌘⇧P** ticked in Preferences (off at first), **Cmd-Shift-P** opens them, in place of
 Logseq's palette, and the same key or Escape lets go. The list stands at one size, which does
 not change while the words narrow it. Ontology and Todo stand in Logseq's own top right menu too, over Settings (pressed with the pointer). It
 is a list to type into, as Logseq's own command palette, and a quick search of everything: under the commands, **In your
@@ -377,13 +377,13 @@ What is done to a node stays on its right-click.
 **Keys of your own.** Every command of the plugin has a line in Logseq's **Settings → Keymap** (g then s outside a bullet),
 marked with the plugin's name, where a key can be given to it or changed: Search, Todo, Todo in the sidebar, Ontology, the
 corner, Show the keys, the exports and the rest. Those that come with no key read **Unset**. Cmd-K and
-Cmd-Shift-P for the corner are not those lines: they are ticks in Plugin settings, and a key given in the Keymap comes on
+Cmd-Shift-P for the corner are not those lines: they are ticks in Preferences, and a key given in the Keymap comes on
 top of them. A key given there shows beside the command in the corner's list.
 
-### Hidden menu items and Plugin settings (`beside/hidden.js`, `beside/settings.js`)
+### Hidden menu items and Preferences (`beside/hidden.js`, `beside/settings.js`)
 
 A right-click on a line of one of Logseq's menus (a bullet's or a page's right-click menu, a ··· menu, the / menu) offers
-**Hide**: the line is left out from then on. Only the screen changes; a hidden line's key still works. **Plugin settings** (in
+**Hide**: the line is left out from then on. Only the screen changes; a hidden line's key still works. **Preferences** (in
 the corner's commands, Logseq's top right menu, or g then , outside a bullet) is one short page: the hidden items, each with
 **Bring back**; a tick for each of the two keys the plugin takes; and a tick for each part, a change taking effect the next
 time the plugin is loaded.
@@ -490,7 +490,7 @@ A task's right-click has **Priority…** (Urgent, High, Medium, Low, and Remove 
 
 ### Sure values (`write/sure.js`)
 
-**Off until you switch it on** (Plugin settings, Sure values): it writes to your graph without asking. When you leave a bullet
+**Off until you switch it on** (Preferences, Sure values): it writes to your graph without asking. When you leave a bullet
 you wrote in, what its words already say for certain is written into its empty properties:
 
 - a node you linked, under the one property of the bullet's tags that takes that kind of node;
@@ -542,7 +542,7 @@ until then the menu is a preview. Nothing is written without a press; a property
 read again right before each write); where the bullet's words changed since they were read, nothing is written. A property
 that holds any node is filled only from links; free words are never guessed. Each value is one step of Logseq's Undo, and the
 Undo arrow takes back all that one press wrote. Values show on the screen and never go to the console.
-**As you leave a bullet** (Plugin settings, **Formalise: fill as I leave a bullet**, off until switched on): what its words say
+**As you leave a bullet** (Preferences, **Formalise: fill as I leave a bullet**, off until switched on): what its words say
 plainly (an amount with $, a day, a labelled number, a node's exact name, a clear yes or no, a choice named) is written into its
 empty properties, a faint "filled 3" fading after its words; nothing while you type in it. What is less sure (a name read with
 a slip, a value from last time, an amount without $) waits after its words as a temporary suggestion, dashed, faint, with a ?:
@@ -827,7 +827,7 @@ answer, or Logseq could not update it). With nothing of its own to say, the firs
 The keys do nothing while you write in a bullet, and can be changed in Logseq's own keyboard settings. A folder is not fetched
 from anywhere: the key loads what the folder holds.
 
-**Update itself** (Plugin settings, off by default): when switched on, a copy installed from a GitHub release asks Logseq's
+**Update itself** (Preferences, off by default): when switched on, a copy installed from a GitHub release asks Logseq's
 updater for a newer release of itself twenty seconds after start and every six hours, and Logseq puts it in unasked. Off, a
 new release comes in only through u p or Logseq's own plugins page, when you choose.
 
@@ -881,14 +881,23 @@ are not copied.
 
 ### Import from another graph (`page/imports.js`, decided in `core/imports.js`, read by `core/edn.js`, written by `ground/imports.js`, Logseq's calls in `ground/touch.js`)
 
-A page brought from one graph into another, with a look at what it would do first (the owner, 3 December 2026: "safely
-import EDN from one graph to another graph … very clear if there are issues and how to deal with the issues").
+A page, or every page of a graph, brought from one graph into another, with a look at what it would do first (the owner, 3
+December 2026: "safely import EDN from one graph to another graph … very clear if there are issues and how to deal with the
+issues"; then "the commands are confusing and why can't I import the pages of a whole graph here into another").
 
-- In the graph the page is in: **Import: copy this page for another graph** (Logseq's command list), or **Copy for another
-  graph** in the page's menu. The page is kept in the plugin's own storage on this computer (`~/.logseq/storages/logseq-plugin`),
-  never anywhere else, for 30 days, and its export is put on the clipboard as Logseq's own "Export page EDN data" would.
-- In the graph it goes to: **Import: bring in from another graph** opens a page of the plugin's own, where the copy waits. An
-  export pasted there (what Logseq's "Export page EDN data" or "Export block EDN data" copied) is taken too.
+Three commands, each named for what it does:
+
+- **Copy this page to another graph** (Logseq's command list; **Copy to another graph** in a page's menu), in the graph the
+  page is in.
+- **Copy this whole graph to another graph** (the command list; a press on the import page too): every page of the open graph,
+  with its tags and properties and their times, as Logseq writes a graph for people. Not copied: what is in that graph's
+  Recycle, and what belongs to the graph itself (its files, its settings, its history of values).
+- **Import from another graph**: a page of the plugin's own, with what is ready to import, a place to paste an export (what
+  Logseq's "Export page EDN data" or "Export block EDN data" copied), and what was imported before.
+
+A copy is kept in the plugin's own storage on this computer (`~/.logseq/storages/logseq-plugin`), never anywhere else, for 30
+days; a page's export is put on the clipboard as well. After a copy, the page says "Now open the graph to import it into" and
+names your other graphs, each a press: the graph opens, and the preview of the copy stands there.
 - **Preview** changes nothing. It says what **will be added** (green: pages with their bullets, pages that are only linked,
   new tags and properties), what is **already here, not changed**, where there is **your choice**, and what is **left out**.
   **Import** then writes all of it or nothing (Logseq's own import), and the line after says what was added, with **Undo**.
@@ -900,7 +909,11 @@ opposite):
 
 - nothing that stands in the graph is changed: a page keeps its name, tags and properties, a tag its parents and properties,
   a property its kind and choices, a bullet its words and its place;
-- a whole graph's export is refused (Logseq's own import puts it in the place of the open graph, all of it);
+- a whole graph in the form Logseq writes for itself (its "Export graph as EDN", a list of raw facts) is refused: Logseq's
+  own import puts it in the place of the open graph, all of it. A whole graph copied with the command above is planned page
+  by page like any other, by the same rules; many pages already here are asked about once, for all of them;
+- where Logseq refuses an import for something on a page coming in, that page is named and **Leave that page out** imports
+  the rest (values that pointed at it are left out with it, and said);
 - a tag or a property of the same name is used as it stands, under its own id, and no second one is made; a link to a page
   that stands here points at that page; a name differing only in capitals is the page that stands;
 - a page that stands gets only the bullets that are not on it yet, after its last one, so bringing the same page in twice
@@ -941,7 +954,7 @@ made too). Once anything else has changed, the list **Brought into this graph** 
 the pages it made go to Logseq's Recycle, the bullets it added that still read the same are deleted (one changed since is
 left), and the tags and properties it made stay and are named.
 
-Not done: several pages in one copy (one page at a time; a pasted export may hold several); the tags and properties of a
+Not done: a chosen few pages in one copy (one page, or all of them; a pasted export may hold several); the tags and properties of a
 page that already stands are not added to it; where Logseq's log cannot be read (not the desktop app), the invalid things are
 counted but not named.
 
@@ -1104,7 +1117,7 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 - **Pictures**: a hairline round a picture, and its words under it as large as the page's, in grey (Logseq, quieted, **pictures**).
 - **A bullet's right-click menu** without the row of colours and the heading sizes (Logseq, quieted, **colors**).
 - **The corner**: its button in the right toolbar, its list three quarters of the window high, Cmd-K opens it; a Search key can be set in the plugin settings.
-- **Development**: `tools/virtual/` runs the plugin in real Logseq 2.0.2, headless in the cloud (`start.sh`, `real-seed.js`, `real.js`), and in a quick stand-in page (`run.js`).
+- **Development**: `tools/virtual/` runs the plugin in real Logseq 2.0.3, headless in the cloud (`start.sh`, `real-seed.js`, `real.js`), and in a quick stand-in page (`run.js`).
 
 ### Added in 0.8.1
 
@@ -1188,7 +1201,7 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 
 ### Added in 0.15.0
 
-- **Formalise as you leave a bullet** (Plugin settings, **Formalise: fill as I leave a bullet**, off until switched on): what a
+- **Formalise as you leave a bullet** (Preferences, **Formalise: fill as I leave a bullet**, off until switched on): what a
   bullet's words say plainly is written into its empty properties as you leave it, a faint "filled 3" fading after its words;
   what is less sure (a name with a slip, a value from last time, an amount without $) waits after its words as a dashed
   suggestion with a ?, kept on this Mac and not in the graph for 30 days: a press fills it, its × leaves it for good.
@@ -1279,3 +1292,40 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   came in may carry a neighbour of the tag meant.
 - **Menus of tags as an outline:** the lit line is as strong as in every other menu (it still starts at the bullet), and the
   words and lines are every menu's, 14 on 28. **Set tag** says what it does in its line to type in, with no heading under it.
+
+### Added in 0.20.0
+
+- **A whole graph into another:** **Copy this whole graph to another graph** copies every page; in the other graph its
+  preview says what will be added and what is already there, by the same rules as one page (nothing already there is
+  changed; a second import adds nothing). Pages in the other graph's Recycle stay there.
+- **Commands that say what they do:** **Copy this page to another graph**, **Copy this whole graph to another graph**,
+  **Import from another graph**. After a copy the page names your other graphs: a press opens one with the preview ready.
+- **Fix:** the copy command run from Logseq's command list copied nothing in 0.19 ("there is no page here to copy"); only the
+  page's menu worked.
+- **Leave that page out:** where Logseq refuses an import over something on one page, the page is named and the rest can be
+  imported without it.
+- **Fix:** a value pointing at a page that is already in the graph under another id was left out as pointing nowhere; it now
+  points at that page.
+
+### Added in 0.20.1
+
+- **Fix:** the hidden properties mark alone under a bullet (a task whose other properties are all hidden) stands one line under
+  the bullet's words, and the bullets under it one line further, as any line; it sat closer to the words with a wider gap after.
+- **Fix:** pressing the hidden properties mark with the pointer no longer leaves a ring round it until a press elsewhere; a
+  mark reached by Tab still shows where the keys are.
+
+### Added in 0.20.2
+
+- **Fix:** the hidden properties mark on its own line under a bullet stays in one place when pressed: one line's height, one
+  size and no room above it whether the properties are hidden or shown (it dropped a few pixels once they were shown).
+- **Fix:** **Empty here** (the + after a bullet's words) lists every empty property once, also while Logseq's **Toggle display
+  hidden properties** is on: an empty property on the screen was left out, and one Logseq hides while empty was listed though
+  shown.
+
+### Added in 0.21.0
+
+- **Preferences:** Plugin settings is now **Preferences** (it read too much like Logseq's own Plugins and Settings), laid out
+  as the Mac's System Settings: the groups in a list at the left (Finding and moving, Pages and relations, Writing, Tags and
+  properties, Deleting and graphs, Appearance, Upkeep and other apps, Hidden menu items), the one chosen at the right as rounded
+  boxes. A feature is a box: its name and what it does, a switch at the right, and its own options (Formalise's two
+  switches, the Search key, the corner's keys) as further rows of the same box. g then , still opens it.

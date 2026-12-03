@@ -1,6 +1,6 @@
 # Real and virtual Logseq
 
-**Real Logseq, headless (the closer one).** Logseq 2.0.2's Linux AppImage runs in the cloud container under Xvfb, and the plugin
+**Real Logseq, headless (the closer one).** Logseq 2.0.3's Linux AppImage runs in the cloud container under Xvfb, and the plugin
 loads into it from the repo folder as it does on the owner's Mac. Run each in turn (the first in the background):
 
     sh tools/virtual/start.sh                     downloads and starts Logseq on debugging port 9333

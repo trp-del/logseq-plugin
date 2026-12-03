@@ -28,7 +28,7 @@ function start(base) {
     G.write.refused('The value could not be written', error, before ? 'The new page was made all the same; the Undo arrow takes it away.' : '');
   })).catch(error => G.write.refused('The choices could not be read', error));
   const list = () => {
-    const spot = at, extra = spot.extra || [];
+    const spot = at, named = new Set(spot.rows.map(one => one.name)), extra = (spot.extra || []).filter(prop => !named.has(prop.title));   // one already on the screen is offered once, by its row
     G.menu(button, [{ group: 'Empty here' }, ...spot.rows.map(one => ({ word: one.name, face: 'prop', take: () => setTimeout(() => { hide(); G.touch.fillEmpty(one.row); }, 0) })),
       ...extra.map(prop => ({ word: prop.title, face: 'prop', take: () => setTimeout(() => fill(spot.uuid, prop), 0) }))]);
   };

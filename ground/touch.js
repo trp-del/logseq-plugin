@@ -1706,12 +1706,28 @@ function menuLines(base, isHidden, offer) {
       close();
     }
     // The / menu lights its own line: never one left out, so Enter cannot take it.
-    const lit = doc.querySelector('#ui__ac .chosen');
-    if (lit?.closest('[data-lk-hidden]') && doc.querySelector('#ui__ac .menu-link-wrap:not([data-lk-hidden])')) arrow('ArrowDown');
+    if (litOut()) walk(way);
   };
-  let walked = 0;
-  const arrow = key => { if (Date.now() - walked < 120) return; walked = Date.now(); const code = key === 'ArrowDown' ? 40 : 38; (doc.activeElement || doc.body).dispatchEvent(new win.KeyboardEvent('keydown', { key, code: key, keyCode: code, which: code, bubbles: true })); };
-  const onArrow = event => { if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && event.isTrusted && doc.querySelector('#ui__ac')) win.setTimeout(() => { if (doc.querySelector('#ui__ac .chosen')?.closest('[data-lk-hidden]')) { walked = 0; arrow(event.key); } }, 60); };
+  /* The lit line is walked on, a line at a time, until it is one that shows: lines left out may stand together (a whole group,
+     or the first lines of the menu), and one step from a line left out landed on the next one left out, which Enter then
+     took (seen in Logseq 2.0.3, 3 December 2026: Node reference and Node embed hidden, Node embed lit). The way is the way
+     of the person's last arrow, down where there was none. */
+  const litOut = () => !!doc.querySelector('#ui__ac .chosen')?.closest('[data-lk-hidden]') && !!doc.querySelector('#ui__ac .menu-link-wrap:not([data-lk-hidden])');
+  const arrow = key => { const code = key === 'ArrowDown' ? 40 : 38; (doc.activeElement || doc.body).dispatchEvent(new win.KeyboardEvent('keydown', { key, code: key, keyCode: code, which: code, bubbles: true })); };
+  let walking = false, way = 'ArrowDown';
+  const walk = key => {
+    if (walking) return;
+    walking = true;
+    let left = 80;   // never more steps than a menu has lines
+    const step = () => { if (!litOut() || !left--) { walking = false; return; } arrow(key); win.setTimeout(step, 40); };
+    step();
+  };
+  const onArrow = event => {
+    if (!event.isTrusted) return;
+    const moved = event.key === 'ArrowDown' || event.key === 'ArrowUp';
+    way = event.key === 'ArrowUp' ? 'ArrowUp' : 'ArrowDown';   // any other key (a letter typed) starts from the top again
+    if (moved && doc.querySelector('#ui__ac')) win.setTimeout(() => { if (litOut()) walk(event.key); }, 60);
+  };
   const onRight = event => { if (event.button !== 2 || !found(event.target)) return; event.preventDefault(); event.stopImmediatePropagation(); };
   const onMenu = event => {
     const line = found(event.target); if (!line) return;
@@ -1887,8 +1903,8 @@ const keep = settings => {
 async function copy(text) {
   try { await host().defaultView.navigator.clipboard.writeText(text); return true; } catch (error) { console.warn('Logseq Plugin: the clipboard could not be reached', error); return false; }
 }
-/* An export out of a graph and into one, by the two calls Logseq's documentation leaves out (export_edn and import_edn, reached
-   through its plugin API as exportEdn and importEdn; tried in Logseq 2.0.2, 3 December 2026).
+/* An export out of a graph and into one, by the two calls Logseq's documentation leaves out (export_edn and import_edn; tried
+   in Logseq 2.0.2, 3 December 2026).
    ednOut(options): the export, in Transit. Logseq hands back an object of its own making rather than plain data; the export
    stands in it as one string, found by how it opens.
    ednIn(transit): Logseq checks the whole graph as it would stand after, and writes all of it or nothing; a refusal is thrown
@@ -1898,14 +1914,17 @@ async function copy(text) {
    copyFile(from, to): a file copied by Logseq's own bridge, never over one that is there; answers 'copied', 'there' (a file
    of that name stands already) or 'missing' (no file to copy). */
 async function ednOut(options) {
-  const got = await logseq.Editor.exportEdn(options);
+  /* Asked of Logseq's own window, not through the plugin API's proxy: a call through the proxy is given up after ten seconds
+     (libs, LSPlugin.caller.ts), while a whole graph may take longer, and an import given up on would still be written. The
+     options are made an object of Logseq's own window, which is the only kind its code reads. */
+  const view = host().defaultView, got = await view.logseq.api.export_edn(view.JSON.parse(JSON.stringify(options)));
   let found = '';
   const look = (value, depth) => { if (found || depth > 4) return; if (typeof value === 'string') { if (value.startsWith('["^ "')) found = value; } else if (value && typeof value === 'object') for (const key of Object.keys(value)) look(value[key], depth + 1); };
   look(got, 0);
   if (!found) throw new Error('Logseq handed back no export');
   return found;
 }
-const ednIn = transit => logseq.Editor.importEdn(String(transit));
+const ednIn = transit => host().defaultView.logseq.api.import_edn(String(transit));
 const served = path => 'assets://' + String(path).split('/').map(encodeURIComponent).join('/');
 async function workerLog() {
   let folder = '';
@@ -2152,6 +2171,7 @@ const STRING = ':is(.property-pair, .bottom-property-pill) .property-value-inner
 const HIDDEN_TOGGLE = /^(Show|Collapse) hidden properties$/;
 function hiddenToggles(base) {
   const doc = host();
+  let keptSize = '';   // the property names' size last read beside a mark, for a mark that has none beside it
   const mark = () => {
     for (const area of doc.querySelectorAll('.ls-properties-area, .bottom-properties-row, .bottom-properties-pills-strip, .bottom-property-content, .bottom-property-pill, .page-properties, .block-properties, .ls-sidebar-page-properties')) {
       for (const el of [area, ...area.querySelectorAll('button, a, span, div')]) {   // the area itself may be the button (a bullet's capsule)
@@ -2168,10 +2188,30 @@ function hiddenToggles(base) {
         // a name's own line (its key), not its row: in a narrow place the value stands under the name, and the row is two lines tall
         const row = near?.closest('.bottom-property-pill, .property-key-panel') || near?.closest('.property-pair'), tall = row && !row.contains(to) ? Math.round(row.getBoundingClientRect().height) + 'px' : '';
         if (tall && tall !== '0px' && to.style.getPropertyValue('--lk-toggle-row') !== tall) to.style.setProperty('--lk-toggle-row', tall);
+        /* On its own line under a bullet (no property beside it on that line: a task, its properties hidden or shown), the mark
+           keeps one place whether the properties are hidden or shown (the owner, 3 December 2026: "it jumps"): a line's height,
+           the size it had beside the names, and no room of the box's own above it. Its bullets start one line on while all is
+           hidden. Beside other properties (a line of pills) it keeps the spacing above. */
+        const blk = to.closest('.ls-block'), mine = blk && !to.closest('.ls-page-title') ? [...blk.querySelectorAll(':scope > .block-main-container :is(.bottom-property-pill, .property-pair), :scope > .ls-block-content-indent :is(.bottom-property-pill, .property-pair)')].filter(one => !one.contains(to)) : null;
+        const at = to.getBoundingClientRect(), alone = mine && at.height > 0 && !mine.some(one => { const r = one.getBoundingClientRect(); return r.height > 0 && Math.abs(r.top - at.top) < 4; });
+        const box = to.closest('.ls-properties-area, .block-properties, .bottom-properties-row, .positioned-properties.block-below');
+        if (size) keptSize = size;
+        if (alone) {
+          const words = blk.querySelector(':scope > .block-main-container :is(.block-content, .block-title-wrap)'), lead = words ? getComputedStyle(words).lineHeight : '';
+          const line = /px$/.test(lead) ? Math.round(parseFloat(lead)) + 'px' : '';
+          if (line && to.style.getPropertyValue('--lk-toggle-row') !== line) to.style.setProperty('--lk-toggle-row', line);
+          const sized = size || keptSize;
+          if (sized && to.style.getPropertyValue('--lk-toggle-size') !== sized) to.style.setProperty('--lk-toggle-size', sized);
+          if (box && box.dataset.lkToggleLead !== '1') box.dataset.lkToggleLead = '1';
+          if (box) { const only = near ? '' : '1'; if ((box.dataset.lkToggleOnly || '') !== only) { if (only) box.dataset.lkToggleOnly = only; else delete box.dataset.lkToggleOnly; } }
+        } else if (box) { delete box.dataset.lkToggleLead; delete box.dataset.lkToggleOnly; }
       }
     }
   };
   const off = watch(mark, { words: true });
+  const view = doc.defaultView;
+  const letGo = event => { const to = event.target.closest?.('[data-lk-hidden-toggle]'); if (to && event.detail > 0) view.setTimeout(() => { if (doc.activeElement && to.contains(doc.activeElement)) doc.activeElement.blur(); else if (doc.activeElement === to) to.blur(); }, 0); };
+  base.listen(doc, 'click', letGo, true);
   /* The owner, 2 December 2026: Logseq's own P for properties (--lk-kind-property, the mark Favorites and Recent use) at a mark's
      size, then a bullet the size of Logseq's (its dot, with the ring of a folded bullet while the hidden properties are hidden),
      standing on the edge the property names start on; no words. The words stay in the page for a screen reader (aria-label). */
@@ -2181,11 +2221,14 @@ html body [data-lk-hidden-toggle][data-lk-hidden-toggle] > * { display: none !im
 html body [data-lk-hidden-toggle][data-lk-hidden-toggle]::before { content: '' !important; flex: none; position: static !important; display: block !important; width: var(--lk-toggle-box); height: var(--lk-toggle-box); margin-left: calc(var(--lk-toggle-box) * -.2);   /* the P's stem stands 5 of 16 into its box: drawn back so the stem stands on the names' edge */ background: var(--lk-quiet); -webkit-mask: var(--lk-kind-property) center / contain no-repeat; mask: var(--lk-kind-property) center / contain no-repeat; }
 html body [data-lk-hidden-toggle][data-lk-hidden-toggle]::after { content: '' !important; flex: none; position: static !important; inset: auto !important; margin: 0 !important; display: block !important; width: var(--lk-toggle-box); height: var(--lk-toggle-box); border-radius: 50%; --lk-toggle-dot: calc(var(--lk-toggle-box) * .1875); background: radial-gradient(circle, var(--lk-bullet) var(--lk-toggle-dot), transparent calc(var(--lk-toggle-dot) + .5px)); }   /* the dot as Logseq's: 6 of 16 across */
 html body [data-lk-hidden-toggle="hidden"][data-lk-hidden-toggle]::after { background: radial-gradient(circle, var(--lk-bullet) var(--lk-toggle-dot), transparent calc(var(--lk-toggle-dot) + .5px)), var(--lk-bullet-ring); }
+html body [data-lk-hidden-toggle][data-lk-hidden-toggle]:focus:not(:focus-visible), html body [data-lk-hidden-toggle][data-lk-hidden-toggle]:focus:not(:focus-visible)::after { outline: none !important; box-shadow: none !important; }   /* no ring left after a press with the pointer (the owner, 3 December 2026: "a selection outline that gets stuck") */
 html body [data-lk-hidden-toggle][data-lk-hidden-toggle]:focus-visible { outline: 2px solid var(--lk-line) !important; outline-offset: 2px; border-radius: var(--lk-corner-tick) !important; }   /* reached by Tab, it shows where the keys are */
+html body [data-lk-toggle-lead="1"]:has([data-lk-hidden-toggle]) { margin-top: 0 !important; padding-top: 0 !important; }   /* the mark leads the box: no room above it, hidden or shown, so it never moves when pressed
+html body [data-lk-toggle-only="1"]:has([data-lk-hidden-toggle]) { margin-bottom: 0 !important; padding-bottom: 0 !important; min-height: 0 !important; gap: 0 !important; }   /* only the mark in it: its line is the only room, so the bullets under it start one line on */
 :is(.property-key-panel, .bottom-property-content, .bottom-property-pill):has(> [data-lk-hidden-toggle]) { justify-content: flex-start !important; text-align: left !important; }
 html body :is(.bottom-properties-pills-strip, .bottom-properties-row) > [data-lk-hidden-toggle][data-lk-hidden-toggle] { align-self: center !important; }   /* in a bullet's line of properties: on the line's middle, as the properties beside it */
 `);
-  base.onStop(() => { off(); for (const el of doc.querySelectorAll('[data-lk-hidden-toggle]')) { delete el.dataset.lkHiddenToggle; el.style.removeProperty('--lk-toggle-size'); el.style.removeProperty('--lk-toggle-row'); } });
+  base.onStop(() => { off(); for (const el of doc.querySelectorAll('[data-lk-hidden-toggle]')) { delete el.dataset.lkHiddenToggle; el.style.removeProperty('--lk-toggle-size'); el.style.removeProperty('--lk-toggle-row'); } for (const el of doc.querySelectorAll('[data-lk-toggle-only], [data-lk-toggle-lead]')) { delete el.dataset.lkToggleOnly; delete el.dataset.lkToggleLead; } });
 }
 function addresses(base) {
   const doc = host(), view = doc.defaultView, mac = /Mac|iPhone|iPad/.test(view.navigator.platform);
@@ -2520,7 +2563,7 @@ ${valueMark('.lk-editor .bottom-property-pill', DAY, 'calendar', 'last')}
 const MENDS = `
 .ls-property-ui-position-sub-pane [data-value] * { pointer-events: none !important; }
 ${PAGE} .ls-page-title .is-page-title-row :is(.flex-col, .block-main-content, .block-content-or-editor-wrap, .block-content-or-editor-inner, .block-row, .block-content-wrapper, .block-content) { min-width: 0 !important; }
-.lk-page > .lk-page-title { padding: 2px 0 0 10px; }   /* a page of the plugin's own (Todo, Ontology, Plugin settings, the Recycle list) titled on Logseq's title edge and baseline, Calm or not: Logseq's page stands 8 in, its title row 2 more, its words 2 lower */
+.lk-page > .lk-page-title { padding: 2px 0 0 10px; }   /* a page of the plugin's own (Todo, Ontology, Preferences, the Recycle list) titled on Logseq's title edge and baseline, Calm or not: Logseq's page stands 8 in, its title row 2 more, its words 2 lower */
 `;   /* and a page's title stays inside its pane however narrow: Logseq's title row holds its words in boxes as wide as their longest
         word, which ran 11 px past the title's own edge and, with the right sidebar open and the main page 174 px wide, across the
         sidebar's edge line; let shrink, the words wrap inside, as Logseq already breaks a word too long for a line */
@@ -2553,7 +2596,10 @@ function emptiesAt(target, any = false) {   // any: the node under the pointer a
   const children = target.closest('.block-children-container');
   if (!block || (children && block.contains(children))) return null;
   const own = [...block.querySelectorAll(PROP_ROW)].filter(row => row.parentElement.closest('.ls-block[blockid]') === block);
-  const rows = own.filter(row => row.matches(EMPTY_ROW) && !drawn(row) && drawn(row.parentElement))
+  /* Every empty row, shown or kept out of sight: with Logseq's "Toggle display hidden properties" on, the empty rows are all shown,
+     and the ones on screen were left out of the list while those Logseq hides when empty were in it (the owner's picture, 3 December
+     2026: Account missing from Empty here, Reference listed). */
+  const rows = own.filter(row => row.matches(EMPTY_ROW) && drawn(row.parentElement))
     .map(row => ({ row, name: row.querySelector('.property-k')?.textContent.trim() })).filter(one => one.name);
   if (!rows.length && !any) return null;
   const shown = own.filter(drawn), words = [...block.querySelectorAll('.block-title-wrap')].find(el => el.closest('.ls-block[blockid]') === block);

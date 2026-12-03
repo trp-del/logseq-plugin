@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Checks in real Logseq (2.0.2, an AppImage run headless in the cloud container): node tools/virtual/real.js [--port 9333] [--shot dir] [--only words]
+/* Checks in real Logseq (2.0.3, an AppImage run headless in the cloud container): node tools/virtual/real.js [--port 9333] [--shot dir] [--only words]
    Expects a Logseq on that debugging port with a graph open (start.sh) and the pages of real-seed.js in it. It reloads the plugin
    from this repo's folder, opens the test page, runs the checks below and saves a screenshot of the page folded and unfolded. */
 const path = require('node:path'), ROOT = path.resolve(__dirname, '..', '..');
@@ -379,6 +379,35 @@ const CHECKS = [
     await page.evaluate(u => window.logseq.api.delete_page(u), made); await sleep(500);
     const ok = marked >= 1 && ill.ok === false && ill.items.length === marked && ill.items.every(item => item.leftover) && got.ok === true && got.repaired === marked && !!got.backup && got.changed === 0 && left === 0 && after === before;
     return ok || JSON.stringify({ marked, ill, got, left, same: after === before });
+  }],
+  ['Copy this page to another graph, run from the command list on a page, copies that page and says which graph to open; a whole graph copied finds all of itself here already', async (page, frame) => {
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), PAGE); await sleep(2000);
+    await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-imports-copy').run()); await sleep(3000);
+    const said = await page.evaluate(() => document.querySelector('.lk-imports-box')?.innerText || '');
+    const whole = await frame().evaluate(async () => {
+      const C = PluginDoor.carried, got = await C.carryGraph(), c = await C.check({ id: got.id });
+      const found = { whole: c.whole, nothing: c.made.nothing, news: c.made.news.pages.length, adds: c.made.adds.length, tags: c.made.news.tags.length };
+      for (const kept of await C.waiting()) if (kept.here) await C.dropped(kept.id);   // what the check copied is not left ready in the other graphs
+      return found;
+    });
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), PAGE); await sleep(1500);
+    return (said.includes(`“${PAGE}” is copied`) && whole.whole && whole.nothing && !whole.news && !whole.adds && !whole.tags) || JSON.stringify({ said: said.slice(0, 120), whole });
+  }],
+  ['with lines of the / menu hidden, the lit line is never one of them: two hidden together at the top are both walked past, down and up, and a group all hidden loses its name', async (page, frame) => {
+    const B = 'A bullet with nothing under it', before = await frame().evaluate(() => logseq.settings.hiddenItems || '');
+    const keep = words => frame().evaluate(w => PluginDoor.touch.keep({ hiddenItems: w }), words);
+    const lit = () => page.evaluate(() => { const row = document.querySelector('#ui__ac .chosen')?.closest('.menu-link-wrap'); return row ? (row.hasAttribute('data-lk-hidden') ? 'HIDDEN ' : '') + row.innerText.trim().split('\n')[0] : 'none'; });
+    await keep(['Node reference', 'Node embed', 'Link'].map(name => 'The / menu: ' + name).join('; ')); await sleep(1500);
+    await page.evaluate(name => window.logseq.api.push_state('page', { name }), PAGE); await sleep(2500);
+    await page.click('text=' + B); await sleep(700); await page.keyboard.press('End'); await page.keyboard.type(' /'); await sleep(1500);
+    const first = await lit(), label = await page.evaluate(() => document.querySelector('#ui__ac .ui__ac-group-name')?.hasAttribute('data-lk-hidden'));
+    await page.keyboard.press('ArrowDown'); await sleep(700); const down = await lit();
+    await page.keyboard.press('ArrowUp'); await sleep(700); const back = await lit();
+    await page.keyboard.press('ArrowUp'); await sleep(900); const up = await lit();   // over the three hidden at the top, round to the menu's last line
+    await page.keyboard.press('Escape'); await sleep(300); await page.keyboard.press('Escape'); await sleep(600);
+    await page.evaluate(async B => { for (const [u, t] of await window.logseq.api.datascript_query('[:find ?u ?t :where [?b :block/title ?t] [?b :block/uuid ?u]]')) if (t !== B && t.startsWith(B)) await window.logseq.api.update_block(u, B); }, B);   // the words as they were
+    await keep(before); await sleep(800);
+    return (first === 'Image link' && label === true && down === 'Underline' && back === 'Image link' && !/^HIDDEN|^none$/.test(up) && up !== 'Image link') || JSON.stringify({ first, label, down, back, up });
   }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
