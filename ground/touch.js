@@ -3378,7 +3378,9 @@ async function visitTime(go) {
     const t0 = performance.now(); let last = null, quiet = null;
     const end = () => { seen.disconnect(); view.clearTimeout(quiet); view.clearTimeout(cap); done(last == null ? null : last - t0); };
     const seen = new view.MutationObserver(() => { last = performance.now(); view.clearTimeout(quiet); quiet = view.setTimeout(end, 300); });
-    seen.observe(main, { childList: true, subtree: true, characterData: true });
+    // A page held still as it opens (hold) is shown by taking its mark off: that is the visit's last change too (it ended up to
+    // 112 ms before it, 3 December 2026).
+    seen.observe(main, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-lk-hold'] });
     const cap = view.setTimeout(end, 6000); quiet = view.setTimeout(end, 1200);   // nothing changes at all: done after 1.2 s
     Promise.resolve(go()).catch(end);
   });

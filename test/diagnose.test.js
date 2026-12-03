@@ -109,5 +109,29 @@ test('the comparison with the plugin off is shown with what the plugin adds, and
   const data = { environment: { version: '1.0.0' }, baseline }, text = R.markdown(data, new Date(60000));
   assert.match(text, /\| open the journals \| 900 ms \| 400 ms \| \+500 ms \(\+125%\) \|/);
   assert.ok(R.health(data).areas.find(a => a.area === 'Speed').why.some(w => /500 ms longer/.test(w)));
-  assert.match(R.markdown({ environment: {} }), /Not measured yet/);
+  assert.match(R.markdown({ environment: {} }), /Not measured: Logseq could not be timed/);
+});
+
+// From the owner's report of 3 December 2026: plugin installed from a release (its version kept as "v0.19.0"), the timer late
+// 42 times with no long task at all, and the comparison's off side the same.
+const owner = () => ({ environment: { version: '0.19.0', up: 69500 }, graph: { reachable: true }, parts: [], probes: [], tests: [], log: [],
+  runtime: { lag: { n: 98, p50: 0.7, p95: 542.2, max: 590.4 }, stalls: { over100: 42, over1000: 0 }, longTasks: { count: 0, total: 0 } },
+  baseline: { at: 0, version: 'v0.19.0', on: { visits: { 'open the journals': 141 }, query: 6.7, stall: 1.1, longTasks: 0, elements: 1799, memoryMB: 170 },
+    off: { visits: { 'open the journals': 94 }, query: 7.6, stall: 834.3, longTasks: 0, elements: 1779, memoryMB: 168 } } });
+test('a version is said one way, whether kept as v0.19.0 or 0.19.0', () => {
+  assert.equal(R.version('v0.19.0'), '0.19.0'); assert.equal(R.version('0.19.0'), '0.19.0'); assert.equal(R.version(''), '?'); assert.equal(R.version('vx'), '?');
+  assert.doesNotMatch(R.markdown(owner(), new Date(60000)), /this report is of/);
+  assert.match(R.markdown({ ...owner(), environment: { version: '0.19.2' } }, new Date(60000)), /this report is of 0\.19\.2: measure again/);
+});
+test('late ticks with no long task are a window in the background, not a busy page', () => {
+  const got = R.health(owner()).areas.find(a => a.area === 'Responsiveness');
+  assert.equal(got.got, 15);
+  assert.ok(R.findings(owner()).some(f => /no long task.*Not counted/.test(f.text)));
+  const md = R.markdown(owner(), new Date(60000));
+  assert.match(md, /The page stall with the plugin off is not a busy page: the ticks came late with no long task/);
+});
+test('late ticks with long tasks still count as a busy page', () => {
+  const busy = { ...owner(), runtime: { ...owner().runtime, longTasks: { count: 4, total: 1600 } } };
+  assert.equal(R.health(busy).areas.find(a => a.area === 'Responsiveness').got, 7);
+  assert.ok(!R.findings(busy).some(f => /Not counted/.test(f.text)));
 });

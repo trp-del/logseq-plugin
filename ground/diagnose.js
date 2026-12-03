@@ -17,7 +17,7 @@ const home = () => { const src = [...document.scripts].find(script => /\/files\.
 const log = R.Log(80), began = Date.now(), parts = new Map();
 let startup = null;
 const meters = { reads: R.Meter(), writes: R.Meter(), commands: R.Meter(), queries: R.Meter() }, marks = [];
-const lags = [], longTasks = { count: 0, total: 0, times: [] }, memory = { first: null, peak: null, now: null };
+const lags = [], hidden = { ticks: 0 }, longTasks = { count: 0, total: 0, times: [] }, memory = { first: null, peak: null, now: null };
 const mark = name => marks.push({ name, at: Math.round(performance.now()) });
 // fn kept as it is, but each call timed under name in meter; a sync answer is timed as sync, a promise until it settles.
 const timedFn = (meter, name, fn) => function (...args) {
@@ -47,11 +47,13 @@ function instrument(base) {
 function sample(base) {
   // A tick asked for every 500 ms: how late it comes is how long the page could not answer (frame and page share one thread).
   let last = performance.now();
-  const tick = setInterval(() => { const now = performance.now(); lags.push(Math.max(0, now - last - 500)); if (lags.length > 1200) lags.shift(); last = now; }, 500);
+  // A tick while Logseq's page is hidden says only that a hidden window's timers are slowed: it is counted apart, never as a stall.
+  const tick = setInterval(() => { const now = performance.now(); if (G.host().visibilityState === 'hidden') hidden.ticks++; else { lags.push(Math.max(0, now - last - 500)); if (lags.length > 1200) lags.shift(); } last = now; }, 500);
   base.onStop(() => clearInterval(tick));
   try {
     const view = G.host().defaultView, seen = new view.PerformanceObserver(list => { for (const one of list.getEntries()) { longTasks.count++; longTasks.total += one.duration; longTasks.times.push(one.duration); if (longTasks.times.length > 200) longTasks.times.shift(); } });
-    seen.observe({ type: 'longtask' });   // from now on: Logseq's own start, before the plugin, is not the plugin's base.onStop(() => seen.disconnect());
+    seen.observe({ type: 'longtask' });   // from now on: Logseq's own start, before the plugin, is not the plugin's
+    base.onStop(() => seen.disconnect());
   } catch (error) { longTasks.count = null; }
   const heap = () => { try { const used = G.host().defaultView.performance.memory?.usedJSHeapSize; if (!used) return; memory.now = used; memory.first ??= used; memory.peak = Math.max(memory.peak || 0, used); } catch (error) { /* not measured */ } };
   heap(); const every = setInterval(heap, 30000); base.onStop(() => clearInterval(every));
@@ -102,7 +104,7 @@ async function collect() {
   const data = { schema: 3, environment: {}, graph: {}, parts: [], settings: {}, probes: [], tests: [], startup, notices: [], log: [] };
   const facts = await G.touch.facts();
   const version = String(facts.version || '');
-  data.environment = { ...facts, version: /^\d+\.\d+\.\d+$/.test(version) ? version : '?', others: Number.isInteger(facts.others) && facts.others >= 0 ? facts.others : null, up: Date.now() - began, source: 'github.com/trp-del/logseq-plugin' };
+  data.environment = { ...facts, version: R.version(version), others: Number.isInteger(facts.others) && facts.others >= 0 ? facts.others : null, up: Date.now() - began, source: 'github.com/trp-del/logseq-plugin' };
   for (const one of G.parts) data.parts.push(parts.get(one.key) || { key: one.key, title: one.title, state: G.on(one.key) ? 'not started' : 'off', took: null, error: null });
   // Only the settings the plugin itself declares, each as its kind and size when it is not a yes, a no or a number.
   for (const one of G.parts) for (const key of [one.key + 'On', ...(one.settings || []).filter(s => s.type !== 'heading').map(s => s.key)]) data.settings[key] = R.setting(G.setting(key));
@@ -139,7 +141,7 @@ async function collect() {
   data.timeline = marks.map(one => ({ ...one }));
   data.runtime = { lag: R.stats(lags), stalls: { over100: lags.filter(ms => ms > 100).length, over1000: lags.filter(ms => ms > 1000).length },
     longTasks: longTasks.count == null ? { count: null } : { count: longTasks.count, total: Math.round(longTasks.total), ...R.stats(longTasks.times) },
-    memory: { firstMB: mb(memory.first), nowMB: mb(memory.now), peakMB: mb(memory.peak) }, footprint: G.touch.footprint(), base: { ...G.base.live } };
+    memory: { firstMB: mb(memory.first), nowMB: mb(memory.now), peakMB: mb(memory.peak) }, footprint: G.touch.footprint(), base: { ...G.base.live }, hiddenTicks: hidden.ticks };
   data.baseline = baseline();
   const notices = R.Log(20);
   for (const one of (G.say.log || []).filter(one => !/beside\/diagnose\.js/.test(String(one.stack || '')))) notices.add(['info', 'success', 'warning', 'error'].includes(one.status) ? one.status : 'other', { said: R.where(one.stack, files(), ['plugin.js'], home()) }, one.at - began);
@@ -147,11 +149,13 @@ async function collect() {
   data.log = log.list();
   return data;
 }
-/* The plugin against itself switched off. The same ordinary work is timed twice: with every part running, then with every part
-   stopped (main.js hands over how, as the plugin is stopped when Logseq unloads it), and the plugin is then loaded again.
+/* The plugin against itself switched off, the second half of the one health check. The same ordinary work is timed twice: with
+   every part running, then with every part stopped (main.js hands over how, as the plugin is stopped when Logseq unloads it).
    The work: three ways round, open Logseq's journals, the page that was open and the graph's largest page (each timed until the
    main view is still), ten of Logseq's smallest queries, and eight seconds left idle (stalls, long tasks). A warm round first,
-   untimed, so that neither side has the cold start. The result outlives the reload, as numbers only, for the next report. */
+   untimed, so that neither side has the cold start. after(result) is then handed the result (null where it could not be
+   measured) to finish the report with, and only then is the plugin loaded again. The result is kept, as numbers only, so a
+   report whose comparison fails can still show the last one and its age. */
 const BASELINE = 'lk.diagnose-baseline';
 let stopAll = null;
 const stopper = fn => { stopAll = fn; };
@@ -164,42 +168,44 @@ async function workload(targets, timed = true) {
   if (!timed) return out;
   const trips = []; for (let i = 0; i < 10; i++) { const t = performance.now(); await logseq.DB.datascriptQuery('[:find ?t :where [?t :db/ident :logseq.class/Tag]]'); trips.push(performance.now() - t); }
   out.query = median(trips);
-  const lagsHere = [], longs = []; let last = performance.now(), seen = null;
+  const lagsHere = [], longs = []; let last = performance.now(), seen = null, hiddenHere = 0;
   try { const view = G.host().defaultView; seen = new view.PerformanceObserver(list => { for (const e of list.getEntries()) longs.push(e.duration); }); seen.observe({ type: 'longtask' }); } catch (error) { seen = null; }
-  const tick = setInterval(() => { const now = performance.now(); lagsHere.push(Math.max(0, now - last - 250)); last = now; }, 250);
+  const tick = setInterval(() => { const now = performance.now(); if (G.host().visibilityState === 'hidden') hiddenHere++; else lagsHere.push(Math.max(0, now - last - 250)); last = now; }, 250);
   await sleep(8000); clearInterval(tick); seen?.disconnect();
-  out.stall = R.stats(lagsHere).p95; out.longTasks = seen ? longs.length : null;
+  out.stall = R.stats(lagsHere).p95; out.longTasks = seen ? longs.length : null; out.hidden = hiddenHere;
   try { out.elements = G.host().getElementsByTagName('*').length; } catch (error) { /* left unknown */ }
   try { out.memoryMB = mb(G.host().defaultView.performance.memory?.usedJSHeapSize); } catch (error) { /* left unknown */ }
   return out;
 }
 const sleep = ms => new Promise(done => setTimeout(done, ms));
-async function compare(say) {
-  if (!stopAll) throw new Error('the plugin cannot be stopped from here');
-  const route = G.touch.visits.route();
-  const current = await logseq.Editor.getCurrentPage().catch(() => null);
-  // Pages are gone to by their name, as Logseq's own links do (by uuid it did not move: tried, 30 November 2026). The names are
-  // used to go there only, never kept.
-  const [largest] = (await q('[:find ?n (count ?b) :where [?b :block/page ?p] [?p :block/name ?n] (not [?p :logseq.property/built-in? true]) (not [?p :logseq.property/hide? true])]').catch(() => [])).sort((a, b) => b[1] - a[1]);
-  const targets = [{ label: 'open the journals', go: () => logseq.App.pushState('home') }];
-  if (current) targets.push({ label: 'open the page you were on', go: () => logseq.App.pushState('page', { name: String(current.name || current.originalName || current.title || current.uuid) }) });
-  if (largest) targets.push({ label: 'open the largest page', go: () => logseq.App.pushState('page', { name: String(largest[0]) }) });
-  say('Diagnostics: comparing, about a minute. Leave Logseq alone until the plugin restarts. (1 of 3: warming up)');
-  await workload(targets, false);
-  say('Diagnostics: comparing (2 of 3: with the plugin on)');
-  const on = await workload(targets);
-  say('Diagnostics: comparing (3 of 3: with the plugin off)');
-  await stopAll();
-  const off = await workload(targets);
-  const result = { at: Date.now(), version: (await G.touch.facts()).version || '?', on, off };
-  try { localStorage.setItem(BASELINE, JSON.stringify(result)); } catch (error) { /* kept for this report only */ }
-  try { G.touch.visits.back(route); } catch (error) { /* stays where the work ended */ }
-  await G.touch.plugins.reload([logseq.baseInfo.id]);   // the plugin starts again: its parts come back
+async function compare(say, after) {
+  let result = null, stopped = false;
+  try {
+    if (!stopAll) throw new Error('the plugin cannot be stopped from here');
+    const route = G.touch.visits.route();
+    const current = await logseq.Editor.getCurrentPage().catch(() => null);
+    // Pages are gone to by their name, as Logseq's own links do (by uuid it did not move: tried, 30 November 2026). The names are
+    // used to go there only, never kept.
+    const [largest] = (await q('[:find ?n (count ?b) :where [?b :block/page ?p] [?p :block/name ?n] (not [?p :logseq.property/built-in? true]) (not [?p :logseq.property/hide? true])]').catch(() => [])).sort((a, b) => b[1] - a[1]);
+    const targets = [{ label: 'open the journals', go: () => logseq.App.pushState('home') }];
+    if (current) targets.push({ label: 'open the page you were on', go: () => logseq.App.pushState('page', { name: String(current.name || current.originalName || current.title || current.uuid) }) });
+    if (largest) targets.push({ label: 'open the largest page', go: () => logseq.App.pushState('page', { name: String(largest[0]) }) });
+    say('Diagnostics: running the health check, about a minute. Leave Logseq alone and in front until it says the report is copied. (1 of 3: warming up)');
+    await workload(targets, false);
+    say('Diagnostics: running the health check (2 of 3: timing Logseq with the plugin on)');
+    const on = await workload(targets);
+    say('Diagnostics: running the health check (3 of 3: timing Logseq with the plugin off)');
+    stopped = true; await stopAll();
+    const off = await workload(targets);
+    result = { at: Date.now(), version: (await G.touch.facts()).version || '?', on, off };
+    try { localStorage.setItem(BASELINE, JSON.stringify(result)); } catch (error) { /* kept for this report only */ }
+    try { G.touch.visits.back(route); } catch (error) { /* stays where the work ended */ }
+  } catch (error) { console.error('Logseq Plugin: the comparison with the plugin off could not be made', error); result = null; }
+  // The report is handed on before the plugin starts again; the parts come back whatever became of it.
+  try { await after?.(result); }
+  finally { if (stopped) await G.touch.plugins.reload([logseq.baseInfo.id]); }
   return result;
 }
 const baseline = () => { try { const one = JSON.parse(localStorage.getItem(BASELINE) || 'null'); return one && one.on && one.off ? one : null; } catch (error) { return null; } };
-// Whether a comparison ended just now (the reload that closes it starts this run): said once.
-let announced = false;
-const compared = () => { if (announced) return false; announced = true; const one = baseline(); return !!one && Date.now() - one.at < 120000; };
-G.diagnose = { watch, part, start, mark, collect, compare, stopper, compared };
+G.diagnose = { watch, part, start, mark, collect, compare, stopper };
 })();

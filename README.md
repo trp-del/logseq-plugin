@@ -960,7 +960,8 @@ counted but not named.
 
 ### Diagnostics (`beside/diagnose.js`, its shape and score in `core/diagnose.js`, gathered by `ground/diagnose.js`)
 
-Two commands in the command palette: **Diagnostics: copy report for an LLM** and **Diagnostics: save report as file**. Each makes
+One command in the command palette, **Diagnostics: Run health check and copy to clipboard** (about a minute; leave Logseq
+alone and in front meanwhile; where the clipboard cannot be reached it offers the report as a file). It makes
 one Markdown report of the plugin's health as a whole, to paste to a language model, with a note at its top telling the model how
 to read it (a sample: `shots/diagnostic-report.md`, made by 0.8.2 and older than the rest of this page). In order:
 
@@ -977,15 +978,14 @@ to read it (a sample: `shots/diagnostic-report.md`, made by 0.8.2 and older than
 - the versions and window, the graph as counts, each part (started, failed or off), the settings, what the plugin relies on in
   Logseq's page, read-only self-tests, where it showed notices and met errors; then all of it again as JSON.
 
-**Diagnostics: compare with the plugin off** (about 40 seconds; leave Logseq alone meanwhile) gives the plugin's cost to Logseq
-itself. The same ordinary work is timed twice, after an untimed warm round: opening the journals, the page you were on and your
+The same command then measures the plugin's cost to Logseq itself, for the report's on against off table. The same ordinary work is timed twice, after an untimed warm round: opening the journals, the page you were on and your
 largest page (each until Logseq's main view is still, the median of three), ten of Logseq's smallest queries, and eight idle
 seconds (stalls, long tasks), then the page's elements and memory. First with every part running, then with every part stopped as
-when Logseq unloads the plugin; the plugin then loads itself again and says the comparison is done. The next report shows each
+when Logseq unloads the plugin; the report is then copied and the plugin loads itself again. The report shows each
 row on and off and what the plugin adds, and the Speed area loses points where a page opens more than 100 ms slower. The result is
 kept on this computer as numbers only; the names of the pages visited are used to go there and never kept.
 
-The timing is kept from the start, so a report made after some use says more than one made at once. Logseq's own query call is not
+What the plugin knows of itself is gathered first, while every part runs. The timing is kept from the start, so a report made after some use says more than one made at once. Logseq's own query call is not
 wrapped (its plugin API refuses every query once it is: tried, 30 November 2026); `ground/read.js` tells the frame's clock
 (`G.clock`) instead.
 
@@ -1135,8 +1135,8 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 
 ### Added in 0.9.0
 
-- **Diagnostics** (command palette): **Diagnostics: copy report for an LLM** and **Diagnostics: save report as file** make one Markdown report of the plugin's health to paste to a language model: what looks wrong, a health score out of 100 over five areas, the start timeline, every read, write, command and query timed since the start, a short benchmark, responsiveness, memory and the plugin's footprint, the ontology's shape, parts, self-tests and errors by `file:line`. Private by construction: no words from the graph, the console or a notice reach it (`test/diagnose.test.js` checks this).
-- **Diagnostics: compare with the plugin off** (about 40 s): the same ordinary work timed with the plugin on and off, and the plugin's cost to Logseq shown row by row in the next report.
+- **Diagnostics** (command palette): **Diagnostics: Run health check and copy to clipboard** makes one Markdown report of the plugin's health to paste to a language model: what looks wrong, a health score out of 100 over five areas, the start timeline, every read, write, command and query timed since the start, a short benchmark, responsiveness, memory and the plugin's footprint, the ontology's shape, parts, self-tests and errors by `file:line`. Private by construction: no words from the graph, the console or a notice reach it (`test/diagnose.test.js` checks this).
+- The same command then times the same ordinary work with the plugin on and off (about a minute in all), and the report shows the plugin's cost to Logseq row by row.
 - **Ontology: Add child tag…** in a tag's right-click menu: type a name, and the new tag is made under it; the Undo arrow takes it back.
 
 ### Added in 0.9.1
