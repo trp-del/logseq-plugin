@@ -97,8 +97,8 @@ G.part({
 .lk-search-pop .lk-row > .lk-line { padding-top: 4px; padding-bottom: 4px; }
 .lk-search.lk-busy .lk-rel { opacity: .55; transition: opacity .12s .15s; }
 .lk-search .lk-search-make { color: var(--lk-quiet); }
-.lk-search .lk-search-hint { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; padding: 8px 8px 0; border-top: 1px solid var(--lk-hair); color: var(--lk-text); font-weight: 600; font-size: var(--lk-label); letter-spacing: .01em; }
-.lk-search .lk-search-hint .lk-key, .lk-search .lk-search-make .lk-key { margin-right: 4px; color: var(--lk-off); font-size: var(--lk-label); font-weight: 400; letter-spacing: 0; }   /* a hint: the key faint, what it does dark and semibold, 12px (the owner, 2 December 2026: the other way round) */
+.lk-search .lk-search-hint { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; padding: 8px 8px 0; border-top: 1px solid var(--lk-hair); color: var(--lk-off); font-weight: 400; font-size: var(--lk-label); letter-spacing: .01em; }
+.lk-search .lk-search-hint .lk-key, .lk-search .lk-search-make .lk-key { margin-right: 3px; color: color-mix(in srgb, var(--lk-text) 46%, transparent); font-size: var(--lk-label); font-weight: 400; letter-spacing: 0; }   /* a hint, very quiet (the owner, 2 December 2026): what it does at 56% (4.6:1), its key a mark at 46% (3.3:1, as an icon needs) */
 /* What a node is, in the mark before its words (look.js, data-lk-kind): a page the diamond, a tag the #, a property the P; a line keeps its bullet. */
 .lk-search .lk-bul[data-lk-kind]::before { width: var(--lk-mark-box); height: var(--lk-mark-box); border-radius: 0; background: var(--lk-off); opacity: 1; box-shadow: none; -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; }`);
     // The key set in the plugin's settings (mod+shift+k at first), through Logseq's own keys, so the key sheet and the corner's list show it.
@@ -107,7 +107,7 @@ G.part({
     const told = text => `<span class="lk-key">${text}</span>`;   // a key told as the plugin tells one: faint, small, no box (look.js)
     const caps = combo => combo.split('+').map(part => mac ? ({ mod: '⌘', shift: '⇧', alt: '⌥' }[part] || part.toUpperCase()) : ({ mod: 'Ctrl', shift: 'Shift', alt: 'Alt' }[part] || (part.length === 1 ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1))));
     const hint = asked ? told(caps(asked).join(mac ? '' : '+')) : '';
-    const journalKey = mac ? '⌘' : 'Ctrl', pageKey = mac ? '⌥' : 'Alt';
+    const journalKey = mac ? '⌘' : '⌃', pageKey = '⌥';   // the keys as the Mac draws them, everywhere (the owner, 2 December 2026)
     const boxes = new Set();   // every drawn Search (the sidebar's section; one at a time in practice)
     const plain = async nodes => { const names = await G.read.names(nodes.flatMap(node => G.words.named(node.words))); return nodes.map(node => ({ ...node, plain: G.words.plain(node.words, names) })); };
     // A kind's nodes with what each holds, read once a kind is taken and kept until the graph changes.
@@ -130,7 +130,7 @@ G.part({
       const quick = mode === 'quick';   // Cmd-K: words only, a short flat list; the sidebar's Search does the rest
       const doc = holder.ownerDocument, win = doc.defaultView;
       holder.classList.add('lk-search');
-      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words</div><div class="lk-rel"></div>' + (quick ? `<div class="lk-search-hint"><span>${told('Space')} commands</span><span>${told(mac ? '⇧' : 'Shift')} in sidebar</span><span>${told(journalKey)} to journal</span><span>${told(pageKey)} new page</span>${hint ? `<span>${hint} full search in the sidebar</span>` : ''}</div>` : '');
+      holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words</div><div class="lk-rel"></div>' + (quick ? `<div class="lk-search-hint"><span>${told('␣')} commands</span><span>${told('⇧')} in sidebar</span><span>${told(journalKey)} to journal</span><span>${told(pageKey)} new page</span>${hint ? `<span>${hint} full search in the sidebar</span>` : ''}</div>` : '');
       const field = holder.querySelector('.lk-field'), piecesEl = holder.querySelector('.lk-search-pieces'), readEl = holder.querySelector('.lk-search-read'),
         timeEl = holder.querySelector('.lk-time'), choicesEl = holder.querySelector('.lk-search-choices'), noneEl = holder.querySelector('.lk-search-none'), rel = holder.querySelector('.lk-rel');
       const box = { quick, at: 0, busy: 0, holder, field, sentence: false, picks: [], text: '', more: new Set(), lit: null, choices: [], timer: 0, turn: 0, asked: '', upTo: new Map() };
