@@ -109,7 +109,7 @@ test('the comparison with the plugin off is shown with what the plugin adds, and
   const data = { environment: { version: '1.0.0' }, baseline }, text = R.markdown(data, new Date(60000));
   assert.match(text, /\| open the journals \| 900 ms \| 400 ms \| \+500 ms \(\+125%\) \|/);
   assert.ok(R.health(data).areas.find(a => a.area === 'Speed').why.some(w => /500 ms longer/.test(w)));
-  assert.match(R.markdown({ environment: {} }), /Not measured yet/);
+  assert.match(R.markdown({ environment: {} }), /Not measured: Logseq could not be timed/);
 });
 
 // From the owner's report of 3 December 2026: plugin installed from a release (its version kept as "v0.19.0"), the timer late

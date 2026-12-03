@@ -149,11 +149,13 @@ async function collect() {
   data.log = log.list();
   return data;
 }
-/* The plugin against itself switched off. The same ordinary work is timed twice: with every part running, then with every part
-   stopped (main.js hands over how, as the plugin is stopped when Logseq unloads it), and the plugin is then loaded again.
+/* The plugin against itself switched off, the second half of the one health check. The same ordinary work is timed twice: with
+   every part running, then with every part stopped (main.js hands over how, as the plugin is stopped when Logseq unloads it).
    The work: three ways round, open Logseq's journals, the page that was open and the graph's largest page (each timed until the
    main view is still), ten of Logseq's smallest queries, and eight seconds left idle (stalls, long tasks). A warm round first,
-   untimed, so that neither side has the cold start. The result outlives the reload, as numbers only, for the next report. */
+   untimed, so that neither side has the cold start. after(result) is then handed the result (null where it could not be
+   measured) to finish the report with, and only then is the plugin loaded again. The result is kept, as numbers only, so a
+   report whose comparison fails can still show the last one and its age. */
 const BASELINE = 'lk.diagnose-baseline';
 let stopAll = null;
 const stopper = fn => { stopAll = fn; };
@@ -176,32 +178,34 @@ async function workload(targets, timed = true) {
   return out;
 }
 const sleep = ms => new Promise(done => setTimeout(done, ms));
-async function compare(say) {
-  if (!stopAll) throw new Error('the plugin cannot be stopped from here');
-  const route = G.touch.visits.route();
-  const current = await logseq.Editor.getCurrentPage().catch(() => null);
-  // Pages are gone to by their name, as Logseq's own links do (by uuid it did not move: tried, 30 November 2026). The names are
-  // used to go there only, never kept.
-  const [largest] = (await q('[:find ?n (count ?b) :where [?b :block/page ?p] [?p :block/name ?n] (not [?p :logseq.property/built-in? true]) (not [?p :logseq.property/hide? true])]').catch(() => [])).sort((a, b) => b[1] - a[1]);
-  const targets = [{ label: 'open the journals', go: () => logseq.App.pushState('home') }];
-  if (current) targets.push({ label: 'open the page you were on', go: () => logseq.App.pushState('page', { name: String(current.name || current.originalName || current.title || current.uuid) }) });
-  if (largest) targets.push({ label: 'open the largest page', go: () => logseq.App.pushState('page', { name: String(largest[0]) }) });
-  say('Diagnostics: comparing, about a minute. Leave Logseq alone until the plugin restarts. (1 of 3: warming up)');
-  await workload(targets, false);
-  say('Diagnostics: comparing (2 of 3: with the plugin on)');
-  const on = await workload(targets);
-  say('Diagnostics: comparing (3 of 3: with the plugin off)');
-  await stopAll();
-  const off = await workload(targets);
-  const result = { at: Date.now(), version: R.version((await G.touch.facts()).version), on, off };
-  try { localStorage.setItem(BASELINE, JSON.stringify(result)); } catch (error) { /* kept for this report only */ }
-  try { G.touch.visits.back(route); } catch (error) { /* stays where the work ended */ }
-  await G.touch.plugins.reload([logseq.baseInfo.id]);   // the plugin starts again: its parts come back
+async function compare(say, after) {
+  let result = null, stopped = false;
+  try {
+    if (!stopAll) throw new Error('the plugin cannot be stopped from here');
+    const route = G.touch.visits.route();
+    const current = await logseq.Editor.getCurrentPage().catch(() => null);
+    // Pages are gone to by their name, as Logseq's own links do (by uuid it did not move: tried, 30 November 2026). The names are
+    // used to go there only, never kept.
+    const [largest] = (await q('[:find ?n (count ?b) :where [?b :block/page ?p] [?p :block/name ?n] (not [?p :logseq.property/built-in? true]) (not [?p :logseq.property/hide? true])]').catch(() => [])).sort((a, b) => b[1] - a[1]);
+    const targets = [{ label: 'open the journals', go: () => logseq.App.pushState('home') }];
+    if (current) targets.push({ label: 'open the page you were on', go: () => logseq.App.pushState('page', { name: String(current.name || current.originalName || current.title || current.uuid) }) });
+    if (largest) targets.push({ label: 'open the largest page', go: () => logseq.App.pushState('page', { name: String(largest[0]) }) });
+    say('Diagnostics: running the health check, about a minute. Leave Logseq alone and in front until it says the report is copied. (1 of 3: warming up)');
+    await workload(targets, false);
+    say('Diagnostics: running the health check (2 of 3: timing Logseq with the plugin on)');
+    const on = await workload(targets);
+    say('Diagnostics: running the health check (3 of 3: timing Logseq with the plugin off)');
+    stopped = true; await stopAll();
+    const off = await workload(targets);
+    result = { at: Date.now(), version: (await G.touch.facts()).version || '?', on, off };
+    try { localStorage.setItem(BASELINE, JSON.stringify(result)); } catch (error) { /* kept for this report only */ }
+    try { G.touch.visits.back(route); } catch (error) { /* stays where the work ended */ }
+  } catch (error) { console.error('Logseq Plugin: the comparison with the plugin off could not be made', error); result = null; }
+  // The report is handed on before the plugin starts again; the parts come back whatever became of it.
+  try { await after?.(result); }
+  finally { if (stopped) await G.touch.plugins.reload([logseq.baseInfo.id]); }
   return result;
 }
 const baseline = () => { try { const one = JSON.parse(localStorage.getItem(BASELINE) || 'null'); return one && one.on && one.off ? one : null; } catch (error) { return null; } };
-// Whether a comparison ended just now (the reload that closes it starts this run): said once.
-let announced = false;
-const compared = () => { if (announced) return false; announced = true; const one = baseline(); return !!one && Date.now() - one.at < 120000; };
-G.diagnose = { watch, part, start, mark, collect, compare, stopper, compared };
+G.diagnose = { watch, part, start, mark, collect, compare, stopper };
 })();

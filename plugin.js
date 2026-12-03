@@ -30,7 +30,8 @@ G.esc = text => String(text ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<
    alone leaves the time a notice shows as it is without one, and a notice whose status is 'error' stays whatever is handed;
    only timeout 0 makes another one stay. So a key is handed alone, and timeout 0 only where the caller asks it to stay. */
 G.say = (text, status = 'info', stays = false, key = '') => {
-  G.say.log.push({ status, at: Date.now(), stack: new Error().stack });   // where it was said, never its words if (G.say.log.length > 40) G.say.log.shift();
+  G.say.log.push({ status, at: Date.now(), stack: new Error().stack });   // where it was said, never its words
+  if (G.say.log.length > 40) G.say.log.shift();
   if (stays) G.say.kept.add(String(text)); else G.say.kept.delete(String(text));
   const opts = stays || key ? { key: `logseq-plugin-${key || 'stays'}`, ...(stays ? { timeout: 0 } : {}) } : undefined;
   try { logseq.UI.showMsg(text, status, opts); } catch (error) { console.log('Logseq Plugin: ' + text); }
