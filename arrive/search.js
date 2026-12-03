@@ -77,6 +77,14 @@ G.part({
 .lk-search-pop.lk-search > .lk-add { margin: 0 0 4px; padding: 4px 14px 10px; border-bottom: 1px solid var(--lk-hair); }
 .lk-search-pop.lk-search .lk-add > .lk-field { padding: 2px 0; font-size: 1.18em; border: 0; box-shadow: none; background: none; }
 .lk-search-pop .lk-rel { padding-top: 6px; }
+/* Two edges in the pop-up (the owner, 2 December 2026, the measured review): what is typed starts where the found lines' words
+   start, and a group's name, the line saying nothing was found and the keys start where the lines' marks do. The keys stand at
+   the box's foot, the room the box keeps (it does not jump while words are typed) above them. */
+.lk-search-pop.lk-search > .lk-add { padding-left: 26px; }   /* typed words at 38 from the box's edge, where a found line's words start (measured) */
+.lk-search-pop .lk-list-head { padding-left: 8px; }   /* a group's name at 22, where a line's mark starts */
+.lk-search-pop .lk-search-none { padding-left: 10px; }   /* at 22 */
+.lk-search-pop.lk-search > .lk-search-hint { margin-top: auto !important; padding-left: 10px; }   /* at 22, at the box's foot */
+.lk-search-pop .lk-row > .lk-line { min-height: var(--lk-line-h) !important; padding-top: 2px !important; padding-bottom: 2px !important; }   /* 28 high, as a menu's line */
 .lk-search .lk-row > .lk-line { border-radius: var(--lk-corner, 6px); }
 .lk-search:not(.lk-search-pop) .lk-row > .lk-line .lk-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }   /* a found line two lines at most in the sidebar's width: its kind and where it matched stay in sight */
 .lk-search .lk-row > .lk-line.lk-cur { background: color-mix(in srgb, var(--lk-text) 6%, transparent); }
@@ -253,8 +261,8 @@ G.part({
         }
         if (quick) {   // the quick Search: Logseq's own answer, the nodes that hold the words in their own words, best first, a few
           if (!text) return { rows: await placed((await G.read.recent(8)).filter(Boolean), true), recent: true };
-          const found = await plain(await G.read.search(text, 40));
-          return { rows: await placed(S.rank(found.map(node => ({ ...node, shown: node.words, words: node.plain })), text).slice(0, QUICK).map(node => ({ ...node, words: node.shown })), true) };
+          // ranked as the sidebar's Search is, values and the nodes that point at a node named so among them (the owner, 2 December 2026)
+          return { rows: await placed((await searched(text)).filter(node => node.score >= S.LIKELY).slice(0, QUICK), true) };
         }
         const { tags, counts } = await kindCounts();
         if (!text) {
