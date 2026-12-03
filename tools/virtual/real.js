@@ -276,6 +276,22 @@ const CHECKS = [
     const ok = !unset.has && rest.has && rest.n > 0 && !rest.dot && viewing.dot && viewing.plus && kept.n === rest.n - 1 && !kept.dot && kept.tabs.length === 1 && removed.n === rest.n && !removed.tabs.length && !after.has;
     return ok || JSON.stringify({ unset, rest, viewing, kept, removed, after });
   }],
+  ['a tag deleted for good is copied first and comes back whole: its bullets by their ids, the nodes holding it, links in words, and no tag named by its id', (page, frame) => frame().evaluate(async () => {
+    const E = logseq.Editor, q = s => logseq.DB.datascriptQuery(s), G = window.PluginDoor, name = 'Copy check ' + Date.now().toString(36);
+    const tag = await E.createTag(name), b = await E.appendBlockInPage(tag.uuid, 'On its page'), host = await E.createPage(name + ' host', {}, { redirect: false });
+    const held = await E.appendBlockInPage(host.uuid, 'Holds it'); await E.addBlockTag(held.uuid, tag.uuid);
+    const linked = await E.appendBlockInPage(host.uuid, 'Links [[' + tag.uuid + ']]'), inline = await E.appendBlockInPage(host.uuid, 'Inline #[[' + name + ']]');
+    const words = async u => (await q('[:find ?t :where [?b :block/uuid #uuid "' + u + '"] [?b :block/title ?t]]'))[0]?.[0];
+    const inlineWas = await words(inline.uuid);
+    await G.write.remove(tag.uuid, true);
+    const gone = !(await q('[:find ?b :where [?b :block/uuid #uuid "' + b.uuid + '"]]')).length, [row] = await G.backup.list();
+    const done = await G.backup.restore(row.id);
+    const holds = async u => (await q('[:find ?b :where [?b :block/uuid #uuid "' + u + '"] [?b :block/tags ?t] [?t :block/uuid #uuid "' + tag.uuid + '"]]')).length;
+    const back = { bullet: await words(b.uuid), holds: await holds(held.uuid), link: await words(linked.uuid), inline: await words(inline.uuid) === inlineWas, inlineHolds: await holds(inline.uuid),
+      stray: (await q('[:find ?e :where [?e :block/name "' + tag.uuid + '"]]')).length };
+    await G.backup.forget(row.id);
+    return (gone && row.title === `The tag “${name}”` && !done.failed.length && back.bullet === 'On its page' && back.holds === 1 && back.link === 'Links [[' + tag.uuid + ']]' && back.inline && back.inlineHolds === 1 && !back.stray) || JSON.stringify({ gone, row, done, back });
+  })],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
 async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in

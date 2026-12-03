@@ -2,8 +2,9 @@
    goes, what that takes with it, then a red yes and Cancel (the owner, 25 November 2026: "that color should be red and leave it
    should be cancel"; a question inside a page is an outlined box). The keys wait on Cancel: Enter and Escape leave it, and
    only a press on the red yes goes ahead. One question at a time.
-     G.ask.gone(row, { words, note, yes, take })   words: the question; note: what it takes with it; yes: the red press's
-                                                   word; take(): the change, answering a promise. Gives back what closes it.
+     G.ask.gone(row, { words, note, yes, take, calm })   words: the question; note: what it takes with it; yes: the red
+                                                   press's word; take(): the change, answering a promise; calm: a yes that
+                                                   brings back rather than takes away (a restore), not red. Gives back what closes it.
      G.ask.html({ words, note, yes, yesDo, noDo })  what is inside the box (lk-ask lk-ask-gone): the question, the note, the red
                                                    yes and Cancel (the low press, with the return sign: Enter takes it), each press carrying data-do yesDo ('yes') or
                                                    noDo ('no'); for a place that asks with its own keys (Pick nodes' bar)
@@ -13,6 +14,7 @@
    with its bullets and can be restored from there; one of Logseq's own cannot be deleted. So every delete of a page asks
    first, and says which. Tried in Logseq 2.0.2, 27 November 2026: Undo right after brings a recycled page back, and the
    bullets of today's journal with what was under them; after a deleted tag it brings back another item that no node holds.
+   Before a tag or today's bullets go, a copy is kept for 30 days (ground/backup.js), and the question says so.
      G.ask.pageKind(uuid)       'tag' | 'property' | 'today' | 'page' for a page, '' for a bullet
      G.ask.remove(row, uuids)   the one way a tag or a property is deleted, from every place (a row's Delete… in any list or
                                 table, Ontology's row of actions): the red question under row counts what truly goes (the
@@ -29,11 +31,11 @@
 (function () {
 const G = window.PluginDoor;
 let shut = null;
-const html = ({ words, note = '', yes = 'Delete', yesDo = 'yes', noDo = 'no' }) => `<div class="lk-ask-head">${G.esc(words)}</div>${note ? `<div class="lk-ask-note">${G.esc(note)}</div>` : ''}<div class="lk-answers"><button type="button" class="lk-del" data-do="${yesDo}">${G.esc(yes)}</button><button type="button" class="lk-btn lk-low lk-enter" data-do="${noDo}">Cancel</button></div>`;
-function gone(row, { words, note = '', yes = 'Delete', take }) {
+const html = ({ words, note = '', yes = 'Delete', yesDo = 'yes', noDo = 'no', calm = false }) => `<div class="lk-ask-head">${G.esc(words)}</div>${note ? `<div class="lk-ask-note">${G.esc(note)}</div>` : ''}<div class="lk-answers"><button type="button" class="${calm ? 'lk-btn lk-low lk-i-undo' : 'lk-del'}" data-do="${yesDo}">${G.esc(yes)}</button><button type="button" class="lk-btn lk-low lk-enter" data-do="${noDo}">Cancel</button></div>`;
+function gone(row, { words, note = '', yes = 'Delete', take, calm = false }) {
   shut?.();
   const doc = row.ownerDocument, box = doc.createElement('div'); box.className = 'lk-ask lk-ask-gone'; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-label', words);
-  box.innerHTML = html({ words, note, yes });
+  box.innerHTML = html({ words, note, yes, calm });
   const rolled = G.node.moved(row, () => row.appendChild(box));
   const close = (refocus = true) => { if (shut !== close) return; shut = null; G.node.goes(box); doc.removeEventListener('pointerdown', outside, true); if (refocus) row.querySelector(':scope > .lk-line')?.focus({ preventScroll: true }); };
   const outside = event => { if (!box.contains(event.target)) close(false); };
@@ -86,7 +88,9 @@ async function remove(row, uuids) {
     const asks = G.tags.going(things, kind === 'tag' ? held.size : undefined);
     gone(row, { words: asks.words, note: asks.note, yes: asks.yes, take: async () => {
       const went = []; let failed = null, steps = 0;   // a property's delete is several steps of Undo (G.write.dropProperty), a tag's one
-      try { for (const one of own) { const took = await G.write.remove(one.uuid, true); steps += typeof took === 'number' ? took : 1; went.push(one.title); } } catch (error) { failed = error; }
+      try {
+        if (kind === 'tag') await G.backup.keep(own.map(one => one.uuid), 'tag');   // one copy of them all, before any goes (ground/backup.js)
+        for (const one of own) { const took = await G.write.remove(one.uuid, true); steps += typeof took === 'number' ? took : 1; went.push(one.title); } } catch (error) { failed = error; }
       const arrow = went.length && asks.whole ? own[0].uuid : '';
       if (arrow) G.undo.mark(arrow, steps); else if (went.length) G.undo.clear();   // no arrow where it would not bring all of it back, nor an older one left standing
       if (went.length) for (const fn of [...heard]) { try { fn({ kind, gone: went, steps, arrow }); } catch (error) { console.error('Logseq Plugin: a place could not follow a delete', error); } }
@@ -101,7 +105,7 @@ async function page(row, uuid) {
     const [asked, what] = await Promise.all([G.read.opened(uuid), pageKind(uuid)]);
     if (what === 'tag' || what === 'property') return remove(row, [uuid]);
     const title = asked?.title || row.querySelector('.lk-words')?.textContent.trim() || 'this page';
-    if (what === 'today') gone(row, { words: 'Delete everything written on today’s journal?', note: 'Logseq keeps today’s page itself and deletes every bullet on it. They do not go to the Recycle: only Undo brings them back.', yes: 'Delete its bullets',
+    if (what === 'today') gone(row, { words: 'Delete everything written on today’s journal?', note: 'Logseq keeps today’s page itself and deletes every bullet on it. They do not go to the Recycle; a copy is kept for 30 days.', yes: 'Delete its bullets',
       take: async () => { await G.undo.after(uuid, G.write.remove(uuid, true)); closed(row); } });
     else gone(row, { words: `Delete the page “${title}”?`, note: 'It goes to Logseq’s Recycle with its bullets, and can be restored from there.', yes: 'Delete the page',
       take: async () => { await G.undo.after(uuid, G.write.remove(uuid, true)); closed(row); } });

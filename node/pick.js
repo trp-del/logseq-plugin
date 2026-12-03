@@ -217,7 +217,7 @@ async function askDelete(state, box, el, uuids) {
   const stays = left ? `${schema.length === 1 ? `The ${left.slice(2)} is` : `The ${left} are`} left: delete ${schema.length === 1 ? 'it from its own row' : 'them from their own rows'}.` : '';
   if (!going.length) { G.say(stays); return; }
   const said = [bullets ? `Undo brings the ${bullets === 1 ? 'bullet' : 'bullets'} back.` : '', pages ? 'A page goes to Logseq’s Recycle.' : '',
-    today ? 'Today’s journal keeps its page and loses every bullet on it: only Undo brings them back.' : '', stays].filter(Boolean).join(' ');
+    today ? 'Today’s journal keeps its page and loses every bullet on it; a copy is kept for 30 days.' : '', stays].filter(Boolean).join(' ');
   el.dataset.asking = '1'; el.lkHtml = ''; el.lkDelete = { uuids: going, forGood: false };
   const words = `Delete ${what.join(' and ')}?`;
   el.innerHTML = `<div class="lk-ask lk-ask-gone" role="alertdialog" aria-label="${G.esc(words)}">${G.ask.html({ words, note: said, yesDo: 'delete-yes', noDo: 'delete-no' })}</div>`;   // the one question box (node/ask.js), in the bar's place

@@ -21,7 +21,8 @@
    going(things, nodes) the question before tags or properties are deleted, counting what truly goes. things: [{ kind: 'tag'
                        or 'property', title, nodes, kids, bullets }]: nodes, how many hold it (a tag: itself, not the tags
                        below it; a property: a value under it); kids, a tag's child tags that are not deleted with it;
-                       bullets, the bullets written on its page. nodes: how many nodes together, where the caller counted a
+                       bullets, the bullets written on its page. Where Undo would not bring it all back, the question says a copy
+                       is kept (ground/backup.js keeps one before a tag goes). nodes: how many nodes together, where the caller counted a
                        node once that holds two of them. Answers { words, note, yes, whole }; whole: an Undo brings back
                        all that went: a tag with nothing going with it, and always a property, whose values and tags come
                        back with it (ground/write.js dropProperty, F220 of the rundown, 28 November 2026) */
@@ -116,16 +117,15 @@ function going(things, nodes = things.reduce((n, one) => n + (one.nodes || 0), 0
   const kind = things[0]?.kind === 'property' ? 'property' : 'tag', one = things.length === 1, sum = name => things.reduce((n, thing) => n + (thing[name] || 0), 0);
   // A property comes back whole with Undo, its values and the tags that gave it with it (ground/write.js dropProperty, F220).
   const kids = kind === 'tag' ? sum('kids') : 0, bullets = sum('bullets'), whole = kind === 'property' || (!nodes && !kids && !bullets);
-  const lost = kind === 'tag' ? ', for good' : '';
   const it = one ? 'it' : 'them', its = one ? 'its' : 'their', said = [];
   if (kind === 'tag') {
     if (nodes) said.push(`${nodes} ${nodes === 1 ? 'node holds' : 'nodes hold'} ${it}. ${one ? 'It is' : 'They are'} taken off ${nodes === 1 ? 'that node' : 'every one of them'}.`);
     if (kids) said.push(`${one ? 'Its' : 'Their'} ${kids === 1 ? 'child tag stays' : `${kids} child tags stay`}, without ${it} as ${kids === 1 ? 'its parent' : 'their parent'}.`);
   } else said.push(nodes ? `${nodes} ${nodes === 1 ? 'node holds' : 'nodes hold'} a value under ${it}. ${nodes === 1 && one ? 'That value is' : 'Those values are'} deleted with ${it}.` : `No node holds a value under ${it}.`);
-  if (bullets) said.push(`The ${bullets === 1 ? 'bullet written on' : `${bullets} bullets written on`} ${its} ${one ? 'page' : 'pages'} ${bullets === 1 ? 'is' : 'are'} deleted with ${it}${lost}.`);
+  if (bullets) said.push(`The ${bullets === 1 ? 'bullet written on' : `${bullets} bullets written on`} ${its} ${one ? 'page' : 'pages'} ${bullets === 1 ? 'is' : 'are'} deleted with ${it}.`);
   if (whole && kind === 'tag') said.push(`No node holds ${it}, ${one ? 'it has' : 'they have'} no child tags and nothing is written on ${its} ${one ? 'page' : 'pages'}.`);
   const name = one ? `the ${kind} “${things[0].title}”` : `${things.length} ${kind === 'tag' ? 'tags' : 'properties'}`;
-  return { words: `Delete ${name}?${whole ? '' : ' This cannot be undone.'}`, note: said.join(' '), yes: one ? `Delete the ${kind}` : `Delete ${name}`, whole };
+  return { words: `Delete ${name}?${whole ? '' : ' A copy is kept for 30 days.'}`, note: said.join(' '), yes: one ? `Delete the ${kind}` : `Delete ${name}`, whole };
 }
 const api = { path, parent: parentOf, above, tree, under, folds, found, counts, filled, step, going };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -755,19 +755,19 @@ test('a tag under two tags is shown, moved and merged under the first by name, o
 });
 test('the question before a delete counts what truly goes, and never calls a tag empty whose page holds bullets', () => {
   const scratch = tagTree.going([{ kind: 'tag', title: 'Scratch', nodes: 0, kids: 0, bullets: 2 }]);
-  assert.equal(scratch.words, 'Delete the tag “Scratch”? This cannot be undone.');
-  assert.match(scratch.note, /2 bullets written on its page are deleted with it, for good/);
+  assert.equal(scratch.words, 'Delete the tag “Scratch”? A copy is kept for 30 days.');
+  assert.match(scratch.note, /2 bullets written on its page are deleted with it\./);
   assert.doesNotMatch(scratch.note, /no nodes|No node holds it, it has no child tags and nothing/);
   assert.equal(scratch.whole, false);
   const empty = tagTree.going([{ kind: 'tag', title: 'Empty', nodes: 0, kids: 0, bullets: 0 }]);
   assert.deepEqual([empty.words, empty.whole, empty.yes], ['Delete the tag “Empty”?', true, 'Delete the tag']);
   const full = tagTree.going([{ kind: 'tag', title: 'Doctor', nodes: 12, kids: 2, bullets: 1 }]);
-  assert.match(full.note, /^12 nodes hold it\. It is taken off every one of them\. Its 2 child tags stay, without it as their parent\. The bullet written on its page is deleted with it, for good\.$/);
+  assert.match(full.note, /^12 nodes hold it\. It is taken off every one of them\. Its 2 child tags stay, without it as their parent\. The bullet written on its page is deleted with it\.$/);
   // F220 of the rundown, 28 November 2026: a property's delete takes its values with it, and Undo brings all of it back.
   const prop = tagTree.going([{ kind: 'property', title: 'Provider', nodes: 3, bullets: 1 }]);
   assert.deepEqual([prop.words, prop.whole, prop.yes], ['Delete the property “Provider”?', true, 'Delete the property']);
   assert.equal(prop.note, '3 nodes hold a value under it. Those values are deleted with it. The bullet written on its page is deleted with it.');
-  assert.equal(tagTree.going([{ kind: 'tag', title: 'A', nodes: 1, kids: 0, bullets: 0 }, { kind: 'tag', title: 'B', nodes: 0, kids: 0, bullets: 0 }]).words, 'Delete 2 tags? This cannot be undone.');
+  assert.equal(tagTree.going([{ kind: 'tag', title: 'A', nodes: 1, kids: 0, bullets: 0 }, { kind: 'tag', title: 'B', nodes: 0, kids: 0, bullets: 0 }]).words, 'Delete 2 tags? A copy is kept for 30 days.');
 });
 // F74 of the round rundown-070 (27 November 2026): "chen" typed in Todo's line took "Call [[Dr. Mei Chen]] back" out of the
 // list, and grouped by parent its heading read the linked node's id in place of its name.
@@ -952,5 +952,45 @@ const through = require('../core/through.js');
     assert.deepEqual(through.kept(through.drop(rules, 'prop:a', 'ordered'), 'prop:a'), ['consulted']);
     assert.deepEqual(through.clean([null, { key: 5 }, { key: 'k' }, { key: 'k', ident: 'x', extra: 1 }, 'no']), [{ key: 'k', ident: 'x' }]);
     assert.deepEqual(through.kept('not a list', 'k'), []);
+  });
+}
+
+// Copies before a delete for good (the owner, 3 December 2026): a restore writes over nothing that stands.
+{
+  const copies = require('../core/copies.js');
+  const T = '7a000000-0000-4000-8000-000000000001', B1 = '7a000000-0000-4000-8000-000000000002', B2 = '7a000000-0000-4000-8000-000000000003';
+  const N = '7a000000-0000-4000-8000-000000000004', M = '7a000000-0000-4000-8000-000000000005', P = '7a000000-0000-4000-8000-000000000006';
+  const copy = { what: 'tag', pages: [{ uuid: T, title: 'Bills', kind: 'tag', props: [], tags: [], bullets: [
+    { uuid: B1, words: `see ((${B2})) and [[${P}]]`, props: [], tags: [], kids: [{ uuid: B2, words: 'Second', props: [], tags: [], kids: [] }] }] }],
+    links: [{ uuid: N, words: `paid #[[${T}]] today`, points: [{ ident: 'block/tags', to: T }, { ident: 'user.property/Topic-x', to: T, many: false }] },
+      { uuid: M, words: `about [[${T}]]`, points: [{ ident: 'user.property/Topic-x', to: T, many: false }] }],
+    names: { [T]: 'Bills', [B1]: 'first', [B2]: 'Second', [P]: 'Gone page' } };
+  test('Logseq’s rewrite of words that pointed at what was deleted: [[x]] becomes its name, ((x)) stays', () => {
+    assert.equal(copies.unlinked(`paid #[[${T}]] and ((${B2})) [[${T}]]`, { [T]: 'Bills', [B2]: 'Second' }), `paid #Bills and ((${B2})) Bills`);
+    assert.deepEqual(copies.linked(`a [[${T}]] b ((${B2}))`), [T, B2]);
+    assert.equal(copies.unlinked(`paid #[[${T}]] and [[${T}]]`, { [T]: 'Bills' }, true), 'paid Bills and Bills');   // written through the API, #Bills would make a tag
+  });
+  test('a restore makes what is missing, in order, and puts back only what was not changed since', () => {
+    const nodes = { [N]: { words: 'paid #Bills today', tags: [], held: {} }, [M]: { words: 'about Bills, edited', tags: [], held: { 'user.property/Topic-x': ['other'] } } };
+    const p = copies.plan(copy, { here: [N, M], named: {}, nodes });
+    assert.deepEqual(p.steps.map(s => s.do), ['page', 'bullet', 'bullet', 'tag', 'value', 'relink', 'words']);   // ((B2)) in B1 points ahead: its words again once B2 stands
+    assert.deepEqual(p.steps.filter(s => s.do === 'bullet').map(s => [s.uuid, s.parent, s.after]), [[B1, '', ''], [B2, B1, '']]);
+    assert.equal(p.steps.find(s => s.uuid === B1 && s.do === 'bullet').words, `see ((${B2})) and Gone page`);   // a link to what will not come back: its name, as Logseq writes it
+    assert.ok(p.steps.some(s => s.do === 'relink' && s.uuid === N && s.words === `paid #[[${T}]] today`));
+    assert.ok(!p.steps.some(s => s.uuid === M && s.do !== 'value'));   // words edited since: left
+    assert.ok(!p.steps.some(s => s.uuid === M && s.do === 'value'));   // holds another value now: kept
+    assert.deepEqual([p.not.changed, p.not.held, p.back.tags, p.back.values, p.back.words], [1, 1, 1, 1, 1]);
+  });
+  test('a restore leaves out a page whose name another has now, and goes on where one was cut short', () => {
+    const taken = copies.plan(copy, { here: [], named: { bills: P }, nodes: {} });
+    assert.deepEqual([taken.steps.length, taken.not.names, taken.not.nodes], [0, ['Bills'], 2]);
+    const resumed = copies.plan(copy, { here: [T, B1], named: { bills: T }, nodes: {} });
+    assert.deepEqual(resumed.steps.filter(s => s.do !== 'values').map(s => s.uuid), [B2]);
+    assert.match(copies.said(copy, taken).note, /“Bills”: another page has that name now/);
+  });
+  test('a copy is kept 30 days', () => {
+    const now = Date.UTC(2026, 11, 31), day = 86400000;
+    assert.deepEqual(copies.expired([{ id: 'a', at: now - 29 * day }, { id: 'b', at: now - 31 * day }, { id: 'c' }], now), ['b', 'c']);
+    assert.equal(copies.title({ what: 'recycle', pages: [{ title: 'Trip' }] }), '“Trip” from the Recycle');
   });
 }
