@@ -97,8 +97,8 @@ G.part({
 .lk-search-pop .lk-row > .lk-line { padding-top: 4px; padding-bottom: 4px; }
 .lk-search.lk-busy .lk-rel { opacity: .55; transition: opacity .12s .15s; }
 .lk-search .lk-search-make { color: var(--lk-quiet); }
-.lk-search .lk-search-hint { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; padding: 8px 8px 0; border-top: 1px solid var(--lk-hair); color: var(--lk-off); font-size: var(--lk-label); letter-spacing: .01em; }
-.lk-search .lk-search-hint .lk-key, .lk-search .lk-search-make .lk-key { margin-right: 4px; color: var(--lk-text); font-size: var(--lk-label); font-weight: 600; letter-spacing: 0; }   /* a hint is its key, dark and semibold, then what it does, faint and a size under the lines' tags: told apart from a line's kind at a glance (the owner, 2 December 2026) */
+.lk-search .lk-search-hint { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; padding: 8px 8px 0; border-top: 1px solid var(--lk-hair); color: var(--lk-text); font-weight: 600; font-size: var(--lk-label); letter-spacing: .01em; }
+.lk-search .lk-search-hint .lk-key, .lk-search .lk-search-make .lk-key { margin-right: 4px; color: var(--lk-off); font-size: var(--lk-label); font-weight: 400; letter-spacing: 0; }   /* a hint: the key faint, what it does dark and semibold, 12px (the owner, 2 December 2026: the other way round) */
 /* What a node is, in the mark before its words (look.js, data-lk-kind): a page the diamond, a tag the #, a property the P; a line keeps its bullet. */
 .lk-search .lk-bul[data-lk-kind]::before { width: var(--lk-mark-box); height: var(--lk-mark-box); border-radius: 0; background: var(--lk-off); opacity: 1; box-shadow: none; -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; }`);
     // The key set in the plugin's settings (mod+shift+k at first), through Logseq's own keys, so the key sheet and the corner's list show it.
