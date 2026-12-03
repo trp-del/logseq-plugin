@@ -342,6 +342,27 @@ const CHECKS = [
     await G.backup.forget(row.id);
     return (gone && row.title === `The tag “${name}”` && !done.failed.length && back.bullet === 'On its page' && back.holds === 1 && back.link === 'Links [[' + tag.uuid + ']]' && back.inline && back.inlineHolds === 1 && !back.stray) || JSON.stringify({ gone, row, done, back });
   })],
+  ['an export is brought in safely: a page that stands gets only the bullets not on it, after its last; again brings nothing; a whole graph is refused; a thing Logseq calls invalid is named and mended', (page, frame) => frame().evaluate(async () => {
+    const C = PluginDoor.carried, q = s => logseq.DB.datascriptQuery(s), name = 'Import check ' + Date.now().toString(36);
+    const text = words => `{:pages-and-blocks [{:page {:block/title "${name}"} :blocks [${words.map(one => `{:block/title "${one}"}`).join(' ')}]}]}`;
+    const bullets = async () => (await q(`[:find ?t ?o :where [?p :block/title "${name}"] [?b :block/page ?p] [?b :block/title ?t] [?b :block/order ?o]]`)).sort((a, b) => a[1] < b[1] ? -1 : 1).map(row => row[0]);
+    const first = await C.check({ text: text(['one', 'two']) });
+    if (!first.health.ok) return 'the test graph itself is refused: ' + JSON.stringify(first.health);
+    const a = await C.bring(first), again = await C.check({ text: text(['one', 'two']) });
+    const more = await C.check({ text: text(['one', 'two', 'three']) }), b = await C.bring(more), now = await bullets();
+    let whole = ''; try { await C.check({ text: '{:logseq.db.sqlite.export/graph-format :datoms, :datoms []}' }); } catch (error) { whole = String(error.message); }
+    const [[u]] = await q(`[:find ?u :where [?p :block/title "${name}"] [?b :block/page ?p] [?b :block/title "three"] [?b :block/uuid ?u]]`);
+    await logseq.Editor.upsertBlockProperty(u, 'logseq.property/hide?', true);   // a value a bullet may not hold: Logseq then refuses every import
+    const ill = await C.health(), item = ill.items?.[0];
+    if (item?.fix) await C.mend(item.fix);
+    const well = await C.health();
+    if (!well.ok) await logseq.Editor.removeBlockProperty(u, 'logseq.property/hide?');   // never left in the test graph
+    for (const got of [a, b]) if (got.ok) await C.letGo(got.receipt.id);
+    if (a.ok) await logseq.Editor.deletePage(a.receipt.pages[0].uuid);
+    const ok = a.ok && again.made.nothing && again.made.same[0] === name && b.ok && more.made.adds[0]?.bullets === 1 && now.join() === 'one,two,three' && /whole graph/.test(whole)
+      && ill.ok === false && ill.count === 1 && /“three”/.test(item?.words || '') && !!item?.fix && well.ok === true;
+    return ok || JSON.stringify({ a: a.ok, again: again.made.nothing, b: b.ok, now, whole, ill, well });
+  })],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
 async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in

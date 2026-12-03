@@ -879,6 +879,57 @@ afterwards. **Save as file…** asks for a folder, names the file after the page
 2.md") and shows it in the Finder. In Markdown, pictures and files are named by their path in the graph's `assets` folder and
 are not copied.
 
+### Import from another graph (`page/imports.js`, decided in `core/imports.js`, read by `core/edn.js`, written by `ground/imports.js`, Logseq's calls in `ground/touch.js`)
+
+A page brought from one graph into another, with a look at what it would do first (the owner, 3 December 2026: "safely
+import EDN from one graph to another graph … very clear if there are issues and how to deal with the issues").
+
+- In the graph the page is in: **Import: copy this page for another graph** (Logseq's command list), or **Copy for another
+  graph** in the page's menu. The page is kept in the plugin's own storage on this computer (`~/.logseq/storages/logseq-plugin`),
+  never anywhere else, for 30 days, and its export is put on the clipboard as Logseq's own "Export page EDN data" would.
+- In the graph it goes to: **Import: bring in from another graph** opens a page of the plugin's own, where the copy waits. An
+  export pasted there (what Logseq's "Export page EDN data" or "Export block EDN data" copied) is taken too.
+- **Check** writes nothing. It says what **comes in** (green: pages with their bullets, pages that are only linked, new tags
+  and properties), what **stays as it is**, where you have **your say**, and what **does not come**. **Import** then writes all
+  of it or nothing (Logseq's own import), and the line after says what came in, with **Undo**.
+
+What is never done, whatever the export holds (each tried against Logseq 2.0.2's own "Import EDN data", which does the
+opposite):
+
+- nothing that stands in the graph is changed: a page keeps its name, tags and properties, a tag its parents and properties,
+  a property its kind and choices, a bullet its words and its place;
+- a whole graph's export is refused (Logseq's own import puts it in the place of the open graph, all of it);
+- a tag or a property of the same name is used as it stands, under its own id, and no second one is made; a link to a page
+  that stands here points at that page; a name differing only in capitals is the page that stands;
+- a page that stands gets only the bullets that are not on it yet, after its last one, so bringing the same page in twice
+  changes nothing the second time; you may instead bring it in beside it under another name, or leave it out;
+- a bullet whose id is taken here comes in as a copy; what stands under that id is not touched;
+- a property of the same name holding another kind of value (a tick box there, words here) is brought in as a property of its
+  own, "Name (imported)", or its values are left out: your say. **Move values** puts them together afterwards;
+- a value pointing at something in neither graph is left out and named (Logseq refuses the whole import over one);
+- the files of pictures and other assets: a page copied with the plugin's command remembers where they lie, and **Copy the
+  files** after the import copies each into this graph's `assets` folder under the id its bullet has here, never over a file
+  that is there. A pasted export holds only their names, and says so.
+
+**"The Imported EDN has 1 validation error(s)".** Before it writes, Logseq checks the whole graph as it would stand after,
+not only what comes in. One thing anywhere in the graph that it calls invalid (a value on a bullet that a bullet may not
+hold, say) has every import refused with those words, which blame the export. So Check first tries an import of nothing: where
+Logseq refuses even that, the page says the graph itself must be mended, and names each such thing (Logseq's desktop app
+writes them into the graph's own log, `db-worker-node-<date>.log` in the graph's folder, which is read), with **Open** to go
+to it and, where what is wrong is a value the thing may not hold, a press that takes that value off (Logseq's Undo puts it
+back). **Check again** then tries anew. Logseq's own "(Dev) Validate current graph" finds them too, and repairs by deleting what
+it cannot mend, so it is named but never run. Where an import is refused for what comes in, the things Logseq named are said
+the same way, and nothing was written.
+
+**Undo.** Right after an import, Undo is Logseq's own, which takes all of it out again in one step (tags and properties it
+made too). Once anything else has changed, the list **Brought into this graph** still has an Undo for it, which asks first:
+the pages it made go to Logseq's Recycle, the bullets it added that still read the same are deleted (one changed since is
+left), and the tags and properties it made stay and are named.
+
+Not done: several pages in one copy (one page at a time; a pasted export may hold several); the tags and properties of a
+page that already stands are not added to it; where Logseq's log cannot be read (not the desktop app), the invalid things are
+counted but not named.
+
 ### Diagnostics (`beside/diagnose.js`, its shape and score in `core/diagnose.js`, gathered by `ground/diagnose.js`)
 
 Two commands in the command palette: **Diagnostics: copy report for an LLM** and **Diagnostics: save report as file**. Each makes
@@ -1181,3 +1232,17 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 
 - **Restoring pages deleted from the Recycle** (Deleted for good: backups): the question before the restore says they come
   back as pages, not into the Recycle.
+
+### Added in 0.19.0
+
+- **Import from another graph:** **Import: copy this page for another graph** (or **Copy for another graph** in a page's
+  menu) in one graph, **Import: bring in from another graph** in the other, where the copy waits (a pasted export is taken
+  too). **Check** writes nothing and says what comes in, what stays as it is, where you have a say and what does not come;
+  **Import** writes all of it or nothing, with **Undo**. Nothing that stands is changed: a tag or property of the same name
+  is used and not made twice, a page that stands gets only the bullets not on it yet, a bullet whose id is taken comes in as a
+  copy, links point at the pages that stand here, and a whole graph's export is refused.
+- **"The Imported EDN has N validation error(s)":** Logseq refuses every import while the graph itself holds something it
+  calls invalid. Check says so, names each such thing with a way to it, and offers the one mend there is (a value the thing
+  may not hold, taken off; Logseq's Undo puts it back).
+- **Files:** after an import of a page copied with the plugin's command, **Copy the files** copies its pictures and other
+  files from the other graph's folder, never over one that is there.
