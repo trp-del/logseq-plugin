@@ -2609,7 +2609,8 @@ const CALM = {
 #right-sidebar .cp__cmdk [data-cmdk-item] > .flex.items-start { gap: var(--lk-mark-gap) !important; align-items: flex-start !important; }
 #right-sidebar .cp__cmdk .cp__cmdk-item-main-text { font-size: var(--lk-line-size) !important; line-height: var(--lk-line-lead) !important; font-weight: 400 !important; color: var(--lk-text) !important; gap: 4px !important; }
 #right-sidebar .cp__cmdk .cp__cmdk-item-main-text .text-xs { font-size: var(--lk-small) !important; color: var(--lk-quiet) !important; }
-#right-sidebar .cp__cmdk mark { background: var(--lk-hair) !important; color: var(--lk-text) !important; font-weight: 700 !important; padding: 0 1px !important; margin: 0 -1px; border-radius: 3px !important; }   /* as the plugin's own found letters (mark.lk-hit) */
+#right-sidebar .cp__cmdk mark { background: none !important; color: var(--lk-text) !important; font-weight: 600 !important; padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }
+#right-sidebar .cp__cmdk .cp__cmdk-item-main-text:has(mark) { color: var(--lk-quiet) !important; }   /* as the plugin's own found letters (mark.lk-hit): the typed letters dark, the rest quieter */
 #right-sidebar .cp__cmdk [data-cmdk-item] .w-5.h-5 { background: none !important; width: var(--lk-mark-box) !important; height: var(--lk-line-lead) !important; flex: none; color: var(--lk-quiet) !important; border-radius: 0 !important; }
 #right-sidebar .cp__cmdk [data-cmdk-item] .w-5.h-5 .ui__icon svg { width: 14px; height: 14px; stroke-width: 1.6; }
 #right-sidebar .cp__cmdk [data-cmdk-item] .w-5.h-5:has(:is(.ls-icon-file, .ls-icon-page, .ls-icon-point-filled, .ls-icon-hash)) .ui__icon { display: none !important; }
