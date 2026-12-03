@@ -15,14 +15,18 @@
        facts.day       the journal day the bullet is written on, 0 for none: "today" and "yesterday" are said from it
        facts.last      ident -> { value, label }: what the last node of these tags held (history); offered only where nothing
                        in the words answers
-     how: 'money' | 'date' | 'name' | 'cue' | 'choice' | 'id' | 'email' | 'last'; level: 'likely', or 'last' for history.
+       facts.described { props: ident -> words, values: value -> words }: descriptions, for reading by meaning
+       facts.seen      ident -> { value: [words] }: the words of earlier bullets holding each value (newest first), for meaning
+     how: 'money' | 'date' | 'name' | 'cue' | 'choice' | 'id' | 'email' | 'meaning' | 'last'; level: 'likely', or 'last' for history.
+     meaning (core/meaning.js): a page a narrowed range holds, or a set choice, read from words that do not name it ("electric
+     bill" for Electricity), with rests: the words it rests on. Read after names and before history; never filled unasked.
      at/end: where in the text the value was read (none for history). sensitive: an identifier or address, never to be logged.
      spelled: a name read with one slip, as it was typed.
      auto: read plainly enough to be filled as the bullet is left (the owner, 2 December 2026, choice C): not history, not a name
      read with a slip, not an amount without its $; those wait as temporary suggestions. */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
-const Days = node ? require('./days.js') : root.PluginDoor.days, T = node ? require('./tags.js') : root.PluginDoor.tags;
+const Days = node ? require('./days.js') : root.PluginDoor.days, T = node ? require('./tags.js') : root.PluginDoor.tags, M = node ? require('./meaning.js') : root.PluginDoor.meaning;
 const LINKED = /#?\[\[[^\]\n]*\]\]|\(\([^)\n]*\)\)|\[[^\]\n]*\]\([^)\n]*\)|https?:\/\/\S+/g;
 const blank = text => String(text || '').replace(LINKED, m => ' '.repeat(m.length));   // links keep their place, unread
 const low = text => String(text || '').toLowerCase();
@@ -136,7 +140,7 @@ function extract(facts) {
     if (taken.has(prop.ident) && !prop.many) return;
     if (got.at != null) { if (!free(got.at, got.end)) return; used.push(got); }
     taken.add(prop.ident);
-    out.push({ ident: prop.ident, value: got.value, label: got.label, how, at: got.at, end: got.end, level: how === 'last' ? 'last' : 'likely', auto: how !== 'last' && !got.spelled && !got.bare, ...(got.sensitive ? { sensitive: true } : {}), ...(got.spelled ? { spelled: got.spelled } : {}) });
+    out.push({ ident: prop.ident, value: got.value, label: got.label, how, at: got.at, end: got.end, level: how === 'last' ? 'last' : 'likely', auto: how !== 'last' && how !== 'meaning' && !got.spelled && !got.bare, ...(got.sensitive ? { sensitive: true } : {}), ...(got.spelled ? { spelled: got.spelled } : {}), ...(got.rests ? { rests: got.rests } : {}) });
   };
   // Identifiers and addresses first: their digits are no amount and no day.
   for (const prop of open.filter(p => p.type === 'default' && !choices.has(p.ident))) { const got = identifier(text, prop); if (got) give(prop, got, 'id'); }
@@ -153,6 +157,16 @@ function extract(facts) {
     const where = open.filter(p => p.type === 'node' && (p.range || []).length && !(taken.has(p.ident) && !p.many) && fits(got.node, p));
     const prop = pick(text, got.at, where);
     if (prop) give(prop, { ...got, value: got.node.id, ...(got.spelled ? { spelled: got.spelled } : {}) }, 'name');
+  }
+  // By meaning: what the words left unused, weighed against the pages a narrowed range holds and the set choices, by their names,
+  // descriptions and earlier bullets (core/meaning.js). Only where one stands clearly above the others; never filled unasked.
+  const reading = open.filter(p => !(taken.has(p.ident) && !p.many) && !torn.has(p.ident) && ((p.type === 'node' && (p.range || []).length) || choices.has(p.ident)));
+  if (reading.length && M) {
+    const left = used.reduce((t, u) => t.slice(0, u.at) + ' '.repeat(u.end - u.at) + t.slice(u.end), text), candidates = {};
+    const oneWord = name => !/\s/.test(String(name).trim());
+    for (const prop of reading) candidates[prop.ident] = choices.has(prop.ident) ? choices.get(prop.ident).map(c => ({ value: c.raw, label: c.text, oneWord: oneWord(c.text) }))
+      : known.filter(n => n.isPage && fits(n, prop)).map(n => ({ value: n.id, label: n.name, oneWord: oneWord(n.name) }));
+    for (const got of M.guess({ text: left, props: reading, candidates, described: facts.described || {}, seen: facts.seen || {} })) give(reading.find(p => p.ident === got.ident), got, 'meaning');
   }
   // History: never an amount (it changes), never where the words named something and left it open.
   for (const prop of open) if (!taken.has(prop.ident) && !torn.has(prop.ident) && prop.type !== 'number' && last.has(prop.ident)) give(prop, last.get(prop.ident), 'last');

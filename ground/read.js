@@ -557,11 +557,32 @@ async function formalising(uuid) {
   const held = new Set((await q(`[:find ?a :where [${at.id} ?a _] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)).map(([a]) => bare(a)));
   const ranges = new Set(props.filter(p => p.type === 'node' && !held.has(p.ident)).flatMap(p => p.range || []));
   const within = [...tagIndex.keys()].filter(t => [...G.tags.above(t, tagIndex)].some(up => ranges.has(up)));
-  const rows = within.length ? await q(`[:find ?n ?t ?w :where ${among('?t', within)} [?n :block/tags ?t] [?n :block/title ?w] ${live('?n')}]`) : [];
+  const rows = within.length ? await q(`[:find ?n ?t ?w ?pn :where ${among('?t', within)} [?n :block/tags ?t] [?n :block/title ?w] [(get-else $ ?n :block/name "") ?pn] ${live('?n')}]`) : [];
   const names = new Map();
-  for (const [n, t, w] of rows) { if (n === at.id) continue; if (!names.has(n)) names.set(n, { id: n, name: String(w), tags: [] }); names.get(n).tags.push(t); }
+  for (const [n, t, w, pn] of rows) { if (n === at.id) continue; if (!names.has(n)) names.set(n, { id: n, name: String(w), tags: [], isPage: !!pn }); names.get(n).tags.push(t); }
   const [[day] = []] = await q(`[:find ?d :where [${at.id} :block/page ?p] [?p :block/journal-day ?d]]`);
-  return { id: at.id, uuid: at.uuid, text, tags: own, tagIndex, props, held, choices: picks, names: [...names.values()], day: Number(day) || 0 };
+  const { described, seen } = await meaningFacts(at.id, props.filter(p => !held.has(p.ident) && ((p.type === 'node' && (p.range || []).length) || picks.has(p.ident))), [...names.values()].filter(n => n.isPage).map(n => n.id), picks);
+  return { id: at.id, uuid: at.uuid, text, tags: own, tagIndex, props, held, choices: picks, names: [...names.values()], day: Number(day) || 0, described, seen };
+}
+/* What Formalise reads by meaning (core/meaning.js) for the properties it may read so: the descriptions of those properties, of
+   the pages they may take and of their set choices; and for each, the words of the earlier bullets holding each value, newest
+   first, ten a value, links read as names. Nothing where no such property is empty. */
+async function meaningFacts(id, props, pages, picks) {
+  const described = { props: {}, values: {} }, seen = {};
+  if (!props.length) return { described, seen };
+  const values = [...pages, ...props.flatMap(p => (picks.get(p.ident) || []).map(c => c.raw))].filter(isId);
+  const [own, theirs] = await Promise.all([q(`[:find ?i ?d :where [(ground [${props.map(p => ':' + p.ident).join(' ')}]) [?i ...]] [?p :db/ident ?i] [?p :logseq.property/description ?v] [?v :block/title ?d]]`),
+    values.length ? q(`[:find ?e ?d :where ${among('?e', values)} [?e :logseq.property/description ?v] [?v :block/title ?d]]`) : []]);
+  for (const [i, d] of own) described.props[bare(i)] = String(d);
+  for (const [e, d] of theirs) described.values[e] = String(d);
+  const held = await Promise.all(props.map(p => q(`[:find ?v ?w ?c :where [?b :${p.ident} ?v] [?b :block/title ?w] [(get-else $ ?b :block/created-at 0) ?c] [(not= ?b ${id})] ${LIVE}]`).catch(() => [])));
+  const words = held.flat().map(([, w]) => String(w)), linked = await names(words.flatMap(W.named));
+  props.forEach((p, i) => {
+    const by = {};
+    for (const [v, w] of held[i].sort((a, b) => b[2] - a[2])) { const list = (by[v] ||= []); if (list.length < 10) list.push(W.plain(String(w), linked)); }
+    seen[p.ident] = by;
+  });
+  return { described, seen };
 }
 /* History for a bullet being formalised: the newest other node of one of its tags holding the same node under the same
    property, and what it holds under the properties given (numbers, yes or no, nodes, choices): ident -> { value, label }. */

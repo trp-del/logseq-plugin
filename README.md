@@ -524,6 +524,18 @@ number ("conf BU-1201", "member no. M-9917"), a mail address you have a node for
 takes (one slip allowed in a name of six letters or more, said as spelled differently). What the words leave empty may come
 from the last node of the same tag with the same name ("last time"); never an amount.
 
+**By meaning** (`core/meaning.js`; word statistics on this computer, no model, no network): words that do not name a value can
+still point at one. Each value a narrowed range holds (a page) or a set choice is known by its name, its description (Logseq's
+Description property) and the words of the bullets that held it before; the words a bullet left unused are weighed against them,
+a word counting by how few values share it, words taken to their stem ("electric bill" is Electricity) or their start ("home
+ins" is Home Insurance). A description is evidence ("wifi" is Internet where Internet's description says so). It stays quiet:
+a value is offered only on its own words (a word of its description, or more than half the words of its name; words of earlier
+bullets add weight, never a reason, so "electric bill" does not say who charged it), only where one value stands clearly above
+the others ("electric or internet" offers neither), never on a lower-case word that is a one-word name ("the water company" is
+not Water); a value two empty properties could take goes to the one the other words speak of (by the properties' names and
+descriptions), else to none. What it reads is never filled unasked: it waits as a dashed suggestion, saying the words it rests
+on. Free-text properties are not read by meaning.
+
 A line fills that property, **Fill all** fills them all. **Filling is off until you switch on "Formalise: fill properties"**;
 until then the menu is a preview. Nothing is written without a press; a property that holds a value is never changed (it is
 read again right before each write); where the bullet's words changed since they were read, nothing is written. A property

@@ -11,7 +11,9 @@ const BULLETS = [
   [20261201, 'Bill payment', 'pd bright utilities 97.10 today', {}, { 'Charged by': 'Bright Utilities', 'Dollar Amount': '97.1', Completed: 'Dec 1' }],
   [20261201, 'Bill payment', 'cloudline internet $60 + $5 late fee, done 12/1', {}, { 'Charged by': 'Cloudline Internet', 'Dollar Amount': '65', Completed: 'Dec 1' }],
   [20261201, 'Bill payment', 'Brigth Utilities $90', {}, { 'Charged by': 'Bright Utilities', 'Dollar Amount': '90' }],
-  [20261201, 'Bill payment', 'Electric bill $103.40 went out of everyday checking', {}, { 'Dollar Amount': '103.4' }],
+  [20261201, 'Bill payment', 'Electric bill $103.40 went out of everyday checking', {}, { 'Dollar Amount': '103.4', 'Bill Occurence of': 'Electricity' }],   // by meaning: electric, Electricity
+  [20261202, 'Bill payment', 'wifi $60 for the month', {}, { 'Dollar Amount': '60', 'Bill Occurence of': 'Internet' }],   // by meaning, from Internet's description (put below)
+  [20261202, 'Bill payment', 'electric or internet, not sure which $40', {}, { 'Dollar Amount': '40' }],   // two named: none by meaning
   [20261201, 'Bill payment', 'Metro Water $142, already noted the amount', { 'Dollar Amount': 140 }, { 'Charged by': 'Metro Water' }],
   [20261201, 'Bill payment', 'Paid Northwind Rewards Card $250 from Everyday Checking', {}, { 'Dollar Amount': '250', 'Bill Occurence of': 'Northwind Rewards Card' }],
   [20261202, 'Bill payment', 'Bright Utilities 9/12 conf# BU-0912 eighty four twenty', {}, { 'Charged by': 'Bright Utilities', ID: 'BU-0912', Completed: 'Sep 12' }],
@@ -55,6 +57,9 @@ if (require.main === module) (async () => {
       const t = await one(`[:find ?u :where [?t :block/title "${esc(tag)}"] [?t :block/tags :logseq.class/Tag] [?t :block/uuid ?u]]`);
       if (b && t) { await api.add_block_tag(b, t); tagged++; }
     }
+    // a description to read by meaning (core/meaning.js): "wifi" is Internet's only through it
+    const internet = await one('[:find ?u :where [?n :block/title "Internet"] [?n :block/name _] [?n :block/uuid ?u]]');
+    if (internet) await api.upsert_block_property(internet, 'logseq.property/description', 'Home wifi and broadband');
     return `put in: ${body.bullets.length} bullets, ${tagged} tagged`;
   }, { transit: transit(map()), bullets: BULLETS });
   console.log(said); process.exit(/^put in/.test(said) || said === 'already there' ? 0 : 1);

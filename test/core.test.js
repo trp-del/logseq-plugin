@@ -994,3 +994,35 @@ const through = require('../core/through.js');
     assert.equal(copies.title({ what: 'recycle', pages: [{ title: 'Trip' }] }), '“Trip” from the Recycle');
   });
 }
+
+// Formalise by meaning (the owner, 3 December 2026): word statistics on this computer, quiet unless one value stands clearly above.
+{
+  const M = require('../core/meaning.js');
+  const bills = [{ value: 1, label: 'Electricity', oneWord: true }, { value: 2, label: 'Water', oneWord: true }, { value: 3, label: 'Internet', oneWord: true }, { value: 4, label: 'Alarm Monitoring' }, { value: 6, label: 'Home Insurance' }];
+  const seen = { p: { 1: ['Electricity, November', 'Electricity, October'], 2: ['Water, Q3'], 6: ['Home Insurance, 2026'] } };
+  const guess = (text, extra = {}) => M.guess({ text, props: [{ ident: 'p', title: 'Bill Occurence of' }], candidates: { p: bills }, seen, ...extra });
+  test('meaning: a word of the same stem, or the start of a word, finds the value; numbers and links say nothing', () => {
+    assert.equal(M.stem('electricity'), M.stem('electric'));
+    assert.deepEqual(guess('Electric bill $103.40 went out of everyday checking').map(v => [v.label, v.rests]), [['Electricity', ['electric']]]);
+    assert.deepEqual(guess('renew home ins w/ Evergreen').map(v => v.label), ['Home Insurance']);
+    assert.deepEqual(guess('$60 12/1 2026'), []);
+  });
+  test('meaning: a description is evidence; a lower-case one-word name alone is not; a close second keeps it quiet', () => {
+    assert.deepEqual(guess('wifi $60 for the month'), []);
+    assert.deepEqual(guess('wifi $60 for the month', { described: { values: { 3: 'Home wifi and broadband' } } }).map(v => v.label), ['Internet']);
+    assert.deepEqual(guess('the bank and the water company both want $$ this week'), []);
+    assert.deepEqual(guess('electric or internet, not sure', { described: { values: { 3: 'internet' } } }), []);   // two values alike: none
+    // words only earlier bullets share are no reason: "electric bill" does not say who charged it
+    const orgs = [{ value: 20, label: 'Bright Utilities' }, { value: 21, label: 'Metro Water' }];
+    assert.deepEqual(M.guess({ text: 'Electric bill $103.40', props: [{ ident: 'c', title: 'Charged by' }], candidates: { c: orgs }, seen: { c: { 20: ['Electricity, October', 'Electricity, November'] } } }), []);
+    // one word of a two-word name is not that name: "check" is not Everyday Checking
+    const accounts = [{ value: 30, label: 'Everyday Checking' }, { value: 31, label: 'Rainy Day Savings' }];
+    assert.deepEqual(M.guess({ text: 'Sentinel Alarms yearly or monthly?? check', props: [{ ident: 's', title: 'Payment Source' }], candidates: { s: accounts } }), []);
+  });
+  test('meaning: one value two empty properties could take goes to the one the words speak of, else to none', () => {
+    const two = [{ ident: 'a', title: 'Payment Source' }, { ident: 'b', title: 'Bank backed by' }], banks = [{ value: 9, label: 'Northwind Bank' }, { value: 8, label: 'Summit Mutual' }];
+    const both = text => M.guess({ text, props: two, candidates: { a: banks, b: banks }, described: { props: { a: 'the account a bill is paid from' } } }).map(v => v.ident);
+    assert.deepEqual(both('paid from my northwind bank account'), ['a']);
+    assert.deepEqual(both('northwind bank'), []);
+  });
+}
