@@ -1128,3 +1128,12 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   plugin's look (a switch under Logseq, quieted), without Create page and Commands.
 - **Keys:** Escape on a found line in the sidebar's Search goes back to the line to type in; the hidden properties mark shows
   where the keys are.
+
+### Added in 0.17.0
+
+- **A copy before every delete for good:** deleting a page from the Recycle (or Delete all), deleting or merging away a tag
+  with the bullets on its page, or emptying today's journal first keeps a copy for 30 days, on this computer only, and read
+  back before anything goes; where it cannot be kept, nothing is deleted. The question says "A copy is kept for 30 days."
+- **Deleted for good: backups** (command): the copies, what and when. Restore says what comes back and what does not, then
+  brings the pages and bullets back under their own ids, so links point at them again, the tag back on its nodes and the links
+  back in words; it writes over nothing changed since. Forget deletes a copy. Not kept: asset files, Logseq's Undo history.
