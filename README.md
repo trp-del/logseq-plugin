@@ -1313,3 +1313,11 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   the bullet's words, and the bullets under it one line further, as any line; it sat closer to the words with a wider gap after.
 - **Fix:** pressing the hidden properties mark with the pointer no longer leaves a ring round it until a press elsewhere; a
   mark reached by Tab still shows where the keys are.
+
+### Added in 0.20.2
+
+- **Fix:** the hidden properties mark on its own line under a bullet stays in one place when pressed: one line's height, one
+  size and no room above it whether the properties are hidden or shown (it dropped a few pixels once they were shown).
+- **Fix:** **Empty here** (the + after a bullet's words) lists every empty property once, also while Logseq's **Toggle display
+  hidden properties** is on: an empty property on the screen was left out, and one Logseq hides while empty was listed though
+  shown.
