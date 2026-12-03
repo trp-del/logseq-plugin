@@ -136,7 +136,9 @@ function score(node, words) {
   const values = (node.values || []).map(String);
   const inValue = (w, test) => values.find(v => test(wordsOf(v), w));
   const lacking = want.filter(w => !inside(w));
-  const wholeIn = lacking.map(w => inValue(w, (ps, x) => ps.includes(x))), beginIn = lacking.map(w => inValue(w, (ps, x) => ps.some(p => p.startsWith(x))));
+  // a word typed with marks in it (EV-301) is matched as written, at a word's edge: "ev-301" is whole in EV-301-778
+  const edge = w => new RegExp('(^|[^a-z0-9\u00c0-\uffff])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9\u00c0-\uffff]|$)');
+  const wholeIn = lacking.map(w => values.find(v => edge(w).test(v.toLowerCase()))), beginIn = lacking.map(w => inValue(w, (ps, x) => ps.some(p => p.startsWith(x))) || values.find(v => v.toLowerCase().includes(w)));
   if (wholeIn.every(Boolean)) return { score: 70, where: 'value', value: wholeIn[0] };
   if (beginIn.every(Boolean)) return { score: 45, where: 'value', value: beginIn[0] };
   if (SLIP && want.every(w => inside(w) || (w.length >= 6 && parts.some(p => SLIP(p, w) <= 1)))) return { score: 30, where: 'slip' };

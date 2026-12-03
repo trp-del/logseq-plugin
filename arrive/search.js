@@ -230,7 +230,15 @@ G.part({
         const all = nodes.map(node => ({ ...node, values: values.get(node.id) || [], shown: node.words, words: node.plain }));
         // One ranked list (core/search.js ranked; the owner, 2 December 2026): a page named so first, then a name that starts so, a
         // whole word, a value that holds it (said after the words), a line's words; what scores under S.LIKELY is less likely.
-        return S.ranked(all, words).map(node => ({ ...node, words: node.shown }));
+        // A node another points at through a property is found through it (the owner, 2 December 2026: "does this pick up nodes and
+        // property values?"): the bills Charged by Bright Utilities come with Bright Utilities, the name said after their words.
+        const named = S.ranked(all, words).filter(node => node.score >= 80).slice(0, 5), seen = new Set(all.map(node => node.id)), through = [];
+        const holders = named.length ? [...new Set((await G.read.holdersOfMany(named.map(node => node.id))).map(([holder]) => holder))].filter(id => !seen.has(id)).slice(0, 40) : [];
+        if (holders.length) {
+          const found = await plain([...(await G.read.describe(holders)).values()]), held = await G.read.values(found.map(one => one.id));
+          for (const one of found) through.push({ ...one, values: held.get(one.id) || [], shown: one.words, words: one.plain });
+        }
+        return S.ranked([...all, ...through], words).map(node => ({ ...node, words: node.shown }));
       };
       const readPieces = async () => {
         const text = box.text.trim(), tag = tagOf(), rest = box.picks.filter(pick => pick.kind !== 'tag'), want = S.tokens(text);

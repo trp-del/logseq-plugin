@@ -26,3 +26,6 @@ test('one slip in a long word is likely enough; in a short one it is not', () =>
 test('pages before lines at the same score, each node once', () => {
   assert.deepEqual(ranked([line('l', 'water'), page('p', 'Water bill'), page('p', 'Water bill')], 'water').map(n => n.uuid), ['p', 'l']);
 });
+test('a value with marks in it is found by part of it, as written', () => {
+  assert.deepEqual([score(page('x', 'Home Insurance', { values: ['EV-301-778'] }), 'EV-301').score, score(page('x', 'Home Insurance', { values: ['EV-301-778'] }), 'ev-30').score], [70, 45]);
+});
