@@ -29,7 +29,7 @@ G.part({
 .lk-set-side button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .lk-set-side button:hover { background: color-mix(in srgb, var(--lk-text) 5%, transparent); }
 .lk-set-side button[aria-current="true"] { background: color-mix(in srgb, var(--lk-text) 10%, transparent); font-weight: 500; }
-.lk-set-side button > :first-child { flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: color-mix(in srgb, var(--lk-text) 9%, transparent); color: var(--lk-quiet); }
+.lk-set-side button > :first-child { flex: none; width: 18px; height: 22px; display: inline-flex; align-items: center; justify-content: center; color: var(--lk-quiet); }   /* the icon alone, on no ground of its own (the owner, 3 December 2026) */
 .lk-set-side button > span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lk-set-pane { flex: 1; min-width: 0; }
 .lk-set-pane h2 { margin: 4px 0 12px; font-size: 1.15em; font-weight: 600; }
