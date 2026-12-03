@@ -15,6 +15,44 @@ const GROUPS = [
   ['Appearance', ['calm', 'hidden'], 'eye'],
   ['Upkeep and other apps', ['update', 'diagnose', 'outside'], 'settings'],
 ];
+/* A small sketch of each feature, under its name (the owner, 3 December 2026: "add previews of the visual section for each"):
+   drawn here in the page's own inks, so it follows the theme and no picture is shipped. Made-up words, never the graph's. */
+const r = (...parts) => `<div class="lk-pv-r">${parts.join('')}</div>`;
+const t = words => `<span class="lk-pv-t">${words}</span>`, q = words => `<span class="lk-pv-q">${words}</span>`, k = words => `<kbd class="lk-pv-k">${words}</kbd>`;
+const dot = '<i class="lk-pv-dot"></i>', ring = '<i class="lk-pv-ring"></i>', chip = (words, more = '') => `<span class="lk-pv-chip${more}">${words}</span>`, btn = words => `<span class="lk-pv-btn">${words}</span>`;
+const pop = (...rows) => `<div class="lk-pv-pop">${rows.join('')}</div>`, lit = (...parts) => `<div class="lk-pv-r lk-pv-lit">${parts.join('')}</div>`, in1 = '<i class="lk-pv-in"></i>', gap = '<i class="lk-pv-gap"></i>';
+const SKETCH = {
+  search: () => pop(r(t('bank')), '<hr>', lit(q('#'), t('<b>Bank</b>'), q('Tag')), r(dot, t('Northwind <b>Bank</b>'), q('Bank')), r(dot, t('Everyday Checking'), q('Northwind <b>Bank</b>'))),
+  corner: () => pop(r(q('Search or type a command')), '<hr>', lit(t('Search'), gap, k('⌘K')), r(t('Todo'), gap, k('g d')), r(t('Ontology'), gap, k('g o'))),
+  todo: () => r(q('<b>Overdue</b>')) + r(dot, ring, t('Renew the car insurance'), gap, '<span class="lk-pv-red">Nov 30</span>') + r(q('<b>Any time</b>')) + r(dot, ring, t('Call the bank about the card')),
+  split: () => `<div class="lk-pv-two"><div>${r(t('<b>Mortgage</b>'))}${r(dot, t('Paid in December'))}</div><div>${r(t('<b>Northwind Bank</b>'))}${r(dot, t('Everyday Checking'))}</div></div>` + r(k('⌘'), q('click a link: its page opens beside')),
+  graphs: () => pop(r(chip('Finance', ' lk-pv-on'), chip('Health'), chip('House'), chip('Work'))) + r(k('⌃'), k('Tab'), q('goes through your graphs')),
+  glide: () => r(q('Bills / December'), q('↑')) + r(dot, t('Mortgage payment December')) + r(in1, dot, t('Paid from Everyday Checking')),
+  keys: () => pop(r(q('<b>Moving around</b>')), r(t('Journals'), gap, k('g'), k('j')), r(t('Todo'), gap, k('g'), k('d')), r(t('Search'), gap, k('⌘K'))) + r(k('⌥'), q('held for a moment')),
+  relations: () => r(q('Relations'), '<i class="lk-pv-rule"></i>') + r(q('⌄ <b>Billed by</b>')) + r(in1, dot, t('Electricity, November'), q('Bill payment')) + r(q('⌄ <b>Mentioned in</b>')) + r(in1, dot, t('Call about the card')),
+  through: () => r(chip('Billed by', ' lk-pv-on'), chip('Ordered by', ' lk-pv-dash'), chip('Consulted by', ' lk-pv-dash')) + r(dot, t('Electricity, November')) + r(dot, t('Gas, November')),
+  place: () => r(t('<b>Nick Wilmers</b>'), gap, q('Person / Entity / Continuant')),
+  folded: () => r('<i class="lk-pv-ringed"></i>', t('Kitchen renovation'), q('↳ ○ 2 &nbsp;▣ 3 &nbsp;Dec 8')),
+  formalise: () => r(dot, t('Gas bill $45.20 due Dec 20'), q('filled 2')) + r(in1, q('Amount:'), t('45.20'), q('&nbsp; Due:'), t('Dec 20'), chip('Payee: Bright Utilities ?', ' lk-pv-dash')),
+  sure: () => r(dot, t('See <u>example.com</u> for the form')) + r(q('a value read plainly from the words is written for you')),
+  where: () => r(dot, t('Paid the plumber #')) + pop(lit(t('Continuant')), r(in1, t('Entity')), r(in1, in1, t('Person')), r(t('Occurent')), r(in1, t('Bill payment'))),
+  placing: () => r(dot, t('Met the new #Electrician')) + pop(r(q('Put “Electrician” under')), lit(in1, t('Person')), r(in1, t('Organization'))),
+  kind: () => r(dot, t('Called [[Bright Utilities]]')) + pop(r(q('“Bright Utilities” is a')), lit(t('Company')), r(t('Person')), r(t('Just a page'))),
+  propmenu: () => pop(r(q('<b>From its tags</b>')), lit(t('Amount')), r(t('Due')), '<hr>', r(t('Account')), r(t('Notes'))),
+  headings: () => r(k('⌘2'), q('→'), '<span class="lk-pv-t" style="font-size:1.35em;font-weight:600">A heading</span>') + r(k('⌘0'), q('→'), t('A plain bullet')),
+  dollar: () => r(q('You type'), k('$'), q('→'), t('$97.10'), gap, q('not'), '<s class="lk-pv-q">$$97.10$$</s>'),
+  ontology: () => `<div class="lk-pv-two"><div>${r(dot, t('Continuant'), gap, q('37'))}${r(in1, dot, t('Entity'), gap, q('17'))}${r(in1, in1, dot, t('Person'), gap, q('2'))}</div><div>${r(dot, t('Occurent'), gap, q('14'))}${r(in1, dot, t('Bill payment'), gap, q('7'))}</div></div>`,
+  moving: () => r(chip('Paid by'), q('→'), chip('Payee', ' lk-pv-on'), gap, q('12 values')) + r(btn('Look first'), btn('Move')),
+  recycle: () => r(t('Old shopping list'), gap, q('3 days ago'), btn('Restore')) + r(t('Draft letter'), gap, q('last week'), btn('Restore')),
+  backups: () => r(t('Old shopping list'), gap, q('kept 27 more days'), btn('Bring back')) + r(q('a copy is kept before every delete for good')),
+  imports: () => r(chip('Health'), q('→'), chip('Finance', ' lk-pv-on')) + r(q('Preview:'), t('3 pages added'), q('· 1 already there')) + r(btn('Import')),
+  export: () => r(t('Mortgage'), q('→'), chip('PDF'), chip('Markdown')),
+  calm: () => r(t('<b>Mortgage</b>')) + r(q('Amount'), gap, t('2410')) + r(q('Due'), gap, t('Dec 1')) + r(q('quiet names, no boxes or grey grounds')),
+  hidden: () => pop(r(t('Open in sidebar')), r('<s class="lk-pv-q">Copy block embed</s>', gap, q('hidden')), r(t('Delete'))),
+  update: () => r(k('u'), k('p'), q('→'), t('Logseq Plugin 0.21.0'), q('updated')),
+  diagnose: () => r(q('✓'), t('settings are readable')) + r(q('✓'), t('28 parts started')) + r(btn('Copy report')),
+  outside: () => pop(r(t('lq bank')), '<hr>', lit(t('Northwind Bank'), gap, q('Bank')), r(t('Everyday Checking'), gap, q('Bank Account'))),
+};
 G.part({
   key: 'settings', title: 'Preferences', about: 'One page: each feature on or off with what it does, its options, and the menu items you have hidden.',
   start(base) {
@@ -36,7 +74,7 @@ G.part({
 .lk-set-box { margin: 0 0 14px; border: 1px solid var(--lk-hair); border-radius: 10px; background: color-mix(in srgb, var(--lk-text) 3%, transparent); overflow: hidden; }
 .lk-set-row { display: flex; align-items: center; gap: 14px; padding: 9px 12px; cursor: default; }
 label.lk-set-row { cursor: pointer; }
-.lk-set-row + .lk-set-row { border-top: 1px solid var(--lk-hair); }
+.lk-set-row + .lk-set-row, .lk-pv + .lk-set-row { border-top: 1px solid var(--lk-hair); }
 .lk-set-row > span:first-child { flex: 1; min-width: 0; }
 .lk-set-row b { display: block; font-weight: 500; }
 .lk-set-row small { display: block; margin-top: 1px; color: var(--lk-quiet); font-size: var(--lk-small); line-height: 1.4; }
@@ -53,6 +91,26 @@ label.lk-set-row { cursor: pointer; }
 .lk-switch:checked::after { transform: translateX(15px); }
 .lk-switch:focus-visible { outline: 2px solid var(--lk-line); outline-offset: 2px; }
 .lk-set-own .lk-switch { transform: scale(.86); transform-origin: right center; }
+.lk-pv { margin: 0 12px 10px; padding: 8px 10px; border: 1px solid var(--lk-hair); border-radius: 8px; background: var(--lk-page, transparent); font-size: 11.5px; line-height: 1.5; color: var(--lk-quiet); pointer-events: none; user-select: none; overflow: hidden; }
+.lk-set-off + .lk-pv { opacity: .5; }
+.lk-pv-r { display: flex; align-items: center; gap: 6px; min-height: 19px; white-space: nowrap; }
+.lk-pv-t { color: var(--lk-text); } .lk-pv-t b { font-weight: 650; } .lk-pv-q b { font-weight: 600; }
+.lk-pv-red { color: #d6453d; }
+.lk-pv-dot, .lk-pv-ringed { flex: none; width: 5px; height: 5px; margin: 0 3px; border-radius: 50%; background: var(--lk-bullet, currentColor); opacity: .8; }
+.lk-pv-ringed { box-shadow: 0 0 0 3.5px var(--lk-bullet-ring, rgba(128, 128, 128, .25)); margin: 0 5px; }
+.lk-pv-ring { flex: none; width: 10px; height: 10px; border: 1.5px solid currentColor; border-radius: 50%; }
+.lk-pv-in { flex: none; width: 12px; } .lk-pv-gap { flex: 1; }
+.lk-pv-rule { flex: 1; height: 1px; background: var(--lk-hair); }
+.lk-pv-k { padding: 0 4px; border: 1px solid var(--lk-hair); border-radius: 4px; font: inherit; font-size: 10.5px; color: var(--lk-quiet); background: none; box-shadow: none; }
+.lk-pv-chip { padding: 0 7px; border: 1px solid var(--lk-hair); border-radius: 999px; color: var(--lk-text); }
+.lk-pv-chip.lk-pv-on { background: color-mix(in srgb, var(--lk-text) 10%, transparent); }
+.lk-pv-chip.lk-pv-dash { border-style: dashed; color: var(--lk-quiet); }
+.lk-pv-btn { padding: 0 8px; border-radius: 5px; background: color-mix(in srgb, var(--lk-text) 9%, transparent); color: var(--lk-text); }
+.lk-pv-pop { display: inline-block; min-width: 55%; max-width: 100%; margin: 2px 0; padding: 4px 6px; border: 1px solid var(--lk-hair); border-radius: 8px; box-shadow: 0 3px 10px rgba(0, 0, 0, .12); }
+.lk-pv-pop hr { margin: 3px -6px; border: 0; border-top: 1px solid var(--lk-hair); }
+.lk-pv-pop .lk-pv-r { padding: 0 5px; border-radius: 4px; }
+.lk-pv-lit { background: color-mix(in srgb, var(--lk-text) 8%, transparent); }
+.lk-pv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .lk-pv-two > div + div { border-left: 1px solid var(--lk-hair); padding-left: 10px; }
 .lk-set-note { color: var(--lk-quiet); font-size: var(--lk-small); padding: 0 2px 12px; }
 .lk-set-box > .lk-set-note { padding: 10px 12px; }
 @container (max-width: 34rem) { .lk-set-cols { flex-direction: column; gap: 14px; } .lk-set-side { position: static; width: 100%; flex-direction: row; flex-wrap: wrap; } .lk-set-side button { width: auto; } }
@@ -70,7 +128,7 @@ label.lk-set-row { cursor: pointer; }
     }).join('');
     const feature = part => {
       const live = G.on(part.key);
-      return `<div class="lk-set-box"><label class="lk-set-row${live ? '' : ' lk-set-off'}">${words(part.title, part.about)}<input type="checkbox" role="switch" class="lk-switch" data-key="${G.esc(part.key + 'On')}" data-part="1"${live ? ' checked' : ''}></label>${own(part, live)}</div>`;
+      return `<div class="lk-set-box"><label class="lk-set-row${live ? '' : ' lk-set-off'}">${words(part.title, part.about)}<input type="checkbox" role="switch" class="lk-switch" data-key="${G.esc(part.key + 'On')}" data-part="1"${live ? ' checked' : ''}></label>${SKETCH[part.key] ? `<div class="lk-pv" aria-hidden="true">${SKETCH[part.key]()}</div>` : ''}${own(part, live)}</div>`;
     };
     const draw = el => {
       const parts = G.parts.filter(part => part.key !== 'settings'), by = new Map(parts.map(part => [part.key, part])), placed = new Set(GROUPS.flatMap(([, keys]) => keys));
