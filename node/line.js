@@ -73,7 +73,7 @@ async function fresh(uuid, words) {
 // The person's tags as an outline, the node's own ticked: a press puts a tag on the node or takes it off.
 // typing: the list has a line to type in, and words no tag has make a new one, as Logseq's own list of tags does (a row's
 // Tags… and a table's Tags cell both type: the same list, started the same way, in every place).
-async function pickTags(at, uuid, typing = false) {
+async function pickTags(at, uuid, typing = true) {
   const node = await G.read.node(uuid), failed = error => G.write.refused('The tag could not be changed', error);
   if (!node) return;
   const [tags, own] = await Promise.all([G.read.tags(), G.read.tagsOf(node.id)]), has = new Set(own);

@@ -17,6 +17,12 @@ async function offer(box, head, skip, take, done, failed, fresh) {
     take: () => take(tag).then(() => G.say(done(tag))).catch(error => G.write.refused(failed(tag), error, 'Try again, or do it in Ontology.')) }))], { quiet: true, narrow: true,
     ...(fresh ? { make: words => ({ word: `New tag: ${words}`, take: () => fresh(words).then(() => G.say(done({ title: words }))).catch(error => G.write.refused(error?.left ? failed({ title: words }) : `The tag “${words}” could not be made`, error, 'Try again, or do it in Ontology.')) }) } : {}) });   // letters typed narrow it (the owner, 2 December 2026); a space or a mark writes on
 }
+// A tag just made, by its uuid, asks which tag it goes under.
+async function placeNew(box, uuid) {
+  G.read.forget();
+  const made = [...(await G.read.tags()).values()].find(tag => tag.uuid === uuid);
+  if (made) await offer(box, `${made.title} is a new tag. Put it under:`, made.id, tag => G.write.placeTag(made.uuid, tag.uuid), tag => `${made.title} is now under ${tag.title}`, tag => `${made.title} could not be put under ${tag.title}`);
+}
 const fail = error => console.error('Logseq Plugin: what was just made could not be asked about', error);
 // One look at a time, in the order the changes came. A look never steps aside for a newer one, so what it found is never lost.
 const inTurn = () => { let last = Promise.resolve(); return work => (last = last.then(work).catch(fail)); };
@@ -70,7 +76,12 @@ G.part({
       const made = pages[0];
       await offer(box, `${made.title} is a new page. What is it?`, 0, tag => G.write.tag(made.uuid, tag.uuid), tag => `${made.title} is tagged ${tag.title}`, tag => `${made.title} could not be tagged ${tag.title}`,
         // words that name no tag make one, at the top as Logseq's own "New tag" does, and the page is of it (the owner, 3 December 2026)
-        async words => { const tag = await G.write.newTag(words); try { await G.write.tag(made.uuid, tag); } catch (error) { if (error && typeof error === 'object') error.left = `The tag “${words}” was made all the same.`; throw error; } });
+        async words => {
+          const tag = await G.write.newTag(words);
+          try { await G.write.tag(made.uuid, tag); } catch (error) { if (error && typeof error === 'object') error.left = `The tag “${words}” was made all the same.`; throw error; }
+          // The tag just made stands at the top: it asks where it goes, as one made on "#" does, where that asking is on.
+          if (G.on('placing') && G.touch.writing() === box) turn(() => placeNew(box, tag));
+        });
     };
     base.onStop(G.touch.changed(() => turn(look), true));
     base.onStop(() => { alive = false; close?.(false); });

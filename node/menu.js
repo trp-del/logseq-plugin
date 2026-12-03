@@ -95,7 +95,7 @@ function make(at, items, opts, parent) {
   const list = menu.querySelector(':scope > .lk-menu-list');   // the lines scroll here, under the line to type in and above the last line, which stay put on the menu's own glass
   const outline = tree ? [...menu.querySelectorAll('.lk-item')] : [], nameOf = row => items[Number(row.dataset.i)].word;
   const foldUp = () => opts.open ? null : G.outline.fold(outline, outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: nameOf(row) })));
-  const fold = (row, on = !row.classList.contains('lk-shut')) => { if (!row?.classList.contains('lk-kids')) return false; G.folds.set(nameOf(row), on); foldUp(); lightUnder(row); return true; };
+  const fold = (row, on = !row.classList.contains('lk-shut')) => { if (!row?.classList.contains('lk-kids') || opts.open || menu.classList.contains('lk-narrowed')) return false; G.folds.set(nameOf(row), on); foldUp(); lightUnder(row); return true; };
   // A key that folds: Cmd-Up and Cmd-Down as in Logseq's outline; Left and Right where the keys are not typing.
   const foldKey = (event, row, plain) => {
     if (!row) return false;
@@ -242,7 +242,11 @@ function make(at, items, opts, parent) {
       if (event.key === 'Backspace' && query) { query = query.slice(0, -1); narrowQuiet(); event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.(); return; }
       if (event.key.length === 1 && (query ? true : /[\p{L}\p{N}]/u.test(event.key))) { query += event.key; narrowQuiet(); event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.(); return; }
     }
-    if (event.key === 'ArrowDown') light(lit + 1);
+    const at = lit >= 0 ? lightable()[lit] : null, side = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+    // A lit line folds as in every outline: Left shuts it, Right opens it, Cmd-Up and Cmd-Down as Logseq's own. With a line lit
+    // Left and Right are the list's, so one that folds nothing does not let the list go (the owner, 3 December 2026).
+    if (tree && at && !opts.open && !menu.classList.contains('lk-narrowed') && (foldKey(event, at, true) || (side && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey))) { /* folded, or nothing to fold */ }
+    else if (event.key === 'ArrowDown') light(lit + 1);
     else if (event.key === 'ArrowUp') light(lit < 0 ? -1 : lit - 1);
     else if ((event.key === 'Enter' || event.key === 'Tab') && stale) return;   // the lines are those of the words before the last letter: the key goes on to the list this one stands for
     else if ((event.key === 'Enter' || event.key === 'Tab') && lit >= 0 && lightable()[lit]) take(lightable()[lit]);
