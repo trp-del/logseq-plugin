@@ -106,6 +106,9 @@
      touch.topMenu(lines)             lines { word, take } in Logseq's menu at the top right
      touch.keep(settings)     settings of the plugin's own, kept by Logseq
      touch.copy(text)         words put on the clipboard; answers whether they are there
+     touch.ednOut(options), touch.ednIn(transit)   an export out of the graph, and one into it, by Logseq's own two calls
+     touch.workerLog()        what Logseq's desktop app wrote today into the open graph's own log
+     touch.copyFile(from, to) a file copied, never over one that is there: 'copied', 'there' or 'missing'
      touch.save(name, text, folder)   a file written where the person picks, in Logseq's folder window (opened at folder); a file
                               of that name is left alone and the next number taken. Answers { path, folder }, or null
      touch.print(html)        a page of the plugin's own handed to the Mac's print window; settles when that closes
@@ -1883,6 +1886,42 @@ const keep = settings => {
 async function copy(text) {
   try { await host().defaultView.navigator.clipboard.writeText(text); return true; } catch (error) { console.warn('Logseq Plugin: the clipboard could not be reached', error); return false; }
 }
+/* An export out of a graph and into one, by the two calls Logseq's documentation leaves out (export_edn and import_edn, reached
+   through its plugin API as exportEdn and importEdn; tried in Logseq 2.0.2, 3 December 2026).
+   ednOut(options): the export, in Transit. Logseq hands back an object of its own making rather than plain data; the export
+   stands in it as one string, found by how it opens.
+   ednIn(transit): Logseq checks the whole graph as it would stand after, and writes all of it or nothing; a refusal is thrown
+   in Logseq's own words ("The Imported EDN has 2 validation error(s)"). One Undo takes the whole of it back.
+   workerLog(): what Logseq's desktop app wrote today into the log it keeps in the open graph's folder
+   (db-worker-node-YYYYMMDD.log): after a refused import, the things it called invalid. '' where there is none to read.
+   copyFile(from, to): a file copied by Logseq's own bridge, never over one that is there; answers 'copied', 'there' (a file
+   of that name stands already) or 'missing' (no file to copy). */
+async function ednOut(options) {
+  const got = await logseq.Editor.exportEdn(options);
+  let found = '';
+  const look = (value, depth) => { if (found || depth > 4) return; if (typeof value === 'string') { if (value.startsWith('["^ "')) found = value; } else if (value && typeof value === 'object') for (const key of Object.keys(value)) look(value[key], depth + 1); };
+  look(got, 0);
+  if (!found) throw new Error('Logseq handed back no export');
+  return found;
+}
+const ednIn = transit => logseq.Editor.importEdn(String(transit));
+const served = path => 'assets://' + String(path).split('/').map(encodeURIComponent).join('/');
+async function workerLog() {
+  let folder = '';
+  try { folder = String((await logseq.App.getCurrentGraph())?.path || ''); } catch (error) { return ''; }
+  if (!folder.startsWith('/')) return '';
+  const now = new Date(), two = n => String(n).padStart(2, '0');
+  try { const got = await fetch(served(`${folder.replace(/\/$/, '')}/db-worker-node-${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}.log`)); return got.ok ? await got.text() : ''; } catch (error) { return ''; }
+}
+async function copyFile(from, to) {
+  const apis = host().defaultView.apis;
+  if (!apis?.doAction) throw new Error('this Logseq lends plugins no way to copy a file');
+  const there = async path => { try { return !!await apis.doAction(['stat', path]); } catch (error) { return false; } };
+  if (!String(from).startsWith('/') || !String(to).startsWith('/') || !(await there(from))) return 'missing';
+  if (await there(to)) return 'there';
+  await apis.doAction(['copyFile', null, from, to]);
+  return 'copied';
+}
 /* In Logseq's desktop window a download from a plugin goes nowhere (seen 29 October 2026), so a file is written through the
    bridge Logseq's own exports use: its folder window, then writeFile, then the file shown in the Finder. */
 async function save(name, text, folder = '') {
@@ -3280,5 +3319,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { ednOut, ednIn, workerLog, copyFile, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
