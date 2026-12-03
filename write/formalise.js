@@ -11,7 +11,7 @@
    Enter or Space fills it, Delete or Backspace leaves it, Left and Right go along the bullet's suggestions, Escape goes back
    to the bullet, selected. After a fill or a leave the keys stay on the next suggestion of that bullet.
    The command "Auto-fill this bullet" lists all of it in a menu under the bullet's line (above it where the window has no
-   room below), each line filling one; filling from it waits on "Auto-fill from the menu".
+   room below), each line filling one; filling from it waits on "Fill properties from the menu".
    Safe by these rules: only empty properties, read again right before each write; only a bullet whose words were changed, and
    never while it is being written in; once per bullet and property (a value taken away is not written again, as Sure values,
    kept in lk.formalise-written); nothing where the words changed since they were read. Each value is a step of Logseq's Undo.
@@ -54,7 +54,7 @@ async function one(uuid, v) {
   return 1;
 }
 async function fill(uuid, facts, chosen) {
-  if (!G.on('formaliseFill')) { G.say('Auto-fill: filling is off, so nothing was written. Switch on “Auto-fill from the menu” in the plugin’s settings.', 'warning'); return 0; }
+  if (!G.on('formaliseFill')) { G.say('Auto-fill: filling is off, so nothing was written. Switch on “Fill properties from the menu” in Preferences.', 'warning'); return 0; }
   if ((await G.read.typed(uuid)) !== facts.text) { G.say('Auto-fill: the bullet’s words changed since they were read. Nothing was written; run it again.', 'warning'); return 0; }
   let steps = 0, left = 0;
   const writes = (async () => { for (const v of chosen) { const made = await one(uuid, v); if (made) { steps += made; console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}) on bullet ${uuid}; it was empty`); } else left++; } return steps; })();
@@ -74,10 +74,10 @@ const CSS = `
 .lk-filled { color: var(--lk-off); font-size: var(--lk-small); margin-left: 6px; transition: opacity 1.6s ease .4s; }
 .lk-filled.lk-gone { opacity: 0; }`;
 G.part({
-  key: 'formalise', title: 'Auto-fill', about: 'Fills a bullet\'s empty properties from its plain words (an amount, a day, a name). The command lists them; filling as you leave a bullet is a setting of its own, off until switched on.',
+  key: 'formalise', title: 'Auto-fill properties', about: 'Fills a bullet\'s empty properties from its plain words (an amount, a day, a name). The command lists them; filling as you leave a bullet is a setting of its own, off until switched on.',
   settings: [
-    { key: 'formaliseAutoOn', type: 'boolean', default: false, title: 'Auto-fill as I leave a bullet', description: 'Off unless switched on. As you leave a bullet you wrote in, what its words say plainly is written into its empty properties (Cmd-Z takes each back), and what is less sure waits after its words as a temporary suggestion: a press fills it, its × leaves it. Suggestions are kept on this Mac, not in the graph, for 30 days.' },
-    { key: 'formaliseFillOn', type: 'boolean', default: false, title: 'Auto-fill from the menu', description: 'Off unless switched on. With it on, a line of the Auto-fill menu fills that empty property of the bullet, and the last line fills them all.' }],
+    { key: 'formaliseAutoOn', type: 'boolean', default: false, title: 'Fill properties as I leave a bullet', description: 'Off unless switched on. As you leave a bullet you wrote in, what its words say plainly is written into its empty properties (Cmd-Z takes each back), and what is less sure waits after its words as a temporary suggestion: a press fills it, its × leaves it. Suggestions are kept on this Mac, not in the graph, for 30 days.' },
+    { key: 'formaliseFillOn', type: 'boolean', default: false, title: 'Fill properties from the menu', description: 'Off unless switched on. With it on, a line of the Auto-fill menu fills that empty property of the bullet, and the last line fills them all.' }],
   start(base) {
     const written = G.touch.keptParts('lk.formalise-written', 2000), waiting = G.touch.keptParts('lk.formalise-pending', 500), left = G.touch.keptParts('lk.formalise-dismissed', 2000), filled = new Map(), busy = new Set(), taking = new Set(), drawn = new Set();   // drawn: bullets that show suggestions, so they are taken away once none wait
     let stopped = false;
@@ -170,7 +170,7 @@ G.part({
       } catch (error) { console.error('Logseq Plugin: formalise could not read or fill the bullet just left', error?.message); }
       finally { busy.delete(uuid); }
     }));
-    G.touch.command('lk-formalise', 'Auto-fill this bullet', async () => {
+    G.touch.command('lk-formalise', 'Auto-fill this bullet’s properties', async () => {
       const [uuid] = G.touch.actingBlocks();
       if (!uuid) { G.say('Auto-fill: write in a bullet or select one first.', 'warning'); return; }
       let found;

@@ -516,7 +516,7 @@ next leave it.
 
 ### Auto-fill (`write/formalise.js`, decided in `core/extract.js`, read in `ground/read.js`)
 
-Select a bullet (or write in it) and run **Auto-fill this bullet** from the command palette. A menu under the bullet's line
+Select a bullet (or write in it) and run **Auto-fill this bullet’s properties** from the command palette. A menu under the bullet's line
 (above it where the window has no room below, never over it) lists what the bullet's
 plain words say for the empty properties its tags give it, each with where it was read: an amount ($97.10, or "refund of
 12.99"), a day (Dec 1, 12/1, "today" said from the journal day it is written on; a day without its year after "due", "ends"
@@ -537,12 +537,12 @@ not Water); a value two empty properties could take goes to the one the other wo
 descriptions), else to none. What it reads is never filled unasked: it waits as a dashed suggestion, saying the words it rests
 on. Free-text properties are not read by meaning.
 
-A line fills that property, **Fill all** fills them all. **Filling is off until you switch on "Auto-fill from the menu"**;
+A line fills that property, **Fill all** fills them all. **Filling is off until you switch on "Fill properties from the menu"**;
 until then the menu is a preview. Nothing is written without a press; a property that holds a value is never changed (it is
 read again right before each write); where the bullet's words changed since they were read, nothing is written. A property
 that holds any node is filled only from links; free words are never guessed. Each value is one step of Logseq's Undo, and the
 Undo arrow takes back all that one press wrote. Values show on the screen and never go to the console.
-**As you leave a bullet** (Preferences, **Auto-fill as I leave a bullet**, off until switched on): what its words say
+**As you leave a bullet** (Preferences, **Fill properties as I leave a bullet**, off until switched on): what its words say
 plainly (an amount with $, a day, a labelled number, a node's exact name, a clear yes or no, a choice named) is written into its
 empty properties, a faint "filled 3" fading after its words; nothing while you type in it. What is less sure (a name read with
 a slip, a value from last time, an amount without $) waits after its words as a temporary suggestion, dashed, faint, with a ?:
@@ -1189,9 +1189,9 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 
 ### Added in 0.14.0
 
-- **Auto-fill** (command palette, **Auto-fill this bullet**): a menu lists what a bullet's plain words say for its empty
+- **Auto-fill** (command palette, **Auto-fill this bullet’s properties**): a menu lists what a bullet's plain words say for its empty
   properties, with where each was read; a line fills one, Fill all fills them. Filling is off until switched on (Plugin
-  settings, **Auto-fill from the menu**).
+  settings, **Fill properties from the menu**).
 - **Safer by default, a change for current copies:** Sure values and Update itself are off until switched on (they were on);
   Sure values writes each value once and links web addresses only with a switch of its own. A change refused halfway stops
   taking itself back once you write; a merge's Undo leaves bullets you changed since. Faint words and the red of a delete
@@ -1201,7 +1201,7 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 
 ### Added in 0.15.0
 
-- **Auto-fill as you leave a bullet** (Preferences, **Auto-fill as I leave a bullet**, off until switched on): what a
+- **Auto-fill as you leave a bullet** (Preferences, **Fill properties as I leave a bullet**, off until switched on): what a
   bullet's words say plainly is written into its empty properties as you leave it, a faint "filled 3" fading after its words;
   what is less sure (a name with a slip, a value from last time, an amount without $) waits after its words as a dashed
   suggestion with a ?, kept on this Mac and not in the graph for 30 days: a press fills it, its × leaves it for good.
