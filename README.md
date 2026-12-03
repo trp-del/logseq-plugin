@@ -134,7 +134,8 @@ with their bullets in order, their words, properties, tags and ids, and what poi
 pointing at it, links in words). It is kept 30 days in the plugin's own storage on this computer (`~/.logseq/storages/logseq-plugin`),
 never anywhere else, read back before the delete goes ahead; where it cannot be kept, nothing is deleted. The command **Deleted
 for good: backups** lists the copies (what, when, how many bullets). **Restore** first says what would come back and what would
-not, and asks; it brings the pages and bullets back under their own ids, so links point at them again, puts the tag back on its
+not, and asks (pages deleted from the Recycle come back as pages, not into the Recycle, and it says so); it brings the pages and
+bullets back under their own ids, so links point at them again, puts the tag back on its
 nodes and the links back in words. It writes over nothing: a page whose name another page has now is left out, a node that holds
 another value now keeps it, and words changed since the delete are left as they are; each is said. **Forget** deletes a copy.
 Not kept: the files of pictures and other assets (only the bullets showing them), and Logseq's own Undo history.
