@@ -46,7 +46,7 @@
                               start(), can(), show(el, uuid) -> what takes it out again
      touch.open(uuid, side)   go to a node's page, or open it in the sidebar
      touch.inPage(uuid)       go to the page a bullet is on, scrolled to the bullet, as Logseq's scrollToBlockInPage does
-     touch.openUrl(url)       a web address, in the browser
+     touch.openUrl(url)       a web address, in the browser; an app's too; a file's only through Logseq; never a script's
      touch.hiddenToggles(base)  the Show / Collapse hidden properties button, drawn as the plugin's P mark
      touch.addresses(base)    a web address held as plain text in a property's row said short, opened by Cmd-click
      touch.floating(el)       whether an element lies in one of Logseq's own menus, lists or windows
@@ -1730,10 +1730,10 @@ function menuLines(base, isHidden, offer) {
 const PM_DIALOG = '.ls-property-dialog', PM_INPUT = 'input[placeholder*="property" i]', PM_ROW = '.menu-link-wrap';
 const PM_CSS = `
 .lk-pm { padding: 2px 4px 4px; border-bottom: 1px solid var(--lk-hair); margin-bottom: 4px; font-size: var(--lk-line-size); }
-.lk-pm-head { padding: 2px 8px; font-size: var(--lk-label); color: var(--lk-off); user-select: none; }
+.lk-pm-head { padding: 2px 8px; font-size: var(--lk-small); color: var(--lk-off); user-select: none; }
 .lk-pm-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--lk-line-h); padding: 3px 8px 4px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-text); font: inherit; text-align: left; cursor: pointer; }
 .lk-pm-row.lit { background: var(--lk-lit); }
-.lk-pm-row .lk-pm-tag { margin-left: auto; font-size: var(--lk-label); color: var(--lk-off); }
+.lk-pm-row .lk-pm-tag { margin-left: auto; font-size: var(--lk-small); color: var(--lk-off); }
 ${PM_DIALOG}.lk-pm-has .ls-property-key { height: auto !important; }   /* Logseq fixes the list at 286 high and its scrolling list at 250: both grow, and the one scrolling list holds ours and Logseq's */
 ${PM_DIALOG}.lk-pm-has .item-results-wrap { max-height: min(440px, calc(var(--available-height, 520px) - 92px)) !important; }   /* as high as the room Logseq gives the box, less its line to type in: the box then never scrolls itself */
 ${PM_DIALOG}.lk-pm-on .menu-link.chosen, ${PM_DIALOG}.lk-pm-on .menu-link .chosen { background: transparent !important; }`;
@@ -2072,7 +2072,17 @@ const FOLDED = `.ls-block:not([data-collapsed="true"]) > .block-main-container .
 .ls-block[data-lk-bare][haschild="false"] > .block-main-container > .block-control-wrap .bullet-container.bullet-closed { background-color: transparent !important; }
 .ls-block[data-lk-bare][haschild="false"]:has(> .block-main-container > .block-control-wrap .bullet-closed) > .block-main-container > .block-control-wrap > .block-control { visibility: hidden !important; pointer-events: none !important; }
 .block-head-wrap > a.asset-ref + .lk-held-note { margin-right: auto; align-self: center; flex: none; }`;
-const openUrl = url => Promise.resolve(logseq.App.openExternalLink(url)).catch(() => host().defaultView.open(url));   // an app's address (message://) Logseq's own call may refuse: the window's own opens it
+/* An address opened as the Mac opens it, through Logseq's own call. An app's address (message://) Logseq's call may refuse: the
+   window's own open takes that one. Never a file's (file:, assets:): the window's own open would show the file inside Logseq's
+   window, so a refused file is said instead. Never a script's or data's address, whatever Logseq would do with it. */
+const openUrl = url => {
+  const at = String(url || '').trim(), scheme = (at.match(/^([a-z][a-z0-9+.-]*):/i)?.[1] || '').toLowerCase();
+  if (!scheme || ['javascript', 'data', 'vbscript', 'blob'].includes(scheme)) { G.say('That address was not opened: it is not one a browser or an app opens.', 'warning'); return Promise.resolve(false); }
+  return Promise.resolve(logseq.App.openExternalLink(at)).then(() => true, error => {
+    if (scheme === 'file' || scheme === 'assets') { console.warn('Logseq Plugin: Logseq did not open a file', error); G.say('The file was not opened: Logseq refused it. Open it from Finder.', 'warning'); return false; }
+    host().defaultView.open(at); return true;
+  });
+};
 /* A web address held by a plain-text property stands in Logseq as bare text, cut off at the edge (the owner, 27 November
    2026). Its row says it very short in the look of every web link, and Cmd-click opens it (Ctrl away from the Mac); a plain
    press stays Logseq's. Nothing of Logseq's words is changed: the element is marked, and the stylesheet draws the short form
@@ -2633,7 +2643,7 @@ const CALM = {
 #right-sidebar .cp__cmdk [data-cmdk-item] .w-5.h-5:has(:is(.ls-icon-file, .ls-icon-page, .ls-icon-hash))::before { content: ''; width: var(--lk-mark-box); height: var(--lk-mark-box); background: var(--lk-quiet); -webkit-mask: var(--lk-kind-page) center / contain no-repeat; mask: var(--lk-kind-page) center / contain no-repeat; }
 #right-sidebar .cp__cmdk [data-cmdk-item] .w-5.h-5:has(.ls-icon-hash)::before { -webkit-mask-image: var(--lk-kind-tag); mask-image: var(--lk-kind-tag); }
 #right-sidebar .cp__cmdk [data-cmdk-item] .w-5.h-5:has(.ls-icon-point-filled)::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--lk-bullet); }
-#right-sidebar .cp__cmdk .breadcrumb--search-result, #right-sidebar .cp__cmdk [data-cmdk-item] > div[class*="pl-8"] { font-size: var(--lk-label) !important; font-weight: 400 !important; color: var(--lk-off) !important; }
+#right-sidebar .cp__cmdk .breadcrumb--search-result, #right-sidebar .cp__cmdk [data-cmdk-item] > div[class*="pl-8"] { font-size: var(--lk-small) !important; font-weight: 400 !important; color: var(--lk-off) !important; }
 #right-sidebar .cp__cmdk [data-cmdk-item] > div[class*="pl-8"] { padding-left: calc(var(--lk-mark-box) + var(--lk-mark-gap)) !important; margin: 0 !important; }
 #right-sidebar .cp__cmdk kbd, #right-sidebar .cp__cmdk .ui__button-shortcut-key, #right-sidebar .cp__cmdk [class*="shortcut"] :is(kbd, span) { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--lk-off) !important; font-size: var(--lk-small) !important; padding: 0 1px !important; min-width: 0 !important; }
 #right-sidebar .cp__cmdk [class*="border-b"]:has([data-cmdk-item] .ls-icon-new-page), #right-sidebar .cp__cmdk [data-lk-group="Commands"] { display: none !important; }
@@ -2725,7 +2735,7 @@ ${TOAST} .ui__toast-close svg { width: 14px; height: 14px; }`,
 .ui__alert-dialog-title { font-size: var(--lk-small) !important; line-height: 18px !important; font-weight: 600 !important; }
 .ui__alert-dialog-title > span { flex-direction: column !important; gap: 6px !important; }
 .ui__alert-dialog-title .ui__icon svg { width: 30px !important; height: 30px !important; stroke-width: 1.2 !important; color: var(--lk-quiet) !important; }
-.ui__alert-dialog-main-content, .ui__alert-dialog-main-content p { font-size: var(--lk-label) !important; opacity: 1 !important; color: var(--lk-quiet) !important; }
+.ui__alert-dialog-main-content, .ui__alert-dialog-main-content p { font-size: var(--lk-small) !important; opacity: 1 !important; color: var(--lk-quiet) !important; }
 .ui__alert-dialog-main-content p { margin: 0 0 8px !important; }
 .ui__alert-dialog-footer { display: block !important; }
 .ui__alert-dialog-footer > span:first-child:empty { display: none !important; }
