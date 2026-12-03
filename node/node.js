@@ -758,7 +758,7 @@ G.node.CSS = `
 /* The letters typed, where they are found: semibold in the words' own ink, no colour behind them, no line under them and no
    room of their own, so a word never comes apart. The one look of a match, in every list, menu and sheet (the grammar:
    "The letters typed, in a match are semibold, with no colour behind them"). */
-mark.lk-hit { background: none; color: inherit; font-weight: 600; padding: 0; margin: 0; border-radius: 0; }
+mark.lk-hit { background: var(--lk-hair); color: var(--lk-text); font-weight: 700; padding: 0 1px; margin: 0 -1px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }   /* the letters typed: bold on a faint tint (12% ink: ΔE00 6.2 light, 7.9 dark; 5.0 over a lit line), so they are seen at a glance (the owner, 2 December 2026: "I don't think it is that noticeable") */
 .lk-rel:empty { display: none; }
 .lk-rel { display: flex; flex-direction: column; gap: 18px; container: lk-list / inline-size; }
 .lk-list-head[hidden] { display: none; }
