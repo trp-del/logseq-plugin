@@ -2155,6 +2155,7 @@ const STRING = ':is(.property-pair, .bottom-property-pill) .property-value-inner
 const HIDDEN_TOGGLE = /^(Show|Collapse) hidden properties$/;
 function hiddenToggles(base) {
   const doc = host();
+  let keptSize = '';   // the property names' size last read beside a mark, for a mark that has none beside it
   const mark = () => {
     for (const area of doc.querySelectorAll('.ls-properties-area, .bottom-properties-row, .bottom-properties-pills-strip, .bottom-property-content, .bottom-property-pill, .page-properties, .block-properties, .ls-sidebar-page-properties')) {
       for (const el of [area, ...area.querySelectorAll('button, a, span, div')]) {   // the area itself may be the button (a bullet's capsule)
@@ -2171,15 +2172,23 @@ function hiddenToggles(base) {
         // a name's own line (its key), not its row: in a narrow place the value stands under the name, and the row is two lines tall
         const row = near?.closest('.bottom-property-pill, .property-key-panel') || near?.closest('.property-pair'), tall = row && !row.contains(to) ? Math.round(row.getBoundingClientRect().height) + 'px' : '';
         if (tall && tall !== '0px' && to.style.getPropertyValue('--lk-toggle-row') !== tall) to.style.setProperty('--lk-toggle-row', tall);
-        // with no property name beside it (a task whose other properties are all hidden), a line's height: the mark stands one
-        // line under its bullet's words and the bullets under it one line further, as any line (the owner, 3 December 2026: "wrong spacing")
-        if (!near) {
-          const words = to.closest('.ls-block')?.querySelector('.block-content, .block-title-wrap'), lead = words ? getComputedStyle(words).lineHeight : '';
+        /* On its own line under a bullet (no property beside it on that line: a task, its properties hidden or shown), the mark
+           keeps one place whether the properties are hidden or shown (the owner, 3 December 2026: "it jumps"): a line's height,
+           the size it had beside the names, and no room of the box's own above it. Its bullets start one line on while all is
+           hidden. Beside other properties (a line of pills) it keeps the spacing above. */
+        const blk = to.closest('.ls-block'), mine = blk && !to.closest('.ls-page-title') ? [...blk.querySelectorAll(':scope > .block-main-container :is(.bottom-property-pill, .property-pair), :scope > .ls-block-content-indent :is(.bottom-property-pill, .property-pair)')].filter(one => !one.contains(to)) : null;
+        const at = to.getBoundingClientRect(), alone = mine && at.height > 0 && !mine.some(one => { const r = one.getBoundingClientRect(); return r.height > 0 && Math.abs(r.top - at.top) < 4; });
+        const box = to.closest('.ls-properties-area, .block-properties, .bottom-properties-row, .positioned-properties.block-below');
+        if (size) keptSize = size;
+        if (alone) {
+          const words = blk.querySelector(':scope > .block-main-container :is(.block-content, .block-title-wrap)'), lead = words ? getComputedStyle(words).lineHeight : '';
           const line = /px$/.test(lead) ? Math.round(parseFloat(lead)) + 'px' : '';
           if (line && to.style.getPropertyValue('--lk-toggle-row') !== line) to.style.setProperty('--lk-toggle-row', line);
-          const box = to.closest('.ls-properties-area, .block-properties, .bottom-properties-row, .positioned-properties.block-below');
-          if (box && box.dataset.lkToggleOnly !== '1') box.dataset.lkToggleOnly = '1';
-        } else { const box = to.closest('[data-lk-toggle-only]'); if (box) delete box.dataset.lkToggleOnly; }   // names shown beside it again: the box keeps its own room
+          const sized = size || keptSize;
+          if (sized && to.style.getPropertyValue('--lk-toggle-size') !== sized) to.style.setProperty('--lk-toggle-size', sized);
+          if (box && box.dataset.lkToggleLead !== '1') box.dataset.lkToggleLead = '1';
+          if (box) { const only = near ? '' : '1'; if ((box.dataset.lkToggleOnly || '') !== only) { if (only) box.dataset.lkToggleOnly = only; else delete box.dataset.lkToggleOnly; } }
+        } else if (box) { delete box.dataset.lkToggleLead; delete box.dataset.lkToggleOnly; }
       }
     }
   };
@@ -2198,11 +2207,12 @@ html body [data-lk-hidden-toggle][data-lk-hidden-toggle]::after { content: '' !i
 html body [data-lk-hidden-toggle="hidden"][data-lk-hidden-toggle]::after { background: radial-gradient(circle, var(--lk-bullet) var(--lk-toggle-dot), transparent calc(var(--lk-toggle-dot) + .5px)), var(--lk-bullet-ring); }
 html body [data-lk-hidden-toggle][data-lk-hidden-toggle]:focus:not(:focus-visible), html body [data-lk-hidden-toggle][data-lk-hidden-toggle]:focus:not(:focus-visible)::after { outline: none !important; box-shadow: none !important; }   /* no ring left after a press with the pointer (the owner, 3 December 2026: "a selection outline that gets stuck") */
 html body [data-lk-hidden-toggle][data-lk-hidden-toggle]:focus-visible { outline: 2px solid var(--lk-line) !important; outline-offset: 2px; border-radius: var(--lk-corner-tick) !important; }   /* reached by Tab, it shows where the keys are */
-html body [data-lk-toggle-only="1"]:has([data-lk-hidden-toggle]) { margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; min-height: 0 !important; gap: 0 !important; }   /* only the mark in it: its line is the only room, so the bullets under it start one line on */
+html body [data-lk-toggle-lead="1"]:has([data-lk-hidden-toggle]) { margin-top: 0 !important; padding-top: 0 !important; }   /* the mark leads the box: no room above it, hidden or shown, so it never moves when pressed
+html body [data-lk-toggle-only="1"]:has([data-lk-hidden-toggle]) { margin-bottom: 0 !important; padding-bottom: 0 !important; min-height: 0 !important; gap: 0 !important; }   /* only the mark in it: its line is the only room, so the bullets under it start one line on */
 :is(.property-key-panel, .bottom-property-content, .bottom-property-pill):has(> [data-lk-hidden-toggle]) { justify-content: flex-start !important; text-align: left !important; }
 html body :is(.bottom-properties-pills-strip, .bottom-properties-row) > [data-lk-hidden-toggle][data-lk-hidden-toggle] { align-self: center !important; }   /* in a bullet's line of properties: on the line's middle, as the properties beside it */
 `);
-  base.onStop(() => { off(); for (const el of doc.querySelectorAll('[data-lk-hidden-toggle]')) { delete el.dataset.lkHiddenToggle; el.style.removeProperty('--lk-toggle-size'); el.style.removeProperty('--lk-toggle-row'); } for (const el of doc.querySelectorAll('[data-lk-toggle-only]')) delete el.dataset.lkToggleOnly; });
+  base.onStop(() => { off(); for (const el of doc.querySelectorAll('[data-lk-hidden-toggle]')) { delete el.dataset.lkHiddenToggle; el.style.removeProperty('--lk-toggle-size'); el.style.removeProperty('--lk-toggle-row'); } for (const el of doc.querySelectorAll('[data-lk-toggle-only], [data-lk-toggle-lead]')) { delete el.dataset.lkToggleOnly; delete el.dataset.lkToggleLead; } });
 }
 function addresses(base) {
   const doc = host(), view = doc.defaultView, mac = /Mac|iPhone|iPad/.test(view.navigator.platform);
