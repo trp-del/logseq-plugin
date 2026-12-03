@@ -1347,3 +1347,8 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   size, a caret after them), and words that name no tag end the list in **New tag: …**, which makes the tag and gives it to
   the page.
 - **Menus of tags:** the left side is half as wide, the fold arrow a little smaller and clear of the highlight.
+
+### Added in 0.22.2
+
+- **Menus of tags:** the first level's fold arrow stands as far from the menu's edge as an arrow under it stands from the
+  line at its left.
