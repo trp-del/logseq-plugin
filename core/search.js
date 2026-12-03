@@ -20,6 +20,11 @@
                                 (core/sentence.js read): { rows, near, time }. A time read holds the nodes inside it and near it
                                 (time: that time); a time that holds none of the nodes was no time, and the words are plain
                                 words ("may" still finds Maya; time: null)
+     index(rows)                the plugin's own index of the graph's words (the owner, 3 December 2026: Search not resting on
+                                Logseq's index, which on a fresh graph answered nothing): rows [{ id, words, isPage, page }]
+                                with links read as names. Answers { put(rows), drop(ids), dropPage(id), size, find(words,
+                                limit) }: find answers the ids of the nodes whose words hold every typed word, the best first
+                                by score (as ranked will order them), at most limit
    A node: { uuid, words, tag, day, values: [name], held: { prop: [words] } } (words as plain text). */
 (function (root) {
 const D = typeof module !== 'undefined' && module.exports ? require('./days.js') : root.PluginDoor.days;
@@ -154,7 +159,26 @@ function ranked(nodes, words) {
   });
   return out.sort((a, b) => b.score - a.score || (b.isPage ? 1 : 0) - (a.isPage ? 1 : 0) || a.at - b.at).map(({ at, ...node }) => node);
 }
-const api = { tokens, kinds, narrow, rank, choices, holds, kindsAmong, within, taken, marks, score, ranked, LIKELY };
+function index(rows = []) {
+  const all = new Map();
+  const put = list => { for (const row of list) all.set(row.id, { id: row.id, words: String(row.words ?? ''), low: String(row.words ?? '').toLowerCase(), isPage: !!row.isPage, page: row.page || 0 }); };
+  put(rows);
+  return {
+    put,
+    drop: ids => { for (const id of ids) all.delete(id); },
+    dropPage: page => { for (const [id, one] of all) if (one.page === page) all.delete(id); },
+    get size() { return all.size; },
+    find(words, limit = 80) {
+      const want = tokens(words);
+      if (!want.length) return [];
+      const hit = [];
+      for (const one of all.values()) if (want.every(w => one.low.includes(w))) hit.push(one);
+      return hit.map(one => ({ id: one.id, score: score(one, words).score, isPage: one.isPage, n: one.low.length }))
+        .sort((a, b) => b.score - a.score || (b.isPage ? 1 : 0) - (a.isPage ? 1 : 0) || a.n - b.n).slice(0, limit).map(one => one.id);
+    },
+  };
+}
+const api = { tokens, kinds, narrow, rank, choices, holds, kindsAmong, within, taken, marks, score, ranked, index, LIKELY };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).search = api;
 })(typeof window !== 'undefined' ? window : globalThis);

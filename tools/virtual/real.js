@@ -276,6 +276,25 @@ const CHECKS = [
     const ok = !unset.has && rest.has && rest.n > 0 && !rest.dot && viewing.dot && viewing.plus && kept.n === rest.n - 1 && !kept.dot && kept.tabs.length === 1 && removed.n === rest.n && !removed.tabs.length && !after.has;
     return ok || JSON.stringify({ unset, rest, viewing, kept, removed, after });
   }],
+  ['Search finds by its own index: “bill” lists Bills and the bills (Logseq’s own search left them out), a word written a moment ago is found, a page sent to the Recycle is not', async (page, frame) => {
+    const shown = words => frame().evaluate(async w => { const G = window.PluginDoor; return (await G.read.search(w, 80)).map(n => n.words); }, words);
+    const bill = await shown('bill');
+    const word = 'quillwort' + Date.now().toString(36);
+    const fresh = await frame().evaluate(async w => { const p = await logseq.Editor.createPage('Index check ' + w, {}, { redirect: false }); await logseq.Editor.appendBlockInPage(p.uuid, 'A line with ' + w); return p.uuid; }, word);
+    await sleep(1500); const found = await shown(word);
+    await frame().evaluate(u => logseq.Editor.deletePage(u), fresh); await sleep(1500); const gone = await shown(word);
+    const ok = bill.some(w => /^Bills$/.test(w)) && bill.some(w => /Tagged bill test/.test(w)) && found.length === 2 && !gone.length;
+    return ok || JSON.stringify({ bill, found, gone });
+  }],
+  ['a node opened in place in the sidebar’s Search is a preview: the node without its Relations, at most 320 high', async (page, frame) => {
+    await frame().evaluate(() => window.PluginDoor.touch.commands().find(c => c.name === 'lk-search-side').run()); await sleep(2000);
+    await page.locator('#right-sidebar .lk-search .lk-field').fill('Tagged bill'); await sleep(2500);
+    const row = page.locator('#right-sidebar .lk-search .lk-rel .lk-row').first();
+    await row.locator('> .lk-line').hover(); await sleep(300); await row.locator('> .lk-fold').click(); await sleep(3000);
+    const seen = await page.evaluate(() => { const open = document.querySelector('#right-sidebar .lk-search .lk-rel .lk-open'); if (!open) return null; return { relations: !!open.querySelector('.lk-relhead, .lk-rel'), editor: !!open.querySelector('.lk-editor'), h: Math.round(open.getBoundingClientRect().height), most: getComputedStyle(open).maxHeight }; });
+    await page.keyboard.press('Escape'); await frame().evaluate(() => window.PluginDoor.touch.commands().find(c => c.name === 'lk-search-side').run()); await sleep(800);
+    return (seen && seen.editor && !seen.relations && seen.h <= 320 && seen.most === '320px') || JSON.stringify(seen);
+  }],
   ['a tag deleted for good is copied first and comes back whole: its bullets by their ids, the nodes holding it, links in words, and no tag named by its id', (page, frame) => frame().evaluate(async () => {
     const E = logseq.Editor, q = s => logseq.DB.datascriptQuery(s), G = window.PluginDoor, name = 'Copy check ' + Date.now().toString(36);
     const tag = await E.createTag(name), b = await E.appendBlockInPage(tag.uuid, 'On its page'), host = await E.createPage(name + ' host', {}, { redirect: false });
