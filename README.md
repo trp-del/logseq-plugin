@@ -1338,3 +1338,12 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 - **Preferences, a sketch of each feature:** under a feature's name stands a small drawing of what it looks like (Search's
   list, a bullet being filled, the Ontology's two columns), in the page's own inks and with made-up words, dimmed while the
   feature is off. The list's icons stand on no ground of their own.
+
+### Added in 0.22.1
+
+- **Tags on #:** the list no longer flashes as you type. It stands while its words are typed and the next takes its place at
+  once.
+- **A new page asks what it is:** the letters you type stand at the head of the list as in a line to type in (the line's
+  size, a caret after them), and words that name no tag end the list in **New tag: …**, which makes the tag and gives it to
+  the page.
+- **Menus of tags:** the left side is half as wide, the fold arrow a little smaller and clear of the highlight.
