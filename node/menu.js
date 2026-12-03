@@ -143,7 +143,7 @@ function make(at, items, opts, parent) {
     if (!row || row.hidden || !row.isConnected) return void glow.classList.remove('on');
     const fresh = !glow.classList.contains('on'), depth = items[Number(row.dataset.i)]?.depth || 0;
     if (fresh) glow.style.transition = 'none';
-    Object.assign(glow.style, { left: row.offsetLeft + (row.classList.contains('lk-item-make') ? 0 : depth * STEP + MENU_ARROW) + 'px', top: row.offsetTop + 'px', height: row.offsetHeight + 'px' });
+    Object.assign(glow.style, { left: row.offsetLeft + (row.classList.contains('lk-item-make') ? 0 : depth * STEP + MENU_ARROW + 18) + 'px', top: row.offsetTop + 'px', height: row.offsetHeight + 'px' });
     glow.classList.add('on');
     if (fresh) { void glow.offsetWidth; glow.style.transition = ''; }
   };
@@ -479,6 +479,7 @@ G.menu.CSS = `
 .lk-menu-tree.lk-narrowed .lk-outline-fold { visibility: hidden !important; }
 .lk-menu-tree .lk-outline-fold { width: ${MENU_ARROW}px; left: -2px; }   /* a menu's left side at half its length: the arrow, a little smaller, reaches left into the glass's own 5 and ends short of the highlight, as it did in its 16 */
 .lk-menu-tree .lk-outline-fold > * { flex: none; font-size: 12px; width: 12px; height: 12px; }
+.lk-menu.lk-menu-tree .lk-item-bul { margin-right: 8px; }   /* the highlight starts after the bullet, 2 px past its ring, the words 6 px in: over the bullet it looked odd (the owner, 3 December 2026) */
 .lk-menu-tree > .lk-menu-list { padding-left: 13px; }   /* the first level's arrow as far from the glass's edge as an arrow under it is from the hairline at its left (the owner, 3 December 2026) */
 .lk-menu.lk-menu-tree .lk-item::after { background: ${G.outline.guides(MENU_ARROW + 8)}; }
 .lk-outline-line.lk-outline-line:is(:hover, :focus-visible, .lit) { background: none; isolation: isolate; }
