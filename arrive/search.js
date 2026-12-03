@@ -479,6 +479,8 @@ G.part({
         onInput(event);
       };
       const onKeyQuick = event => {
+        // Tab and Shift-Tab walk the found lines as Down and Up do; the keys stay in the line (the keyboard review, 2 December 2026)
+        if (event.key === 'Tab' && !event.altKey && !event.metaKey && !event.ctrlKey) { event.preventDefault(); onKey({ key: event.shiftKey ? 'ArrowUp' : 'ArrowDown', shiftKey: false, altKey: false, metaKey: false, ctrlKey: false, target: event.target, preventDefault: () => {}, stopPropagation: () => {} }); return; }
         if (inCmd()) {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); cmdAt += event.key === 'ArrowDown' ? 1 : -1; if (cmdAt < 0) cmdAt = cmds.length - 1; else if (cmdAt >= cmds.length) cmdAt = 0; drawCmds(); return; }
           if (event.key === 'Enter') { event.preventDefault(); if (!event.altKey && !event.metaKey && !event.ctrlKey) takeCmd(); return; }
@@ -487,13 +489,16 @@ G.part({
         }
         onKey(event);
       };
+      // Escape on a found line that is not open goes back to the line to type in (it stayed on the line: the keyboard review)
+      const backUp = event => { if (event.key !== 'Escape' || event.defaultPrevented) return; const row = event.target.closest?.('.lk-row'); if (!row || row.querySelector(':scope > .lk-open')) return; event.preventDefault(); event.stopPropagation(); field.focus(); };
+      rel.addEventListener('keydown', backUp);
       field.addEventListener('input', quick ? onInputQuick : onInput); field.addEventListener('keydown', quick ? onKeyQuick : onKey);
       choicesEl.addEventListener('click', onChoice); choicesEl.addEventListener('keydown', onChoice);
       piecesEl.addEventListener('click', onPiece);
       drawPieces();
       return () => {
         boxes.delete(box); win.clearTimeout(box.timer); holder.removeEventListener('keydown', keep);
-        field.removeEventListener('input', onInput); field.removeEventListener('keydown', onKey);
+        field.removeEventListener('input', onInput); field.removeEventListener('keydown', onKey); rel.removeEventListener('keydown', backUp);
         choicesEl.removeEventListener('click', onChoice); choicesEl.removeEventListener('keydown', onChoice);
         piecesEl.removeEventListener('click', onPiece);
         rel.removeEventListener('lk-drawn', mark); rel.removeEventListener('lk-drawn', current); rel.removeEventListener('mouseover', onHover); list.off();
