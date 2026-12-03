@@ -52,7 +52,8 @@ function sample(base) {
   base.onStop(() => clearInterval(tick));
   try {
     const view = G.host().defaultView, seen = new view.PerformanceObserver(list => { for (const one of list.getEntries()) { longTasks.count++; longTasks.total += one.duration; longTasks.times.push(one.duration); if (longTasks.times.length > 200) longTasks.times.shift(); } });
-    seen.observe({ type: 'longtask' });   // from now on: Logseq's own start, before the plugin, is not the plugin's base.onStop(() => seen.disconnect());
+    seen.observe({ type: 'longtask' });   // from now on: Logseq's own start, before the plugin, is not the plugin's
+    base.onStop(() => seen.disconnect());
   } catch (error) { longTasks.count = null; }
   const heap = () => { try { const used = G.host().defaultView.performance.memory?.usedJSHeapSize; if (!used) return; memory.now = used; memory.first ??= used; memory.peak = Math.max(memory.peak || 0, used); } catch (error) { /* not measured */ } };
   heap(); const every = setInterval(heap, 30000); base.onStop(() => clearInterval(every));
