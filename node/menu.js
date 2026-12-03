@@ -52,6 +52,7 @@
    opts.stay: a quiet list that stands while letters are typed (they go on into the bullet); its opener puts the next list in its
    place (opts.swap: it stands at once, with no fade) or lets it go. Enter is the bullet's until the opener calls fresh() on what
    G.menu gave back: the lines are then those of the words as they stand.
+   opts.make(words) with opts.narrow answers a last line for words that name no line, as with opts.find.
    opts.hit: words typed elsewhere that found the lines (in a bullet, after "#"): their letters are marked as in Search.
    opts.quiet: a list offered while a bullet is being written, as Logseq offers its own: the keys stay in the bullet, nothing is
    lit until an arrow is pressed, Enter takes only a lit line, Escape lets go, and any other key lets go and goes on into the
@@ -142,7 +143,7 @@ function make(at, items, opts, parent) {
     if (!row || row.hidden || !row.isConnected) return void glow.classList.remove('on');
     const fresh = !glow.classList.contains('on'), depth = items[Number(row.dataset.i)]?.depth || 0;
     if (fresh) glow.style.transition = 'none';
-    Object.assign(glow.style, { left: row.offsetLeft + depth * STEP + MENU_ARROW + 'px', top: row.offsetTop + 'px', height: row.offsetHeight + 'px' });
+    Object.assign(glow.style, { left: row.offsetLeft + (row.classList.contains('lk-item-make') ? 0 : depth * STEP + MENU_ARROW) + 'px', top: row.offsetTop + 'px', height: row.offsetHeight + 'px' });
     glow.classList.add('on');
     if (fresh) { void glow.offsetWidth; glow.style.transition = ''; }
   };
@@ -188,7 +189,7 @@ function make(at, items, opts, parent) {
     const subItems = typeof item.sub === 'function' ? item.sub() : item.sub;
     child = make(row, subItems, { focusFirst: focus }, self); child.from = row;
   };
-  const take = row => { const item = items[Number(row.dataset.i)]; if (item?.sub) return openSub(row, true); all(); item?.take?.(); };
+  const take = row => { if (row === quietExtra) { const made = quietMade; all(); made?.take(); return; } const item = items[Number(row.dataset.i)]; if (item?.sub) return openSub(row, true); all(); item?.take?.(); };
   const onKey = event => {
     const all = rows(), now = all.indexOf(doc.activeElement);
     if (foldKey(event, all[now], true)) { /* folded */ }
@@ -212,6 +213,9 @@ function make(at, items, opts, parent) {
   // starts a word narrows; a space or a mark with nothing typed is writing on (it lets go and goes into the bullet).
   let query = ''; const typedEl = opts.narrow ? Object.assign(doc.createElement('div'), { className: 'lk-menu-typed', hidden: true }) : null;
   if (typedEl) list.parentElement.insertBefore(typedEl, list);
+  // opts.make(words) with opts.narrow: a last line for words no line is named by ("New tag: …"), taken as any line is
+  let quietMade = null; const quietExtra = typedEl && opts.make ? Object.assign(doc.createElement('button'), { type: 'button', className: 'lk-item lk-item-make', hidden: true, tabIndex: -1 }) : null;
+  if (quietExtra) list.appendChild(quietExtra);
   const narrowQuiet = () => {
     const want = query.toLowerCase().split(/\s+/).filter(Boolean);
     menu.classList.toggle('lk-narrowed', want.length > 0);
@@ -221,6 +225,11 @@ function make(at, items, opts, parent) {
       for (const row of outline) row.hidden = !want.every(word => row.textContent.toLowerCase().includes(word));
       const state = G.tags.found(outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: row })), row => !row.hidden);
       outline.forEach((row, i) => { row.hidden = !state[i]; row.classList.toggle('lk-path', state[i] === 'path'); G.node.hit(row.querySelector('.lk-item-word'), state[i] === 'hit' ? want : []); });
+    }
+    if (quietExtra) {
+      const words = query.trim(), named = words && outline.some(row => nameOf(row).trim().toLowerCase() === words.toLowerCase());
+      quietMade = words && !named ? opts.make(words) : null;
+      quietExtra.hidden = !quietMade; if (quietMade) quietExtra.innerHTML = `<span class="lk-item-icon">${G.touch.icon('plus', 14)}</span><span>${G.esc(quietMade.word)}</span>`;
     }
     const found = rows().filter(row => !row.classList.contains('lk-path'));
     typedEl.hidden = !query; typedEl.innerHTML = `<span class="lk-typed-words">${G.esc(query)}</span>` + (found.length || !query ? '' : '<span class="lk-typed-none">No tag holds this</span>');

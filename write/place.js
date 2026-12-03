@@ -9,12 +9,13 @@
 const G = window.PluginDoor;
 let close = null;
 // The one list both asks open. take(tag) writes; done says what was written, failed what could not be.
-async function offer(box, head, skip, take, done, failed) {
+async function offer(box, head, skip, take, done, failed, fresh) {
   G.read.forget();
   const tags = new Map([...(await G.read.tags())].filter(([id]) => id !== skip));
   if (!tags.size || G.touch.writing() !== box) return;
   close = G.menu(box, [{ group: head }, ...G.tags.tree(tags).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag',
-    take: () => take(tag).then(() => G.say(done(tag))).catch(error => G.write.refused(failed(tag), error, 'Try again, or do it in Ontology.')) }))], { quiet: true, narrow: true });   // letters typed narrow it (the owner, 2 December 2026); a space or a mark writes on
+    take: () => take(tag).then(() => G.say(done(tag))).catch(error => G.write.refused(failed(tag), error, 'Try again, or do it in Ontology.')) }))], { quiet: true, narrow: true,
+    ...(fresh ? { make: words => ({ word: `New tag: ${words}`, take: () => fresh(words).then(() => G.say(done({ title: words }))).catch(error => G.write.refused(error?.left ? failed({ title: words }) : `The tag “${words}” could not be made`, error, 'Try again, or do it in Ontology.')) }) } : {}) });   // letters typed narrow it (the owner, 2 December 2026); a space or a mark writes on
 }
 const fail = error => console.error('Logseq Plugin: what was just made could not be asked about', error);
 // One look at a time, in the order the changes came. A look never steps aside for a newer one, so what it found is never lost.
@@ -67,7 +68,9 @@ G.part({
       for (const page of pages) asked.add(page.id);   // each is asked about once, or not at all when several came at once
       if (!alive || pages.length !== 1 || G.touch.writing() !== box) return;
       const made = pages[0];
-      await offer(box, `${made.title} is a new page. What is it?`, 0, tag => G.write.tag(made.uuid, tag.uuid), tag => `${made.title} is tagged ${tag.title}`, tag => `${made.title} could not be tagged ${tag.title}`);
+      await offer(box, `${made.title} is a new page. What is it?`, 0, tag => G.write.tag(made.uuid, tag.uuid), tag => `${made.title} is tagged ${tag.title}`, tag => `${made.title} could not be tagged ${tag.title}`,
+        // words that name no tag make one, at the top as Logseq's own "New tag" does, and the page is of it (the owner, 3 December 2026)
+        async words => { const tag = await G.write.newTag(words); try { await G.write.tag(made.uuid, tag); } catch (error) { if (error && typeof error === 'object') error.left = `The tag “${words}” was made all the same.`; throw error; } });
     };
     base.onStop(G.touch.changed(() => turn(look), true));
     base.onStop(() => { alive = false; close?.(false); });
