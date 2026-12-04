@@ -6,7 +6,7 @@
      G.empty.start(base)   stands it, whichever parts run; G.empty.CSS its one rule */
 (function () {
 const G = window.PluginDoor;
-const CSS = `.lk-plus.lk-empty-plus { position: fixed; z-index: 9; margin: 0; width: auto; padding: 0 4px 0 2px; gap: 1px; font: inherit; font-size: var(--lk-small); line-height: 20px; font-variant-numeric: tabular-nums; transition: opacity var(--lk-fade-show), background-color var(--lk-fade); }
+const CSS = `.lk-plus.lk-empty-plus { position: fixed; z-index: 9; margin: 0; width: auto; padding: 0 4px 0 2px; gap: 1px; font: inherit; font-size: var(--lk-small); line-height: 20px; font-variant-numeric: tabular-nums; transition: opacity var(--lk-fade-hover), background-color var(--lk-fade); }
 .lk-plus.lk-empty-plus.lk-gone { opacity: 0; pointer-events: none; }
 @starting-style { .lk-plus.lk-empty-plus { opacity: 0; } }   /* it comes and goes in the fade the eye can follow */
 .lk-empty-p { flex: none; width: 14px; height: 14px; background: currentColor; -webkit-mask: var(--lk-kind-property) center / contain no-repeat; mask: var(--lk-kind-property) center / contain no-repeat; }`;
@@ -19,7 +19,7 @@ function start(base) {
      away"; it came at once wherever the pointer was on the bullet, on its arrow or on its properties too).
        cand   where the mark of the node under the pointer would stand, known as the pointer comes onto an element
        dwell  the wait before it shows; going: the wait while it fades, after which it is taken off the page */
-  const BEFORE = 72, AFTER = 96, LINE = 15, DWELL = 140, FADE = 320;
+  const BEFORE = 72, AFTER = 96, LINE = 15, DWELL = 80, FADE = 180;
   let cand = null, px = -1, py = -1, dwell = 0, going = 0;
   const view = doc.defaultView;
   const off = () => { view.clearTimeout(dwell); view.clearTimeout(going); dwell = going = 0; button?.remove(); button = at = under = null; };

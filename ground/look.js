@@ -43,6 +43,7 @@ G.look = {
   --lk-answers-gap: 4px;   /* a question's presses (lk-answers, node/ask.js) stand this much further under what is above them than the question's other lines do */
   --lk-z-table: 9990; --lk-z-export: 9996; --lk-z-sheet: 9998; --lk-z-menu: 9999; --lk-z-top: 2147483000;   /* what stands over what: a table's pop-up, the export's page, the key sheet, every menu, and what stands over Logseq's own windows (Search, a menu over a menu of Logseq's) */
   --lk-fade: .12s ease;   /* the short fade: a fold arrow turning, a hairline darkening under the pointer (written after what changes: transition: transform var(--lk-fade)) */
+  --lk-fade-hover: .15s ease-out;   /* a press that comes as the pointer comes near it: the speed hover has in Logseq's own controls and most interfaces (150 ms); .28s was too slow (the owner, 4 December 2026) */
   --lk-fade-show: .28s ease;   /* a press that comes only under the pointer, fading in and out where the eye can follow it (the owner, 28 November 2026: "the filter should be on left side and fade in and out") */
   --lk-bullet: var(--lx-gray-08, var(--ls-block-bullet-color, var(--rx-gray-08, color-mix(in srgb, var(--lk-text) 28%, transparent))));
   --lk-bullet-ring: var(--lx-gray-04-alpha, var(--ls-block-bullet-border-color, var(--rx-gray-04-alpha, color-mix(in srgb, var(--lk-text) 7%, transparent))));   /* Logseq's bullet and the ring of a folded one, by Logseq's own names */

@@ -3043,13 +3043,13 @@ ${PILLS}${OUT} .bottom-properties-pills-strip { column-gap: 32px !important; }
    2026: the calendar button and the + of hidden properties overlap below the properties). The last property is as wide as
    what it holds, as the others are, and still gives way where the line is short. */
 ${PILLS}${OUT} .bottom-property-pill.bottom-property-pill-truncate { flex-grow: 0 !important; }
-${PILLS}${OUT} .bottom-property-pill > .lk-edit { position: absolute; left: calc(100% + 2px); top: 50%; transform: translateY(-50%); margin: 0; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); opacity: 0; transition: opacity var(--lk-fade-show), background-color var(--lk-fade); cursor: pointer; }
+${PILLS}${OUT} .bottom-property-pill > .lk-edit { position: absolute; left: calc(100% + 2px); top: 50%; transform: translateY(-50%); margin: 0; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); opacity: 0; transition: opacity var(--lk-fade-hover), background-color var(--lk-fade); cursor: pointer; }
 ${PILLS}${OUT} .bottom-property-pill > .lk-edit svg { width: 14px; height: 14px; }
 /* It comes as the pointer comes onto the value it stands after, not onto the property's name, which may be far from it, and after
    a moment, in the fade the eye can follow (the owner's recording, 4 December 2026: "the appearance of the buttons is too jarring
    and happens when cursor is far away"). The strip before it joins it to its value, so the way from one to the other is its own. */
 ${PILLS}${OUT} .bottom-property-pill > .lk-edit::before { content: ""; position: absolute; right: 100%; top: 0; bottom: 0; width: 6px; }
-${PILLS}${OUT} .bottom-property-pill:has(> .bottom-property-content:hover) > .lk-edit, ${PILLS}${OUT} .bottom-property-pill:focus-within > .lk-edit, ${PILLS}${OUT} .bottom-property-pill > .lk-edit:is(:hover, :focus-visible) { opacity: 1; transition-delay: .12s, 0s; }
+${PILLS}${OUT} .bottom-property-pill:has(> .bottom-property-content:hover) > .lk-edit, ${PILLS}${OUT} .bottom-property-pill:focus-within > .lk-edit, ${PILLS}${OUT} .bottom-property-pill > .lk-edit:is(:hover, :focus-visible) { opacity: 1; transition-delay: .06s, 0s; }
 ${PILLS}${OUT} .bottom-property-pill > .lk-edit:hover { background: var(--lk-wash); color: var(--lk-text); }
 ${valueMark(`${PILLS}${OUT} .bottom-property-pill`, DAY, 'calendar', 'last')}`,
   /* The right sidebar, as it was before the rebuild (the owner, 25 November 2026: "the sidebar is not correctlt styled like pre 0.9

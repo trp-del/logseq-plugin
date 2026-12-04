@@ -1558,3 +1558,7 @@ From the owner's recording of 4 December 2026: "the appearance of the buttons is
 
 - **The mark of empty properties ("P 1")** comes only as the pointer comes near where it stands: on the line of the bullet's last words, from their last word to a little past their end, and after staying there a moment. It came at once wherever the pointer was on the bullet: on its arrow at the far left, on its first words, on its line of properties underneath. It fades in and out (over a quarter of a second) where it came and went at once.
 - **The button after a value** (the calendar after a day, the + after a node, the chevron after a choice) comes as the pointer comes onto the value it stands after, or onto its own place, after a moment and in the same fade. It came as the pointer came onto the property's name, which may be far from it.
+
+### Changed in 0.40.3
+
+The mark of empty properties and the button after a value fade in and out in 150 ms, the speed hover has in Logseq's own controls and in most interfaces, after a pause of under a tenth of a second (the owner, 4 December 2026: "the fade is too slow"; it was 280 ms after a pause of 140).
