@@ -325,6 +325,14 @@ test('a list names its kinds with their counts, All first, and a kind pressed na
   const bills = view.shape(some, { kind: 'Bill payment' }, {}, 20261125);
   assert.deepEqual([bills.count, bills.of, bills.rows.every(r => !r.tagShown), bills.from, bills.to], [4, 'Bill payments', true, 20260901, 20261114]);
 });
+test('two rows of one day stand in the order of their hours, the later first; one with a day alone stands as the day\'s beginning', () => {
+  const day = { key: 'prop:y', rows: [R('m', 'Morning', 'Event', 20261203, { minute: 9 * 60 + 1, minutes: { 'Date & Time': 9 * 60 + 1, Seen: 23 * 60 }, dates: { 'Date & Time': 20261203, Seen: 20261203 } }),
+    R('n', 'Night', 'Event', 20261203, { minute: 21 * 60 + 1, minutes: { 'Date & Time': 21 * 60 + 1, Seen: 60 }, dates: { 'Date & Time': 20261203, Seen: 20261203 } }),
+    R('p', 'A plain day', 'Event', 20261203), R('q', 'The day after', 'Event', 20261204, { minute: 1 }), R('o', 'Noon', 'Event', 20261203, { minute: 12 * 60 + 1 })] };
+  assert.equal(view.shape(day, {}, {}, 20261225).rows.map(r => r.uuid).join(''), 'qnomp');
+  assert.equal(view.shape(day, { date: 'Seen' }, {}, 20261225).rows.map(r => r.uuid).slice(0, 2).join(''), 'mn');     // by the property asked for, its own hours
+  assert.equal(view.shape(day, { date: 'Journal' }, {}, 20261225).rows.map(r => r.uuid).join(''), 'qpmno');           // the journal day holds no hour: by words
+});
 test('a list sorts by last change, name or tag, and groups by tag, month or a property that groups well', () => {
   assert.equal(view.shape(some, { sort: 'changed' }, {}, 20261125).rows.map(r => r.uuid).slice(0, 2).join(''), 'ba');
   assert.equal(view.shape(some, { sort: 'name' }, {}, 20261125).rows[0].uuid, 'f');

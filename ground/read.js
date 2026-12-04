@@ -5,7 +5,7 @@
                               until the graph changes
      read.opened(to)          the node a link leads to, by its uuid or a page's name: { id, uuid, title, isPage, kind }
                               (kind: 'tag' or 'property' for the page of one, else ''), or null
-     read.describe(ids)       id -> the node as a line shows it: { id, uuid, words, tag, tags, day, dayFrom, status, isPage, written, dates, made, changed }
+     read.describe(ids)       id -> the node as a line shows it: { id, uuid, words, tag, tags, day, dayFrom, minute, status, isPage, written, dates, minutes, made, changed }
                               written: the journal day it is written on; dates: { name: day } every day it holds; made, changed: times
                               tag: its kind, the first tag of the person's own (or Task) it was given (by name among those given
                               at once); tags: every one of them, [{ id, title }],
@@ -115,6 +115,7 @@ const among = (variable, ids) => `[(ground [${[...new Set(ids)].filter(isId).joi
 const amongUuids = (variable, uuids) => `[(ground [${[...new Set(uuids.map(u => String(u).toLowerCase()))].filter(u => UUID.test(u)).map(u => `#uuid "${u}"`).join(' ')}]) [${variable} ...]]`;
 const STAMP = 100000000000;   // an id of the graph is small; a time in milliseconds is past this
 const dayOfTime = ms => D.number(new Date(ms));
+const minuteOfTime = ms => { const at = new Date(ms); return at.getHours() * 60 + at.getMinutes() + 1; };   // the minute of its day a time falls on here, from 1, so that 0 says no time
 const LIVE = '(not [?b :logseq.property/deleted-at]) (not-join [?b] [?b :block/page ?pg] [?pg :logseq.property/deleted-at])';
 const live = variable => LIVE.split('?b').join(variable);   // the same, said of another variable
 const MINE = /^user\.property\/[\w.-]+$/;
@@ -295,8 +296,9 @@ async function describe(ids, brief = false) {   // brief: no days or times, whic
   const times = moments[0], dueRows = moments[1];
   /* A property that holds a day and a time is a date too, by the day its time falls on here (the owner's picture, 4 December
      2026: a list's Date offered only the journal day while every node held "Date & Time"; only properties of the kind Date
-     were read). */
-  for (const [b, attr, v, name] of moments[2] || []) if (typeof v === 'number' && v > STAMP) dated.push([b, attr, dayOfTime(v), name]);
+     were read). Its minute of that day goes with it, so that two of one day stand in the order of their hours (the owner,
+     4 December 2026: "order by hour within the same day"). */
+  for (const [b, attr, v, name] of moments[2] || []) if (typeof v === 'number' && v > STAMP) dated.push([b, attr, dayOfTime(v), name, minuteOfTime(v)]);
   const tagOf = new Map(), tagsOn = new Map();
   /* Its kind is the tag it was given first (the change that wrote it, ?tx), by name among those given at once: a tag put on it
      later stands after its kind and never takes the kind's place (F168: "Budget  Income" on one row, "Bill payment  Budget" on
@@ -306,22 +308,23 @@ async function describe(ids, brief = false) {   // brief: no days or times, whic
   for (const [b, one] of first) tagOf.set(b, one.name);
   for (const all of tagsOn.values()) all.sort((a, z) => (a.title < z.title ? -1 : a.title > z.title ? 1 : a.id - z.id));
   const dayOf = new Map();
-  for (const [b, attr, day, name] of dated) {
+  for (const [b, attr, day, name, minute] of dated) {
     if (!/^user\.property\//.test(bare(attr))) continue;
     const said = String(name).trim().toLowerCase(), rank = said === 'date' ? 0 : /\bdate\b/.test(said) ? .5 : 1, had = dayOf.get(b);   // the property named Date first, then one whose name says date (Date & Time), then any other day it holds
-    if (!had || rank < had.rank || (rank === had.rank && day < had.day)) dayOf.set(b, { rank, day: Number(day), from: String(name).trim() });
+    if (!had || rank < had.rank || (rank === had.rank && day < had.day)) dayOf.set(b, { rank, day: Number(day), minute: minute || 0, from: String(name).trim() });
   }
   for (const [b, day] of written) if (!dayOf.has(b)) dayOf.set(b, { rank: 2, day: Number(day), from: '' });
   // Every day a node holds, by the name of what holds it: its date properties, Logseq's Deadline and Scheduled; the day it is written on; when it was made and last changed.
   const datesOf = new Map(), put = (b, name, day) => { if (!day) return; if (!datesOf.has(b)) datesOf.set(b, {}); datesOf.get(b)[name] = Number(day); };
-  for (const [b, attr, day, name] of dated) if (/^user\.property\//.test(bare(attr))) put(b, String(name).trim(), day);
+  const minutesOf = new Map(), timed = (b, name, minute) => { if (!minute) return; if (!minutesOf.has(b)) minutesOf.set(b, {}); minutesOf.get(b)[name] = minute; };
+  for (const [b, attr, day, name, minute] of dated) if (/^user\.property\//.test(bare(attr))) { put(b, String(name).trim(), day); timed(b, String(name).trim(), minute); }
   const asked = dueRows.map(([, , v]) => v).filter(v => isId(v) && v < STAMP), journals = asked.length ? new Map(await q(`[:find ?p ?d :where ${among('?p', asked)} [?p :block/journal-day ?d]]`)) : new Map();
-  for (const [b, attr, v] of dueRows) put(b, /deadline$/.test(bare(attr)) ? 'Deadline' : 'Scheduled', v > STAMP ? dayOfTime(v) : journals.get(v));
+  for (const [b, attr, v] of dueRows) { const name = /deadline$/.test(bare(attr)) ? 'Deadline' : 'Scheduled'; put(b, name, v > STAMP ? dayOfTime(v) : journals.get(v)); if (v > STAMP) timed(b, name, minuteOfTime(v)); }
   const writtenOn = new Map(written.map(([b, day]) => [b, Number(day)])), timeOf = new Map(times[0].map(([b, c]) => [b, { made: Number(c) || 0, changed: Number(c) || 0 }]));
   for (const [b, u] of times[1]) { const at = timeOf.get(b) || { made: 0, changed: 0 }; at.changed = Number(u) || at.changed; timeOf.set(b, at); }
   const statusOf = new Map(status.map(([b, s]) => [b, Number(s) || 0])), isPage = new Set(pages.map(([b]) => b));
-  for (const [b, uuid, title] of titled) out.set(b, { id: b, uuid: String(uuid).toLowerCase(), words: String(title ?? ''), tag: tagOf.get(b) || '', tags: tagsOn.get(b) || [], day: dayOf.get(b)?.day || 0, dayFrom: dayOf.get(b)?.from || '', status: statusOf.get(b) || 0, isPage: isPage.has(b),
-    written: writtenOn.get(b) || 0, dates: datesOf.get(b) || {}, made: timeOf.get(b)?.made || 0, changed: timeOf.get(b)?.changed || 0 });
+  for (const [b, uuid, title] of titled) out.set(b, { id: b, uuid: String(uuid).toLowerCase(), words: String(title ?? ''), tag: tagOf.get(b) || '', tags: tagsOn.get(b) || [], day: dayOf.get(b)?.day || 0, dayFrom: dayOf.get(b)?.from || '', minute: dayOf.get(b)?.minute || 0, status: statusOf.get(b) || 0, isPage: isPage.has(b),
+    written: writtenOn.get(b) || 0, dates: datesOf.get(b) || {}, minutes: minutesOf.get(b) || {}, made: timeOf.get(b)?.made || 0, changed: timeOf.get(b)?.changed || 0 });
   return out;
 }
 

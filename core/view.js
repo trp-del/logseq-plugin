@@ -2,6 +2,9 @@
    A row: { uuid, words, plain, tag, day, written, dates: { name: day }, held: { name: [text] }, changed, made }
      day      the day the row goes by when nothing is chosen (its Date, else the journal day it is written on)
      written  the journal day it is written on; dates: what it holds under each date property, Deadline and Scheduled too
+     minute   the minute of that day its date says, from 1 (0: a day alone); minutes: the same under each name that holds a time.
+              Two rows of one day stand in the order of their minutes, the later first as the later day is; one without a
+              time stands as the day's beginning
      held     what it holds under each of the person's properties, as words; changed, made: times in milliseconds
    A list's hidden: [name], the properties set to "Hide by default": none is said after a line unasked, nor asked for where it
    lacks; words still find by them, and View can still be set to them.
@@ -32,6 +35,8 @@ function kinds(rows) {
   return [...n].map(([name, count]) => ({ name, n: count })).sort((a, b) => b.n - a.n || (!a.name) - (!b.name) || a.name.localeCompare(b.name));
 }
 const dayBy = (row, date) => date === 'none' ? 0 : !date ? (row.day || 0) : date === 'Journal' ? (row.written || 0) : ((row.dates || {})[date] || 0);
+// The minute of that day its date says, from 1; 0 where the date holds a day alone (a journal day, a property of a day): such a row stands as the day's beginning.
+const minuteBy = (row, date) => date === 'none' || date === 'Journal' ? 0 : !date ? (row.minute || 0) : ((row.minutes || {})[date] || 0);
 function offers(rows) {
   const dates = new Map(), held = new Map();
   for (const row of rows) {
@@ -85,13 +90,13 @@ function shape(list, view = {}, find = {}, today = 0) {
      letters (a number at once), so the first letters narrow the list without opening and shutting whole blocks of it. */
   const want = tokens(find.words), opens = String(find.words || '').trim().length >= 3 || /^\d+$/.test(String(find.words || '').trim());
   if (want.length && opens) rows = rows.map(row => ({ ...row, hits: Object.entries(row.held || {}).filter(([name, values]) => name !== list.own_name && values.some(value => want.some(word => String(value).toLowerCase().includes(word)))).map(([name, values]) => ({ name, values })) }));
-  rows = rows.map(row => { const day = dayBy(row, view.date || ''); return { ...row, goesBy: day, dayShown: day && day !== own ? day : 0, lacks: lacked.get(row.uuid) || '' }; });
+  rows = rows.map(row => { const day = dayBy(row, view.date || ''); return { ...row, goesBy: day, goesAt: day ? minuteBy(row, view.date || '') : 0, dayShown: day && day !== own ? day : 0, lacks: lacked.get(row.uuid) || '' }; });
   const inSpan = row => !view.span || (row.goesBy >= view.span[0] && row.goesBy <= view.span[1]), inLane = row => !view.lane || view.lane.of(row) === view.lane.at;
   const timed = rows;
   rows = rows.filter(row => inSpan(row) && inLane(row));
   let later = find.upTo ? rows.filter(row => row.goesBy > find.upTo) : [];
   if (find.upTo) rows = rows.filter(row => !(row.goesBy > find.upTo));
-  const byDay = (a, b) => (b.goesBy || 0) - (a.goesBy || 0), byWords = (a, b) => String(a.plain ?? a.words).localeCompare(String(b.plain ?? b.words)) || String(a.uuid).localeCompare(String(b.uuid));
+  const byDay = (a, b) => (b.goesBy || 0) - (a.goesBy || 0) || (b.goesAt || 0) - (a.goesAt || 0), byWords = (a, b) => String(a.plain ?? a.words).localeCompare(String(b.plain ?? b.words)) || String(a.uuid).localeCompare(String(b.uuid));
   const order = view.sort === 'changed' ? (a, b) => (b.changed || 0) - (a.changed || 0) || byWords(a, b) : view.sort === 'name' ? byWords
     : view.sort === 'tag' ? (a, b) => String(a.tag || '￿').localeCompare(String(b.tag || '￿')) || byDay(a, b) || byWords(a, b) : (a, b) => byDay(a, b) || byWords(a, b);
   rows = [...rows].sort(order); later = [...later].sort(order);
@@ -130,7 +135,7 @@ function shape(list, view = {}, find = {}, today = 0) {
   if (view.sort) said.push(view.sort === 'changed' ? 'Last changed first' : view.sort === 'name' ? 'By name' : 'By tag');
   return { tabs, more: every.length === 4 ? 0 : Math.max(0, every.length - 3), one: oneTag, rows, groups, since: later, count: rows.length, of: oneTag ? (rows.length === 1 ? oneTag : plural(oneTag)) : (rows.length === 1 ? 'node' : 'nodes'),
     from: from !== to ? from : 0, to: from !== to ? to : 0, said, fresh, total: all.length, shared: sharedBy(all),
-    dots: timed.filter(row => row.goesBy).map(row => ({ day: row.goesBy, uuid: row.uuid, title: String(row.plain ?? row.words ?? ''), off: !(inSpan(row) && inLane(row)), row })).sort((a, b) => a.day - b.day) };
+    dots: timed.filter(row => row.goesBy).map(row => ({ day: row.goesBy, uuid: row.uuid, title: String(row.plain ?? row.words ?? ''), off: !(inSpan(row) && inLane(row)), row })).sort((a, b) => a.day - b.day || (a.row.goesAt || 0) - (b.row.goesAt || 0)) };
 }
 // The lists of a page in the order the person gave them: the named ones first in that order, the rest as they came.
 function ordered(lists, order = []) {
