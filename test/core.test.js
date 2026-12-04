@@ -1075,3 +1075,23 @@ test('extract: a property named with a colon takes the words after it', () => {
   assert.strictEqual(by.n.value, 'call them back'); assert.strictEqual(by.a.value, 45.1);
   assert.strictEqual(X.extract({ text: 'no installment here', props, today: 20261204 }).some(v => v.how === 'label'), false);
 });
+
+// The tag an untagged bullet reads like.
+{
+  const E = require('../core/extract.js');
+  const tagIndex = new Map([[1, { id: 1, title: 'Occurent', parents: [] }], [2, { id: 2, title: 'Bill payment', parents: [1] }], [3, { id: 3, title: 'Bills', parents: [] }], [4, { id: 4, title: 'Organization', parents: [] }], [5, { id: 5, title: 'Bank', parents: [4] }], [6, { id: 6, title: 'Refund', parents: [2] }]]);
+  const props = new Map([['amount', { ident: 'amount', title: 'Dollar Amount', type: 'number' }], ['by', { ident: 'by', title: 'Charged by', type: 'node', range: [4] }], ['freq', { ident: 'freq', title: 'Frequency', type: 'default' }]]);
+  const byTag = new Map([[2, ['amount', 'by']], [3, ['by', 'freq']]]);
+  const facts = more => ({ tagIndex, props, byTag, linked: [], text: '', ...more });
+  test('kind: a linked node and an amount say the tag that gives both', () => {
+    assert.equal(E.kind(facts({ text: 'paid [[x]] $45.20', linked: [{ id: 9, tags: [5] }] }))?.tag, 2);
+  });
+  test('kind: two tags that fit the same are no answer, and an amount alone says nothing', () => {
+    assert.equal(E.kind(facts({ text: 'called [[x]]', linked: [{ id: 9, tags: [5] }] })), null);
+    assert.equal(E.kind(facts({ text: 'spent $12 on lunch' })), null);
+    assert.equal(E.kind(facts({ text: 'nothing here' })), null);
+  });
+  test('kind: a property named with a colon counts for the tag that gives it', () => {
+    assert.equal(E.kind(facts({ text: 'water, Frequency: monthly, [[x]]', linked: [{ id: 9, tags: [4] }] }))?.tag, 3);
+  });
+}

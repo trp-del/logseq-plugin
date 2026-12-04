@@ -60,6 +60,7 @@
      read.recentKinds()       Logseq's list of the pages opened last, in its order: [{ title, kind }] (kind: 'page', 'property'
                               or 'tag')
      read.favoriteKinds()     Logseq's Favorites, in their order, the same way
+     read.bulletNames()       the bullets holding one of the person's tags, by their words: [{ uuid, title }]
      read.pageNames()         every page of the person's own by name, journal days left out: [{ id, uuid, title }]
      read.folded(uuids)       what each folded node holds under it: uuid -> { task, done, image, pdf, video, file, due, bare } (tasks
                               open and done at any depth, files right under it, the nearest day an open task is due; bare:
@@ -798,6 +799,9 @@ const kindsOf = list => (Array.isArray(list) ? list : []).map(one => {
 });
 const recentKinds = async () => kindsOf(await Promise.resolve(logseq.App.getCurrentGraphRecent?.()).catch(() => null));
 const favoriteKinds = async () => kindsOf(await Promise.resolve(logseq.App.getCurrentGraphFavorites?.()).catch(() => null));
+/* The bullets that hold one of the person's tags, by their words: a thing given a kind where it was written, not on a page of
+   its own ("Names become links" links those too). [{ uuid, title }] */
+const bulletNames = () => once('bulletNames', async () => { const mine = [...(await tags()).keys()]; return mine.length ? (await q(`[:find ?u ?title :where ${among('?t', mine)} [?b :block/tags ?t] [?b :block/uuid ?u] [?b :block/title ?title] (not [?b :block/name _]) ${LIVE}]`)).map(([uuid, title]) => ({ uuid: String(uuid), title: String(title) })) : []; });
 const pageNames = () => once('pageNames', async () => (await q(`[:find ?b ?u ?title :where [?b :block/name _] [?b :block/uuid ?u] [?b :block/title ?title] (not [?b :block/journal-day _]) (not [?b :logseq.property/built-in? true]) ${LIVE}]`))
   .map(([id, uuid, title]) => ({ id, uuid: String(uuid).toLowerCase(), title: String(title) })).filter(page => page.title));
 
@@ -1036,5 +1040,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { mentions, formalising, lastLike, holdersOfMany, hiddenEmpties, taskEmpties, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { bulletNames, mentions, formalising, lastLike, holdersOfMany, hiddenEmpties, taskEmpties, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

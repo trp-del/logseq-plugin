@@ -49,6 +49,21 @@ async function proposals(uuid) {
 }
 const prop = (facts, ident) => facts.props.find(p => p.ident === ident) || { ident, title: ident, type: 'default' };
 const shown = v => v.how === 'money' ? (Number.isInteger(v.value) ? String(v.value) : v.value.toFixed(2)) : v.label;
+/* A bullet with none of the person's tags has no properties to fill. Where its words read like one tag's nodes (core/extract.js
+   kind: the nodes it links and the amount it names fit that tag's properties, and no other tag's as well), the tag is offered
+   after its words as a suggestion, dashed and with a ?, as a less sure value is. Pressed, the bullet gets the tag and its
+   properties are filled from the same words. Never put on by itself. */
+async function guess(uuid) {
+  const at = await G.read.node(uuid), text = at ? await G.read.typed(uuid) : null;
+  if (!at || text == null || String(text).trim().length < 6) return null;
+  const [tagIndex, known, pairs] = await Promise.all([G.read.tags(), G.read.schema(), G.read.tagPairs()]);
+  if (pairs.some(([tag, node]) => node === at.id && tagIndex.has(tag))) return null;
+  const uuids = [...new Set([...String(text).matchAll(/\[\[([0-9a-f-]{36})\]\]/gi)].map(found => found[1].toLowerCase()))];
+  const ids = (await Promise.all(uuids.map(async one => (await G.read.node(one))?.id))).filter(Boolean);
+  const linked = ids.map(id => ({ id, tags: pairs.filter(([, node]) => node === id).map(([tag]) => tag) }));
+  const found = G.extract.kind({ text, linked, tagIndex, props: known.props, byTag: known.byTag }), tag = found && tagIndex.get(found.tag);
+  return tag ? { ident: '#tag', value: String(tag.uuid), label: tag.title, how: 'kind', title: 'Tag', kind: 'tag' } : null;
+}
 const from = (facts, v) => v.how === 'last' ? 'last time' : v.how === 'meaning' ? `by meaning: “${(v.rests || []).join(' ')}”` : v.spelled ? `spelled “${v.spelled}”` : `“${facts.text.slice(v.at, v.end)}”`;
 function said({ facts, got }) {
   if (!got.length) return 'Auto-fill: nothing in these words fills an empty property. Nothing was written.';
@@ -56,6 +71,7 @@ function said({ facts, got }) {
 }
 // One value written, as its property takes it; answers the steps of Undo it made (0: it was left, filled meanwhile).
 async function one(uuid, v) {
+  if (v.kind === 'tag') { await G.write.tag(uuid, v.value); return 1; }
   if ((await G.read.under(uuid, v.ident)).held.length) return 0;
   if (v.kind === 'day') return G.write.setDay(uuid, v.ident, v.value);
   if (v.kind === 'ref') { await G.write.setNode(uuid, v.ident, v.value); return 1; }
@@ -107,6 +123,7 @@ G.part({
       try {
         const made = await G.undo.after(uuid, one(uuid, v));
         if (made) { written.set(`${uuid}|${v.ident}`, true); console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}, confirmed) on bullet ${uuid}`); }
+        if (made && v.kind === 'tag') { G.read.forget(); await onLeft(uuid); return; }   // tagged: its properties are filled from the same words
         else G.say(`Auto-fill: ${v.title} was filled meanwhile, so it was left as it is.`);
       } catch (error) { console.error('Logseq Plugin: formalise could not write a value', error?.message); G.say('Auto-fill: the value was refused. Nothing was written.', 'warning'); }
       finally { taking.delete(`${uuid}|${v.ident}`); }
@@ -121,7 +138,7 @@ G.part({
     function chips(uuid, items) {
       const doc = G.host(), el = doc.createElement('span');
       el.className = 'lk-pending'; el.dataset.key = JSON.stringify(items);
-      const why = v => `Not written yet${v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : ''}`;
+      const why = v => `Not written yet${v.how === 'kind' ? ': its words fit this tag’s properties' : v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : ''}`;
       el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" tabindex="0" role="button" aria-label="${G.esc(`${v.title}: ${shown(v)}? ${why(v)}. Enter fills it, Delete leaves it.`)}" title="${G.esc(why(v))}. Click or Enter to fill it; × or Delete to leave it."><span class="lk-pend-name">${G.esc(v.title)}</span><span>${G.esc(shown(v))}?</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('');
       const stop = event => { event.preventDefault(); event.stopPropagation(); };
       for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // Logseq's own press would open the bullet (and a press gives no focus, so no wash stays)
@@ -177,7 +194,7 @@ G.part({
     const TOLD = 15000;
     const tell = (uuid, items) => { filled.set(uuid, { items, key: JSON.stringify(items.map(one => one.ident)), until: Date.now() + TOLD }); setTimeout(draw, TOLD - 1500); setTimeout(draw, TOLD + 200); };
     base.onStop(G.touch.watch(draw));
-    base.onStop(G.touch.left(async uuid => {
+    const onLeft = async uuid => {
       if (!G.on('formaliseAuto') || busy.has(uuid)) return;
       busy.add(uuid);
       try {
@@ -187,7 +204,11 @@ G.part({
         let found = null;
         for (let tries = 0; tries < 3; tries++) {
           found = await proposals(uuid);
-          if (!found) { save(uuid, []); return; }
+          if (!found) {   // no tag of the person's: the tag its words read like is offered, where one stands alone
+            let tag = await guess(uuid).catch(() => null);
+            if (!tag) { await new Promise(r => setTimeout(r, 900)); if ((await G.touch.writingIn()) === uuid) return; tag = await guess(uuid).catch(() => null); }   // a name made a link meanwhile (write/link.js)
+            save(uuid, tag && !left.get(`${uuid}|${tag.ident}|${tag.value}`) && !taking.has(`${uuid}|${tag.ident}`) ? [tag] : []); return;
+          }
           if ((await G.touch.writingIn()) === uuid) return;
           if ((await G.read.typed(uuid)) === found.facts.kept) break;
           found = null; await new Promise(r => setTimeout(r, 700));
@@ -208,7 +229,8 @@ G.part({
         save(uuid, still);
       } catch (error) { console.error('Logseq Plugin: formalise could not read or fill the bullet just left', error?.message); }
       finally { busy.delete(uuid); }
-    }));
+    };
+    base.onStop(G.touch.left(onLeft));
     G.touch.command('lk-formalise', 'Auto-fill this bullet’s properties', async () => {
       const [uuid] = G.touch.actingBlocks();
       if (!uuid) { G.say('Auto-fill: write in a bullet or select one first.', 'warning'); return; }

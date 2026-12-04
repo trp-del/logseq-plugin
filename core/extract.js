@@ -189,7 +189,39 @@ function extract(facts) {
   for (const prop of open) if (!taken.has(prop.ident) && !torn.has(prop.ident) && prop.type !== 'number' && last.has(prop.ident)) give(prop, last.get(prop.ident), 'last');
   return out;
 }
-const api = { extract, money, dates, cue, choice, identifier, names, slips };
+/* The tag a bullet with no tag reads like, from what its words would fill: kind(facts) answers { tag, score } or null.
+     facts.text      the bullet's words
+     facts.linked    the nodes its words link: [{ id, tags: [tag id] }]
+     facts.tagIndex  id -> { id, title, parents }; facts.props: ident -> { ident, title, type, range }; facts.byTag: tag id -> [ident]
+   Each tag is counted by the properties its nodes get (its own and those of the tags above it): a property that takes a node
+   and has a linked node of the kind it must have counts 2, an amount with a number property 1, "Name: value" for a property
+   by that name 2; each counts 1 more where the tag itself gives the property (so the tag that gives it stands over the tags
+   under it, which only get it). A tag is answered only where it counts 3 at least (an amount alone never says a kind) and
+   stands alone at the top: two tags that fit the same are no answer. Never written by itself: it is offered. */
+function kind(facts) {
+  const { text = '', linked = [], tagIndex = new Map(), props = new Map(), byTag = new Map() } = facts || {};
+  const up = id => { const seen = new Set([id]), go = at => { for (const parent of tagIndex.get(at)?.parents || []) if (!seen.has(parent)) { seen.add(parent); go(parent); } }; go(id); return seen; };
+  const nodes = linked.map(one => ({ id: one.id, kinds: new Set((one.tags || []).flatMap(tag => [...up(tag)])) }));
+  const amount = money(String(text)).length > 0;
+  const plain = String(text).replace(/\[\[[^\]]*\]\]/g, ' ');
+  const says = prop => { const at = plain.toLowerCase().indexOf(String(prop.title).toLowerCase() + ':'); return !!prop.title && at >= 0 && (at === 0 || /[\s,;(]/.test(plain[at - 1])) && /\S/.test(plain.slice(at + prop.title.length + 1)); };
+  const scores = [];
+  for (const tag of tagIndex.values()) {
+    const own = new Set(byTag.get(tag.id) || []), reach = [...new Set([...up(tag.id)].flatMap(id => byTag.get(id) || []))].map(ident => props.get(ident)).filter(Boolean);
+    if (!reach.length) continue;
+    let score = 0, moneyed = false; const used = new Set();
+    for (const prop of reach.sort((a, b) => Number(own.has(b.ident)) - Number(own.has(a.ident)))) {
+      const mine = own.has(prop.ident) ? 1 : 0;
+      if (says(prop)) { score += 2 + mine; continue; }
+      if (prop.type === 'node' && (prop.range || []).length) { const fit = nodes.find(node => !used.has(node.id) && prop.range.some(id => node.kinds.has(id))); if (fit) { used.add(fit.id); score += 2 + mine; } }
+      else if (prop.type === 'number' && amount && !moneyed) { moneyed = true; score += 1 + mine; }
+    }
+    if (score >= 3) scores.push({ tag: tag.id, score });
+  }
+  scores.sort((a, b) => b.score - a.score);
+  return scores.length && (scores.length === 1 || scores[0].score > scores[1].score) ? scores[0] : null;
+}
+const api = { extract, money, dates, cue, choice, identifier, names, slips, kind };
 if (node) module.exports = api;
 else (root.PluginDoor ||= {}).extract = api;
 })(typeof window !== 'undefined' ? window : globalThis);

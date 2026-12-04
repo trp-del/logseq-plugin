@@ -15,13 +15,18 @@ G.part({
   start(base) { G.touch.hyperLink(base); },
 });
 G.part({
-  key: 'names', title: 'Names become links', about: 'Writes to your graph. On leaving a bullet you wrote in, a page’s name written as plain words becomes a link to that page. Undo takes it back, and a link you take away is not made again.',
+  key: 'names', title: 'Names become links', about: 'Writes to your graph. On leaving a bullet you wrote in, the name of a page, or of a bullet that has one of your tags, written as plain words becomes a link to it. Undo takes it back, and a link you take away is not made again.',
   start(base) {
     const busy = new Set(), written = G.touch.keptParts('lk.names-linked', 4000);
     const pages = async () => {
-      const [all, tags, { props }] = await Promise.all([G.read.pageNames(), G.read.tags(), G.read.schema()]);
+      const [all, tags, { props }, bullets] = await Promise.all([G.read.pageNames(), G.read.tags(), G.read.schema(), G.read.bulletNames().catch(() => [])]);
       const not = new Set([...[...tags.values()].map(tag => String(tag.uuid).toLowerCase()), ...[...props.values()].map(prop => String(prop.uuid).toLowerCase())]), names = new Map();
       for (const page of all) { const uuid = String(page.uuid).toLowerCase(), name = G.sure.norm(page.title); if (name && !not.has(uuid) && !names.has(name)) names.set(name, { uuid, title: page.title }); }
+      /* A bullet that holds one of your tags is a thing with a name too (since 0.38.0): its words, where they are a plain name (no
+         link in them, six words at most) and no page and no other such bullet is called the same. */
+      const seen = new Map();
+      for (const one of bullets) { const name = G.sure.norm(one.title); if (name && !/\[\[|\]\]|\n/.test(one.title) && name.split(' ').length <= 6) seen.set(name, seen.has(name) ? null : { uuid: one.uuid.toLowerCase(), title: one.title }); }
+      for (const [name, one] of seen) if (one && !names.has(name)) names.set(name, one);
       return names;
     };
     base.onStop(G.touch.left(async (uuid, left) => {
@@ -32,7 +37,7 @@ G.part({
         const [was, kept, node] = await Promise.all([G.read.asKept(uuid, left), G.read.typed(uuid), G.read.node(uuid)]);
         if (kept == null || was == null || String(kept).trim() !== String(was).trim() || !node) return;
         const on = ((await G.read.where([node.id])).get(node.id) || [])[0];
-        const out = G.sure.naming(kept, names, page => page === String(on?.uuid || '').toLowerCase() || !!written.get(`${uuid}|${page}`));
+        const out = G.sure.naming(kept, names, page => page === String(uuid).toLowerCase() || page === String(on?.uuid || '').toLowerCase() || !!written.get(`${uuid}|${page}`));
         if (!out || (await G.touch.writingIn()) === uuid) return;   // asked last, right before the write
         await G.write.setWords(uuid, out.words);
         for (const page of out.linked) { written.set(`${uuid}|${page}`, 1); console.info(`Logseq Plugin: a name was made a link on bullet ${uuid}: page ${page}`); }
