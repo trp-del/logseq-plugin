@@ -14,12 +14,12 @@ function start(base) {
   const doc = G.host();
   let button = null, at = null, last = null, under = null;   // under: the element the pointer was on, and where it stood, when the mark came
   /* The mark comes only as the pointer comes near where it stands: on the line of the bullet's last words, from their last
-     word to a little past their end, and stayed there a moment; then it fades in, and fades out as the pointer leaves that
+     word to a little past their end; it fades in, and fades out as the pointer leaves that
      place (the owner's recording, 4 December 2026: "the appearance of the buttons is too jarring and happens when cursor is far
      away"; it came at once wherever the pointer was on the bullet, on its arrow or on its properties too).
        cand   where the mark of the node under the pointer would stand, known as the pointer comes onto an element
        dwell  the wait before it shows; going: the wait while it fades, after which it is taken off the page */
-  const BEFORE = 72, AFTER = 96, LINE = 15, DWELL = 80, FADE = 180;
+  const BEFORE = 72, AFTER = 96, LINE = 15, DWELL = 0, FADE = 180;   // no wait before it comes: a plain hover, at hover's speed (the owner, 4 December 2026: "return it to normal hover speed")
   let cand = null, px = -1, py = -1, dwell = 0, going = 0;
   const view = doc.defaultView;
   const off = () => { view.clearTimeout(dwell); view.clearTimeout(going); dwell = going = 0; button?.remove(); button = at = under = null; };
@@ -88,7 +88,8 @@ function start(base) {
   const weigh = () => {
     if (!close()) { view.clearTimeout(dwell); dwell = 0; fade(); return; }
     if (button && !going && at && at.uuid === cand.uuid && at.x === cand.x && at.y === cand.y) return;
-    if (!dwell) dwell = view.setTimeout(() => { dwell = 0; if (close()) { show(cand); under = { el: cand.el, top: cand.top }; } }, DWELL);
+    const come = () => { dwell = 0; if (close()) { show(cand); under = { el: cand.el, top: cand.top }; } };
+    if (!DWELL) come(); else if (!dwell) dwell = view.setTimeout(come, DWELL);
   };
   base.listen(doc, ['pointermove'], event => {
     if (event.buttons || menuOpen() || event.target.closest?.('.lk-empty-plus')) return;

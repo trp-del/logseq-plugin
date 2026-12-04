@@ -574,8 +574,8 @@ written (the question for a new tag or page) only the arrow folds: the keys stay
 ### An empty property (`node/empty.js`)
 
 A bullet's empty properties stay out of its line of properties, and a node opened in a row shows none. While the pointer is
-near the end of such a node's words (on their line, from the last word to a little past their end) and has stayed a moment,
-a faint mark fades in after them, and fades out as the pointer leaves that place: the P that means property, and how many are empty ("P 3"; a + is kept
+near the end of such a node's words (on their line, from the last word to a little past their end),
+a faint mark fades in after them at the speed of a plain hover, and fades out as the pointer leaves that place: the P that means property, and how many are empty ("P 3"; a + is kept
 for making something new). A press lists the empty
 ones under "Empty here"; the one chosen appears in its place with Logseq's own list, calendar or box open. Left empty, it
 goes again. The list also holds, after those, the properties its tags give it that Logseq hides while empty (a property set
@@ -1562,3 +1562,7 @@ From the owner's recording of 4 December 2026: "the appearance of the buttons is
 ### Changed in 0.40.3
 
 The mark of empty properties and the button after a value fade in and out in 150 ms, the speed hover has in Logseq's own controls and in most interfaces, after a pause of under a tenth of a second (the owner, 4 December 2026: "the fade is too slow"; it was 280 ms after a pause of 140).
+
+### Changed in 0.40.4
+
+The mark of empty properties and the button after a value come as a plain hover does: at once as the pointer comes near, in the 150 ms fade, with no wait before it (the owner, 4 December 2026: "return it to normal hover speed"). Where they come is as in 0.40.2: only near their own place.
