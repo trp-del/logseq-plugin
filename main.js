@@ -45,7 +45,7 @@ async function main() {
     G.touch.editor.start(); root.onStop(() => G.touch.editor.stop());
     root.onStop(G.touch.here());
     root.onStop(G.touch.handOver());
-    G.empty.start(root);
+    G.empty.start(root, { atRest: G.setting('calm-empties') !== false });
     G.node.once(root);
     root.onStop(G.touch.goes());
     G.touch.addresses(root);

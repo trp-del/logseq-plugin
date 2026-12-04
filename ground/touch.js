@@ -2728,7 +2728,8 @@ const FILLING = '[data-lk-fill]'.repeat(8);
 const FILL = `
 /* The room at the right end of a bullet's own line for the count of its empty properties (node/empty.js): its tags stand that
    much further left, on every bullet alike, so they stay in one line down the page. */
-:is(#main-content-container, #right-sidebar, .lk-editor) .ls-block[blockid] > .block-main-container .block-main-content { position: relative; padding-right: 26px; }
+:is(#main-content-container, #right-sidebar, .lk-editor) .ls-block[blockid] > .block-main-container .block-main-content { position: relative; padding-right: 14px; }
+:is(#main-content-container, #right-sidebar, .lk-editor) .ls-block[blockid] > .block-main-container .block-main-content:has(> .lk-empty-count[data-wide]) { padding-right: 21px; }   /* ten or more: room for the second figure */
 /* The way back after a value just filled (write/formalise.js): where the button after a value stands, in its place for that while. */
 .bottom-property-pill:has(> .lk-fill-undo) { position: relative !important; overflow: visible !important; }
 .bottom-property-pill > .lk-fill-undo { position: absolute; left: calc(100% + 2px); top: 50%; transform: translateY(-50%); margin: 0; }

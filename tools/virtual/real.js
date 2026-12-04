@@ -635,7 +635,7 @@ const CHECKS = [
     const ok = plus === 1 && list.some(t => /Priority/.test(t)) && list.some(t => /Scheduled/.test(t)) && !list.some(t => /Deadline/.test(t)) && choices.length >= 3 && after === '[["High"]]';
     return ok || JSON.stringify({ plus, list, choices, after });
   }],
-  ['the buttons after values in a bullet’s line: a calendar on a day, + on a node, a chevron on a choice, none on a number; faint, no room taken, each opens its editor and stays on the page; the count of empty properties stands at the end of the line, after the tags', async (page, frame) => {
+  ['the buttons after values in a bullet’s line: a calendar on a day, + on a node, a chevron on a choice, none on a number; faint, no room taken, each opens its editor and stays on the page; the count of empty properties stands at the end of the line, close after the tags', async (page, frame) => {
     const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
     const idn = x => String(x).replace(/^:/, '');
     const one = async name => idn((await q(`[:find ?i :where [?p :block/title "${name}"] [?p :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.property")]]`))[0][0]);
@@ -659,9 +659,12 @@ const CHECKS = [
     }
     await page.mouse.move(5, 5); await sleep(1500);
     // The count of empty properties: on the line of the words, after them and after the tags, seen with the pointer away.
-    const plus = await page.evaluate(t => { const at = '.ls-block[blockid="' + t + '"] > .block-main-container ', p = document.querySelector(at + '.lk-empty-count'), w = document.querySelector(at + '.block-title-wrap'), tags = document.querySelector(at + '.block-tags'); if (!p) return null; const r = p.getBoundingClientRect(), l = w.getBoundingClientRect(), first = document.querySelector('.ls-block[blockid="' + t + '"] .bottom-property-pill').getBoundingClientRect(); return { onWordsLine: r.bottom <= first.top + 2, afterWords: r.left >= l.right, afterTags: !tags || r.left >= tags.getBoundingClientRect().right, seen: +getComputedStyle(p).opacity > 0, n: p.innerText.trim() }; }, tagged);
+    const plus = await page.evaluate(t => { const at = '.ls-block[blockid="' + t + '"] > .block-main-container ', p = document.querySelector(at + '.lk-empty-count'), w = document.querySelector(at + '.block-title-wrap'), tags = document.querySelector(at + '.block-tags'); if (!p) return null; const r = p.getBoundingClientRect(), l = w.getBoundingClientRect(), first = document.querySelector('.ls-block[blockid="' + t + '"] .bottom-property-pill').getBoundingClientRect(); return { onWordsLine: r.bottom <= first.top + 2, afterWords: r.left >= l.right, afterTags: !tags || (r.left >= tags.getBoundingClientRect().right && r.left - tags.getBoundingClientRect().right < 10), seen: +getComputedStyle(p).opacity > 0, n: p.innerText.trim() }; }, tagged);
+    // Under the pointer it is the same number (the owner's recording of 0.41.0: a task's 2 became 5 as the pointer came).
+    const count = page.locator(`.ls-block[blockid="${tagged}"] > .block-main-container .lk-empty-count`);
+    if (plus) { await count.hover(); await sleep(500); plus.under = (await count.innerText()).trim(); plus.lit = await count.evaluate(e => getComputedStyle(e).opacity === '1'); await page.mouse.move(5, 5); await sleep(300); }
     const ok = rest.day.icon === 'calendar' && rest.node.icon === 'plus' && (!rest.choice.has || rest.choice.icon === 'chevron-down') && !rest.number.has && [rest.day, rest.node].every(r => r.opacity === '0' && !r.own)
-      && ['day', 'node', 'choice'].every(k => out[k].opacity === '1' && out[k].same && out[k].opened && out[k].stayed) && !!plus && plus.onWordsLine && plus.afterWords && plus.afterTags && plus.seen && /^\d+$/.test(plus.n);
+      && ['day', 'node', 'choice'].every(k => out[k].opacity === '1' && out[k].same && out[k].opened && out[k].stayed) && !!plus && plus.onWordsLine && plus.afterWords && plus.afterTags && plus.seen && /^\d+$/.test(plus.n) && plus.under === plus.n && plus.lit;
     return ok || JSON.stringify({ rest, out, plus });
   }],
   ['a bullet’s properties stand one step apart (32), each value’s button in the step after it, and the hidden properties mark on the line’s middle at the names’ size', async (page, frame) => {

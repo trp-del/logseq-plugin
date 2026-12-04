@@ -6,13 +6,11 @@
      G.empty.start(base)   stands it, whichever parts run; G.empty.CSS its rules */
 (function () {
 const G = window.PluginDoor;
-const CSS = `.lk-empty-count { position: absolute; right: 0; top: 2px; display: inline-flex; align-items: center; justify-content: flex-end; min-width: 20px; height: 20px; margin: 0; padding: 0 4px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-quiet); font: inherit; font-size: var(--lk-small); line-height: 20px; font-variant-numeric: tabular-nums; cursor: pointer; opacity: 0; transition: opacity var(--lk-fade-hover), background-color var(--lk-fade); }
-.lk-empty-count:not([data-rest="0"]) { opacity: .5; }
+const CSS = `.lk-empty-count { position: absolute; right: 0; top: 2px; display: inline-flex; align-items: center; justify-content: center; min-width: 12px; height: 20px; margin: 0; padding: 0 2px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-quiet); font: inherit; font-size: var(--lk-small); line-height: 20px; font-variant-numeric: tabular-nums; cursor: pointer; opacity: .5; transition: opacity var(--lk-fade-hover), background-color var(--lk-fade); }
+.lk-empty-count[data-quiet] { opacity: 0; }   /* not said at rest: there as the pointer comes onto its place */
 .lk-empty-count:hover { opacity: 1; background: var(--lk-wash); }
-.lk-empty-count:focus { outline: none; }   /* the list closed gives it the keys back: it goes faint again, as before the press */
-.lk-empty-full, .lk-empty-count:hover > .lk-empty-rest { display: none; }
-.lk-empty-count:hover > .lk-empty-full { display: inline; }`;
-function start(base) {
+.lk-empty-count:focus { outline: none; }   /* the list closed gives it the keys back: it goes faint again, as before the press */`;
+function start(base, { atRest = true } = {}) {
   const doc = G.host(), view = doc.defaultView;
   const written = G.undo.written, unread = error => G.write.refused('The choices could not be read', error);
   const fill = (uuid, prop, where) => (prop.builtin ? G.pick.builtin : G.pick.value)(where, prop, written(uuid)).catch(unread);
@@ -32,18 +30,22 @@ function start(base) {
     G.pick.value(where, prop, written(uuid)).catch(unread);
   });
   /* The list a press opens: the empty rows on the screen, each filled in its own place, then the properties with no row to fill
-     (those Logseq hides while empty, set to Hide empty value; a task's Priority, Scheduled and Deadline), which ask for their
-     value as Pick nodes does (G.pick.value) and, once written, are shown by Logseq (the owner, 29 November 2026: "can the plus
-     allow properties that are hidden when empty appear as well?"). One already on the screen is offered once, by its row. */
+     (those Logseq hides while empty, set to Hide empty value), which ask for their value as Pick nodes does (G.pick.value) and,
+     once written, are shown by Logseq (the owner, 29 November 2026: "can the plus allow properties that are hidden when empty
+     appear as well?"). One already on the screen is offered once, by its row. A task's own Priority, Scheduled and Deadline,
+     whichever is not set, come after those under their own heading where the number did not count them. */
   const list = (spot, where) => {
-    const named = new Set(spot.rows.map(one => one.name)), extra = spot.extra.filter(prop => !named.has(prop.title));
-    G.menu(where, [{ group: 'Empty here' }, ...spot.rows.map(one => ({ word: one.name, face: 'prop', take: () => setTimeout(() => G.touch.fillEmpty(one.row), 0) })),
-      ...extra.map(prop => ({ word: prop.title, face: 'prop', take: () => setTimeout(() => fill(spot.uuid, prop, where), 0) }))]);
+    const named = new Set(spot.rows.map(one => one.name)), more = props => props.filter(prop => !named.has(prop.title)).map(prop => ({ word: prop.title, face: 'prop', take: () => setTimeout(() => fill(spot.uuid, prop, where), 0) }));
+    const here = [...spot.rows.map(one => ({ word: one.name, face: 'prop', take: () => setTimeout(() => G.touch.fillEmpty(one.row), 0) })), ...more(spot.given)], own = more(spot.own);
+    G.menu(where, here.length ? [{ group: 'Empty here' }, ...here, ...(own.length ? [{ group: 'Task' }, ...own] : [])] : [{ group: 'Empty here' }, ...own]);
   };
-  /* The count at rest. It counts what the bullet's tags give it and it holds nothing in (the owner, 4 December 2026: "with a
-     large outline of bullets I would have no idea unless i went and hovered over each thing"). A task's own Priority, Scheduled
-     and Deadline are not counted at rest (every task would say 2 for ever): they join the number, and the list, as the pointer
-     comes onto it, and a task with nothing else empty shows its number only then.
+  /* The count. It says how many properties the bullet's tags give it that it holds nothing in, at rest (the owner, 4 December
+     2026: "with a large outline of bullets I would have no idea unless i went and hovered over each thing"), and is the same
+     number under the pointer (the owner's recording of 0.41.0, where a task's 2 became 5 as the pointer came: "the number
+     changes when I hover over it"). A task's own Priority, Scheduled and Deadline are not in it, or every task would say 2 for
+     ever: they are in the list. A task with nothing else empty has a number of those alone, not said at rest (data-quiet):
+     it is there as the pointer comes onto its place. With atRest off (Preferences, "How many of a bullet's properties are
+     empty...") no number is said at rest: each is there under the pointer only.
        known  uuid -> { given, own } as read (G.read.emptiesOf), null while it is read; was: what was known before the graph
               changed, said until the new reading is in, so no number goes and comes back at every change */
   const known = new Map(), wanted = new Set(); let was = new Map(), asking = 0;
@@ -58,24 +60,23 @@ function start(base) {
   const press = event => {
     const mark = event.currentTarget, slot = G.touch.emptySlots().find(one => one.mark === mark), got = slot && facts(slot.uuid);
     event.preventDefault(); event.stopPropagation();
-    if (slot) list({ uuid: slot.uuid, rows: slot.rows, extra: [...(got?.given || []), ...(got?.own || [])] }, mark);
+    if (slot) list({ uuid: slot.uuid, rows: slot.rows, given: got?.given || [], own: got?.own || [] }, mark);
   };
   function count() {
     for (const slot of G.touch.emptySlots()) {
-      const got = facts(slot.uuid), named = new Set(slot.rows.map(one => one.name));
-      const rest = slot.rows.length + (got?.given || []).filter(prop => !named.has(prop.title)).length, full = rest + (got?.own || []).filter(prop => !named.has(prop.title)).length;
+      const got = facts(slot.uuid), named = new Set(slot.rows.map(one => one.name)), fresh = props => (props || []).filter(prop => !named.has(prop.title)).length;
+      const rest = slot.rows.length + fresh(got?.given), n = rest || fresh(got?.own);
       let mark = slot.mark;
-      if (!full) { mark?.remove(); continue; }
+      if (!n) { mark?.remove(); continue; }
       if (!mark) {
         mark = doc.createElement('button'); mark.type = 'button'; mark.className = 'lk-empty-count'; mark.tabIndex = -1;
-        mark.innerHTML = '<span class="lk-empty-rest"></span><span class="lk-empty-full"></span>';
         for (const type of ['pointerdown', 'mousedown']) mark.addEventListener(type, event => { event.preventDefault(); event.stopPropagation(); });   // the bullet keeps the keys
         mark.addEventListener('click', press);
         slot.put(mark);
       }
-      const words = `${full} empty ${full === 1 ? 'property' : 'properties'}`;
-      if (mark.dataset.rest !== String(rest)) { mark.dataset.rest = String(rest); mark.firstElementChild.textContent = rest ? String(rest) : ''; }
-      if (mark.lastElementChild.textContent !== String(full)) { mark.lastElementChild.textContent = String(full); mark.title = words; mark.setAttribute('aria-label', words); }
+      const said = String(n), words = `${n} empty ${n === 1 ? 'property' : 'properties'}`;
+      if (mark.textContent !== said) { mark.textContent = said; mark.title = words; mark.setAttribute('aria-label', words); mark.toggleAttribute('data-wide', said.length > 1); }
+      mark.toggleAttribute('data-quiet', !atRest || !rest);
     }
   }
   base.onStop(G.touch.watch(count));
