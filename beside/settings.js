@@ -56,6 +56,11 @@ const SKETCH = {
 G.part({
   key: 'settings', title: 'Preferences', about: 'One page: each feature on or off with what it does, its options, and the menu items you have hidden.',
   start(base) {
+    /* Logseq's own menu at the top right (···) offers the plugin's places too, each where its own feature is on. It stood in
+       the corner's part, so with the corner switched off the menu had none of them (the owner, 4 December 2026: "it doesn't
+       have anything"). Here, in the part that is always on. */
+    const run = name => () => G.touch.commands().find(one => one.name === name)?.run();
+    base.onStop(G.touch.topMenu([{ word: 'Search', icon: 'search', key: 'search', take: run('lk-search') }, { word: 'Search in the sidebar', icon: 'layout-sidebar-right', key: 'search', take: run('lk-search-side') }, { word: 'Ontology', icon: 'sitemap', key: 'ontology', take: run('lk-ontology') }, { word: 'Untagged pages', icon: 'tag-off', key: 'kind', take: run('lk-untagged') }, { word: 'Todo', icon: 'checkbox', key: 'todo', take: run('lk-todo-side') }, { word: 'Preferences', icon: 'adjustments', key: 'settings', take: run('lk-settings') }].filter(line => G.on(line.key))));
     /* Laid out as the Mac's System Settings (the owner, 3 December 2026: "design it like a macos settings panel"): the groups in a
        list at the left, the one chosen at the right as rounded boxes, a feature a box, its name and what it does at the left
        of each row and its switch at the right, its own options as further rows of the same box. In a narrow place the list

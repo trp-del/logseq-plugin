@@ -233,6 +233,14 @@ const CHECKS = [
     await page.keyboard.press('Escape'); await page.evaluate(async names => { for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [name, tag]);
     return (find === 'Change tag' && offered.length === 1 && offered[0] === `New tag: ${tag}` && now === JSON.stringify([tag])) || JSON.stringify({ old, find, offered, now });
   }],
+  ['Logseq’s own ··· menu at the top right has the plugin’s places, Untagged pages among them, which opens its page', async page => {
+    await page.evaluate(() => { const b = [...document.querySelectorAll('#head button')].find(b => /toolbar-dots|More/i.test(b.className + b.title)); (b || document.querySelector('#head .toolbar-dots-btn'))?.click(); }); await sleep(900);
+    const lines = await page.evaluate(() => [...document.querySelectorAll('.ui__dropdown-menu-content .lk-topitem')].map(r => r.textContent.trim()));
+    await page.evaluate(() => [...document.querySelectorAll('.lk-topitem')].find(r => r.textContent.trim() === 'Untagged pages')?.click()); await sleep(3000);
+    const opened = await page.evaluate(() => !!document.querySelector('.lk-untagged'));
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
+    return (['Search', 'Ontology', 'Untagged pages', 'Todo', 'Preferences'].every(word => lines.includes(word)) && opened) || JSON.stringify({ lines, opened });
+  }],
   ['the quick Search shows once drawn and keeps its height while words are typed, so its bottom does not jump', async page => {
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000); await page.keyboard.press('Escape');
     await page.keyboard.press('Control+k');

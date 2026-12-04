@@ -83,8 +83,6 @@ G.part({
     base.onStop(G.touch.key('mod+k', () => { if (G.setting('cornerOpensOnCommandK') !== true) return false; if (isOpen()) shut?.(); else open(); }));
     G.touch.command('lk-corner', 'Commands (the corner)', () => { open(); });
     base.onStop(G.touch.key('mod+shift+p', () => { if (!taken()) return false; if (isOpen()) shut?.(); else open(); }));
-    // Logseq's own menu at the top right offers the plugin's two places too.
-    base.onStop(G.touch.topMenu([{ word: 'Search', icon: 'search', key: 'search', take: run('lk-search') }, { word: 'Search in the sidebar', icon: 'layout-sidebar-right', key: 'search', take: run('lk-search-side') }, { word: 'Ontology', icon: 'sitemap', take: run('lk-ontology') }, { word: 'Todo', icon: 'checkbox', take: run('lk-todo-side') }, { word: 'Preferences', icon: 'adjustments', key: 'settings', take: run('lk-settings') }].filter(line => G.parts.some(part => G.on(part.key) && part.key === (line.key || line.word.toLowerCase())))));
   },
 });
 })();
