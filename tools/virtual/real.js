@@ -583,7 +583,7 @@ const fold = page => press(page, 'true'), unfold = page => press(page, 'false');
 (async () => {
   const { chromium } = require('playwright'), port = arg('--port', '9333'), shots = arg('--shot', '');
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`), page = browser.contexts().flatMap(c => c.pages()).find(p => /index\.html/.test(p.url()));
-  const errors = []; page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (m.type() === 'error' && /logseq plugin|lk-|PluginDoor/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+  const errors = []; page.on('pageerror', e => errors.push(String(e) + (e.stack ? '\n' + String(e.stack).split('\n').slice(1, 7).join('\n') : '')));   // with where it was thrown page.on('console', m => { if (m.type() === 'error' && /logseq plugin|lk-|PluginDoor/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
   await page.evaluate(async url => { const core = window.LSPluginCore; try { await core.reload?.('logseq-plugin'); } catch (e) { /* registered below */ } if (!core.registeredPlugins?.get?.('logseq-plugin')) await core.register({ url }, true); }, ROOT);
   const frame = () => page.frames().find(f => f.url().includes('logseq-plugin'));
   await page.evaluate(async () => { try { await window.logseq.api.set_right_sidebar_visible(false); } catch (e) { /* as it stands */ } });   // each run from the same ground

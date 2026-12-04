@@ -879,7 +879,7 @@ const glide = (() => {
     let ground = '';
     for (let at = scroller; at && !ground; at = at.parentElement) { const painted = win().getComputedStyle(at).backgroundColor; if (!/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(painted)) ground = painted; }
     ghost.style.background = ground || 'var(--lk-paper)';
-    was.stays = () => stay(was); scroller.addEventListener('scroll', was.stays);
+    was.stays = () => stay(was); was.scrolls = scroller; scroller.addEventListener('scroll', was.stays);
     /* While it stands, a press or a turn of the wheel on it does nothing (F42): nothing is done to the page under it that the
        person cannot see. The copy inside stays inert; the cover itself takes the press and lets it go. */
     ghost.inert = false; ghost.firstElementChild && (ghost.firstElementChild.inert = true); ghost.style.pointerEvents = 'auto';
@@ -887,16 +887,19 @@ const glide = (() => {
     for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick', 'auxclick', 'contextmenu']) ghost.addEventListener(type, swallow, true);
     ghost.addEventListener('wheel', swallow, { capture: true, passive: false });
   }
+  // The cover no longer follows the scrolling: its listener is taken off the view it was put on. (Until 0.27.1 the fade put it on
+  // again in place of taking it off, so each one stayed; after the plugin was loaded anew, every scroll threw from the old ones.)
+  function unstay(was) { if (was.stays) { (was.scrolls || main())?.removeEventListener('scroll', was.stays); was.stays = was.scrolls = null; } }
   function uncover(was) {
     if (!was) return;
-    if (was.stays) { main()?.removeEventListener('scroll', was.stays); was.stays = null; }
+    unstay(was);
     was.ghost?.remove(); was.ghost = null;
   }
   // The old view fading where it stood; the bullet that moves is left out of it.
   function fadeOld(was, uuid) {
     const { ms, fade, away, awayStill, cap } = timing(), ghost = lay(was);
     if (!ghost) return;
-    if (was.stays) { main().addEventListener('scroll', was.stays); was.stays = null; }
+    unstay(was);
     ghost.style.background = '';
     for (const block of ghost.querySelectorAll(`.ls-block[blockid="${uuid}"]`)) block.style.visibility = 'hidden';
     // The line of steps never fades (the owner, 12 November 2026: it flashed): it stands where it is and only its words change.

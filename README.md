@@ -1409,3 +1409,10 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 - **Ontology page: a press on a tag's name shows its properties** at the right, where before it went to the tag's page.
   The tag's page is a press on its name at the head of that list, Enter, or the press with Shift (in the sidebar), Cmd
   or Ctrl held. In the sidebar's Ontology and for properties a press on a name goes to the page, as before.
+
+### Fixed in 0.27.1
+
+- **A scroll listener left behind at each glide between views is taken away.** The cover that holds the old view while
+  Logseq draws the next one follows the scrolling; the fade put its listener on a second time in place of taking it
+  off, so one more stayed at every move. After the plugin was loaded anew (an update), each scroll then threw
+  "Cannot read properties of null (reading 'document')" in the console from the old ones.
