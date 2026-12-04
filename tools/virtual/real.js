@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Checks in real Logseq (2.0.3, an AppImage run headless in the cloud container): node tools/virtual/real.js [--port 9333] [--shot dir] [--only words]
+/* Checks in real Logseq (2.0.4, an AppImage run headless in the cloud container): node tools/virtual/real.js [--port 9333] [--shot dir] [--only words]
    Expects a Logseq on that debugging port with a graph open (start.sh) and the pages of real-seed.js in it. It reloads the plugin
    from this repo's folder, opens the test page, runs the checks below and saves a screenshot of the page folded and unfolded. */
 const path = require('node:path'), ROOT = path.resolve(__dirname, '..', '..');
