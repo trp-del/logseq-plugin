@@ -10,7 +10,8 @@
                               tag: its kind, the first tag of the person's own (or Task) it was given (by name among those given
                               at once); tags: every one of them, [{ id, title }],
                               by name; day: its Date property (the one named
-                              Date first, else the earliest), else the journal day it is written on; status: the id of its Status
+                              Date first, then one whose name says date, else the earliest; a property of a day and a time
+                              counts, by its day), else the journal day it is written on; status: the id of its Status
      read.pointingAt(id, also) { links: [{ prop, node }], mentions: [node] }   what holds this node as a value, what names it
                               (in its own words, or in the words of a value it holds under one of the person's properties).
                               also(ids), when given, is asked with the ids of every node found, beside their own reading, and
@@ -289,8 +290,13 @@ async function describe(ids, brief = false) {   // brief: no days or times, whic
     lineTags(),
     Promise.all([unless(`[:find ?b ?c :where ${these} [?b :block/created-at ?c]]`), unless(`[:find ?b ?u :where ${these} [?b :block/updated-at ?u]]`)]),
     unless(`[:find ?b ?attr ?v :where ${these} [(ground [:logseq.property/deadline :logseq.property/scheduled]) [?attr ...]] [?b ?attr ?v]]`).catch(() => []),
+    unless(`[:find ?b ?attr ?v ?name :where ${these} [?prop :logseq.property/type :datetime] [?prop :db/ident ?attr] [?prop :block/title ?name] [?b ?attr ?v]]`).catch(() => []),
   ]);
   const times = moments[0], dueRows = moments[1];
+  /* A property that holds a day and a time is a date too, by the day its time falls on here (the owner's picture, 4 December
+     2026: a list's Date offered only the journal day while every node held "Date & Time"; only properties of the kind Date
+     were read). */
+  for (const [b, attr, v, name] of moments[2] || []) if (typeof v === 'number' && v > STAMP) dated.push([b, attr, dayOfTime(v), name]);
   const tagOf = new Map(), tagsOn = new Map();
   /* Its kind is the tag it was given first (the change that wrote it, ?tx), by name among those given at once: a tag put on it
      later stands after its kind and never takes the kind's place (F168: "Budget  Income" on one row, "Bill payment  Budget" on
@@ -302,7 +308,7 @@ async function describe(ids, brief = false) {   // brief: no days or times, whic
   const dayOf = new Map();
   for (const [b, attr, day, name] of dated) {
     if (!/^user\.property\//.test(bare(attr))) continue;
-    const rank = String(name).trim().toLowerCase() === 'date' ? 0 : 1, had = dayOf.get(b);
+    const said = String(name).trim().toLowerCase(), rank = said === 'date' ? 0 : /\bdate\b/.test(said) ? .5 : 1, had = dayOf.get(b);   // the property named Date first, then one whose name says date (Date & Time), then any other day it holds
     if (!had || rank < had.rank || (rank === had.rank && day < had.day)) dayOf.set(b, { rank, day: Number(day), from: String(name).trim() });
   }
   for (const [b, day] of written) if (!dayOf.has(b)) dayOf.set(b, { rank: 2, day: Number(day), from: '' });

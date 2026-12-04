@@ -66,7 +66,7 @@ On every page Logseq shows (the main page, a page in the right sidebar):
 - a second hairline closes the section under its last row, running on under the word. A press on the word rolls the lists up
   and the line draws up and fades with them, leaving the one line; pressed again, they roll out (no motion where less motion
   is asked for);
-- rows carry their day (a Date property, else the journal day they were written on), newest first. The day stands at the
+- rows carry their day (a Date property, or one holding a day and a time, else the journal day they were written on), newest first. The day stands at the
   line's right end, as it comes; **Date**, then **Beginning of the line**, in the list's menu puts it right after the bullet
   instead, in a column of its own (in a narrow place too), kept for the property on every page;
 - a long list shows ten rows, then **Show 43 more**, saying how many wait;

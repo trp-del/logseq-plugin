@@ -55,7 +55,8 @@ function mount(holder, uuid, from = '', bare = false) {   // bare: without what 
   const shut = new Set();   // the rows a node dug into has just rolled up under: their room is shut at once, never eased shut after
   const place = () => {
     if (!holder.isConnected) return;
-    const wide = G.touch.names(page), col = wide ? Math.min(150, Math.max(56, wide)) + 'px' : '';
+    // The names' column is as wide as the longest name, up to 150, and where the node has the room up to three tenths of its width (220 at most), so a long name is whole on a page and cut only in a narrow place.
+    const wide = G.touch.names(page), most = Math.max(150, Math.min(220, Math.round(page.clientWidth * .3))), col = wide ? Math.min(most, Math.max(56, wide)) + 'px' : '';
     if (page.style.getPropertyValue('--lk-keycol') !== col) page.style.setProperty('--lk-keycol', col);
     let css = '';
     for (const row of shut) css += `.lk-open[data-k="${k}"] > .lk-editor ${row} { margin-bottom: 0 !important; transition: none !important; }\n`;
