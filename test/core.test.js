@@ -1054,3 +1054,14 @@ test('a new page\'s likely tag is read from its name: the tag\'s own name in it,
   const named = [{ title: 'Dr. Mei Chen', tags: [2] }, { title: 'Dr. Ana Ruiz', tags: [2] }, { title: 'Acme Insurance', tags: [3] }, { title: 'Chen Holdings', tags: [3] }];
   assert.deepEqual([suggest('Hilton Hotel', tags, named), suggest('Dr. Lee', tags, named), suggest('Globe Insurance', tags, named), suggest('Chen', tags, named), suggest('Zebra crossing', tags, named), suggest('', tags, named)], [1, 2, 3, 0, 0, 0]);
 });
+
+test('naming: a page name in plain words becomes a link, carefully', () => {
+  const Sure = require('../core/sure.js'), u = n => `00000000-0000-0000-0000-00000000000${n}`;
+  const names = new Map([['wells fargo', { uuid: u(1), title: 'Wells Fargo' }], ['streamly', { uuid: u(2), title: 'Streamly' }], ['home', { uuid: u(3), title: 'home' }], ['wells fargo checking', { uuid: u(4), title: 'Wells Fargo Checking' }]]);
+  assert.deepStrictEqual(Sure.naming('paid wells fargo today', names), { words: `paid [[${u(1)}]] today`, linked: [u(1)] });
+  assert.strictEqual(Sure.naming('paid Wells Fargo Checking and Wells Fargo', names).words, `paid [[${u(4)}]] and [[${u(1)}]]`);   // the longest first
+  assert.strictEqual(Sure.naming('Streamly charged, then Streamly again', names).words, `[[${u(2)}]] charged, then Streamly again`);   // once
+  assert.strictEqual(Sure.naming('streamly went home', names), null);   // one word: only as the page writes it, with a capital
+  assert.strictEqual(Sure.naming(`see [[${u(2)}]] and Streamly, #Streamly, \`Streamly\`, https://x.com/Streamly`, names), null);   // linked already; a tag; code; an address
+  assert.strictEqual(Sure.naming('paid Wells Fargo', names, page => page === u(1)), null);   // taken away before
+});

@@ -300,6 +300,26 @@ const CHECKS = [
     const ok = !!set && list.here && /bullets? with properties ha(s|ve) no tag$/.test(list.count) && list.guess === 'Bill payment' && /holds Installment/.test(list.where) && /^On Plugin test: folded/.test(list.where) && !list.del && tagged.includes('Bill payment') && !back.here && /pages? ha(s|ve) no tag$|Every page/.test(pagesTab);
     return ok || JSON.stringify({ set, list, tagged, back, pagesTab });
   }],
+  ['the hyper key alone types [[ in a bullet and Logseq\'s list of pages opens; a page\'s name written plainly is a link once the bullet is left', async (page, frame) => {
+    const stamp = Date.now().toString(36), name = 'Quokka Bank ' + stamp, plain = 'A bullet with nothing under it';
+    const made = await page.evaluate(async name => (await window.logseq.api.create_page(name, {}, { redirect: false }))?.uuid, name); await sleep(1200);
+    await frame().evaluate(() => window.PluginDoor.read.forget?.());
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const [[bullet]] = await page.evaluate(() => window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'));
+    await page.click(`text=${plain}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' ');
+    for (const key of ['Meta', 'Control', 'Alt', 'Shift']) await page.keyboard.down(key); for (const key of ['Shift', 'Alt', 'Control', 'Meta']) await page.keyboard.up(key); await sleep(900);
+    const typed = await page.evaluate(() => document.activeElement?.value || ''), list = await page.evaluate(() => !!document.querySelector('.ui__popover-content, #ui__ac, .cp__commands-popup, [data-editor-popup-ref]'));
+    await page.keyboard.press('Escape'); await sleep(300); await page.keyboard.press('Escape'); await sleep(500);
+    await page.evaluate(([u, plain]) => window.logseq.api.update_block(u, plain), [bullet, plain]); await sleep(1200);
+    // the name, written small and plain
+    await page.click(`text=${plain}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(` paid ${name.toLowerCase()} now`, { delay: 15 }); await sleep(300); await page.keyboard.press('Escape'); await sleep(4000);
+    const kept = (await page.evaluate(u => window.logseq.api.get_block(u), bullet))?.title || '';
+    const shown = await page.evaluate(name => [...document.querySelectorAll('.page-ref, a.page-ref, [data-ref]')].some(a => a.innerText.trim() === name), name);
+    await page.evaluate(([u, plain]) => window.logseq.api.update_block(u, plain), [bullet, plain]); await sleep(800);
+    await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), name);
+    const ok = /\[\[\]?\]?$/.test(typed.trim()) && typed.includes('[[') && list && kept.toLowerCase().includes(`[[${String(made).toLowerCase()}]]`) && / paid \[\[/.test(kept) && / now$/.test(kept);
+    return ok || JSON.stringify({ typed, list, kept, made, shown });
+  }],
   ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages stand on a page of their own, where a suggested tag is one press and the line then leaves', async (page, frame, shots) => {
     const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), tag = 'Bongo ' + stamp;
     const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);

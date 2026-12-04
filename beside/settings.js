@@ -9,7 +9,7 @@ const G = window.PluginDoor, H = G.hidden;
 const GROUPS = [
   ['Finding and moving', ['search', 'todo', 'split', 'graphs', 'glide', 'keys'], 'search'],
   ['Pages and relations', ['relations', 'through', 'place', 'folded'], 'link'],
-  ['Writing', ['formalise', 'sure', 'where', 'placing', 'kind', 'propmenu', 'headings', 'dollar'], 'pencil'],
+  ['Writing', ['formalise', 'sure', 'where', 'placing', 'kind', 'propmenu', 'headings', 'dollar', 'hyper', 'names'], 'pencil'],
   ['Tags and properties', ['ontology', 'moving'], 'tag'],
   ['Deleting and graphs', ['recycle', 'backups', 'imports', 'export'], 'trash'],
   ['Appearance', ['calm', 'hidden'], 'eye'],
@@ -39,6 +39,8 @@ const SKETCH = {
   kind: () => r(dot, t('Called [[Bright Utilities]]')) + pop(r(q('“Bright Utilities” is a')), lit(t('Company')), r(t('Person')), r(t('Just a page'))),
   propmenu: () => pop(r(q('<b>From its tags</b>')), lit(t('Amount')), r(t('Due')), '<hr>', r(t('Account')), r(t('Notes'))),
   headings: () => r(k('⌘2'), q('→'), '<span class="lk-pv-t" style="font-size:1.35em;font-weight:600">A heading</span>') + r(k('⌘0'), q('→'), t('A plain bullet')),
+  hyper: () => r(k('Hyper'), q('→'), t('[['), gap, q('the list of pages opens')),
+  names: () => r(q('You write'), t('paid Wells Fargo'), q('→'), t('paid [[Wells Fargo]]')),
   dollar: () => r(q('You type'), k('$'), q('→'), t('$97.10'), gap, q('not'), '<s class="lk-pv-q">$$97.10$$</s>'),
   ontology: () => `<div class="lk-pv-two"><div>${r(dot, t('Continuant'), gap, q('37'))}${r(in1, dot, t('Entity'), gap, q('17'))}${r(in1, in1, dot, t('Person'), gap, q('2'))}</div><div>${r(dot, t('Occurent'), gap, q('14'))}${r(in1, dot, t('Bill payment'), gap, q('7'))}</div></div>`,
   moving: () => r(chip('Paid by'), q('→'), chip('Payee', ' lk-pv-on'), gap, q('12 values')) + r(btn('Look first'), btn('Move')),

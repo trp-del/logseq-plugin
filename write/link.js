@@ -1,0 +1,44 @@
+/* WRITING: links without [[ (the owner, 4 December 2026: "making the database aspect of this as smooth as possible").
+   Two parts, each with its own switch.
+   The hyper key starts a link: pressed and let go alone in a bullet, it types [[ and Logseq's list of pages opens
+   (ground/touch.js hyperLink).
+   Names become links: when you leave a bullet you wrote in, a page's name written as plain words is made a link to that page
+   (core/sure.js naming decides, carefully: two words or more whatever their capitals, one word only as the page writes it,
+   with a capital and four letters or more). Your pages only: no journal day, tag or property, nor the page the bullet is on.
+   The bullet's words are written whole, so, as for a web address (write/sure.js), only when nobody is writing in it and the
+   graph still holds what was left. Logseq's own Undo takes a link back; a link you take away is not made again in that
+   bullet (kept on this Mac, lk.names-linked). Each link made is said in the console. */
+(function () {
+const G = window.PluginDoor;
+G.part({
+  key: 'hyper', title: 'Hyper key starts a link', about: 'The hyper key (Cmd, Ctrl, Option and Shift as one key) pressed alone while writing types [[, which opens the list of pages to link.',
+  start(base) { G.touch.hyperLink(base); },
+});
+G.part({
+  key: 'names', title: 'Names become links', about: 'Writes to your graph. On leaving a bullet you wrote in, a page’s name written as plain words becomes a link to that page. Undo takes it back, and a link you take away is not made again.',
+  start(base) {
+    const busy = new Set(), written = G.touch.keptParts('lk.names-linked', 4000);
+    const pages = async () => {
+      const [all, tags, { props }] = await Promise.all([G.read.pageNames(), G.read.tags(), G.read.schema()]);
+      const not = new Set([...[...tags.values()].map(tag => String(tag.uuid).toLowerCase()), ...[...props.values()].map(prop => String(prop.uuid).toLowerCase())]), names = new Map();
+      for (const page of all) { const uuid = String(page.uuid).toLowerCase(), name = G.sure.norm(page.title); if (name && !not.has(uuid) && !names.has(name)) names.set(name, { uuid, title: page.title }); }
+      return names;
+    };
+    base.onStop(G.touch.left(async (uuid, left) => {
+      if (busy.has(uuid) || !String(left || '').trim()) return;
+      busy.add(uuid);
+      try {
+        const names = await pages();
+        const [was, kept, node] = await Promise.all([G.read.asKept(uuid, left), G.read.typed(uuid), G.read.node(uuid)]);
+        if (kept == null || was == null || String(kept).trim() !== String(was).trim() || !node) return;
+        const on = ((await G.read.where([node.id])).get(node.id) || [])[0];
+        const out = G.sure.naming(kept, names, page => page === String(on?.uuid || '').toLowerCase() || !!written.get(`${uuid}|${page}`));
+        if (!out || (await G.touch.writingIn()) === uuid) return;   // asked last, right before the write
+        await G.write.setWords(uuid, out.words);
+        for (const page of out.linked) { written.set(`${uuid}|${page}`, 1); console.info(`Logseq Plugin: a name was made a link on bullet ${uuid}: page ${page}`); }
+      } catch (error) { console.error('Logseq Plugin: a bullet’s names could not be linked', error); }
+      finally { busy.delete(uuid); }
+    }));
+  },
+});
+})();

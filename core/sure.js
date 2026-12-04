@@ -86,7 +86,47 @@ function linking({ kept, left, writing } = {}) {
 /* The pages a bullet's words link by name, as they stand in its box while it is written: [[A name]]. links(words) answers the
    names in their order, each once; a link still empty or not yet closed is none. */
 const links = words => [...new Set([...String(words == null ? '' : words).matchAll(/\[\[([^\[\]\n]+)\]\]/g)].map(found => found[1].trim()).filter(Boolean))];
-const api = { sure, addresses, linking, links };
+/* A page's name written as plain words is made a link to the page (the owner, 4 December 2026: "linked even if [[ was not
+   used because they didn't remember it existed").
+     naming(words, names, done)  answers { words, linked: [uuid] }, or null where nothing is to link
+       words  the bullet's words as the graph keeps them (a link there is [[its uuid]])
+       names  Map(a name as norm() gives it -> { uuid, title }): the pages that may be linked
+       done   uuid -> true for a page not to link in this bullet (linked there before and unlinked by the person)
+   Careful, so that ordinary words stay words: a name of two words or more is found whatever its capitals; a name of one word
+   only as the page writes it, with a capital in it and four letters or more ("Streamly", never "home" for a page Home… typed
+   small). The longest name wins where two start at one word; a page is linked once, at its first place; a page the bullet
+   links already is left alone; nothing is read inside code, a link, an address, or right after # or /. */
+const norm = name => String(name == null ? '' : name).trim().toLowerCase().replace(/\s+/g, ' ');
+const WORD = /[\p{L}\p{N}](?:[\p{L}\p{N}'’&.-]*[\p{L}\p{N}])?/gu, MOST = 6;
+function namePiece(text, names, taken, out) {
+  const words = [...text.matchAll(WORD)].map(found => ({ at: found.index, end: found.index + found[0].length }));
+  let made = '', from = 0;
+  for (let i = 0; i < words.length; i++) {
+    if (/[#\/\\@]$/.test(text.slice(0, words[i].at))) continue;
+    for (let n = Math.min(MOST, words.length - i); n >= 1; n--) {
+      const typed = text.slice(words[i].at, words[i + n - 1].end);
+      if (typed.includes('\n')) continue;
+      const page = names.get(norm(typed));
+      if (!page || taken.has(page.uuid)) continue;
+      if (n === 1 && !(typed === String(page.title).trim() && typed.length >= 4 && /\p{Lu}/u.test(typed))) continue;
+      made += text.slice(from, words[i].at) + `[[${page.uuid}]]`; from = words[i + n - 1].end;
+      taken.add(page.uuid); out.push(page.uuid); i += n - 1;
+      break;
+    }
+  }
+  return made + text.slice(from);
+}
+function naming(words, names, done) {
+  const text = String(words == null ? '' : words), linked = [], taken = new Set();
+  if (!names || !names.size || !text.trim()) return null;
+  for (const found of text.matchAll(/\[\[([0-9a-f-]{36})\]\]/gi)) taken.add(found[1].toLowerCase());
+  for (const page of names.values()) if (done && done(page.uuid)) taken.add(page.uuid);
+  let out = '', at = 0;
+  for (const kept of text.matchAll(KEPT)) { out += namePiece(text.slice(at, kept.index), names, taken, linked) + kept[0]; at = kept.index + kept[0].length; }
+  out += namePiece(text.slice(at), names, taken, linked);
+  return linked.length ? { words: out, linked } : null;
+}
+const api = { sure, addresses, linking, links, naming, norm };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).sure = api;
 })(typeof window !== 'undefined' ? window : globalThis);

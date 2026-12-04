@@ -1457,3 +1457,17 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   what it says comes in softly. Its × to put it away is gone with the movement it caused.
 - **A property is taken off a tag only at a second press.** The × at a line's end now opens two lines, *Take … off …*
   and *Keep it*; a slip of the pointer takes nothing off. The Undo arrow and the line in History stay as they were.
+
+### Added in 0.33.0
+
+- **The hyper key starts a link.** Hyper (Cmd, Ctrl, Option and Shift as one key) pressed and let go alone while writing
+  in a bullet types `[[`, and Logseq's list of pages opens. Held with another key (a shortcut of your own) it does
+  nothing. Setting: *Hyper key starts a link*.
+- **Names become links.** When you leave a bullet you wrote in, a page's name written as plain words becomes a link to
+  that page, with no `[[`. Carefully: a name of two words or more is found whatever its capitals ("paid wells fargo");
+  a name of one word only as the page writes it, with a capital and four letters or more ("Streamly"). Your pages
+  only (no journal day, tag or property, nor the page the bullet is on); the longest name wins; a page is linked once
+  in a bullet; nothing inside code, a link, an address or after #. Logseq's Undo takes a link back, and a link you
+  take away is not made again in that bullet. Setting: *Names become links* (on; it writes to your graph).
+- Fixed: Logseq's question with *Don't remind me again* (deleting a property from a node) has the tick box on a line of
+  its own with room under it, where the plugin's styling had it against the first button.

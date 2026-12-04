@@ -81,6 +81,7 @@
      touch.notices({ stay }) -> off()   each of Logseq's notices closed after stay ms, held while pointed at
      touch.icon(id), touch.statusIcon(icon)   one of Logseq's own icons as markup
      touch.nativeSideSearch(words)  Logseq's own search as a section of the right sidebar; answers whether it came
+     touch.hyperLink(base)     the hyper key pressed alone in a bullet types [[
      touch.singleDollar(base)  a $ typed in a bullet stays one $ (Logseq puts $$); gives back what stops it
      touch.bulletSpots(uuids) bullets on screen by uuid, not being written in: { uuid, at, put(el) }, as foldedSpots
      touch.bulletBox(uuid)    where a bullet's own line stands on screen ({ left, right, top, bottom }), null where it is not
@@ -2114,6 +2115,26 @@ function foldedSpots() {
    (read in its own code, frontend/handler/editor.cljs, keydown-not-matched-handler: (= "$" key) inserts "$$"), so an amount
    typed as $97.10 opened maths to the line's end (the owner, 2 December 2026). The $ is put in as typed, through the editor's
    own insert, so Logseq hears it as typing and its Undo takes it back; with words selected Logseq's own wrapping stays. */
+/* The hyper key (Cmd, Ctrl, Option and Shift as one key, as a Caps Lock set to be one sends them) pressed and let go alone,
+   in a bullet being written: [[ is typed there, through the editor's own insert, so Logseq opens its list of pages as it does
+   for [[ typed by hand (the owner, 4 December 2026). With another key (a shortcut of the person's own) it does nothing. */
+function hyperLink(base) {
+  const MOD = /^(Meta|Control|Alt|AltGraph|Shift|OS|Hyper|Super|CapsLock)$/, all = event => event.metaKey && event.ctrlKey && event.altKey && event.shiftKey;
+  let armed = 0;
+  base.listen(host(), 'keydown', event => { if (!MOD.test(event.key)) armed = 0; else if (all(event) && !armed) armed = Date.now(); }, true);
+  base.listen(host(), 'keyup', event => {
+    if (!armed || !MOD.test(event.key)) return;
+    const held = Date.now() - armed; armed = 0;
+    const box = host().activeElement;
+    if (held > 1500 || !box || box.tagName !== 'TEXTAREA' || !/^edit-block/.test(box.id || '')) return;
+    const win = () => host().defaultView;
+    for (const key of ['[', '[']) {   // typed as two keys, so Logseq pairs them and opens its list
+      const down = new (win().KeyboardEvent)('keydown', { key, code: 'BracketLeft', bubbles: true, cancelable: true });
+      if (box.dispatchEvent(down)) host().execCommand('insertText', false, key);
+      box.dispatchEvent(new (win().KeyboardEvent)('keyup', { key, code: 'BracketLeft', bubbles: true }));
+    }
+  }, true);
+}
 function singleDollar(base) {
   return base.listen(host(), 'keydown', event => {
     if (event.key !== '$' || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
@@ -2853,6 +2874,9 @@ ${TOAST} .ui__toast-close svg { width: 14px; height: 14px; }`,
 .ui__alert-dialog-main-content p { margin: 0 0 8px !important; }
 .ui__alert-dialog-footer { display: block !important; }
 .ui__alert-dialog-footer > span:first-child:empty { display: none !important; }
+.ui__alert-dialog-footer > span:first-child:not(:empty) { display: flex !important; justify-content: center !important; padding: 2px 0 12px !important; }   /* "Don't remind me again": a line of its own with room under it, where it stood against the first button (the owner's picture, 4 December 2026) */
+.ui__alert-dialog-footer > span:first-child:not(:empty) label { gap: 6px !important; font-size: var(--lk-small) !important; cursor: pointer; }
+.ui__alert-dialog-main-content { margin-bottom: 6px !important; }
 .ui__alert-dialog-footer > span:last-child { display: flex !important; flex-direction: column-reverse !important; gap: 6px !important; width: 100% !important; }
 .ui__alert-dialog-footer .ui__button { width: 100% !important; height: 28px !important; border-radius: 7px !important; border: 0 !important; font-size: var(--lk-small) !important; font-weight: 500 !important; box-shadow: none !important; }
 .ui__alert-dialog-footer .ui__button.as-outline { background: var(--lk-wash) !important; color: var(--lk-text) !important; }
@@ -3395,5 +3419,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
