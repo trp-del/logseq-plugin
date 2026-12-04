@@ -217,6 +217,19 @@ const CHECKS = [
       && list && /no tag$/.test(list.groups[0] || '') && found.lit === name && tags && tags.find === 'Set Tags' && tagged.includes(tag) && back && /no tag$/.test(back.groups[0] || '') && !back.lines.includes(name);
     return ok || JSON.stringify({ chosen, many: many && many.find, put, ticked: ticked && ticked.on, off, asked: asked && { groups: asked.groups, first: asked.first, lit: asked.lit }, list: list && list.groups, found: found && found.lit, tags: tags && tags.find, tagged, back: back && back.groups });
   }],
+  ['a right-click on a page’s tag path lists the tags to change it to, and words no tag has make a tag that takes its place', async (page, frame) => {
+    const stamp = Date.now().toString(36), name = 'Eland page ' + stamp, tag = 'Kudu ' + stamp;
+    const made = await page.evaluate(async name => (await window.logseq.api.create_page(name, {}, { redirect: false }))?.uuid, name); await sleep(1000);
+    const old = await frame().evaluate(async uuid => { const G = window.PluginDoor; G.read.forget(); const first = [...(await G.read.tags()).values()].find(tag => !tag.parents.length); await G.write.tag(uuid, first.uuid); return first.title; }, made); await sleep(1000);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), name); await sleep(3000);
+    await page.click('.lk-place .lk-path', { button: 'right' }); await sleep(1200);
+    const find = await page.evaluate(() => document.querySelector('.lk-menu .lk-menu-find')?.placeholder || '');
+    await page.keyboard.type(tag, { delay: 30 }); await sleep(400); const offered = await page.evaluate(() => [...document.querySelectorAll('.lk-menu .lk-item')].filter(r => !r.hidden).map(r => r.innerText.trim()));
+    await page.keyboard.press('Enter'); await sleep(3500);
+    const now = await page.evaluate(async name => JSON.stringify((await window.logseq.api.datascript_query(`[:find ?t :where [?p :block/title "${name}"] [?p :block/tags ?c] [?c :block/title ?t]]`)).flat().filter(t => t !== 'Page')), name);
+    await page.keyboard.press('Escape'); await page.evaluate(async names => { for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [name, tag]);
+    return (find === 'Change tag' && offered.length === 1 && offered[0] === `New tag: ${tag}` && now === JSON.stringify([tag])) || JSON.stringify({ old, find, offered, now });
+  }],
   ['the quick Search shows once drawn and keeps its height while words are typed, so its bottom does not jump', async page => {
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000); await page.keyboard.press('Escape');
     await page.keyboard.press('Control+k');

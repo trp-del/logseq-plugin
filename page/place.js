@@ -66,15 +66,16 @@ G.part({
       if (!node) return;
       const [all, own] = await Promise.all([G.read.tags(), G.read.tagsOf(node.id)]), was = all.get(id);
       if (!was) return;
-      const swap = async to => {
-        let steps = 0;
+      const swap = async (to, steps = 0) => {   // steps: what Undo already has to take back (a tag just made)
         try {
           if (!own.includes(to.id)) { await G.write.tag(uuid, to.uuid); steps++; }
           await G.write.untag(uuid, was.uuid); steps++;
         } catch (error) { G.write.refused('The tag could not be changed', error, steps ? 'What was already written stays: the Undo arrow takes it back.' : 'The page keeps its tags as they stand: try again.'); }
         if (steps) G.undo.mark(uuid, steps);
       };
-      G.menu(event, G.tags.tree(all).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag', on: tag.id === id, take: () => { if (tag.id !== id) swap(tag); } })), { find: 'Change tag' });
+      G.menu(event, G.tags.tree(all).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag', on: tag.id === id, take: () => { if (tag.id !== id) swap(tag); } })), { find: 'Change tag',
+        // words no tag has make one, which takes the old tag's place, as the list under Tags… does
+        make: words => ({ word: `New tag: ${words}`, take: () => G.write.newTag(words).then(made => swap({ uuid: made }, 1), error => G.write.refused(`The tag “${words}” could not be made`, error, 'The page keeps its tags as they stand: try again.')) }) });
     };
     const heads = new Set();
     const pass = () => {
