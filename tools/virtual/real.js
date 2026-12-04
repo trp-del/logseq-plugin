@@ -130,8 +130,8 @@ const CHECKS = [
     const parent = await q(`[:find ?pt :where [?c :block/title "${tag}"] [?c :logseq.property.class/extends ?p] [?p :block/title ?pt]]`);
     await page.keyboard.press('Escape'); await sleep(300);
     await page.evaluate(async ([n, t]) => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, 'A bullet with nothing under it'); await window.logseq.api.delete_page(n).catch(() => {}); await window.logseq.api.delete_page(t).catch(() => {}); }, [name, tag]);
-    const ok = opened && /What is it/.test(opened.head) && offered && offered.typed === tag && offered.lines.length === 1 && offered.lit === `New tag: ${tag}` && !words.includes(tag)
-      && /logseq\.class\/Tag/.test(isTag) && tagged.includes(tag) && asks && asks.head === `${tag} is a new tag. Put it under:` && !!under && parent.includes(under);
+    const ok = opened && opened.head.startsWith(name) && /New page/.test(opened.head) && offered && offered.typed === tag && offered.lines.length === 1 && offered.lit === `New tag: ${tag}` && !words.includes(tag)
+      && /logseq\.class\/Tag/.test(isTag) && tagged.includes(tag) && asks && asks.head.startsWith(tag) && /New tag/.test(asks.head) && !!under && parent.includes(under);
     return ok || JSON.stringify({ opened: opened && opened.head, offered, words, isTag, tagged, asks: asks && asks.head, under, parent });
   }],
   ['in the lists asked in while writing: Left goes to the tag a tag sits under, "tag/words" makes a tag under that tag, and the list a new tag is put under makes the tag it lacks', async page => {
@@ -161,7 +161,7 @@ const CHECKS = [
     await page.evaluate(async names => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, 'A bullet with nothing under it'); for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [name, name + ' b', tag, top, over]);
     const ok = walked && walked.depth > 0 && up.depth === walked.depth - 1 && up.lit !== walked.lit
       && /^\/ for a new tag under Continuant/.test(hint.note) && offered.lit === `New tag: ${tag} under Continuant` && under.includes('Continuant') && tagged.includes(tag) && !asked
-      && asks && asks.head === `${top} is a new tag. Put it under:` && lacks.lit === `New tag: ${over}` && put.includes(over) && next && next.head === `${over} is a new tag. Put it under:`;
+      && asks && asks.head.startsWith(top) && /New tag/.test(asks.head) && lacks.lit === `New tag: ${over}` && put.includes(over) && next && next.head.startsWith(over) && /New tag/.test(next.head);
     return ok || JSON.stringify({ walked, up, hint, offered, under, tagged, asked, asks: asks && asks.head, lacks, put, next: next && next.head });
   }],
   ['a list of tags finds a tag by its words’ first letters and through one slip, and the tags last taken stand first, in the list on # too', async page => {

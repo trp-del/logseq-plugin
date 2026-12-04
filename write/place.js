@@ -17,7 +17,8 @@ async function offer(box, head, skip, take, done, failed, fresh, likely = 0) {
     take: () => { G.recent.note(tag.title); return take(tag).then(() => G.say(done(tag))).catch(error => G.write.refused(failed(tag), error, 'Try again, or do it in Ontology.')); } });
   const byName = new Map([...tags.values()].map(tag => [tag.title, tag])), last = G.recent.list().map(name => byName.get(name)).filter(Boolean).slice(0, 5);
   const guess = tags.get(likely);   // the tag its name suggests, first; never lit unasked, so Enter still writes on
-  close = G.menu(box, [{ group: head }, ...(guess ? [{ group: 'Suggested' }, line(guess, 0, { recent: true }), { gap: true }] : []), ...(last.filter(tag => tag !== guess).length ? [{ group: 'Recent' }, ...last.filter(tag => tag !== guess).map(tag => line(tag, 0, { recent: true })), { gap: true }] : []), ...G.tags.tree(tags).map(({ tag, depth }) => line(tag, depth))], { quiet: true, narrow: true,
+  // The head: what was made, by its name, and under it what the list is for.
+  close = G.menu(box, [{ group: head.name, note: head.note }, ...(guess ? [{ group: 'Suggested' }, line(guess, 0, { recent: true }), { gap: true }] : []), ...(last.filter(tag => tag !== guess).length ? [{ group: 'Recent' }, ...last.filter(tag => tag !== guess).map(tag => line(tag, 0, { recent: true })), { gap: true }] : []), ...G.tags.tree(tags).map(({ tag, depth }) => line(tag, depth))], { quiet: true, narrow: true,
     // words that name no tag make one; "tag/words" makes it under that tag (the menu hands the tag's line)
     ...(fresh ? { make: (words, under) => ({ word: under ? `New tag: ${words} under ${under.tag.title}` : `New tag: ${words}`, take: () => fresh(words, under?.tag).then(() => G.say(done({ title: words }))).catch(error => G.write.refused(error?.left ? failed({ title: words }) : `The tag “${words}” could not be made`, error, 'Try again, or do it in Ontology.')) }) } : {}) });   // letters typed narrow it (the owner, 2 December 2026); a space or a mark writes on
 }
@@ -25,7 +26,7 @@ async function offer(box, head, skip, take, done, failed, fresh, likely = 0) {
 async function placeNew(box, uuid) {
   G.read.forget();
   const made = [...(await G.read.tags()).values()].find(tag => tag.uuid === uuid);
-  if (made) await offer(box, `${made.title} is a new tag. Put it under:`, made.id, tag => G.write.placeTag(made.uuid, tag.uuid), tag => `${made.title} is now under ${tag.title}`, tag => `${made.title} could not be put under ${tag.title}`, placer(box, made));
+  if (made) await offer(box, { name: made.title, note: 'New tag. Choose the tag it goes under, or keep writing.' }, made.id, tag => G.write.placeTag(made.uuid, tag.uuid), tag => `${made.title} is now under ${tag.title}`, tag => `${made.title} could not be put under ${tag.title}`, placer(box, made));
 }
 // A tag to put the new one under that does not stand yet is made there, the new one put under it; made at the top, it asks in its turn.
 const placer = (box, made) => async (words, under) => {
@@ -67,7 +68,7 @@ G.part({
       if (!alive || fresh.length !== 1 || !box) return;
       G.read.forget();
       const made = (await G.read.tags()).get(fresh[0]);
-      if (made) await offer(box, `${made.title} is a new tag. Put it under:`, made.id, tag => G.write.placeTag(made.uuid, tag.uuid), tag => `${made.title} is now under ${tag.title}`, tag => `${made.title} could not be put under ${tag.title}`, placer(box, made));
+      if (made) await offer(box, { name: made.title, note: 'New tag. Choose the tag it goes under, or keep writing.' }, made.id, tag => G.write.placeTag(made.uuid, tag.uuid), tag => `${made.title} is now under ${tag.title}`, tag => `${made.title} could not be put under ${tag.title}`, placer(box, made));
     };
     base.listen(G.host(), 'input', () => { if (hash || !HASH.test(G.touch.writing()?.value || '')) return; hash = true; turn(async () => { known = await G.read.tagIds(); }); }, true);
     base.onStop(G.touch.changed(() => turn(look), true));
@@ -98,7 +99,7 @@ G.part({
       if (!alive || pages.length !== 1 || G.touch.writing() !== box) return;
       const made = pages[0], likely = await likelyTag(made.title).catch(() => 0);
       if (!alive || G.touch.writing() !== box) return;
-      await offer(box, `${made.title} is a new page. What is it?`, 0, tag => G.write.tag(made.uuid, tag.uuid), tag => `${made.title} is tagged ${tag.title}`, tag => `${made.title} could not be tagged ${tag.title}`,
+      await offer(box, { name: made.title, note: 'New page. Choose its tag, or keep writing.' }, 0, tag => G.write.tag(made.uuid, tag.uuid), tag => `${made.title} is tagged ${tag.title}`, tag => `${made.title} could not be tagged ${tag.title}`,
         // words that name no tag make one, at the top as Logseq's own "New tag" does, and the page is of it (the owner, 3 December 2026)
         async (words, under) => {
           const tag = await newUnder(words, under);

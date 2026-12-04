@@ -53,6 +53,7 @@
    place (opts.swap: it stands at once, with no fade) or lets it go. Enter is the bullet's until the opener calls fresh() on what
    G.menu gave back: the lines are then those of the words as they stand.
    opts.make(words) with opts.narrow answers a last line for words that name no line, as with opts.find.
+   item.group with item.note: a list's head, the name of what it asks about and under it what the list is for.
    item.recent: a tag last taken, shown again at the list's head (G.recent); words typed leave these out.
    opts.hit: words typed elsewhere that found the lines (in a bullet, after "#"): their letters are marked as in Search.
    opts.quiet: a list offered while a bullet is being written, as Logseq offers its own: the keys stay in the bullet, nothing is
@@ -96,7 +97,7 @@ function make(at, items, opts, parent) {
   const menu = doc.createElement('div'); menu.className = 'lk-menu' + (opts.keys ? ' lk-' + opts.keys : '') + (opts.swap ? ' lk-swapped' : ''); menu.setAttribute('role', 'menu');
   const tree = items.some(item => item.depth != null);   // tags as an outline: each a bullet, a line down from it along the tags under it
   if (tree) menu.classList.add('lk-menu-tree');
-  menu.innerHTML = (opts.find ? `<input class="lk-menu-find" type="text" placeholder="${G.esc(opts.find === true ? 'Find' : opts.find)}" aria-label="${G.esc(opts.find === true ? 'Find' : opts.find)}" spellcheck="false" autocomplete="off">` : '') + '<div class="lk-menu-list">' + items.map((item, i) => item.gap ? '<div class="lk-gap"></div>' : item.group ? `<div class="lk-group">${G.esc(item.group)}</div>`
+  menu.innerHTML = (opts.find ? `<input class="lk-menu-find" type="text" placeholder="${G.esc(opts.find === true ? 'Find' : opts.find)}" aria-label="${G.esc(opts.find === true ? 'Find' : opts.find)}" spellcheck="false" autocomplete="off">` : '') + '<div class="lk-menu-list">' + items.map((item, i) => item.gap ? '<div class="lk-gap"></div>' : item.group ? (item.note ? `<div class="lk-group lk-head"><span class="lk-head-name">${G.esc(item.group)}</span><span class="lk-head-note">${G.esc(item.note)}</span></div>` : `<div class="lk-group">${G.esc(item.group)}</div>`)
     : `<button type="button" class="lk-item${item.sub ? ' lk-has-sub' : ''}${item.on ? ' on' : ''}${item.goes ? ' lk-goes' : ''}${item.path ? ' lk-path' : ''}${item.recent ? ' lk-recent' : ''}" role="menuitem" data-i="${i}" data-also="${G.esc(item.also || '')}" data-face="${item.face || ''}" style="${tree ? `padding-left: ${(item.depth || 0) * STEP}px; ` : ''}--lk-d: ${item.depth || 0}"${opts.quiet ? ' tabindex="-1"' : ''}><span class="lk-item-icon">${item.icon || ''}</span>${tree ? `${G.outline.ARROW}<span class="lk-item-bul" aria-hidden="true"></span>` : ''}<span class="lk-item-word">${G.esc(item.word)}</span>${item.value && !item.sub ? `<span class="lk-item-value">${G.esc(item.value)}</span>` : ''}${item.on ? `<span class="lk-item-on">${G.touch.icon('check', 14)}</span>` : ''}${item.sub ? `<span class="lk-item-sub">${G.touch.icon('chevron-right', 14)}</span>` : ''}</button>`).join('') + '</div>';
   doc.body.appendChild(menu);
   const list = menu.querySelector(':scope > .lk-menu-list');   // the lines scroll here, under the line to type in and above the last line, which stay put on the menu's own glass
@@ -487,6 +488,11 @@ G.menu.CSS = `
 .lk-menu .lk-menu-typed:not([hidden]) + .lk-menu-list { padding-top: 0; }
 @keyframes lk-caret { 50% { opacity: 0; } }
 .lk-menu.lk-swapped { animation: none; }   /* a list put in another's place as its words are typed stands at once: fading in at each letter was a flash */
+/* A list's head, where it asks about something just made: its name as a line of the list, in full ink; under it, small and
+   quiet, what the list is for; then a rule, as under the letters typed (the owner, 4 December 2026: one bold small line read awkwardly). */
+.lk-menu .lk-group.lk-head { display: flex; flex-direction: column; gap: 1px; margin: 0 4px 5px -4px; padding: 5px 9px 8px; border-bottom: 1px solid var(--lk-hair); }
+.lk-menu .lk-head-name { font-size: var(--lk-line-size); line-height: var(--lk-line-lead); font-weight: 600; color: var(--lk-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-menu .lk-head-note { font-size: var(--lk-small); font-weight: 400; color: var(--lk-off); }
 .lk-menu .lk-group { padding: 4px 9px 2px; font-size: var(--lk-small); font-weight: 600; color: var(--lk-quiet); }   /* a group's name: the one form (13px, semibold, quiet) as Todo's and Search's (the owner, 2 December 2026) */
 @keyframes lk-menu-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .lk-menu { animation: none; } }
