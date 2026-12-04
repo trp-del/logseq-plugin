@@ -252,7 +252,12 @@ G.write = {
       for (const [u] of holders) { await did(logseq.Editor.removeBlockProperty(String(u), own)); steps++; }
       // A tag that will not let it go (one of Logseq's own) loses it with the page all the same, and Undo does not put it back there.
       for (const [t, u] of tags) { try { await G.write.tagProperties(String(u), gives.filter(([one, o]) => one === t && o !== id).map(([, o]) => o)); } catch (error) { console.warn('Logseq Plugin: a tag kept a property being deleted', error); continue; } await did(Promise.resolve()); steps++; }
+      /* A property hidden while empty is not deleted by Logseq, which says nothing of it (seen in 2.0.3 and 2.0.4, 5 December
+         2026: the plugin said it was deleted, and it stood). It is shown again first, then deleted; Undo brings it back hidden. */
+      const [[hid] = []] = await G.read.q(`[:find ?v :where [?p :block/uuid #uuid "${at}"] [?p :logseq.property/hide? ?v]]`);
+      if (hid === true) { await did(logseq.Editor.removeBlockProperty(at, 'logseq.property/hide?')); steps++; }
       await did(logseq.Editor.deletePage(at)); steps++;
+      if ((await G.read.q(`[:find ?p :where [?p :block/uuid #uuid "${at}"] [?p :db/ident _] (not [?p :logseq.property/deleted-at])]`)).length) throw no('Logseq did not delete the property', 'It stands as it was.');
       return steps;
     });
   },

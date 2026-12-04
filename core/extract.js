@@ -151,11 +151,12 @@ function extract(facts) {
   const today = (facts && (facts.day || facts.today)) || Days.number(new Date()), torn = new Set();
   const text = blank(raw), open = props.filter(prop => !held.has(prop.ident)), out = [], taken = new Set(), used = [];
   const free = (at, end) => !used.some(u => at < u.end && u.at < end);
+  const cues = (facts?.cueRows || []).length ? learnCues(facts.cueRows, today) : null;   // learned from earlier notes
   const give = (prop, got, how) => {
     if (taken.has(prop.ident) && !prop.many) return;
     if (got.at != null) { if (!free(got.at, got.end)) return; used.push(got); }
     taken.add(prop.ident);
-    out.push({ ident: prop.ident, value: got.value, label: got.label, how, at: got.at, end: got.end, level: how === 'last' ? 'last' : 'likely', auto: how !== 'last' && how !== 'meaning' && !got.spelled && !got.bare, ...(got.sensitive ? { sensitive: true } : {}), ...(got.spelled ? { spelled: got.spelled } : {}), ...(got.rests ? { rests: got.rests } : {}) });
+    out.push({ ident: prop.ident, value: got.value, label: got.label, how, at: got.at, end: got.end, level: how === 'last' ? 'last' : 'likely', auto: how !== 'last' && how !== 'meaning' && !got.spelled && !got.bare && !(how === 'habit' && !got.sure), ...(got.times ? { times: got.times } : {}), ...(got.sensitive ? { sensitive: true } : {}), ...(got.spelled ? { spelled: got.spelled } : {}), ...(got.rests ? { rests: got.rests } : {}) });
   };
   // What is said with the property's own name and a colon first: nothing is surer.
   { const can = open.filter(p => (p.type === 'default' || p.type === 'number') && !choices.has(p.ident)); for (const prop of can) { const got = labelled(text, prop, props.filter(p => p !== prop)); if (got) give(prop, got, 'label'); } }
@@ -164,8 +165,8 @@ function extract(facts) {
   const email = EMAIL.exec(text);
   if (email) for (const prop of open.filter(p => p.type === 'node' && (p.range || []).length && /e-?mail/i.test(p.title))) give(prop, { value: email[0], at: email.index, end: email.index + email[0].length, label: email[0], sensitive: true }, 'email');
   const amounts = money(text);   // several amounts and nothing saying which is which ("$60 + $5"): none is offered
-  for (const got of amounts) { const can = open.filter(p => p.type === 'number' && !taken.has(p.ident)), prop = amounts.length > 1 ? (can.filter(p => named(text, got.at, p)).length === 1 ? can.find(p => named(text, got.at, p)) : null) : pick(text, got.at, can); if (prop) give(prop, got, 'money'); else for (const p of can) torn.add(p.ident); }
-  for (const got of dates(text, today)) { const prop = pick(text, got.at, open.filter(p => p.type === 'date' && !taken.has(p.ident))); if (prop) give(prop, got, 'date'); }
+  for (const got of amounts) { const can = open.filter(p => p.type === 'number' && !taken.has(p.ident)), prop = amounts.length > 1 ? (can.filter(p => named(text, got.at, p)).length === 1 ? can.find(p => named(text, got.at, p)) : byCue(text, got.at, can, cues)) : (pick(text, got.at, can) || byCue(text, got.at, can, cues)); if (prop) give(prop, got, 'money'); else for (const p of can) torn.add(p.ident); }
+  for (const got of dates(text, today)) { const can = open.filter(p => p.type === 'date' && !taken.has(p.ident)), prop = pick(text, got.at, can) || byCue(text, got.at, can, cues); if (prop) give(prop, got, 'date'); }
   for (const prop of open.filter(p => p.type === 'checkbox')) { const got = cue(text, prop); if (got) give(prop, got, 'cue'); }
   for (const prop of open.filter(p => choices.has(p.ident))) { const got = choice(text, choices.get(prop.ident)); if (got?.torn) torn.add(prop.ident); else if (got) give(prop, got, 'choice'); }
   // A plain name: only into a property whose range is narrowed, and only where it fits one empty property alone.
@@ -175,6 +176,19 @@ function extract(facts) {
     const prop = pick(text, got.at, where);
     if (prop) give(prop, { ...got, value: got.node.id, ...(got.spelled ? { spelled: got.spelled } : {}) }, 'name');
   }
+  /* Where it went before (learned from earlier notes): a node the words link, held before under one of the empty properties
+     that can take it and under no other of them half as often, is offered for that one. This reaches a property that takes any
+     node (no kind of node is said for it), which no other rule reads, and says which of two properties of one kind a node is
+     for. Filled as the bullet is left only on a clean habit (three times at least, never under another of them); else it waits. */
+  { const went = facts?.went || new Map(), holds = facts?.holds || new Set();
+    for (const node of facts?.linked || []) {
+      const by = went.get(node.id);
+      if (!by || holds.has(node.id) || out.some(v => v.value === node.id)) continue;
+      const can = open.filter(p => p.type === 'node' && !(taken.has(p.ident) && !p.many) && (!(p.range || []).length || fits(node, p)));
+      const n = can.map(p => by.get(p.ident) || 0), top = Math.max(0, ...n);
+      if (top < 1 || n.filter(x => x * 2 > top).length !== 1) continue;
+      give(can[n.indexOf(top)], { value: node.id, label: node.name, times: top, sure: top >= 3 && n.filter(x => x > 0).length === 1 }, 'habit');
+    } }
   // By meaning: what the words left unused, weighed against the pages a narrowed range holds and the set choices, by their names,
   // descriptions and earlier bullets (core/meaning.js). Only where one stands clearly above the others; never filled unasked.
   const reading = open.filter(p => !(taken.has(p.ident) && !p.many) && !torn.has(p.ident) && ((p.type === 'node' && (p.range || []).length) || choices.has(p.ident)));
@@ -189,6 +203,34 @@ function extract(facts) {
   for (const prop of open) if (!taken.has(prop.ident) && !torn.has(prop.ident) && prop.type !== 'number' && last.has(prop.ident)) give(prop, last.get(prop.ident), 'last');
   return out;
 }
+/* Learned from the notes written before: which word stands before the value of which property. learnCues(rows, today), rows
+   as ground/read.js habits gives them ([{ ident, type, text, value, day }]: an earlier node's words and what it held), answers
+   ident -> Map(word -> times): "for" before a Refund, "fee" before a Fee. byCue then says which of several empty properties
+   of one kind a value is for, where the word before it has stood before one of them twice at least and three times as often
+   as before any other. */
+const SKIP = new Set(['of', 'the', 'a', 'an', 'was', 'is', 'were', 'about', 'around', 'only', 'just', 'usd']);
+function before(text, at) {
+  const words = low(text.slice(Math.max(0, at - 40), at)).match(/[a-zÀ-￿][a-zÀ-￿'-]*/g) || [];
+  for (let i = words.length - 1; i >= 0 && i >= words.length - 3; i--) if (!SKIP.has(words[i])) return words[i];
+  return '';
+}
+function learnCues(rows, today) {
+  const out = new Map();
+  for (const row of rows || []) {
+    const text = blank(row.text), got = (row.type === 'number' ? money(text) : dates(text, row.day || today)).find(one => one.value === row.value);
+    const word = got ? before(text, got.at) : '';
+    if (!word) continue;
+    const by = out.get(row.ident) || out.set(row.ident, new Map()).get(row.ident);
+    by.set(word, (by.get(word) || 0) + 1);
+  }
+  return out;
+}
+function byCue(text, at, open, cues) {
+  const word = cues && open.length > 1 ? before(text, at) : '';
+  if (!word) return null;
+  const n = open.map(prop => cues.get(prop.ident)?.get(word) || 0), top = Math.max(...n);
+  return top >= 2 && n.filter(x => x * 3 > top).length === 1 ? open[n.indexOf(top)] : null;
+}
 /* The tag a bullet with no tag reads like, from what its words would fill: kind(facts) answers { tag, score } or null.
      facts.text      the bullet's words
      facts.linked    the nodes its words link: [{ id, tags: [tag id] }]
@@ -197,18 +239,27 @@ function extract(facts) {
    and has a linked node of the kind it must have counts 2, an amount with a number property 1, "Name: value" for a property
    by that name 2; each counts 1 more where the tag itself gives the property (so the tag that gives it stands over the tags
    under it, which only get it). A tag is answered only where it counts 3 at least (an amount alone never says a kind) and
-   stands alone at the top: two tags that fit the same are no answer. Never written by itself: it is offered. */
+   stands alone at the top: two tags that fit the same are no answer. Never written by itself: it is offered.
+     facts.seen, facts.plain, facts.linkedBy   what the notes written before say (ground/read.js kindSeen, linkedBy), counted
+   in as said below; the answer's words are the words of the bullet that told the tag. */
+const INDEX = new WeakMap();   // the words of earlier notes, counted once for each reading of them
+function wordsBy(seen, plain) {
+  if (INDEX.has(seen)) return INDEX.get(seen);
+  const by = new Map(), sizes = new Map(), count = (text, tag) => { for (const stem of new Set(M.terms(blank(text)).map(t => t.stem))) { const at = by.get(stem) || by.set(stem, { tags: new Map(), plain: 0 }).get(stem); if (tag == null) at.plain++; else at.tags.set(tag, (at.tags.get(tag) || 0) + 1); } };
+  for (const [tag, texts] of seen) { sizes.set(tag, texts.length); for (const text of texts) count(text, tag); }
+  for (const text of plain || []) count(text, null);
+  const index = { by, sizes }; INDEX.set(seen, index); return index;
+}
 function kind(facts) {
-  const { text = '', linked = [], tagIndex = new Map(), props = new Map(), byTag = new Map() } = facts || {};
-  const up = id => { const seen = new Set([id]), go = at => { for (const parent of tagIndex.get(at)?.parents || []) if (!seen.has(parent)) { seen.add(parent); go(parent); } }; go(id); return seen; };
+  const { text = '', linked = [], tagIndex = new Map(), props = new Map(), byTag = new Map(), seen = null, plain = [], linkedBy = new Map() } = facts || {};
+  const up = id => { const got = new Set([id]), go = at => { for (const parent of tagIndex.get(at)?.parents || []) if (!got.has(parent)) { got.add(parent); go(parent); } }; go(id); return got; };
   const nodes = linked.map(one => ({ id: one.id, kinds: new Set((one.tags || []).flatMap(tag => [...up(tag)])) }));
   const amount = money(String(text)).length > 0;
-  const plain = String(text).replace(/\[\[[^\]]*\]\]/g, ' ');
-  const says = prop => { const at = plain.toLowerCase().indexOf(String(prop.title).toLowerCase() + ':'); return !!prop.title && at >= 0 && (at === 0 || /[\s,;(]/.test(plain[at - 1])) && /\S/.test(plain.slice(at + prop.title.length + 1)); };
-  const scores = [];
+  const bare = String(text).replace(/\[\[[^\]]*\]\]/g, ' ');
+  const says = prop => { const at = bare.toLowerCase().indexOf(String(prop.title).toLowerCase() + ':'); return !!prop.title && at >= 0 && (at === 0 || /[\s,;(]/.test(bare[at - 1])) && /\S/.test(bare.slice(at + prop.title.length + 1)); };
+  const total = new Map(), why = new Map(), add = (tag, n, word) => { total.set(tag, (total.get(tag) || 0) + n); if (word) (why.get(tag) || why.set(tag, []).get(tag)).push(word); };
   for (const tag of tagIndex.values()) {
     const own = new Set(byTag.get(tag.id) || []), reach = [...new Set([...up(tag.id)].flatMap(id => byTag.get(id) || []))].map(ident => props.get(ident)).filter(Boolean);
-    if (!reach.length) continue;
     let score = 0, moneyed = false; const used = new Set();
     for (const prop of reach.sort((a, b) => Number(own.has(b.ident)) - Number(own.has(a.ident)))) {
       const mine = own.has(prop.ident) ? 1 : 0;
@@ -216,12 +267,30 @@ function kind(facts) {
       if (prop.type === 'node' && (prop.range || []).length) { const fit = nodes.find(node => !used.has(node.id) && prop.range.some(id => node.kinds.has(id))); if (fit) { used.add(fit.id); score += 2 + mine; } }
       else if (prop.type === 'number' && amount && !moneyed) { moneyed = true; score += 1 + mine; }
     }
-    if (score >= 3) scores.push({ tag: tag.id, score });
+    if (score) add(tag.id, score);
   }
-  scores.sort((a, b) => b.score - a.score);
+  /* What the notes written before say (the owner, 5 December 2026: learn from the notes). A word tells a tag where two of its
+     bullets at least have it, a fifth of them at least, and six in ten of all the bullets that have the word are that tag's
+     (the bullets with no tag counted in, so a word written everywhere tells nothing): 1.5 each, three words at most. A node
+     the words link tells a tag where two bullets of that tag at least link or hold it, six in ten of the tagged bullets that
+     do: 2 each. */
+  if (seen) {
+    const { by, sizes } = wordsBy(seen, plain), told = new Map();
+    for (const term of M.terms(blank(text))) {
+      const at = by.get(term.stem); if (!at) continue;
+      const all = [...at.tags.values()].reduce((sum, n) => sum + n, 0) + at.plain;
+      for (const [tag, n] of at.tags) if (tagIndex.has(tag) && n >= 2 && n / all >= 0.6 && n / (sizes.get(tag) || 1) >= 0.2) { const had = told.get(tag) || told.set(tag, new Set()).get(tag); if (!had.has(term.stem) && had.size < 3) { had.add(term.stem); add(tag, 1.5, term.word); } }
+    }
+  }
+  for (const node of linked) {
+    const by = linkedBy.get(node.id); if (!by) continue;
+    const all = [...by.values()].reduce((sum, n) => sum + n, 0);
+    for (const [tag, n] of by) if (tagIndex.has(tag) && n >= 2 && n / all >= 0.6) add(tag, 2);
+  }
+  const scores = [...total].filter(([, score]) => score >= 3).map(([tag, score]) => ({ tag, score, words: why.get(tag) || [] })).sort((a, b) => b.score - a.score);
   return scores.length && (scores.length === 1 || scores[0].score > scores[1].score) ? scores[0] : null;
 }
-const api = { extract, money, dates, cue, choice, identifier, names, slips, kind };
+const api = { extract, money, dates, cue, choice, identifier, names, slips, kind, learnCues };
 if (node) module.exports = api;
 else (root.PluginDoor ||= {}).extract = api;
 })(typeof window !== 'undefined' ? window : globalThis);

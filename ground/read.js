@@ -60,6 +60,8 @@
      read.recentKinds()       Logseq's list of the pages opened last, in its order: [{ title, kind }] (kind: 'page', 'property'
                               or 'tag')
      read.favoriteKinds()     Logseq's Favorites, in their order, the same way
+     read.kindSeen(), read.linkedBy(ids, self)   what earlier notes say of a bullet's tag: the words of tagged bullets by tag and of
+                              bullets with none; the tags of the bullets that link each of those nodes
      read.bulletNames()       the bullets holding one of the person's tags, by their words: [{ uuid, title }]
      read.pageNames()         every page of the person's own by name, journal days left out: [{ id, uuid, title }]
      read.folded(uuids)       what each folded node holds under it: uuid -> { task, done, image, pdf, video, file, due, bare } (tasks
@@ -126,6 +128,7 @@ const kept = new Map();
    bullets; any other change, or none told, lets go of everything. */
 function forget(what) {
   if (what?.words) { const named = kept.get('names by uuid'); if (named) for (const uuid of what.nodes) named.delete(uuid); return; }   // a name is a node's words
+  if (what?.kind) kindKept = null;   // the words of earlier notes, kept five minutes, read anew (the checks ask this)
   kept.clear();
 }
 const once = (name, ask) => { if (!kept.has(name)) { const asked = ask(); kept.set(name, asked); asked.catch(() => kept.delete(name)); } return kept.get(name); };
@@ -571,7 +574,65 @@ async function formalising(uuid) {
   for (const [n, t, w, pn] of rows) { if (n === at.id) continue; if (!names.has(n)) names.set(n, { id: n, name: String(w), tags: [], isPage: !!pn }); names.get(n).tags.push(t); }
   const [[day] = []] = await q(`[:find ?d :where [${at.id} :block/page ?p] [?p :block/journal-day ?d]]`);
   const { described, seen } = await meaningFacts(at.id, props.filter(p => !held.has(p.ident) && ((p.type === 'node' && (p.range || []).length) || picks.has(p.ident))), [...names.values()].filter(n => n.isPage).map(n => n.id), picks);
-  return { id: at.id, uuid: at.uuid, text, tags: own, tagIndex, props, held, choices: picks, names: [...names.values()], day: Number(day) || 0, described, seen };
+  const learned = await habits(at.id, text, props.filter(p => !held.has(p.ident))).catch(() => ({}));
+  return { id: at.id, uuid: at.uuid, text, tags: own, tagIndex, props, held, choices: picks, names: [...names.values()], day: Number(day) || 0, described, seen, ...learned };
+}
+/* What Auto-fill learns from the notes written before (the owner, 5 December 2026: "is there a way the app can learn for
+   filling in properties too from notes?"), for one bullet:
+     linked   the nodes its words link: [{ id, name, tags }]
+     holds    the nodes it holds already as values
+     went     under which of the person's properties each linked node was held before, and how often: id -> Map(ident -> n)
+     cueRows  where two or more empty properties are numbers, or days: the words of earlier nodes with what each held under
+              them, [{ ident, type, text, value, day }], the newest 150 a property (core/extract.js learns from these which
+              word stands before which property's value: "for $100", "fee $5") */
+async function habits(id, text, open) {
+  const uuids = [...new Set([...String(text).matchAll(/\[\[([0-9a-f-]{36})\]\]/gi)].map(found => found[1].toLowerCase()))];
+  const found = (await Promise.all(uuids.map(node))).filter(Boolean), ids = found.map(one => one.id), out = { linked: [], holds: new Set(), went: new Map(), cueRows: [] };
+  if (ids.length) {
+    const [titles, tagRows, wentRows, mine] = await Promise.all([
+      q(`[:find ?n ?t :where ${among('?n', ids)} [?n :block/title ?t]]`), q(`[:find ?n ?t :where ${among('?n', ids)} [?n :block/tags ?t]]`),
+      q(`[:find ?v ?a ?b :where ${among('?v', ids)} [?b ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")] [(not= ?b ${id})] ${LIVE}]`),
+      q(`[:find ?v :where ${among('?v', ids)} [${id} ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)]);
+    const name = new Map(titles.map(([n, t]) => [n, String(t)]));
+    out.linked = ids.map(n => ({ id: n, name: name.get(n) || '', tags: tagRows.filter(([one]) => one === n).map(([, t]) => t) }));
+    out.holds = new Set(mine.map(([v]) => v));
+    for (const [v, a] of wentRows) { const by = out.went.get(v) || out.went.set(v, new Map()).get(v), key = bare(a); by.set(key, (by.get(key) || 0) + 1); }
+  }
+  for (const type of ['number', 'date']) {
+    const same = open.filter(p => p.type === type && MINE.test(p.ident));
+    if (same.length < 2) continue;
+    for (const p of same) {
+      const rows = await q(type === 'number'
+        ? `[:find ?w ?n ?c ?d :where [?b :${p.ident} ?v] [?v :logseq.property/value ?n] [?b :block/title ?w] [(get-else $ ?b :block/created-at 0) ?c] [?b :block/page ?pg] [(get-else $ ?pg :block/journal-day 0) ?d] [(not= ?b ${id})] ${LIVE}]`
+        : `[:find ?w ?n ?c ?d :where [?b :${p.ident} ?v] [?v :block/journal-day ?n] [?b :block/title ?w] [(get-else $ ?b :block/created-at 0) ?c] [?b :block/page ?pg] [(get-else $ ?pg :block/journal-day 0) ?d] [(not= ?b ${id})] ${LIVE}]`).catch(() => []);
+      for (const [w, n, , d] of rows.sort((x, y) => y[2] - x[2]).slice(0, 150)) out.cueRows.push({ ident: p.ident, type, text: String(w), value: n, day: Number(d) || 0 });
+    }
+  }
+  return out;
+}
+/* What says the tag of a bullet that has none, from the notes written before (core/extract.js kind), read at most every five
+   minutes: seen, the words of the bullets holding each of the person's tags (tag id -> [words], pages left out: a page's
+   words are a name); plain, the words of bullets with no tag (the newest 4000), so that a word written everywhere says
+   nothing. linkedBy(ids): which tags the earlier bullets that link or hold each of those nodes have, id -> Map(tag id -> n). */
+let kindKept = null;
+async function kindSeen() {
+  if (kindKept && Date.now() - kindKept.at < 300000) return kindKept.facts;
+  const mine = [...(await tags()).keys()];
+  const [tagged, plain] = await Promise.all([
+    mine.length ? q(`[:find ?b ?t ?w :where ${among('?t', mine)} [?b :block/tags ?t] [?b :block/title ?w] (not [?b :block/name _]) ${LIVE}]`) : [],
+    q(`[:find ?w ?c :where [?b :block/title ?w] [?b :block/page _] (not [?b :block/tags _]) (not [?b :logseq.property/created-from-property]) [(get-else $ ?b :block/created-at 0) ?c] ${LIVE}]`).catch(() => [])]);
+  const seen = new Map();
+  for (const [, t, w] of tagged) (seen.get(t) || seen.set(t, []).get(t)).push(String(w));
+  const facts = { seen, plain: plain.sort((x, y) => y[1] - x[1]).slice(0, 4000).map(([w]) => String(w)) };
+  kindKept = { at: Date.now(), facts };
+  return facts;
+}
+async function linkedBy(ids, self) {
+  const out = new Map(), list = [...new Set(ids)].filter(isId), mine = [...(await tags()).keys()];
+  if (!list.length || !mine.length) return out;
+  const rows = await q(`[:find ?n ?t ?b :where ${among('?n', list)} [?b :block/refs ?n] ${among('?t', mine)} [?b :block/tags ?t] (not [?b :block/name _]) [(not= ?b ${isId(self) ? self : 0})] ${LIVE}]`);
+  for (const [n, t] of rows) { const by = out.get(n) || out.set(n, new Map()).get(n); by.set(t, (by.get(t) || 0) + 1); }
+  return out;
 }
 /* What Auto-fill reads by meaning (core/meaning.js) for the properties it may read so: the descriptions of those properties, of
    the pages they may take and of their set choices; and for each, the words of the earlier bullets holding each value, newest
@@ -1040,5 +1101,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { bulletNames, mentions, formalising, lastLike, holdersOfMany, hiddenEmpties, taskEmpties, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, hiddenEmpties, taskEmpties, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

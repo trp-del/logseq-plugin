@@ -1095,3 +1095,39 @@ test('extract: a property named with a colon takes the words after it', () => {
     assert.equal(E.kind(facts({ text: 'water, Frequency: monthly, [[x]]', linked: [{ id: 9, tags: [4] }] }))?.tag, 3);
   });
 }
+
+// Learned from the notes written before.
+{
+  const E = require('../core/extract.js');
+  const tagIndex = new Map([[1, { id: 1, title: 'Product Return', parents: [] }], [2, { id: 2, title: 'Call', parents: [] }], [4, { id: 4, title: 'Organization', parents: [] }]]);
+  test('learned: a linked node goes under the property it was held under before, a property that takes any node included', () => {
+    const props = [{ ident: 'ship', title: 'Shipped by', type: 'node', range: [] }, { ident: 'sold', title: 'Sold by', type: 'node', range: [] }];
+    const facts = more => ({ text: 'returned it via [[u]]', props, tagIndex, linked: [{ id: 9, name: 'UPS', tags: [4] }], went: new Map([[9, new Map([['ship', 4]])]]), ...more });
+    const got = E.extract(facts({}));
+    assert.deepEqual(got.map(v => [v.ident, v.value, v.how, v.auto, v.times]), [['ship', 9, 'habit', true, 4]]);
+    assert.equal(E.extract(facts({ went: new Map([[9, new Map([['ship', 1]])]]) }))[0].auto, false);   // once before: it waits
+    assert.equal(E.extract(facts({ went: new Map([[9, new Map([['ship', 3], ['sold', 2]])]]) })).length, 0);   // no clear habit
+    assert.equal(E.extract(facts({ holds: new Set([9]) })).length, 0);   // held already
+    assert.equal(E.extract(facts({ went: new Map() })).length, 0);
+  });
+  test('learned: the word before an amount says which of two numbers it is', () => {
+    const props = [{ ident: 'refund', title: 'Refund', type: 'number' }, { ident: 'cost', title: 'Shipping', type: 'number' }];
+    const cueRows = [{ ident: 'refund', type: 'number', text: 'Returned shoes for $80', value: 80 }, { ident: 'refund', type: 'number', text: 'sent back for $12.50', value: 12.5 }, { ident: 'cost', type: 'number', text: 'label cost $9', value: 9 }, { ident: 'cost', type: 'number', text: 'it cost $7', value: 7 }];
+    assert.equal(E.learnCues(cueRows).get('refund').get('for'), 2);
+    assert.deepEqual(E.extract({ text: 'Returned Picco today for $100', props, tagIndex, cueRows }).map(v => [v.ident, v.value]), [['refund', 100]]);
+    assert.deepEqual(E.extract({ text: 'label cost $11', props, tagIndex, cueRows }).map(v => [v.ident, v.value]), [['cost', 11]]);
+    assert.equal(E.extract({ text: 'somehow $100', props, tagIndex, cueRows }).length, 0);
+    assert.equal(E.extract({ text: 'Returned Picco today for $100', props, tagIndex }).length, 0);   // nothing learned: as before
+  });
+  test('learned: the words of earlier bullets of a tag, and the nodes they link, say the tag', () => {
+    const seen = new Map([[1, ['Returned shoes today, shipped with [[a]]', 'Returned the lamp, shipped [[a]]', 'returned kettle']], [2, ['Called the bank', 'called mum']]]);
+    const plain = ['went home today', 'today was long', 'bought milk'];
+    const base = { tagIndex, props: new Map(), byTag: new Map(), seen, plain };
+    assert.deepEqual(E.kind({ ...base, text: 'Returned Picco today for $100, shipped UPS' })?.tag, 1);
+    assert.deepEqual(E.kind({ ...base, text: 'Returned Picco today for $100, shipped UPS' })?.words.sort(), ['returned', 'shipped']);
+    assert.equal(E.kind({ ...base, text: 'today I went home' }), null);   // words written everywhere tell nothing
+    assert.equal(E.kind({ ...base, text: 'returned home' }), null);   // one word is not enough
+    assert.equal(E.kind({ ...base, text: 'returned [[x]]', linked: [{ id: 7, tags: [] }], linkedBy: new Map([[7, new Map([[1, 3]])]]) })?.tag, 1);   // a word and a node
+    assert.equal(E.kind({ ...base, seen: null, text: 'Returned Picco today via UPS' }), null);
+  });
+}

@@ -389,6 +389,28 @@ const CHECKS = [
     await page.evaluate(u => window.logseq.api.remove_block(u), made);
     return (/A node for Charged by/.test(opened.mine) && !opened.theirs && rows.length >= 1 && /^Streamly/.test(rows[0]) && held.join() === 'Streamly') || JSON.stringify({ opened, rows, held });
   }],
+  ['what earlier notes say is learned: a bullet with no tag that reads like the bullets of a tag is offered that tag, and once tagged, the node it links goes under the property that node was held under before', async (page, frame, shots) => {
+    const stamp = Date.now().toString(36), tagName = 'Zreturn ' + stamp, propName = 'Zcarrier ' + stamp, ups = 'Zups ' + stamp, words = 'Learn check ' + stamp;
+    await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
+    const olds = []; for (let i = 0; i < 3; i++) olds.push(await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, `Zreturned box ${'abc'[i]} zshipped`]));
+    const made = await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, words]); await sleep(800);
+    const set = await frame().evaluate(async ([tagName, propName, ups, olds]) => { const G = PluginDoor; const tag = await G.write.newTag(tagName), prop = await G.write.newProperty(propName, 'node', false), page = await G.write.newPage(ups); G.read.forget();
+      const propId = (await G.read.node(prop.uuid)).id, pageId = (await G.read.node(page)).id; await G.write.tagProperties(tag, [propId]);
+      for (const uuid of olds) { await G.write.tag(uuid, tag); await G.write.setNode(uuid, prop.ident, pageId); }
+      G.read.forget({ kind: true }); return { tag, prop: prop.uuid }; }, [tagName, propName, ups, olds]); await sleep(1500);
+    await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(` zreturned gadget zshipped zups ${stamp}`, { delay: 10 }); await page.keyboard.press('Escape'); await sleep(7000);
+    const chip = await page.evaluate(uuid => [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-pending .lk-pend`)].map(el => el.innerText.replace(/\s+/g, ' ').trim() + ' / ' + el.title), made);
+    if (shots) await page.screenshot({ path: path.join(shots, 'learned.png') });
+    if (chip.length) { await page.click(`.ls-block[blockid="${made}"] .lk-pending .lk-pend`); await sleep(8000); }
+    const after = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid), tags = await G.read.tags(); return { tags: (await G.read.tagPairs()).filter(([, node]) => node === n.id).map(([t]) => tags.get(t)?.title).filter(Boolean), held: (await G.read.held([n.id])).get(n.id) || {} }; }, made);
+    for (const u of [made, ...olds]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    for (const name of [tagName, ups]) await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), name);
+    await frame().evaluate(async uuid => { try { await PluginDoor.write.remove?.(uuid); } catch (error) { /* left in the test graph */ } }, set.prop);
+    const ok = chip.length === 1 && chip[0].startsWith(`Tag ${tagName}?`) && /zreturned/.test(chip[0]) && after.tags.join() === tagName && (after.held[propName] || []).join() === ups;
+    return ok || JSON.stringify({ chip, after });
+  }],
   ['a tagged bullet left has its properties filled from its words, a linked name and a hidden property too; what was filled is said after it, and a × takes one back', async (page, frame, shots) => {
     const stamp = Date.now().toString(36), words = 'Fill check ' + stamp;
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
@@ -407,10 +429,12 @@ const CHECKS = [
     const after = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid); return (await G.read.held([n.id])).get(n.id) || {}; }, made);
     const toldAfter = await page.evaluate(uuid => [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-filled .lk-fill`)].length, made);
     await page.evaluate(u => window.logseq.api.remove_block(u), made);
-    await frame().evaluate(async facts => { const G = PluginDoor; await G.write.tagProperties(facts.bill, facts.before); await logseq.Editor.removeBlock(facts.memo).catch(() => {}); G.read.forget(); }, facts); await sleep(800);
-    const ok = String(held['Dollar Amount']) === '45.1' && String(held['Charged by']) === 'Streamly' && facts.hidden && String(held[memo]) === 'call them back' && told.length === 3 && told.some(t => t.startsWith(`${memo} call them back`) && /hidden/.test(t))
+    await frame().evaluate(async facts => { const G = PluginDoor; await G.write.tagProperties(facts.bill, facts.before); G.read.forget(); }, facts); await sleep(800);
+    // The hidden property is deleted from the plugin, as Ontology deletes one: Logseq leaves a hidden property standing, so it is shown again first.
+    const dropped = await frame().evaluate(async uuid => { const G = PluginDoor; let said = ''; try { await G.write.dropProperty(uuid); } catch (error) { said = String(error?.message || error); } G.read.forget(); return said || ([...(await G.read.schema()).props.values()].some(p => String(p.uuid).toLowerCase() === String(uuid).toLowerCase() && !p.gone) && (await G.read.q(`[:find ?p :where [?p :block/uuid #uuid "${uuid}"] (not [?p :logseq.property/deleted-at])]`)).length ? 'it still stands' : 'gone'); }, facts.memo);
+    const ok = dropped === 'gone' && String(held['Dollar Amount']) === '45.1' && String(held['Charged by']) === 'Streamly' && facts.hidden && String(held[memo]) === 'call them back' && told.length === 3 && told.some(t => t.startsWith(`${memo} call them back`) && /hidden/.test(t))
       && !after['Dollar Amount'] && String(after['Charged by']) === 'Streamly' && toldAfter === 2;
-    return ok || JSON.stringify({ facts, held, told, after, toldAfter });
+    return ok || JSON.stringify({ facts, held, told, after, toldAfter, dropped });
   }],
   ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages stand on a page of their own, where a suggested tag is one press and the line then leaves', async (page, frame, shots) => {
     const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), tag = 'Bongo ' + stamp;
@@ -696,6 +720,8 @@ const CHECKS = [
     const back = { bullet: await words(b.uuid), holds: await holds(held.uuid), link: await words(linked.uuid), inline: await words(inline.uuid) === inlineWas, inlineHolds: await holds(inline.uuid),
       stray: (await q('[:find ?e :where [?e :block/name "' + tag.uuid + '"]]')).length };
     await G.backup.forget(row.id);
+    // nothing of the check is left in the graph: the host page, and the tag (its second copy forgotten too)
+    try { await E.deletePage(host.uuid); await G.write.remove(tag.uuid, true); const [again] = await G.backup.list(); if (again && again.title === row.title) await G.backup.forget(again.id); } catch (error) { /* left behind */ }
     return (gone && row.title === `The tag “${name}”` && !done.failed.length && back.bullet === 'On its page' && back.holds === 1 && back.link === 'Links [[' + tag.uuid + ']]' && back.inline && back.inlineHolds === 1 && !back.stray) || JSON.stringify({ gone, row, done, back });
   })],
   ['an export is brought in safely: a page that stands gets only the bullets not on it, after its last; again brings nothing; a whole graph is refused; a thing Logseq calls invalid is named and mended', (page, frame) => frame().evaluate(async () => {
