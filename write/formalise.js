@@ -187,10 +187,15 @@ G.part({
         const told = filled.get(spot.uuid);
         if (told && (Date.now() > told.until || !told.items.length)) { filled.delete(spot.uuid); spot.note?.remove(); for (const mark of spot.marks) mark.remove(); }
         else if (told) {
-          const going = Date.now() > told.until - 1600, late = Date.now() - told.since > 1200, drawnAt = new Map(spot.values.map(one => [one.name, one.el])), loose = [];
+          const going = Date.now() > told.until - 1600, late = Date.now() - told.since > 1200, drawnAt = new Map(spot.values.map(one => [one.name, one])), loose = [];
           for (const v of told.items) {
-            const pill = drawnAt.get(v.title);
-            if (pill) { if (![...pill.children].some(el => el.classList.contains('lk-fill-undo'))) pill.append(undo(spot.uuid, v)); }
+            const at = drawnAt.get(v.title), pill = at?.el;   // in the line, or as a row under it (a property of words): after its value either way
+            if (pill) {
+              let way = [...pill.children].find(el => el.classList.contains('lk-fill-undo'));
+              if (!way) pill.append(way = undo(spot.uuid, v));
+              const left = at.left == null ? '' : at.left + 'px';
+              if (way.style.getPropertyValue('--lk-undo-left') !== left) { if (left) way.style.setProperty('--lk-undo-left', left); else way.style.removeProperty('--lk-undo-left'); }
+            }
             else if (v.hidden || late) loose.push(v);   // not drawn among the properties: hidden there, or (a moment on) drawn some other way
           }
           for (const mark of spot.marks) { if (!told.items.some(v => v.ident === mark.dataset.ident)) mark.remove(); else mark.classList.toggle('lk-gone', going); }

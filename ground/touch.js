@@ -2232,12 +2232,22 @@ function bulletSpots(uuids) {
     const words = own(block, '.block-title-wrap');
     if (!words) return null;
     /* values: the bullet's properties that are drawn with a value, each by its name and its element (a value just filled gets
-       its way back after it); marks: those ways back standing now; under(el): el set on a line of its own under the properties,
+       its way back after it; left, for one drawn as a row: where its words end); marks: those ways back standing now; under(el): el set on a line of its own under the properties,
        or after the words where the bullet shows no property (true where it went under them). */
     const mine = el => el.closest('.ls-block[blockid]') === block, holder = own(block, '.positioned-properties.block-below');
     const values = [...block.querySelectorAll('.positioned-properties.block-below .bottom-property-pill')].filter(el => mine(el) && !el.querySelector('.empty-value') && el.getClientRects().length).map(el => ({ name: (el.querySelector('.property-k')?.textContent || '').trim(), el }));
+    /* A property of words stands as a row under the line: its value is drawn there, so the way back goes after its words
+       (left: where they end, from the row's edge), not on a line of the plugin's own beside the row. */
+    for (const row of block.querySelectorAll(':scope > .ls-block-content-indent > .ls-block-properties .property-pair.property-panel-row:not(.property-panel-row-empty)')) {
+      if (!mine(row) || !row.getClientRects().length) continue;
+      const name = (row.querySelector('.property-k')?.textContent || '').trim(), inner = row.querySelector('.property-value-inner');
+      if (!name || !inner || values.some(one => one.name === name)) continue;
+      const walk = inner.ownerDocument.createTreeWalker(inner, 4), range = inner.ownerDocument.createRange(); let end = 0;
+      for (let node = walk.nextNode(); node; node = walk.nextNode()) { if (!node.textContent.trim()) continue; range.selectNodeContents(node); end = Math.max(end, range.getBoundingClientRect().right); }
+      values.push({ name, el: row, left: end ? Math.round(end - row.getBoundingClientRect().left) : null });
+    }
     return { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-pending'), note: own(block, '.lk-filled'), put: el => words.append(el), values,
-      marks: [...block.querySelectorAll('.bottom-property-pill > .lk-fill-undo')].filter(mine), under: el => { (holder || words).append(el); return !!holder; } };
+      marks: [...block.querySelectorAll('.bottom-property-pill > .lk-fill-undo, .property-pair > .lk-fill-undo')].filter(mine), under: el => { (holder || words).append(el); return !!holder; } };
   }).filter(Boolean);
 }
 // The bullets marked bare that are no longer folded (all of them, when the plugin stops) lose the mark.
@@ -2274,7 +2284,18 @@ const TOGGLE_LABEL = 'button[aria-label$="hidden properties"]';
 function hiddenToggles(base) {
   const doc = host();
   let keptSize = '';   // the property names' size last read beside a mark, for a mark that has none beside it
+  /* Logseq's "Toggle display hidden properties" (p a) shows every property of the selected bullet as rows, the empty and the
+     hidden ones too; pressed with no bullet selected, those of every bullet. Which bullets, read from Logseq's own state and
+     noted for the stylesheet (CALM.pills): data-lk-all on each such bullet, data-lk-all-props on the body for all of them. */
+  const everyProperty = () => {
+    const kept = state('ui/show-empty-and-hidden-properties?'), on = !!kept?.['show?'], every = on && kept.mode === 'global';
+    const ids = new Set(on && kept.mode === 'block' ? [].concat(kept.ids || []).map(id => String(id).toLowerCase()) : []);
+    if (doc.body.hasAttribute('data-lk-all-props') !== every) doc.body.toggleAttribute('data-lk-all-props', every);
+    for (const block of doc.querySelectorAll('.ls-block[data-lk-all]')) if (!ids.has((block.getAttribute('blockid') || '').toLowerCase())) block.removeAttribute('data-lk-all');
+    for (const id of ids) for (const block of doc.querySelectorAll(`.ls-block[blockid="${id.replace(/[^\w-]/g, '')}"]:not([data-lk-all])`)) block.setAttribute('data-lk-all', '');
+  };
   const mark = () => {
+    everyProperty();
     for (const area of doc.querySelectorAll('.ls-properties-area, .bottom-properties-row, .bottom-properties-pills-strip, .bottom-property-content, .bottom-property-pill, .page-properties, .block-properties, .ls-sidebar-page-properties')) {
       /* Most areas hold no such button, and this pass runs on every change to the page: an area is read through only when its
          words, or a button's label in it, say so (measured 4 December 2026: it was the plugin's largest cost while typing). */
@@ -2331,9 +2352,10 @@ html body [data-lk-hidden-toggle][data-lk-hidden-toggle]:focus-visible { outline
 html body [data-lk-toggle-lead="1"]:has([data-lk-hidden-toggle]) { margin-top: 0 !important; padding-top: 0 !important; }   /* the mark leads the box: no room above it, hidden or shown, so it never moves when pressed
 html body [data-lk-toggle-only="1"]:has([data-lk-hidden-toggle]) { margin-bottom: 0 !important; padding-bottom: 0 !important; min-height: 0 !important; gap: 0 !important; }   /* only the mark in it: its line is the only room, so the bullets under it start one line on */
 :is(.property-key-panel, .bottom-property-content, .bottom-property-pill):has(> [data-lk-hidden-toggle]) { justify-content: flex-start !important; text-align: left !important; }
-html body :is(.bottom-properties-pills-strip, .bottom-properties-row) > [data-lk-hidden-toggle][data-lk-hidden-toggle] { align-self: center !important; }   /* in a bullet's line of properties: on the line's middle, as the properties beside it */
+html body :is(.bottom-properties-pills-strip, .bottom-properties-row) > [data-lk-hidden-toggle][data-lk-hidden-toggle] { align-self: center !important; }
+html body .lk-editor [data-lk-hidden-toggle][data-lk-hidden-toggle][data-lk-hidden-toggle] { display: inline-flex !important; grid-template-columns: none !important; width: auto !important; align-self: flex-start !important; align-items: center !important; height: var(--lk-line-h, 28px) !important; font-size: 0 !important; line-height: 0 !important; gap: calc(var(--lk-toggle-size, 13px) * .3) !important; }   /* in a node opened in place the rows round it are laid in two columns at the rows' size (OPENED): the P stood over its dot, and its unseen words kept their width between the two (the owner's recording, 4 December 2026). One line, as tall as a row, the dot right after the P */   /* in a bullet's line of properties: on the line's middle, as the properties beside it */
 `);
-  base.onStop(() => { off(); for (const el of doc.querySelectorAll('[data-lk-hidden-toggle]')) { delete el.dataset.lkHiddenToggle; el.style.removeProperty('--lk-toggle-size'); el.style.removeProperty('--lk-toggle-row'); } for (const el of doc.querySelectorAll('[data-lk-toggle-only], [data-lk-toggle-lead]')) { delete el.dataset.lkToggleOnly; delete el.dataset.lkToggleLead; } });
+  base.onStop(() => { off(); for (const el of doc.querySelectorAll('[data-lk-hidden-toggle]')) { delete el.dataset.lkHiddenToggle; el.style.removeProperty('--lk-toggle-size'); el.style.removeProperty('--lk-toggle-row'); } for (const el of doc.querySelectorAll('[data-lk-toggle-only], [data-lk-toggle-lead]')) { delete el.dataset.lkToggleOnly; delete el.dataset.lkToggleLead; } doc.body.removeAttribute('data-lk-all-props'); for (const el of doc.querySelectorAll('.ls-block[data-lk-all]')) el.removeAttribute('data-lk-all'); });
 }
 function addresses(base) {
   const doc = host(), view = doc.defaultView, mac = /Mac|iPhone|iPad/.test(view.navigator.platform);
@@ -2403,6 +2425,8 @@ ${each(':checked')} { background: var(--lk-paper) !important; }
 ${each(':checked::before')} { ${check} }
 ${each(':indeterminate::before')} { ${dash} }`;
 })();
+/* A bullet whose every property Logseq shows as rows ("Toggle display hidden properties", p a): noted by hiddenToggles. */
+const EVERY = ':is(body[data-lk-all-props] .ls-block[blockid], .ls-block[blockid][data-lk-all])';
 const OPENED = `
 /* Where the plugin shows a node, a value being written (a number) shows where the caret is by the line under it, as the
    plugin's own fields do, not by Logseq's blue ring (F137). Logseq's own pages keep Logseq's field. */
@@ -2430,6 +2454,10 @@ const OPENED = `
 /* Pressed, Logseq's "Show hidden properties" brings the node's other properties: the person asked for all of them, so the ones
    with no value are listed too, to be filled here. */
 .lk-editor:has(.bottom-property-hidden-toggle-btn > .ls-icon-chevron-up) :is(.bottom-property-pill:has(.empty-value), .property-pair.property-panel-row.property-panel-row-empty) { display: grid !important; }
+/* And with every property asked for (p a), Logseq lists each as a row, the empty ones too: they show, and the first ones, which
+   would stand twice, are left to those rows. */
+.lk-editor ${EVERY} > .ls-block-content-indent .property-pair.property-panel-row.property-panel-row-empty { display: grid !important; }
+.lk-editor ${EVERY}:has(> .ls-block-content-indent > .ls-block-properties .property-pair) > .block-main-container .positioned-properties.block-below { display: none !important; }
 .lk-editor .property-key-panel { width: auto !important; min-width: 0 !important; min-height: var(--lk-line-h) !important; }
 .lk-editor :is(.bottom-property-pill, .property-pair) .property-key-inner { min-width: 0; max-width: var(--lk-keycol); min-height: 0 !important; }
 .lk-editor .property-pair .property-icon, .lk-editor .property-pair .property-panel-bullet { display: none !important; }
@@ -2689,8 +2717,11 @@ const slotOf = block => [...block.querySelectorAll(SLOT)].find(el => el.closest(
 /* Every empty row, shown or kept out of sight: with Logseq's "Toggle display hidden properties" on, the empty rows are all shown,
    and the ones on screen were left out of the list while those Logseq hides when empty were in it (the owner's picture, 3 December
    2026: Account missing from Empty here, Reference listed). */
-const emptyRows = block => [...block.querySelectorAll(PROP_ROW)].filter(row => row.parentElement.closest('.ls-block[blockid]') === block && row.matches(EMPTY_ROW) && drawn(row.parentElement))
-  .map(row => ({ row, name: row.querySelector('.property-k')?.textContent.trim() })).filter(one => one.name);
+const emptyRows = block => {
+  const seen = new Set();   // a property Logseq draws twice (in the line and, with every property shown, as a row) is one property
+  return [...block.querySelectorAll(PROP_ROW)].filter(row => row.parentElement.closest('.ls-block[blockid]') === block && row.matches(EMPTY_ROW) && drawn(row.parentElement))
+    .map(row => ({ row, name: row.querySelector('.property-k')?.textContent.trim() })).filter(one => one.name && !seen.has(one.name) && seen.add(one.name));
+};
 function emptySlots() {
   const out = [];
   for (const block of host().querySelectorAll(':is(#main-content-container, #right-sidebar, .lk-editor) .ls-block[blockid]')) {
@@ -2736,6 +2767,10 @@ const FILL = `
 .bottom-property-pill:has(> .lk-fill-undo) > .lk-edit { display: none !important; }
 :is(#lk-none, html) .bottom-property-pill${FILLING} { display: flex !important; }
 :is(#lk-none, html) .lk-editor :is(.bottom-property-pill, .property-pair)${FILLING} { display: grid !important; }
+:is(#lk-none, html) .property-pair.property-panel-row${FILLING} { display: grid !important; }
+/* The same way back after a value that stands as a row (a property of words): right after its words, where --lk-undo-left says. */
+.property-pair:has(> .lk-fill-undo) { position: relative !important; }
+.property-pair > .lk-fill-undo { position: absolute; left: var(--lk-undo-left, 100%); top: 50%; transform: translateY(-50%); margin: 0 0 0 2px; }
 `;
 // The name of each tag Logseq wrote with its # (a bullet's tags folded to two and a count, and a tag in a table's cell), noted on
 // it for the stylesheet.
@@ -2810,6 +2845,34 @@ function quotePages() {
    those rows are laid out by OPENED. */
 const AREA = ':is(#main-content-container, #right-sidebar)', OUT = ':not(.lk-editor *)';
 const PLAIN_SIDE = '#right-sidebar:not([data-lk-split]) .sidebar-item.item-type-page';   // a page in the sidebar, not one shown as the right half
+/* A bullet's properties in every state (the owner's recording, 4 December 2026: "how properties are shown in different view
+   (pages, bullets, zoomed in bullets, etc) and the relationship between hidden ones"). Logseq draws those that hold a number,
+   a node or a day in the line under the words, and those that hold words as rows under that line. Three states:
+     at rest     what holds a value: the line, then the rows. Nothing empty: the count after the tags says how many there are
+                 (node/empty.js), and a press on it fills one
+     pressed     Logseq's own P mark pressed (it stands only where Logseq offers it: zoomed in, in the sidebar): the empty ones
+                 show too, in the line and as rows, and the hidden ones under them. Logseq keeps that for the bullet wherever
+                 it is drawn, also on its page, where it offers no mark to close it again: there the bullet stays at rest
+     every one   "Toggle display hidden properties" (p a): Logseq lists every property as a row, so the line, which would say
+                 some of them a second time, is left to those rows
+   The rows are written as the line is: the names' size and the values', the line's left edge, and a line's height each. */
+const BULLET = `${AREA} .ls-block[blockid]${OUT}`, ROWS_OF = '> .ls-block-content-indent > .ls-block-properties';
+const PRESSED = ':has(> .block-main-container [data-lk-hidden-toggle="shown"])';
+const AT_REST = `body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all]):not(${PRESSED})`;
+const LINE_SHOWS = ':has(> .block-main-container .positioned-properties.block-below :is(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, .bottom-property-pill:focus-within, [data-lk-fill]))';
+const ROW_SHOWS = `${ROWS_OF} > .properties-panel:first-child .property-pair:not(.property-panel-row-empty), ${ROWS_OF} .property-pair:focus-within, ${ROWS_OF} [data-lk-fill]`;
+const ROWS = `
+${BULLET} ${ROWS_OF} { font-size: 14px !important; margin: 4px 0 0 -3px !important; padding-bottom: 4px !important; }
+body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all])${LINE_SHOWS} ${ROWS_OF} { margin-top: -4px !important; }   /* right under the line, a line's height on: the line keeps 4 under it for what follows */
+${BULLET} ${ROWS_OF} :is(.property-key-panel, .property-key-inner, .property-value-container) { min-height: 24px !important; }
+${BULLET} ${ROWS_OF} .property-value-container .ls-block { padding-block: 0 !important; }
+${AT_REST} ${ROWS_OF} .property-pair.property-panel-row-empty:not(:focus-within):not([data-lk-fill]) { display: none !important; }
+${AT_REST} ${ROWS_OF} > .properties-panel ~ .properties-panel { display: none !important; }
+${AT_REST}:not(:has(${ROW_SHOWS})) ${ROWS_OF} { height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }   /* nothing to show: no room taken, as the line (the rows stay, for the count to find and fill) */
+${AT_REST}[haschild="false"]:not([data-collapsed="true"]):has(${ROWS_OF}):not(${LINE_SHOWS}):not(:has(${ROW_SHOWS})) > .block-main-container > .block-control-wrap > .block-control { visibility: hidden !important; pointer-events: none !important; }   /* and no fold arrow where folding would hide nothing */
+body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all])${PRESSED} > .block-main-container .bottom-property-pill:has(.empty-value) { display: flex !important; }
+body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all])${PRESSED} > .block-main-container .bottom-property-pill:has(.empty-value) { order: 1; height: 24px !important; }   /* after the mark that brought them, so the mark stays under the pointer that pressed it (the owner, 3 December 2026, of that mark: "it jumps") */
+${AREA} ${EVERY}${OUT}:has(${ROWS_OF} .property-pair) > .block-main-container .positioned-properties.block-below { display: none !important; }`;
 const PILLS = `${AREA} .ls-block .positioned-properties.block-below`, PILLS_AREA = `:is(#main-content-container, #right-sidebar) .ls-block .positioned-properties.block-below`;
 const TOASTS = '.ui__toaster-viewport', TOAST = `${TOASTS} .ui__toast`;
 const CALM = {
@@ -3030,6 +3093,10 @@ ${PILLS}${OUT} .bottom-properties-pills-strip { column-gap: 32px !important; }
    2026: the calendar button and the + of hidden properties overlap below the properties). The last property is as wide as
    what it holds, as the others are, and still gives way where the line is short. */
 ${PILLS}${OUT} .bottom-property-pill.bottom-property-pill-truncate { flex-grow: 0 !important; }
+/* And the ones Logseq counts as past the end of a line that does not wrap are not past it here, where the line wraps: each that
+   holds something shows (found 4 December 2026: with the empty ones brought by the P mark, Completed went and the mark moved
+   into its place). */
+${PILLS}${OUT} .bottom-property-pill.bottom-property-pill-after-truncate { display: flex !important; }
 ${PILLS}${OUT} .bottom-property-pill > .lk-edit { position: absolute; left: calc(100% + 2px); top: 50%; transform: translateY(-50%); margin: 0; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); opacity: 0; transition: opacity var(--lk-fade-hover), background-color var(--lk-fade); cursor: pointer; }
 ${PILLS}${OUT} .bottom-property-pill > .lk-edit svg { width: 14px; height: 14px; }
 /* It comes as the pointer comes onto the value it stands after, not onto the property's name, which may be far from it, at the
@@ -3038,7 +3105,8 @@ ${PILLS}${OUT} .bottom-property-pill > .lk-edit svg { width: 14px; height: 14px;
 ${PILLS}${OUT} .bottom-property-pill > .lk-edit::before { content: ""; position: absolute; right: 100%; top: 0; bottom: 0; width: 6px; }
 ${PILLS}${OUT} .bottom-property-pill:has(> .bottom-property-content:hover) > .lk-edit, ${PILLS}${OUT} .bottom-property-pill:focus-within > .lk-edit, ${PILLS}${OUT} .bottom-property-pill > .lk-edit:is(:hover, :focus-visible) { opacity: 1; }
 ${PILLS}${OUT} .bottom-property-pill > .lk-edit:hover { background: var(--lk-wash); color: var(--lk-text); }
-${valueMark(`${PILLS}${OUT} .bottom-property-pill`, DAY, 'calendar', 'last')}`,
+${valueMark(`${PILLS}${OUT} .bottom-property-pill`, DAY, 'calendar', 'last')}
+${ROWS}`,
   /* The right sidebar, as it was before the rebuild (the owner, 25 November 2026: "the sidebar is not correctlt styled like pre 0.9
      version"; "you can keep same content of section in sidebar but remove asthetic stuff like shadow spacing lines, etc").
      What a section holds is Logseq's own, untouched. What goes is the dress: Logseq's row on top (Contents, Page graph, Help),

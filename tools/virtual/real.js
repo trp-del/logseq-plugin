@@ -660,6 +660,52 @@ const CHECKS = [
     const ok = /^\d+$/.test(before) && as === before && none === 0 && heads.indexOf('Task') > 0 && ['Priority', 'Scheduled', 'Deadline'].every(word => heads.indexOf(word) > heads.indexOf('Task')) && list.length === +before + 3 && choices.length >= 3 && after === '[["High"]]';
     return ok || JSON.stringify({ before, as, none, heads, list, choices, after });
   }],
+  ['a bullet’s properties in each state: at rest nothing empty shows, in the line or as a row; Logseq’s P mark pressed (zoomed in), the empty and the hidden ones come and the mark keeps its place; back on its page the bullet is at rest; every property asked for (p a), each stands once as a row; the count says one number throughout', async (page, frame) => {
+    const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
+    const [[u]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]');
+    const [[i]] = await q('[:find ?i :where [?p :block/title "Dollar Amount"] [?p :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.property")]]');
+    await frame().evaluate(async ([u, dollar]) => { await PluginDoor.write.setText(u, dollar, 200); }, [u, String(i).replace(/^:/, '')]);
+    const B = `#main-content-container .ls-block[blockid="${u}"]`, K = 'ui/show-empty-and-hidden-properties?';
+    const see = () => page.evaluate(sel => {
+      const b = document.querySelector(sel); if (!b) return null;
+      const shown = el => el.getClientRects().length > 0 && el.getBoundingClientRect().height > 0, mine = el => el.parentElement.closest('.ls-block[blockid]') === b;
+      const rows = [...b.querySelectorAll('.bottom-property-pill:not(button), .property-pair.property-panel-row')].filter(r => mine(r) && shown(r)).map(r => ({ name: (r.querySelector('.property-k')?.textContent || '').trim(), empty: r.matches(':has(.empty-value), .property-panel-row-empty'), line: r.matches('.bottom-property-pill'), x: Math.round(r.getBoundingClientRect().x), size: getComputedStyle(r.querySelector('.property-k')).fontSize }));
+      const mark = b.querySelector(':scope > .block-main-container [data-lk-hidden-toggle]');
+      return { rows, count: b.querySelector(':scope > .block-main-container .lk-empty-count')?.textContent || '', mark: mark && shown(mark) ? Math.round(mark.getBoundingClientRect().x) + ' ' + mark.dataset.lkHiddenToggle : '' };
+    }, B);
+    const home = async () => { await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2500); await page.mouse.move(5, 5); await sleep(600); };
+    const pa = async () => { await page.click(`${B} > .block-main-container .block-title-wrap`, { position: { x: 30, y: 8 } }); await sleep(400); await page.keyboard.press('Escape'); await sleep(300); await page.keyboard.press('p'); await page.keyboard.press('a'); await sleep(1500); await page.keyboard.press('Escape'); await page.mouse.move(5, 5); await sleep(400); };
+    const state = () => page.evaluate(k => window.logseq.api.get_state_from_store(k), K);
+    let rest = null, zoomed = null, pressed = null, carried = null, every = null, after = null, asked = false;
+    try {
+      await home();
+      await page.evaluate(id => window.logseq.api.upsert_block_property(id, 'logseq.property/status', 'Todo'), u); await sleep(2500);   // a task for this check: Logseq then has properties to hide (Priority, Deadline, Scheduled) and offers its mark
+      rest = await see();
+      await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), u); await sleep(3000); await page.mouse.move(5, 5); await sleep(500);
+      zoomed = await see();
+      await page.click(`${B} > .block-main-container [data-lk-hidden-toggle]`); await sleep(1000); await page.mouse.move(5, 5); await sleep(400);
+      pressed = await see();
+      await home(); carried = await see();
+      await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), u); await sleep(3000);
+      await page.click(`${B} > .block-main-container [data-lk-hidden-toggle]`); await sleep(800);   // as it was
+      await home(); await pa(); asked = true; every = await see();
+    } finally {
+      if (asked && (await state())?.['show?']) await pa();
+      after = await see();
+      await page.evaluate(async id => { try { await window.logseq.api.remove_block_property(id, 'logseq.property/status'); } catch (e) { /* none */ } }, u); await sleep(1200);   // as it was
+    }
+    const names = one => one.rows.map(r => r.name), once = one => new Set(names(one)).size === names(one).length;
+    const ok = rest && zoomed && pressed && carried && every && after
+      && rest.rows.length > 0 && rest.rows.every(r => !r.empty) && /^\d+$/.test(rest.count)
+      && new Set(rest.rows.map(r => r.x)).size >= 1 && new Set(rest.rows.filter(r => r.x === rest.rows[0].x).map(r => r.size)).size === 1   // the rows start on the line's edge, their names as large as the line's
+      && /hidden$/.test(zoomed.mark) && JSON.stringify(names(zoomed)) === JSON.stringify(names(rest))
+      && /shown$/.test(pressed.mark) && parseInt(pressed.mark, 10) === parseInt(zoomed.mark, 10) && pressed.rows.some(r => r.empty && r.line) && pressed.rows.some(r => r.empty && !r.line) && pressed.rows.length > zoomed.rows.length && once(pressed)
+      && JSON.stringify(names(carried)) === JSON.stringify(names(rest)) && !carried.mark
+      && every.rows.length > pressed.rows.length - 1 && every.rows.every(r => !r.line) && every.rows.some(r => r.empty) && once(every) && names(rest).every(n => names(every).includes(n))
+      && [zoomed, pressed, carried, every, after].every(one => one.count === rest.count)
+      && JSON.stringify(names(after)) === JSON.stringify(names(rest));
+    return ok || JSON.stringify({ rest, zoomed, pressed, carried, every, after });
+  }],
   ['the buttons after values in a bullet’s line: a calendar on a day, + on a node, a chevron on a choice, none on a number; faint, no room taken, each opens its editor and stays on the page; the count of empty properties stands at the end of the line, close after the tags', async (page, frame) => {
     const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
     const idn = x => String(x).replace(/^:/, '');

@@ -251,6 +251,14 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
 - A bullet's properties under its words are one quiet line of names and values, wrapping, with no outline; the one being
   written has a capsule round it; one with nothing in it stays out of the line, and a line of nothing but empty ones takes no
   room. How many of a bullet's properties are empty is a faint number at the right end of the bullet's own line, close after its tags (Preferences, Calm look: switched off, it is there only under the pointer).
+  A bullet's properties of words, which Logseq draws as rows under that line, are written as the line is (the names' size and
+  the values', the line's left edge, a line's height each), and an empty one stays out of sight like the empty ones of the
+  line. A bullet's properties have three states. **At rest:** what holds a value. **Logseq's P mark pressed** (it stands where
+  Logseq offers it: zoomed in, in the sidebar, in a node opened in a list): the empty ones show too, those of the line after
+  the mark so that it keeps its place, and the hidden ones under them; on the bullet's page, where Logseq keeps that state but
+  offers no mark to close it, the bullet stays at rest. **Every property asked for** (Toggle display hidden properties, `p a`;
+  with no bullet selected Logseq does it for every bullet): Logseq lists each as a row, so the line is left to those rows and
+  every property stands once.
 - The right sidebar is flat, as before the rebuild: no row of Logseq's own on top (Contents, Page graph, Help), no grey ground, no
   card round a section (no shadow, rounded corner or band behind its head). It stands on the page's own ground with a
   hairline at its edge (still the handle for its width) and a thin line between one section and the next. What a section
@@ -526,7 +534,7 @@ Undo arrow takes back all that one press wrote. Values show on the screen and ne
 **As you leave a bullet** (Preferences, **Fill as I leave a bullet**): what its words say
 plainly (an amount with $, a day, a labelled number, a node's exact name, a clear yes or no, a choice named) is written into its
 empty properties and simply stands there as a property; for a quarter of a minute a small arrow after each value just written
-takes that one value back, and a value written into a property Logseq hides on the bullet is shown for that while as a
+(in the line, or after the words of one that stands as a row under it) takes that one value back, and a value written into a property Logseq hides on the bullet is shown for that while as a
 property is, with the same arrow. Nothing while you type in it. What is less sure (a name read with
 a slip, a value from last time, an amount without $) waits after its words as a temporary suggestion: its name and its value,
 a shade quieter than what is written, the value underlined with dashes. A press fills it, its × (under the pointer) leaves it for good. Suggestions are kept on this Mac, not in the graph, for 30 days. A value it wrote
@@ -576,14 +584,15 @@ written (the question for a new tag or page) only the arrow folds: the keys stay
 
 ### An empty property (`node/empty.js`)
 
-A bullet's empty properties stay out of its line of properties, and a node opened in a row shows none. How many there are
+A bullet's empty properties stay out of its line of properties and out of the rows under it, and a node opened in a row shows none. How many there are
 is said at the right end of the bullet's own line, after its tags: a faint number, there without the pointer, so a long
 outline is read at a glance down its right edge (the owner, 4 December 2026: "with a large outline of bullets I would have
 no idea unless i went and hovered over each thing", and their drawing of a number to the right of the tags). Every bullet
 keeps the same narrow place for it (14 points; 21 where ten or more are empty), so the tags stand in one line whether a
 bullet has a number or not, and the number stands as near its tags as one tag stands to the next; a bullet
 with nothing empty shows nothing there. The number counts what the bullet's tags give it and it holds nothing in, those
-Logseq hides while empty too, and is the same number under the pointer, only stronger. A task's own Priority, Scheduled and
+Logseq hides while empty too, and is the same number under the pointer, only stronger, and the same whatever Logseq draws of
+the bullet just then (its hidden properties shown, or every property with `p a`): each empty property once, by its name. A task's own Priority, Scheduled and
 Deadline are not in it (every task would say 2 for ever): they come in the list, under their own heading **Task**, and a task
 with nothing else empty has no number. A press lists the empty
 ones under "Empty here"; the one chosen appears in its place with Logseq's own list, calendar or box open. Left empty, it
@@ -1607,3 +1616,17 @@ Preferences, Appearance (the owner, 4 December 2026: "in appearance section add 
 
 - **Each switch of the Calm look has its own small sketch under it**, as each feature has under its name: the sidebar search, the right-click menu, a picture and its words, a menu on glass, the top bar, a page's title, "Add property", the presses over a title, a bullet's line of properties, the number of empty properties after the tags, the right sidebar, a table, the left sidebar, Logseq's search button, a journal day, a file link, a quote from a PDF, a task's time spent, a notice. What a switch leaves out is struck through; Logseq's own way stands after "not". A switch that is off has its sketch dimmed.
 - **Fix:** a Calm look switch (and any other option's switch) takes effect at once. It was kept but did nothing until the plugin was next loaded; only a feature's own switch loaded the plugin again. So the switch of 0.41.1 for the number of empty properties now works the moment it is pressed.
+
+### Changed in 0.42.0
+
+A bullet's properties, the same in every view (the owner's recording of 4 December 2026: "focus on how properties are shown in different view (pages, bullets, zoomed in bullets, etc) and the relationship between hidden ones, as well as those that are getting filled in with auto-fill"). Logseq draws a bullet's numbers, nodes and days in a line under its words and its properties of words as rows under that line; the two looked like two different things, and what showed changed with where the bullet was last looked at.
+
+- **One look.** The rows under the line are written as the line is: the names' size and the values' (they were a size larger), the line's left edge (they stood 10 points further in) and a line's height each (24, they were 28), right under the line.
+- **At rest nothing empty shows**, as a row either: an empty property of words ("ID –", "Installment –") stayed in sight while the empty ones of the line were kept out of it. A bullet with nothing filled shows no rows, takes no room for them, and offers no fold arrow that would fold nothing. The number after the tags still says how many are empty, and a press on it fills one in its own place.
+- **Logseq's P mark** (zoomed in, in the sidebar, in a node opened in a list) brings the empty ones too, in the line as well as in the rows, with the hidden ones under them. The empty ones of the line come after the mark, so the mark stays under the pointer that pressed it. Logseq keeps that state for the bullet on its page too, where it offers no mark to close it again: there the bullet now stays at rest (it showed Priority, Deadline and Scheduled with no way to put them away).
+- **Toggle display hidden properties (p a)** lists every property as a row, so the line, which said some of them a second time, is left to those rows: each property stands once, in one table. Pressed with no bullet selected, Logseq does this for every bullet; the plugin reads which from Logseq's own state.
+- **The number of empty properties is the same number in every state.** It went 3, 6, 7 as the hidden properties and then every property were shown: it counted the rows on the screen. It counts each empty property once, by name, and a task's own Priority, Scheduled and Deadline never; where Logseq draws those three as rows, the list still has them under **Task**.
+- **Auto-fill:** a value filled into a property of words (an ID) gets its Undo arrow after the words in its own row. It was said a second time on a line of the plugin's own for a quarter of a minute, which pushed the rows down and let them back.
+- **Fix:** in a node opened in a list the P stood over its dot, on two lines; the two are one mark on one line, the dot right after the P.
+- **Fix:** a property that holds something no longer goes from the line where Logseq counts it as past the line's end (the line wraps here): with the empty ones brought by the P mark, the last one went and the mark moved into its place.
+- Checks: a new one in the real Logseq walks one bullet through rest, the P mark, back to its page, and p a, and holds the count to one number throughout.

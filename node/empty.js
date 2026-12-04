@@ -35,9 +35,11 @@ function start(base, { atRest = true } = {}) {
      appear as well?"). One already on the screen is offered once, by its row. A task's own Priority, Scheduled and Deadline,
      whichever is not set, come after those under their own heading: the number does not count them. */
   const list = (spot, where) => {
-    const named = new Set(spot.rows.map(one => one.name)), more = props => props.filter(prop => !named.has(prop.title)).map(prop => ({ word: prop.title, face: 'prop', take: () => setTimeout(() => fill(spot.uuid, prop, where), 0) }));
-    const here = [...spot.rows.map(one => ({ word: one.name, face: 'prop', take: () => setTimeout(() => G.touch.fillEmpty(one.row), 0) })), ...more(spot.given)], own = more(spot.own);
-    G.menu(where, [{ group: 'Empty here' }, ...here, ...(own.length ? [{ group: 'Task' }, ...own] : [])]);
+    const drawn = new Map(spot.rows.map(one => [one.name, one])), task = new Set(spot.own.map(prop => prop.title));
+    const inRow = one => ({ word: one.name, face: 'prop', take: () => setTimeout(() => G.touch.fillEmpty(one.row), 0) }), asked = prop => ({ word: prop.title, face: 'prop', take: () => setTimeout(() => fill(spot.uuid, prop, where), 0) });
+    const here = [...spot.rows.filter(one => !task.has(one.name)).map(inRow), ...spot.given.filter(prop => !drawn.has(prop.title)).map(asked)];
+    const own = spot.own.map(prop => drawn.has(prop.title) ? inRow(drawn.get(prop.title)) : asked(prop));   // a task's own, also where Logseq draws their rows (its hidden properties shown)
+    G.menu(where, [...(here.length ? [{ group: 'Empty here' }, ...here] : []), ...(own.length ? [{ group: 'Task' }, ...own] : [])]);
   };
   /* The count. It says how many properties the bullet's tags give it that it holds nothing in, at rest (the owner, 4 December
      2026: "with a large outline of bullets I would have no idea unless i went and hovered over each thing"), and is the same
@@ -65,8 +67,11 @@ function start(base, { atRest = true } = {}) {
   };
   function count() {
     for (const slot of G.touch.emptySlots()) {
-      const got = facts(slot.uuid), named = new Set(slot.rows.map(one => one.name)), fresh = props => (props || []).filter(prop => !named.has(prop.title)).length;
-      const n = slot.rows.length + fresh(got?.given);
+      /* The same number whatever Logseq draws of the bullet just now (the owner's recording, 4 December 2026, where it went
+         3, 6, 7 as the hidden properties and then every property were shown): each empty property once, by its name, and a
+         task's own never, drawn as rows or not. */
+      const got = facts(slot.uuid), task = new Set((got?.own || []).map(prop => prop.title)), rows = slot.rows.filter(one => !task.has(one.name)), named = new Set(rows.map(one => one.name));
+      const n = rows.length + (got?.given || []).filter(prop => !named.has(prop.title)).length;
       let mark = slot.mark;
       if (!n) { mark?.remove(); continue; }
       if (!mark) {
