@@ -226,6 +226,29 @@ const CHECKS = [
     const ok = !before && found && shown && shown.title === 'Bill payment' && shown.right && shown.rows.includes('Dollar Amount') && shown.groups[0] === 'Properties' && fills && added && taken && other && other.title === 'Bills' && !other.rows.includes('Dollar Amount') && !shut;
     return ok || JSON.stringify({ before, found, shown, fills, added, taken, other, shut });
   }],
+  ['"parent/name" makes a tag under another from the breadcrumb\'s Change tag list and from Ontology\'s New tag line', async (page, frame) => {
+    const stamp = Date.now().toString(36), name = 'Gnu page ' + stamp, one = 'Oryx ' + stamp, two = 'Addax ' + stamp;
+    const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);
+    const over = name => q(`[:find ?t :where [?c :block/title "${name}"] [?c :logseq.property.class/extends ?p] [?p :block/title ?t]]`);
+    const made = await page.evaluate(async name => (await window.logseq.api.create_page(name, {}, { redirect: false }))?.uuid, name); await sleep(1000);
+    await frame().evaluate(async uuid => { const G = window.PluginDoor; G.read.forget(); const first = [...(await G.read.tags()).values()].find(tag => tag.title === 'Occurent'); await G.write.tag(uuid, first.uuid); }, made); await sleep(1000);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), name); await sleep(3000);
+    await page.click('.lk-place .lk-path', { button: 'right' }); await sleep(1200);
+    await page.keyboard.type('continuant/' + one, { delay: 30 }); await sleep(400);
+    const line = await page.evaluate(() => document.querySelector('.lk-menu .lk-item.lit:not([hidden])')?.innerText.trim().replace(/\s+/g, ' ') || '');
+    await page.keyboard.press('Enter'); await sleep(3500);
+    const first = await over(one), has = await q(`[:find ?t :where [?p :block/title "${name}"] [?p :block/tags ?c] [?c :block/title ?t]]`);
+    await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
+    const hint = await page.evaluate(() => document.querySelector('.lk-ontology > .lk-add .lk-field')?.placeholder || '');
+    await page.fill('.lk-ontology > .lk-add .lk-field', 'occurent/' + two); await page.press('.lk-ontology > .lk-add .lk-field', 'Enter'); await sleep(3500);
+    const second = await over(two);
+    await page.fill('.lk-ontology > .lk-add .lk-field', 'no such tag ' + stamp + '/x'); await page.press('.lk-ontology > .lk-add .lk-field', 'Enter'); await sleep(1500);
+    const kept = await page.evaluate(() => document.querySelector('.lk-ontology > .lk-add .lk-field')?.value || '');
+    await page.fill('.lk-ontology > .lk-add .lk-field', '');
+    await page.evaluate(async names => { for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [name, one, two]);
+    const ok = line === `New tag: ${one} under Continuant` && first.includes('Continuant') && has.includes(one) && !has.includes('Occurent') && /parent\/name/.test(hint) && second.includes('Occurent') && kept.startsWith('no such tag');
+    return ok || JSON.stringify({ line, first, has, hint, second, kept });
+  }],
   ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages stand on a page of their own, where a suggested tag is one press and the line then leaves', async (page, frame, shots) => {
     const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), tag = 'Bongo ' + stamp;
     const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);
@@ -272,7 +295,7 @@ const CHECKS = [
     await page.keyboard.press('Enter'); await sleep(3500);
     const now = await page.evaluate(async name => JSON.stringify((await window.logseq.api.datascript_query(`[:find ?t :where [?p :block/title "${name}"] [?p :block/tags ?c] [?c :block/title ?t]]`)).flat().filter(t => t !== 'Page')), name);
     await page.keyboard.press('Escape'); await page.evaluate(async names => { for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [name, tag]);
-    return (find === 'Change tag' && offered.length === 1 && offered[0] === `New tag: ${tag}` && now === JSON.stringify([tag])) || JSON.stringify({ old, find, offered, now });
+    return (find === 'Change tag' && offered.length === 1 && offered[0].startsWith(`New tag: ${tag}`) && now === JSON.stringify([tag])) || JSON.stringify({ old, find, offered, now });
   }],
   ['Logseq’s own ··· menu at the top right has the plugin’s places, Untagged pages among them, which opens its page', async page => {
     await page.evaluate(() => { const b = [...document.querySelectorAll('#head button')].find(b => /toolbar-dots|More/i.test(b.className + b.title)); (b || document.querySelector('#head .toolbar-dots-btn'))?.click(); }); await sleep(900);

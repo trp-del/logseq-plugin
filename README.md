@@ -1423,3 +1423,10 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   properties on the tag; the × at a line's end (shown under the pointer) takes it off. Each has its Undo arrow and its
   line in History. Every line also says how filled it is on this tag ("5 of 7": of the nodes that have the tag or one
   under it, how many hold something under it).
+
+### Added in 0.29.0
+
+- **`parent/name` makes a tag under another in two more places.** In the list a right-click on a page's tag path opens
+  (*Change tag*), as in the Set Tags list. And on Ontology's *New tag* line: `occurent/meeting` makes Meeting under
+  Occurent; the parent is the tag of that name, or the one tag the words find. Where no tag or several are found it says
+  so and the words stay to be put right.

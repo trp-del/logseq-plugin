@@ -277,9 +277,21 @@ G.part({
       const tabsEl = holder.firstElementChild, acts = tabsEl.nextElementSibling, history_ = holder.lastElementChild;
       /* A new tag is made at the top. A name that exists is shown instead of made twice: nothing was written, so the line that
          adds is answered no steps and sets no Undo arrow (an arrow there would take back the last change made anywhere). */
-      const offAdd = G.node.adder(holder, 'New tag', async name => {
+      const offAdd = G.node.adder(holder, 'New tag, or parent/name', async name => {
         if (holder.dataset.tab !== 'tags') return '';
-        const there = [...(await G.read.tags()).values()].find(tag => tag.title.trim().toLowerCase() === name.toLowerCase());
+        // "parent/name" makes the tag under another (the owner, 4 December 2026): the parent by its name, or by the one tag the words find.
+        const all = [...(await G.read.tags()).values()], named = words => all.find(tag => tag.title.trim().toLowerCase() === words.toLowerCase()), cut = name.indexOf('/');
+        if (cut >= 0) {
+          const over = name.slice(0, cut).trim(), child = name.slice(cut + 1).trim(), want = over.toLowerCase().split(/\s+/).filter(Boolean);
+          const found = named(over) ? [named(over)] : all.filter(tag => G.tags.holds(tag.title.toLowerCase(), want));
+          if (!over || !child) { G.say('Type the tag it goes under, a /, then the new tag’s name.'); return { keep: true }; }
+          if (found.length !== 1) { G.say(found.length ? `${found.length} tags have “${over}” in their names: type more of the one it goes under.` : `No tag is called “${over}”.`); return { keep: true }; }
+          const is = named(child); if (is) { showTag(is); return { uuid: is.uuid, steps: 0 }; }
+          const made = await G.write.newTag(child);
+          try { await G.write.placeTag(made, found[0].uuid); } catch (error) { if (error && typeof error === 'object') error.steps = 1; throw error; }
+          return { uuid: made, steps: 2 };
+        }
+        const there = named(name);
         if (!there) return G.write.newTag(name);
         showTag(there);
         return { uuid: there.uuid, steps: 0 };
@@ -287,7 +299,7 @@ G.part({
       /* On Properties the same line finds a property by its name: what is typed narrows the table, and Enter adds nothing. */
       const field = holder.querySelector(':scope > .lk-add .lk-field');
       let finding = '';
-      const LINE = { tags: 'New tag', props: 'Find a property' };
+      const LINE = { tags: 'New tag, or parent/name', props: 'Find a property' };
       const lineFor = tab => { if (!field) return; field.value = ''; finding = ''; const words = LINE[tab] || ''; field.placeholder = words; field.setAttribute('aria-label', words); };
       const onFind = () => { if (holder.dataset.tab !== 'props') return; const words = field.value.trim().toLowerCase(); if (words !== finding) { finding = words; list.again(); } };
       const onFindKey = event => { if (holder.dataset.tab !== 'props') return; if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); } else if (event.key === 'Escape') holder.ownerDocument.defaultView.setTimeout(onFind, 0); };   // Escape empties the line (the line's own doing): the table is whole again

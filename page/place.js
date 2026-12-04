@@ -73,9 +73,11 @@ G.part({
         } catch (error) { G.write.refused('The tag could not be changed', error, steps ? 'What was already written stays: the Undo arrow takes it back.' : 'The page keeps its tags as they stand: try again.'); }
         if (steps) G.undo.mark(uuid, steps);
       };
-      G.menu(event, G.tags.tree(all).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag', on: tag.id === id, take: () => { if (tag.id !== id) swap(tag); } })), { find: 'Change tag',
+      G.menu(event, G.tags.tree(all).map(({ tag, depth }) => ({ word: tag.title, tag, depth, face: 'tag', on: tag.id === id, take: () => { if (tag.id !== id) swap(tag); } })), { find: 'Change tag',
         // words no tag has make one, which takes the old tag's place, as the list under Tags… does
-        make: words => ({ word: `New tag: ${words}`, take: () => G.write.newTag(words).then(made => swap({ uuid: made }, 1), error => G.write.refused(`The tag “${words}” could not be made`, error, 'The page keeps its tags as they stand: try again.')) }) });
+        // "parent/name" makes it under another tag (the owner, 4 December 2026), as the list under Tags… does
+        make: (words, under) => ({ word: under ? `New tag: ${words} under ${under.tag.title}` : `New tag: ${words}`, note: under ? '' : 'parent/name puts it under a tag',
+          take: () => G.write.newTag(words).then(async made => { if (under) await G.write.placeTag(made, under.tag.uuid); return made; }).then(made => swap({ uuid: made }, under ? 2 : 1), error => G.write.refused(`The tag “${words}” could not be made`, error, 'The page keeps its tags as they stand: try again.')) }) });
     };
     const heads = new Set();
     const pass = () => {

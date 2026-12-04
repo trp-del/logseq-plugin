@@ -733,9 +733,11 @@ function adder(holder, name, add, failed) {
     field.disabled = true;
     try {
       const got = await add(field.value.trim()), told = !!got && typeof got === 'object', uuid = String((told ? got.uuid : got) || '').toLowerCase();
-      field.value = '';
-      G.undo.mark(uuid, told ? got.steps : 1);   // the way back, at once and only for what was made; the arrow is drawn when the row is
-      show(uuid);
+      if (!(told && got.keep)) {   // keep: nothing was made and the words stay to be put right
+        field.value = '';
+        G.undo.mark(uuid, told ? got.steps : 1);   // the way back, at once and only for what was made; the arrow is drawn when the row is
+        show(uuid);
+      }
     }
     catch (error) { G.write.refused(failed, error); }
     field.disabled = false; field.focus();
