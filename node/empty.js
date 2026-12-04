@@ -25,11 +25,8 @@ function start(base) {
     return [];
   };
   base.onStop(G.touch.changed(() => quiet.clear()));
-  const fill = (uuid, prop) => (prop.builtin ? G.pick.builtin : G.pick.value)(button, prop, (set, before = 0) => G.undo.after(uuid, set(uuid).then(made => made + before)).catch(error => {
-    const left = before + (Number(error?.steps) || 0);
-    if (left) G.undo.mark(uuid, left);
-    G.write.refused('The value could not be written', error, before ? 'The new page was made all the same; the Undo arrow takes it away.' : '');
-  })).catch(error => G.write.refused('The choices could not be read', error));
+  const written = G.undo.written, unread = error => G.write.refused('The choices could not be read', error);
+  const fill = (uuid, prop) => (prop.builtin ? G.pick.builtin : G.pick.value)(button, prop, written(uuid)).catch(unread);
   /* An empty property that takes a node, pressed in the bullet's own rows: the plugin's list of nodes opens in place of
      Logseq's, whose search finds nothing (ground/touch.js emptyValue). Known by its name among the person's properties; a
      name two properties share, or a property of another kind, is left to Logseq. */
@@ -43,11 +40,7 @@ function start(base) {
     const prop = nodeProps?.get(name);
     if (!prop) return false;
     if (asking) return true;
-    G.pick.value(where, prop, (set, before = 0) => G.undo.after(uuid, set(uuid).then(made => made + before)).catch(error => {
-      const left = before + (Number(error?.steps) || 0);
-      if (left) G.undo.mark(uuid, left);
-      G.write.refused('The value could not be written', error, before ? 'The new page was made all the same; the Undo arrow takes it away.' : '');
-    })).catch(error => G.write.refused('The choices could not be read', error));
+    G.pick.value(where, prop, written(uuid)).catch(unread);
   });
   const list = () => {
     const spot = at, named = new Set(spot.rows.map(one => one.name)), extra = (spot.extra || []).filter(prop => !named.has(prop.title));   // one already on the screen is offered once, by its row

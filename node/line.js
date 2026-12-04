@@ -102,11 +102,7 @@ async function pickTags(at, uuid, typing = true, after = null) {
 /* The row stays where it was pressed while the list is drawn anew for the change (F237: a day given through "no Completed?" sent it
    967 px up, out of sight, with its arrow): it asks its list to hold it there (lk-hold, node/node.js). */
 const hold = at => { const row = at?.from?.closest?.('.lk-row'); if (row) row.dispatchEvent(new (row.ownerDocument.defaultView.CustomEvent)('lk-hold', { bubbles: true })); };
-const writeOne = (at, uuid) => prop => G.pick.value(at, prop, (set, before = 0) => G.undo.after(uuid, (hold(at), set(uuid)).then(made => made + before)).catch(error => {
-  const left = before + (Number(error?.steps) || 0);   // what the refusal left standing: a new option's page, a journal page made for a day
-  if (left) G.undo.mark(uuid, left);
-  G.write.refused('The value could not be written', error, before ? 'The new page was made all the same; the Undo arrow takes it away.' : '');
-})).catch(error => G.write.refused('The choices could not be read', error));
+const writeOne = (at, uuid) => prop => G.pick.value(at, prop, G.undo.written(uuid, () => hold(at))).catch(error => G.write.refused('The choices could not be read', error));
 // Set property… on a line's own menu: the list of properties Pick nodes' Set property gives (G.pick.askProperty), then the value.
 const setProperty = (at, uuid) => G.pick.askProperty(at, 'Set property', writeOne(at, uuid)).catch(error => G.write.refused('The properties could not be read', error));
 // A property given to a node, as Logseq's own Add property gives one to a bullet: the properties its tags give and it has not

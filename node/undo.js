@@ -12,6 +12,7 @@
    step has gone back; then it goes (nothing else is drawn for it). Should the person begin to write in a bullet meanwhile,
    or make another change through the plugin, the steps stop there and a notice says so: Logseq's Undo takes its newest
    change, and theirs would be the newest.
+     G.undo.written(uuid, first)     what a list of values is handed to write the one chosen on that node, with its way back
      G.undo.after(uuid, write, at)   write: the promise of a change to that node; marks the node once the change is made. A
                                  write that answers a number says how many steps it was (0: nothing was written, so no arrow).
                                  at (optional): the element the change was made in (a list), where the arrow stands when the node
@@ -183,7 +184,16 @@ function line(words, putBack) {
 }
 const hold = (steps, gone) => { const n = count(steps); return n ? stand(n, '', typeof gone === 'function' ? gone : null) : null; };
 async function after(uuid, write, at = null) { const made = await write; mark(uuid, typeof made === 'number' ? made : 1, at); return made; }   // a write that answers a number says how many steps it was; none, no arrow
-G.undo = { after, mark, own, hold, back, dress, redress, beside, taken, clear, line };
+/* What a list of values is handed to write the one chosen on a node (G.pick.value, G.pick.builtin): the value written gets its
+   way back; refused, what the choice had already made (before: a new option's page, a journal page made for a day) keeps its
+   way back, and the refusal is said. first runs as the writing begins (a row asking its list to hold it in place). One place
+   for the three that had it written out: a line's Set property, the mark of empty properties, an empty property pressed. */
+const written = (uuid, first = () => {}) => (set, before = 0) => after(uuid, (first(), set(uuid)).then(made => made + before)).catch(error => {
+  const left = before + (Number(error?.steps) || 0);
+  if (left) mark(uuid, left);
+  G.write.refused('The value could not be written', error, before ? 'The new page was made all the same; the Undo arrow takes it away.' : '');
+});
+G.undo = { after, mark, own, hold, back, dress, redress, beside, taken, clear, line, written };
 G.undo.CSS = `
 /* After a line's words, on the words' own line: its middle on the middle of the small letters (it sat 2 below, and its box
    reached under the line and made the row 1 taller), and it takes no room in the run of the words, so where the words

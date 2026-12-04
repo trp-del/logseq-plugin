@@ -2270,11 +2270,15 @@ const STRING = ':is(.property-pair, .bottom-property-pill) .property-value-inner
    Logseq's pages), marked so the stylesheet draws the plugin's mark for it in place of the words: "hidden" while the hidden
    properties are hidden (a folded bullet), "shown" once they are (a plain bullet). The words stay in the page, unseen. */
 const HIDDEN_TOGGLE = /^(Show|Collapse) hidden properties$/;
+const TOGGLE_LABEL = 'button[aria-label$="hidden properties"]';
 function hiddenToggles(base) {
   const doc = host();
   let keptSize = '';   // the property names' size last read beside a mark, for a mark that has none beside it
   const mark = () => {
     for (const area of doc.querySelectorAll('.ls-properties-area, .bottom-properties-row, .bottom-properties-pills-strip, .bottom-property-content, .bottom-property-pill, .page-properties, .block-properties, .ls-sidebar-page-properties')) {
+      /* Most areas hold no such button, and this pass runs on every change to the page: an area is read through only when its
+         words, or a button's label in it, say so (measured 4 December 2026: it was the plugin's largest cost while typing). */
+      if (!(area.textContent || '').includes('hidden properties') && !area.matches(TOGGLE_LABEL) && !area.querySelector(TOGGLE_LABEL)) continue;
       for (const el of [area, ...area.querySelectorAll('button, a, span, div')]) {   // the area itself may be the button (a bullet's capsule)
         const said = (el.textContent || '').trim() || (el.matches('button') ? el.getAttribute('aria-label') || '' : '');   // the small button beside Add property has no words, only its label
         if (!HIDDEN_TOGGLE.test(said) || [...el.children].some(child => HIDDEN_TOGGLE.test((child.textContent || '').trim()))) continue;   // the deepest element that holds the words
