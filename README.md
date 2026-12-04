@@ -1372,3 +1372,10 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 ### Added in 0.23.2
 
 - **The corner's list:** **Untagged pages** stands near the top, beside Ontology.
+
+### Changed in 0.24.0
+
+- **The corner is removed:** its button in Logseq's right toolbar, its list of commands and search, and its two settings
+  (Cmd-K, Cmd-Shift-P). Cmd-K opens the quick Search, which lists the commands too; Cmd-Shift-P is Logseq's own again.
+- **Logseq's ··· menu** has the plugin's places whatever else is switched on or off: Search, Search in the sidebar,
+  Ontology, **Untagged pages**, Todo, Preferences, each where its own feature is on.
