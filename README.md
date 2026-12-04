@@ -1391,3 +1391,7 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 - **A page's tag path:** the list a right-click opens to change the tag makes a tag from words none has.
 - **The lists asked in while writing:** the head is the name of what was made and, under it, how a tag is picked ("Pick its
   tag with ↑ ↓ and ↩, or type to search. Esc skips.").
+
+### Added in 0.23.2
+
+- **The corner's list:** **Untagged pages** stands near the top, beside Ontology.
