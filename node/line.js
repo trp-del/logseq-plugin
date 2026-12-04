@@ -191,7 +191,7 @@ G.line.CSS = `
 .lk-day-end > :where(.lk-rows) > .lk-row > .lk-open { grid-column: 2 / -1; }
 .lk-row[data-open="1"] > .lk-line { display: none; }
 .lk-row[data-open="soon"] > .lk-open { height: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; visibility: hidden; }   /* Logseq is still filling it in: the line stays until it is whole, and the node takes no room at all until it rolls out (its own 6 of room under it pushed every row below down for a third of a second) */
-.lk-fold { display: inline-flex; align-items: center; justify-content: center; width: var(--lk-mark-box); height: 24px; margin-top: 2px; padding: 0; border: 0; background: none; color: var(--lk-off); cursor: pointer; opacity: 0; }
+.lk-fold { display: inline-flex; align-items: center; justify-content: center; width: var(--lk-mark-box); height: 24px; margin-top: 2px; padding: 0; border: 0; background: none; color: var(--lk-off); cursor: pointer; opacity: 0; transition: opacity var(--lk-fade); }   /* it comes under the pointer in the short fade, as every press that waits out of sight does */
 .lk-fold svg { width: 14px; height: 14px; transition: transform var(--lk-fade); }
 .lk-row:hover > .lk-fold, .lk-row:has(:focus-visible) > .lk-fold, .lk-row[data-open] > .lk-fold { opacity: 1; }
 .lk-row[data-open] > .lk-fold svg, [aria-expanded="true"] > .lk-fold svg { transform: rotate(90deg); }
@@ -218,7 +218,7 @@ a.lk-tag:hover { color: var(--lk-text); }
 .lk-none { color: var(--lk-quiet); }
 .lk-off { color: var(--lk-off); }
 /* A tick box on a line shows under the pointer or the keyboard, and stays once ticked (the owner, 25 November 2026). */
-.lk-line > input.lk-tick { align-self: center; margin-right: 2px; opacity: 0; }
+.lk-line > input.lk-tick { align-self: center; margin-right: 2px; opacity: 0; transition: opacity var(--lk-fade); }
 .lk-row:is(:hover, :focus-within) > .lk-line > input.lk-tick, .lk-line > input.lk-tick:checked { opacity: 1; }
 .lk-why { color: var(--lk-quiet); font-size: var(--lk-small); margin-left: .35em; }
 .lk-tell { color: var(--lk-quiet); font-size: var(--lk-small); white-space: nowrap; }   /* kept whole: the wide space before it is where the line breaks */

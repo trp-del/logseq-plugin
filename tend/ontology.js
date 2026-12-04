@@ -151,7 +151,7 @@ G.part({
 .lk-op-fill { flex: none; min-width: 44px; font-size: var(--lk-small); color: var(--lk-off); text-align: right; font-variant-numeric: tabular-nums; }
 .lk-op-line { display: flex; align-items: center; }
 .lk-op-line > .lk-op-row { flex: 1 1 auto; min-width: 0; width: auto; }
-.lk-op-off { flex: none; width: 20px; height: 22px; margin-left: 2px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); font-size: 15px; line-height: 1; cursor: pointer; opacity: 0; }
+.lk-op-off { flex: none; width: 20px; height: 22px; margin-left: 2px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); font-size: 15px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity var(--lk-fade); }
 .lk-op-line:hover > .lk-op-off, .lk-op-off:focus-visible { opacity: 1; }
 .lk-op-off:hover { background: var(--lk-wash); color: inherit; }
 .lk-op-add { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 2px; padding: 3px 8px 4px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); font: inherit; text-align: left; cursor: pointer; }

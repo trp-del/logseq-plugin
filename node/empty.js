@@ -7,6 +7,7 @@
 (function () {
 const G = window.PluginDoor;
 const CSS = `.lk-plus.lk-empty-plus { position: fixed; z-index: 9; margin: 0; width: auto; padding: 0 4px 0 2px; gap: 1px; font: inherit; font-size: var(--lk-small); line-height: 20px; font-variant-numeric: tabular-nums; }
+@starting-style { .lk-plus.lk-empty-plus { opacity: 0; } }   /* it comes in the short fade, as the presses that wait under the pointer do */
 .lk-empty-p { flex: none; width: 14px; height: 14px; background: currentColor; -webkit-mask: var(--lk-kind-property) center / contain no-repeat; mask: var(--lk-kind-property) center / contain no-repeat; }`;
 function start(base) {
   const doc = G.host();
