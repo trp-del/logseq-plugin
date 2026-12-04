@@ -185,7 +185,7 @@ const CHECKS = [
       && again && again.recent[0] === long && again.groups.includes('Recent') && !again.lit && onHash && onHash.recent[0] === long;
     return ok || JSON.stringify({ two, long, firsts, slipped, byFirsts, bySlip, again, onHash });
   }],
-  ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages are listed and one taken is asked about', async (page, frame) => {
+  ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages stand on a page of their own, where a suggested tag is one press and the line then leaves', async (page, frame, shots) => {
     const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), tag = 'Bongo ' + stamp;
     const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);
     const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
@@ -205,17 +205,20 @@ const CHECKS = [
     const name = `Okapi ${stamp} ${tag}`;
     await page.click(`text=${plain}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(` [[${name}`, { delay: 40 }); await sleep(1000); await page.keyboard.press('Enter'); await sleep(3000);
     const asked = await menu(); await page.keyboard.press('Escape'); await sleep(400); await page.keyboard.press('Escape'); await sleep(400);
-    // untagged
-    await run('lk-untagged'); await sleep(2000); const list = await menu();
-    await page.keyboard.type(name, { delay: 20 }); await sleep(500); const found = await menu(); await page.keyboard.press('Enter'); await sleep(2000);
-    const tags = await menu(); await page.keyboard.type(tag, { delay: 20 }); await sleep(500); await page.keyboard.press('Enter'); await sleep(3500);
-    const tagged = await q(`[:find ?t :where [?p :block/title "${name}"] [?p :block/tags ?c] [?c :block/title ?t]]`), back = await menu();
-    await page.keyboard.press('Escape'); await sleep(300);
+    // untagged: a page of its own; the line of the page just made has its suggested tag as one press, and leaves once tagged
+    await run('lk-untagged'); await sleep(3500);
+    const line = () => page.evaluate(name => { const rows = [...document.querySelectorAll('.lk-untagged-row[data-uuid]')], row = rows.find(r => r.querySelector('a')?.innerText === name); return { count: document.querySelector('.lk-untagged-count')?.innerText || '', rows: rows.length, here: !!row, guess: row?.querySelector('[data-do="guess"]')?.innerText || '', where: row?.querySelector('.lk-untagged-in')?.innerText || '' }; }, name);
+    const list = await line();
+    await page.fill('.lk-untagged-find', name); await sleep(400); const found = await page.evaluate(() => [...document.querySelectorAll('.lk-untagged-row[data-uuid]')].filter(r => !r.hidden).length);
+    await page.click('.lk-untagged-row[data-uuid]:not([hidden]) [data-do="guess"]'); await sleep(3500);
+    const tagged = await q(`[:find ?t :where [?p :block/title "${name}"] [?p :block/tags ?c] [?c :block/title ?t]]`), back = await line();
+    if (shots) await page.screenshot({ path: path.join(shots, 'untagged.png') });
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
     await page.evaluate(async names => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, 'A bullet with nothing under it'); for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [name, tag]);
     const ok = chosen >= 2 && many && many.find === `Set Tags of ${chosen} nodes` && put === `[[${chosen}]]` && ticked.on.includes(tag) && (off === '[]' || off === '[[0]]')
       && asked && asked.groups[1] === 'Suggested' && asked.first === tag && !asked.lit
-      && list && /no tag$/.test(list.groups[0] || '') && found.lit === name && tags && tags.find === 'Set Tags' && tagged.includes(tag) && back && /no tag$/.test(back.groups[0] || '') && !back.lines.includes(name);
-    return ok || JSON.stringify({ chosen, many: many && many.find, put, ticked: ticked && ticked.on, off, asked: asked && { groups: asked.groups, first: asked.first, lit: asked.lit }, list: list && list.groups, found: found && found.lit, tags: tags && tags.find, tagged, back: back && back.groups });
+      && list.here && /no tag$/.test(list.count) && list.guess === tag && /^Mentioned in /.test(list.where) && found === 1 && tagged.includes(tag) && !back.here && back.rows === list.rows - 1;
+    return ok || JSON.stringify({ chosen, many: many && many.find, put, ticked: ticked && ticked.on, off, asked: asked && { groups: asked.groups, first: asked.first, lit: asked.lit }, list, found, tagged, back });
   }],
   ['a right-click on a page’s tag path lists the tags to change it to, and words no tag has make a tag that takes its place', async (page, frame) => {
     const stamp = Date.now().toString(36), name = 'Eland page ' + stamp, tag = 'Kudu ' + stamp;
@@ -549,7 +552,7 @@ const fold = page => press(page, 'true'), unfold = page => press(page, 'false');
   let failed = 0;
   const only = arg('--only', '');   // --only words: just the checks whose name holds them
   for (const [name, check] of CHECKS.filter(([name]) => !only || name.includes(only))) {
-    let result, why = ''; try { result = await check(page, frame); } catch (error) { result = false; why = String(error.message || error); }
+    let result, why = ''; try { result = await check(page, frame, shots); } catch (error) { result = false; why = String(error.message || error); }
     const ok = result === true; if (!ok) { failed++; if (result && !why) why = String(result); }
     console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${why ? ' — ' + why : ''}`);
   }

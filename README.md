@@ -573,7 +573,7 @@ or a mark typed first, or Escape, leaves it at the top and writes on. The other 
 ### A new page asks what it is (`write/place.js`)
 
 A page made while you write (Logseq's "New page …" in its list on `[[`) is of no kind. The same list opens at your line, headed
-by the page's name and, under it, "New page. Choose its tag, or keep writing.": Down or Up lights a tag and Enter gives the page that tag; Escape, or writing on, leaves the
+by the page's name and, under it, "New page. Pick its tag with ↑ ↓ and ↩, or type to search. Esc skips.": Down or Up lights a tag and Enter gives the page that tag; Escape, or writing on, leaves the
 page untagged. Linking a node that exists stays Logseq's own list on `[[`, which already says each page's tag.
 
 ### A new tag from Ontology, and tags from a line's menu

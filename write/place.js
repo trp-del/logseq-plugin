@@ -26,7 +26,7 @@ async function offer(box, head, skip, take, done, failed, fresh, likely = 0) {
 async function placeNew(box, uuid) {
   G.read.forget();
   const made = [...(await G.read.tags()).values()].find(tag => tag.uuid === uuid);
-  if (made) await offer(box, { name: made.title, note: 'New tag. Choose the tag it goes under, or keep writing.' }, made.id, tag => G.write.placeTag(made.uuid, tag.uuid), tag => `${made.title} is now under ${tag.title}`, tag => `${made.title} could not be put under ${tag.title}`, placer(box, made));
+  if (made) await offer(box, { name: made.title, note: 'New tag. Pick the tag it goes under with ↑ ↓ and ↩, or type to search. Esc skips.' }, made.id, tag => G.write.placeTag(made.uuid, tag.uuid), tag => `${made.title} is now under ${tag.title}`, tag => `${made.title} could not be put under ${tag.title}`, placer(box, made));
 }
 // A tag to put the new one under that does not stand yet is made there, the new one put under it; made at the top, it asks in its turn.
 const placer = (box, made) => async (words, under) => {
@@ -41,12 +41,13 @@ async function newUnder(words, under) {
   return tag;
 }
 // The tag a page's name suggests, from the names of the pages that have tags (core/tags.js suggest); 0 for none.
-async function likelyTag(title) {
-  G.read.forget();   // the pages as they stand now: one tagged a moment ago counts, one deleted does not
+async function likely() {   // answers title -> tag id or 0, for the pages as they stand now (one tagged a moment ago counts)
+  G.read.forget();
   const [tags, pairs, pages] = await Promise.all([G.read.tags(), G.read.tagPairs(), G.read.pageNames()]);
   const by = new Map(); for (const [tag, node] of pairs) { if (!by.has(node)) by.set(node, []); by.get(node).push(tag); }
-  return G.tags.suggest(title, tags, pages.filter(page => by.has(page.id) && page.title !== title).map(page => ({ title: page.title, tags: by.get(page.id) })));
+  return G.tags.suggester(tags, pages.filter(page => by.has(page.id)).map(page => ({ title: page.title, tags: by.get(page.id) })));
 }
+const likelyTag = async title => (await likely())(title);
 const fail = error => console.error('Logseq Plugin: what was just made could not be asked about', error);
 // One look at a time, in the order the changes came. A look never steps aside for a newer one, so what it found is never lost.
 const inTurn = () => { let last = Promise.resolve(); return work => (last = last.then(work).catch(fail)); };
@@ -68,7 +69,7 @@ G.part({
       if (!alive || fresh.length !== 1 || !box) return;
       G.read.forget();
       const made = (await G.read.tags()).get(fresh[0]);
-      if (made) await offer(box, { name: made.title, note: 'New tag. Choose the tag it goes under, or keep writing.' }, made.id, tag => G.write.placeTag(made.uuid, tag.uuid), tag => `${made.title} is now under ${tag.title}`, tag => `${made.title} could not be put under ${tag.title}`, placer(box, made));
+      if (made) await offer(box, { name: made.title, note: 'New tag. Pick the tag it goes under with ↑ ↓ and ↩, or type to search. Esc skips.' }, made.id, tag => G.write.placeTag(made.uuid, tag.uuid), tag => `${made.title} is now under ${tag.title}`, tag => `${made.title} could not be put under ${tag.title}`, placer(box, made));
     };
     base.listen(G.host(), 'input', () => { if (hash || !HASH.test(G.touch.writing()?.value || '')) return; hash = true; turn(async () => { known = await G.read.tagIds(); }); }, true);
     base.onStop(G.touch.changed(() => turn(look), true));
@@ -99,7 +100,7 @@ G.part({
       if (!alive || pages.length !== 1 || G.touch.writing() !== box) return;
       const made = pages[0], likely = await likelyTag(made.title).catch(() => 0);
       if (!alive || G.touch.writing() !== box) return;
-      await offer(box, { name: made.title, note: 'New page. Choose its tag, or keep writing.' }, 0, tag => G.write.tag(made.uuid, tag.uuid), tag => `${made.title} is tagged ${tag.title}`, tag => `${made.title} could not be tagged ${tag.title}`,
+      await offer(box, { name: made.title, note: 'New page. Pick its tag with ↑ ↓ and ↩, or type to search. Esc skips.' }, 0, tag => G.write.tag(made.uuid, tag.uuid), tag => `${made.title} is tagged ${tag.title}`, tag => `${made.title} could not be tagged ${tag.title}`,
         // words that name no tag make one, at the top as Logseq's own "New tag" does, and the page is of it (the owner, 3 December 2026)
         async (words, under) => {
           const tag = await newUnder(words, under);
@@ -108,17 +109,56 @@ G.part({
           if (!under && G.on('placing') && G.touch.writing() === box) turn(() => placeNew(box, tag));
         }, likely);
     };
-    /* The pages with no tag yet, in one list: a page taken asks what it is (the list of tags, with a line to type in), and
-       once it has its tag the list of pages stands again without it. */
-    const untagged = async () => {
+    /* The pages with no tag yet, on a page of the plugin's own. Each line: the page (a press opens it), where it is
+       mentioned, the tag its name suggests as one press, Tag… for the list of tags, and Delete (to Logseq's Recycle). Lines
+       ticked are tagged together. A line leaves as its page gets a tag; words typed at the top narrow the lines. */
+    base.style('untagged', `
+.lk-untagged { max-width: 52rem; margin: 0 auto; padding: 24px 16px 64px; }
+.lk-untagged-top { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+.lk-untagged-count { font-size: var(--lk-words-size); font-weight: 600; margin-right: auto; }
+.lk-untagged-note { color: var(--lk-off); font-size: var(--lk-small); margin: 0 0 14px; }
+.lk-untagged-find { width: 14rem; padding: 4px 10px; border: 1px solid var(--lk-hair); border-radius: var(--lk-corner-round); background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); outline: 0; }
+.lk-untagged-find:focus { border-color: var(--lk-line); }
+.lk-untagged-row { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 3px 0; border-top: 1px solid var(--lk-hair); }
+.lk-untagged-row[hidden] { display: none; }
+.lk-untagged-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lk-untagged-name a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; color: inherit; text-decoration: none; }
+.lk-untagged-name a:hover { text-decoration: underline; }
+.lk-untagged-in { color: var(--lk-off); font-size: var(--lk-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-untagged-guess { background: var(--lk-wash); }
+.lk-untagged-guess::before { content: "#"; color: var(--lk-off); }
+.lk-untagged .lk-going-btn { color: var(--lk-going); }
+.lk-untagged-none { color: var(--lk-off); padding: 24px 0; }`);
+    const drawUntagged = async el => {
       G.read.forget();
-      const [plain, known] = await Promise.all([G.read.newPages(0), G.read.pageNames()]), mine = new Set(known.map(page => page.id));
-      const pages = plain.filter(page => mine.has(page.id)).sort((a, b) => a.title.localeCompare(b.title)), doc = G.host();
-      if (!pages.length) return void G.say('Every page has a tag.');
-      const at = { from: doc.body, x: Math.max(8, doc.defaultView.innerWidth / 2 - 180), y: 96 };
-      G.menu(at, [{ group: `${pages.length} ${pages.length === 1 ? 'page has' : 'pages have'} no tag` }, ...pages.map(page => ({ word: page.title, icon: G.touch.icon('file', 14),
-        take: () => G.line.pickTags(at, page.uuid, true, () => untagged().catch(fail)).catch(fail) }))], { find: 'Find a page with no tag', height: 480 });
+      const [plain, known, tags, guess] = await Promise.all([G.read.newPages(0), G.read.pageNames(), G.read.tags(), likely()]), mine = new Set(known.map(page => page.id));
+      const pages = plain.filter(page => mine.has(page.id)).sort((a, b) => a.title.localeCompare(b.title)), byUuid = new Map(pages.map(page => [page.uuid, page]));
+      // where each is mentioned: the pages whose bullets link it
+      const told = new Map(); for (const [id, from] of await G.read.mentions(pages.map(page => page.id)).catch(() => [])) { if (!told.has(id)) told.set(id, new Set()); told.get(id).add(from); }
+      const where = page => { const from = [...(told.get(page.id) || [])].filter(Boolean); return from.length ? `Mentioned in ${from[0]}${from.length > 1 ? ` and ${from.length - 1} more` : ''}` : 'Mentioned nowhere'; };
+      const count = n => n ? `${n} ${n === 1 ? 'page has' : 'pages have'} no tag` : 'Every page has a tag';
+      el.innerHTML = `<div class="lk-untagged"><div class="lk-untagged-top"><span class="lk-untagged-count">${count(pages.length)}</span>${pages.length ? `<input class="lk-untagged-find" type="text" placeholder="Find a page" aria-label="Find a page" spellcheck="false"><button type="button" class="lk-btn" data-do="many" disabled>Tag the ticked…</button>` : ''}</div>
+        ${pages.length ? `<div class="lk-untagged-note">A page gets its tag here and leaves the list. Tick several to give them one tag together.</div><div class="lk-untagged-row"><input type="checkbox" class="lk-tick" data-do="all" aria-label="Tick every page shown"><span class="lk-untagged-in">Tick all shown</span></div>` : '<div class="lk-untagged-none">Nothing to do here.</div>'}
+        ${pages.map(page => { const tag = tags.get(guess(page.title)); return `<div class="lk-untagged-row" data-uuid="${G.esc(page.uuid)}"><input type="checkbox" class="lk-tick" data-do="tick" aria-label="Tick ${G.esc(page.title)}"><span class="lk-untagged-name"><a data-do="open">${G.esc(page.title)}</a><span class="lk-untagged-in">${G.esc(where(page))}</span></span>${tag ? `<button type="button" class="lk-btn lk-untagged-guess" data-do="guess" data-tag="${G.esc(tag.uuid)}" title="Give it the tag its name suggests">${G.esc(tag.title)}</button>` : ''}<button type="button" class="lk-btn lk-low" data-do="tag">Tag…</button><button type="button" class="lk-btn lk-low lk-going-btn" data-do="delete" title="Send the page to Logseq’s Recycle">Delete</button></div>`; }).join('')}</div>`;
+      const rows = () => [...el.querySelectorAll('.lk-untagged-row[data-uuid]')], shown = () => rows().filter(row => !row.hidden), ticked = () => shown().filter(row => row.querySelector('.lk-tick').checked);
+      const many = el.querySelector('[data-do="many"]'), says = el.querySelector('.lk-untagged-count');
+      const settle = () => { const n = ticked().length; if (many) { many.disabled = !n; many.textContent = n ? `Tag the ${n} ticked…` : 'Tag the ticked…'; } };
+      const gone = async row => { row.inert = true; await G.node.rollUp(row, 0).catch(() => {}); row.remove(); says.textContent = count(rows().length); settle(); if (!rows().length) drawUntagged(el); };
+      const find = el.querySelector('.lk-untagged-find');
+      if (find) find.oninput = () => { const want = find.value.toLowerCase().split(/\s+/).filter(Boolean); for (const row of rows()) row.hidden = !G.tags.holds(byUuid.get(row.dataset.uuid)?.title, want); settle(); };
+      el.onchange = event => { const what = event.target.dataset?.do; if (what === 'all') for (const row of shown()) row.querySelector('.lk-tick').checked = event.target.checked; if (what === 'all' || what === 'tick') settle(); };
+      el.onclick = event => {
+        const press = event.target.closest('[data-do]'), what = press?.dataset.do, row = press?.closest('.lk-untagged-row[data-uuid]'), page = row && byUuid.get(row.dataset.uuid);
+        if (what === 'open' && page) G.touch.open(page.uuid, event.shiftKey);
+        else if (what === 'guess' && page) { press.disabled = true; G.write.tag(page.uuid, press.dataset.tag).then(() => { G.recent.note(press.textContent); G.say(`${page.title} is tagged ${press.textContent}`); return gone(row); }).catch(error => { press.disabled = false; G.write.refused(`${page.title} could not be tagged ${press.textContent}`, error); }); }
+        else if (what === 'tag' && page) G.line.pickTags(press, page.uuid, true, () => gone(row)).catch(fail);
+        else if (what === 'delete' && page) { press.disabled = true; Promise.resolve(G.write.remove(page.uuid, true)).then(() => { G.say(`${page.title} is in Logseq’s Recycle.`); return gone(row); }).catch(error => { press.disabled = false; G.write.refused(`${page.title} was not deleted`, error); }); }
+        else if (what === 'many') { const list = ticked(); if (list.length) G.line.pickTags(press, list.map(one => one.dataset.uuid), true, () => Promise.all(list.map(gone))).catch(fail); }
+      };
     };
+    const untaggedPage = G.touch.page('lk-untagged', 'Untagged pages', el => { drawUntagged(el).catch(fail); });
+    base.onStop(untaggedPage.off);
+    const untagged = async () => untaggedPage.open();
     G.touch.command('lk-untagged', 'Untagged pages: say what each is', () => untagged().catch(fail));
     base.onStop(G.touch.changed(() => turn(look), true));
     base.onStop(() => { alive = false; close?.(false); });

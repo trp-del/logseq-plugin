@@ -34,6 +34,7 @@
                               bullet of Logseq's own, with how many bullets it holds
      read.heldUnder(node, value)  the name of the property under which one node holds another (uuids), or ''
      read.graph()             the open graph's name
+     read.mentions(ids)       where pages are mentioned: [[page id, the name of a page one of whose bullets links it]]
      read.newPages(since)     the plain, untagged pages made since a time in milliseconds (never kept): [{ id, uuid, title }]
      read.search(words, limit, brief)  brief: for a list that says a node's words, tag and status only, no day is read, so it
                               answers sooner
@@ -235,6 +236,12 @@ async function newPages(since) {
   const [mine, tagged] = await Promise.all([tagIds(), q(`[:find ?p ?t :where ${among('?p', rows.map(([p]) => p))} [?p :block/tags ?t]]`)]);
   const has = new Set(tagged.filter(([, t]) => mine.has(t)).map(([p]) => p));
   return rows.filter(([p]) => !has.has(p)).map(([id, uuid, title]) => ({ id, uuid: String(uuid).toLowerCase(), title: String(title) }));
+}
+// Where pages are mentioned: [page id, the name of a page one of whose bullets links it], for the page ids given.
+async function mentions(ids) {
+  if (!ids.length) return [];
+  const want = new Set(ids), rows = await q(`[:find ?p ?pt :where [?p :block/tags :logseq.class/Page] [?b :block/refs ?p] [?b :block/page ?pg] [?pg :block/title ?pt] ${live('?b')}]`);
+  return rows.filter(([p]) => want.has(p));
 }
 // The ids of the properties a tag gives its nodes, and of the tags a property's values must have, asked afresh (by uuid).
 const gives = async uuid => UUID.test(String(uuid || '')) ? (await q(`[:find ?p :where [?t :block/uuid #uuid "${uuid}"] [?t :logseq.property.class/properties ?p]]`)).map(([p]) => p) : [];
@@ -1029,5 +1036,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { formalising, lastLike, holdersOfMany, hiddenEmpties, taskEmpties, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { mentions, formalising, lastLike, holdersOfMany, hiddenEmpties, taskEmpties, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();
