@@ -20,6 +20,7 @@ const GROUPS = [
 const r = (...parts) => `<div class="lk-pv-r">${parts.join('')}</div>`;
 const t = words => `<span class="lk-pv-t">${words}</span>`, q = words => `<span class="lk-pv-q">${words}</span>`, k = words => `<kbd class="lk-pv-k">${words}</kbd>`;
 const dot = '<i class="lk-pv-dot"></i>', ring = '<i class="lk-pv-ring"></i>', chip = (words, more = '') => `<span class="lk-pv-chip${more}">${words}</span>`, btn = words => `<span class="lk-pv-btn">${words}</span>`;
+const out = words => `<s class="lk-pv-q">${words}</s>`, faint = words => `<span class="lk-pv-q lk-pv-faint">${words}</span>`, col = cell => `<span class="lk-pv-col">${cell}</span>`;
 const pop = (...rows) => `<div class="lk-pv-pop">${rows.join('')}</div>`, lit = (...parts) => `<div class="lk-pv-r lk-pv-lit">${parts.join('')}</div>`, in1 = '<i class="lk-pv-in"></i>', gap = '<i class="lk-pv-gap"></i>';
 const SKETCH = {
   search: () => pop(r(t('bank')), '<hr>', lit(q('#'), t('<b>Bank</b>'), q('Tag')), r(dot, t('Northwind <b>Bank</b>'), q('Bank')), r(dot, t('Everyday Checking'), q('Northwind <b>Bank</b>'))),
@@ -53,6 +54,27 @@ const SKETCH = {
   update: () => r(k('u'), k('p'), q('→'), t('Logseq Plugin 0.21.0'), q('updated')),
   diagnose: () => r(q('✓'), t('settings are readable')) + r(q('✓'), t('28 parts started')) + r(btn('Copy report')),
   outside: () => pop(r(t('lq bank')), '<hr>', lit(t('Northwind Bank'), gap, q('Bank')), r(t('Everyday Checking'), gap, q('Bank Account'))),
+  /* The switches of the Calm look, each with its own sketch under it (the owner, 4 December 2026, of the Appearance group: "add
+     visual just like for the rest of settings"). What is left out is struck through; "not" stands before Logseq's own way. */
+  'calm-search': () => pop(r(t('bank')), '<hr>', r(q('<b>Pages</b>'), q('2')), lit(q('◇'), t('Northwind <b>Bank</b>')), r(q('•'), t('Called the <b>bank</b> about the card'))),
+  'calm-colors': () => pop(r(out('● ● ● ● ● ●'), gap, q('left out')), r(out('H1 &nbsp;H2 &nbsp;H3 &nbsp;H4'), gap, q('left out')), '<hr>', r(t('Open in sidebar')), r(t('Copy block ref'))),
+  'calm-pictures': () => '<i class="lk-pv-img"></i>' + r('<span class="lk-pv-q" style="font-size:13px">The kitchen before the work</span>'),
+  'calm-floats': () => pop(lit(t('Open in sidebar')), r(t('Copy block ref')), r(t('Delete'))) + r(q('rounded, on glass, one soft shadow')),
+  'calm-bar': () => r(t('☰'), gap, out('Home'), out('←'), out('→'), out('Plugins'), t('···'), t('◫')),
+  'calm-title': () => r('<span class="lk-pv-t" style="font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.015em">Mortgage</span>', gap, q('not'), '<span class="lk-pv-q" style="font-size:25px;line-height:1.2;font-weight:700">Mortgage</span>'),
+  'calm-add': () => r(q('Amount'), t('2410')) + r(q('+ Add property'), gap, q('not'), btn('+ Add property')),
+  'calm-actions': () => r(out('Add icon'), out('Set property'), gap, q('left out')) + r('<span class="lk-pv-t" style="font-size:16px;font-weight:600">Mortgage</span>'),
+  'calm-pills': () => r(dot, t('Electricity, November')) + r(in1, q('Amount:'), t('97.10'), q('&nbsp; Due:'), t('Dec 20'), q('&nbsp; Payee:'), t('Bright Utilities')),
+  'calm-empties': () => r(dot, t('Electricity, November'), gap, q('Bill payment'), faint('3')) + r(dot, t('Call the plumber about the leak')) + r(dot, t('Gas, November'), gap, q('Bill payment'), faint('1')),
+  'calm-side': () => `<div class="lk-pv-two"><div>${r(t('<b>December</b>'))}${r(dot, t('Paid the mortgage'))}</div><div>${r(t('<b>Mortgage</b>'))}${r(q('Amount'), gap, t('2410'))}${r(q('Due'), gap, t('Dec 1'))}</div></div>`,
+  'calm-table': () => `<div class="lk-pv-r" style="border-bottom:1px solid var(--lk-hair)">${q('Name')}${gap}${col(q('Amount'))}${col(q('Due'))}</div>` + r(t('Electricity, November'), gap, col(t('97.10')), col(t('Dec 20'))) + r(t('Gas, November'), gap, col(t('45.20')), col(t('Dec 22'))),
+  'calm-left': () => r(q('4'), t('Journals')) + r(q('⸬'), t('Ontology')) + r(q('○'), t('Todo')) + r(q('<b>Recent</b>')) + r(q('◇'), t('Mortgage')) + r(q('#'), t('Bill payment')),
+  'calm-chrome': () => r(out('Search'), out('?'), gap, q('left out')),
+  'calm-today': () => r(t('<b>Dec 4th, 2026</b>')) + r(dot, t('Paid the mortgage')) + r(out('DOING'), out('Scheduled and Deadline'), gap, q('left out')),
+  'calm-files': () => r(dot, t('See <u>Lease 2026.pdf</u>'), gap, q('not'), '<span style="color:#3b82f6">Lease 2026.pdf</span>'),
+  'calm-quotes': () => r('<span class="lk-pv-q" style="font:17px/12px Georgia,serif;width:11px;transform:translateY(.28em)">“</span>', q('p. 2'), t('The tenant shall give sixty days’ notice')),
+  'calm-times': () => r(dot, ring, t('Renew the car insurance'), gap, out('16d1h')),
+  'calm-notices': () => r(gap, '<span class="lk-pv-cap">Moved 3 tags</span>', gap) + r(gap, q('at the bottom, gone after four seconds'), gap),
 };
 G.part({
   key: 'settings', title: 'Preferences', about: 'One page: each feature on or off with what it does, its options, and the menu items you have hidden.',
@@ -100,6 +122,12 @@ label.lk-set-row { cursor: pointer; }
 .lk-set-own .lk-switch { transform: scale(.86); transform-origin: right center; }
 .lk-pv { margin: 0 12px 10px; padding: 8px 10px; border: 1px solid var(--lk-hair); border-radius: 8px; background: var(--lk-page, transparent); font-size: 11.5px; line-height: 1.5; color: var(--lk-quiet); pointer-events: none; user-select: none; overflow: hidden; }
 .lk-set-off + .lk-pv { opacity: .5; }
+.lk-pv.lk-pv-own { margin-left: 26px; }   /* an option's sketch, under the option */
+.lk-pv.lk-pv-dim { opacity: .5; }
+.lk-pv-faint { opacity: .55; font-variant-numeric: tabular-nums; }
+.lk-pv-col { flex: none; width: 4.5em; text-align: right; }
+.lk-pv-img { display: block; width: 92px; height: 46px; margin: 2px 0 3px; border-radius: 3px; outline: 1px solid var(--lk-hair); outline-offset: -1px; background: linear-gradient(160deg, color-mix(in srgb, var(--lk-text) 14%, transparent), color-mix(in srgb, var(--lk-text) 5%, transparent)); }
+.lk-pv-cap { padding: 2px 12px; border-radius: 999px; background: color-mix(in srgb, var(--lk-text) 82%, transparent); color: var(--lk-page, #fff); }
 .lk-pv-r { display: flex; align-items: center; gap: 6px; min-height: 19px; white-space: nowrap; }
 .lk-pv-t { color: var(--lk-text); } .lk-pv-t b { font-weight: 650; } .lk-pv-q b { font-weight: 600; }
 .lk-pv-red { color: #d6453d; }
@@ -122,7 +150,7 @@ label.lk-set-row { cursor: pointer; }
 .lk-set-box > .lk-set-note { padding: 10px 12px; }
 @container (max-width: 34rem) { .lk-set-cols { flex-direction: column; gap: 14px; } .lk-set-side { position: static; width: 100%; flex-direction: row; flex-wrap: wrap; } .lk-set-side button { width: auto; } }
 @media (prefers-reduced-motion: reduce) { .lk-switch, .lk-switch::after { transition: none; } }`);
-    /* A feature switched on or off takes effect at once (it waited for the next start of Logseq): a moment after the last switch
+    /* A feature or one of its options switched on or off takes effect at once (it waited for the next start of Logseq): a moment after the last switch
        the plugin loads itself again, as Update plugins does, and this page comes back on the group it showed, where it was scrolled. */
     const seat = G.touch.kept('lk.prefs-seat', null), sat = seat.get(); seat.drop();
     const fresh = sat && Date.now() - sat.at < 20000;
@@ -135,7 +163,7 @@ label.lk-set-row { cursor: pointer; }
     const short = text => { const all = String(text || '').replace(/\b(?:Off unless switched on|On unless switched off)(?:\s*\([^)]*\))?\.\s*/g, '').match(/[^.]+(?:\.(?!\s|$)[^.]*)*\.?/g) || []; let said = ''; for (const one of all) { if (said && (said + one).length > 150) break; said += one; if (said.length >= 70) break; } return said.trim(); };
     const words = (title, about) => `<span><b>${G.esc(title)}</b><small>${G.esc(short(about))}</small></span>`;
     const own = (part, live) => (part.settings || []).map(one => {
-      if (one.type === 'boolean') return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="checkbox" role="switch" class="lk-switch" data-key="${G.esc(one.key)}"${on(one.key, one.default === true) ? ' checked' : ''}></label>`;
+      if (one.type === 'boolean') { const lit = on(one.key, one.default === true); return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="checkbox" role="switch" class="lk-switch" data-key="${G.esc(one.key)}"${lit ? ' checked' : ''}></label>${SKETCH[one.key] ? `<div class="lk-pv lk-pv-own${live && lit ? '' : ' lk-pv-dim'}" aria-hidden="true">${SKETCH[one.key]()}</div>` : ''}`; }
       if (one.type === 'string') return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="text" data-text="${G.esc(one.key)}" value="${G.esc(G.setting(one.key) ?? one.default ?? '')}" spellcheck="false" autocomplete="off"></label>`;
       return '';
     }).join('');
@@ -164,7 +192,7 @@ label.lk-set-row { cursor: pointer; }
         const data = event.target.dataset || {};
         if (data.text) { await G.touch.keep({ [data.text]: event.target.value.trim() }); return; }   // words are kept as typed; the row is not drawn anew under the keys
         if (!data.key) return;
-        await G.touch.keep({ [data.key]: event.target.checked }); if (data.part) again(); draw(el);
+        await G.touch.keep({ [data.key]: event.target.checked }); again(); draw(el);   // an option's switch too: most are read once, as the plugin starts (a Calm look switch waited for the next start)
         el.querySelector(`[data-key="${data.key}"]`)?.focus();
       };
     };

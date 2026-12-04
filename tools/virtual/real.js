@@ -334,6 +334,24 @@ const CHECKS = [
     await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), name);
     return (/kept words/.test(first) && gone === null && !!again && /kept words/.test(back)) || JSON.stringify({ first, gone, again, back });
   }],
+  ['each switch of the Calm look has its sketch under it in Preferences; the count of empty properties switched off there goes at once, and comes back switched on', async (page, frame) => {
+    const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
+    const up = async () => { await sleep(4500); for (let i = 0; i < 40 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length > 5).catch(() => false)); i++) await sleep(250); await sleep(1200); };
+    const prefs = async () => { await run('lk-settings'); await sleep(1500); await page.getByText('Appearance', { exact: true }).first().click(); await sleep(600); };
+    const seen = async () => { await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2500); await page.mouse.move(5, 5); await sleep(600); return page.evaluate(() => [...document.querySelectorAll('#main-content-container .lk-empty-count')].map(m => getComputedStyle(m).opacity).join(',')); };
+    await prefs();
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.lk-set-own .lk-switch[data-key^="calm-"]')].map(i => { const pv = i.closest('label').nextElementSibling; return [i.dataset.key, !!pv?.matches('.lk-pv.lk-pv-own') && pv.textContent.trim().length > 0 && pv.scrollWidth <= pv.clientWidth + 1]; }));
+    let off = '', on = '', pane = '';
+    try {
+      await page.click('.lk-switch[data-key="calm-empties"]'); await up();
+      pane = await page.evaluate(() => document.querySelector('.lk-set-pane h2')?.innerText || ''); off = await seen();
+    } finally {
+      await prefs(); if (!(await page.isChecked('.lk-switch[data-key="calm-empties"]'))) { await page.click('.lk-switch[data-key="calm-empties"]'); await up(); }
+    }
+    on = await seen();
+    const bare = rows.filter(([, has]) => !has).map(([key]) => key);
+    return (rows.length >= 19 && !bare.length && pane === 'Appearance' && off === '0' && on === '0.5') || JSON.stringify({ rows: rows.length, bare, pane, off, on });
+  }],
   ['a feature switched off in Preferences stops at once, and switched on starts again, the page still on its group', async (page, frame) => {
     const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
     const started = async () => { for (let i = 0; i < 40; i++) { const got = await frame()?.evaluate(() => window.PluginDoor?.started?.length > 5 ? window.PluginDoor.started.some(p => p.key === 'dollar') : null).catch(() => null); if (got != null) return got; await sleep(250); } return null; };

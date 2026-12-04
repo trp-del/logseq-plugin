@@ -364,7 +364,10 @@ A right-click on a line of one of Logseq's menus (a bullet's or a page's right-c
 **Hide**: the line is left out from then on. Only the screen changes; a hidden line's key still works. **Preferences** (in
 Logseq's top right menu, or g then , outside a bullet) is one short page: the hidden items, each with
 **Bring back**; a tick for each of the two keys the plugin takes; and a tick for each part, a change taking effect the next
-time the plugin is loaded.
+time the plugin is loaded. Under a feature's name stands a small sketch of what it looks like, and under each switch of
+the Calm look (Appearance) a sketch of what that switch changes: what it leaves out struck through, Logseq's own way after
+"not". A switch pressed, a feature's or an option's, takes effect at once: the plugin loads itself again a moment later and
+the page comes back where it was.
 
 ### Side-by-side pages (`beside/split.js`, Logseq's markup in `ground/touch.js`)
 
@@ -1597,3 +1600,10 @@ The number of empty properties after a bullet's tags, from the owner's recording
 ### Changed in 0.41.2
 
 **A task with no tag has no number of empty properties**, at rest or under the pointer (the owner, 4 December 2026, of the 3 that came only under the pointer on such a task: "that 3 is invisible until I hover", and chose that it never show). A number now only ever means empty properties the bullet's tags give it. On a task that has a number, Priority, Scheduled and Deadline are still in its list under **Task**; on a task with no tag they are set Logseq's own way.
+
+### Changed in 0.41.3
+
+Preferences, Appearance (the owner, 4 December 2026: "in appearance section add visual just like for the rest of settings"):
+
+- **Each switch of the Calm look has its own small sketch under it**, as each feature has under its name: the sidebar search, the right-click menu, a picture and its words, a menu on glass, the top bar, a page's title, "Add property", the presses over a title, a bullet's line of properties, the number of empty properties after the tags, the right sidebar, a table, the left sidebar, Logseq's search button, a journal day, a file link, a quote from a PDF, a task's time spent, a notice. What a switch leaves out is struck through; Logseq's own way stands after "not". A switch that is off has its sketch dimmed.
+- **Fix:** a Calm look switch (and any other option's switch) takes effect at once. It was kept but did nothing until the plugin was next loaded; only a feature's own switch loaded the plugin again. So the switch of 0.41.1 for the number of empty properties now works the moment it is pressed.
