@@ -1810,7 +1810,13 @@ function tagFirstProperties(base) {
     base.onStop(() => { st?.box?.remove(); st?.dialog.classList.remove('lk-pm-on', 'lk-pm-has'); st = null; });
     // Typing narrows ours as it narrows Logseq's, and the first of ours is lit again.
     base.listen(doc, 'input', event => { if (st && event.target.closest?.(PM_DIALOG)) { st.lit = shown().length ? 0 : -1; draw(); } }, true);
-    base.listen(doc, 'mouseover', event => { const row = st && event.target.closest?.('.lk-pm-row'); if (row && st.lit !== Number(row.dataset.i)) { st.lit = Number(row.dataset.i); draw(); } });
+    // The mouse lights a line only by moving: a list that opens under a resting mouse keeps its first line lit (the browser
+    // tells of a mouse "over" what appears under it, and of a move to where it already is).
+    let mouseAt = '';
+    base.listen(doc, 'mousemove', event => {
+      const now = `${event.clientX},${event.clientY}`, moved = mouseAt && now !== mouseAt; mouseAt = now;
+      const row = moved && st && event.target.closest?.('.lk-pm-row'); if (row && st.lit !== Number(row.dataset.i)) { st.lit = Number(row.dataset.i); draw(); }
+    });
     base.listen(doc, 'mousedown', event => { const row = st && event.target.closest?.('.lk-pm-row'); if (!row) return; event.preventDefault(); event.stopPropagation(); choose(Number(row.dataset.i)); }, true);
     base.listen(doc, 'keydown', event => {
       if (!st?.box?.isConnected || !event.target.closest?.(PM_DIALOG) || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;

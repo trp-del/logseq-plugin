@@ -1386,3 +1386,8 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   and the one in tables and on lines): type `parent/name`. The words before the stroke find the tag it goes under, or
   walk to that tag with the arrows and type `/`; the words after name the new tag. The line reads "New tag: name under
   parent", and Enter makes it there and puts it on the page. A plain "New tag: name" line says the form exists.
+
+### Fixed in 0.25.1
+
+- **The property list (Ctrl-Alt-P) keeps its first line lit when it opens under a resting mouse.** The line under the
+  mouse was lit instead, so Enter gave another property than the first. The mouse lights a line once it moves.
