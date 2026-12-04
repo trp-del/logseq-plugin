@@ -250,7 +250,7 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
 - A task's line says no time spent ("16d1h") at its right end.
 - A bullet's properties under its words are one quiet line of names and values, wrapping, with no outline; the one being
   written has a capsule round it; one with nothing in it stays out of the line, and a line of nothing but empty ones takes no
-  room. The faint mark of empty properties (a P and their number) stands on the bullet's own line, also on a bullet with no words yet.
+  room. How many of a bullet's properties are empty is a faint number at the right end of the bullet's own line, after its tags.
 - The right sidebar is flat, as before the rebuild: no row of Logseq's own on top (Contents, Page graph, Help), no grey ground, no
   card round a section (no shadow, rounded corner or band behind its head). It stands on the page's own ground with a
   hairline at its edge (still the handle for its width) and a thin line between one section and the next. What a section
@@ -573,16 +573,21 @@ written (the question for a new tag or page) only the arrow folds: the keys stay
 
 ### An empty property (`node/empty.js`)
 
-A bullet's empty properties stay out of its line of properties, and a node opened in a row shows none. While the pointer is
-near the end of such a node's words (on their line, from the last word to a little past their end),
-a faint mark fades in after them at the speed of a plain hover, and fades out as the pointer leaves that place: the P that means property, and how many are empty ("P 3"; a + is kept
-for making something new). A press lists the empty
+A bullet's empty properties stay out of its line of properties, and a node opened in a row shows none. How many there are
+is said at the right end of the bullet's own line, after its tags: a faint number, there without the pointer, so a long
+outline is read at a glance down its right edge (the owner, 4 December 2026: "with a large outline of bullets I would have
+no idea unless i went and hovered over each thing", and their drawing of a number to the right of the tags). Every bullet
+keeps the same narrow place for it (26 points), so the tags stand in one line whether a bullet has a number or not; a bullet
+with nothing empty shows nothing there. The number counts what the bullet's tags give it and it holds nothing in, those
+Logseq hides while empty too. A task's own Priority, Scheduled and Deadline are not counted at rest (every task would say 2
+for ever): they join the number as the pointer comes onto it, and a task with nothing else empty shows its number only then.
+Under the pointer the number is stronger; a press lists the empty
 ones under "Empty here"; the one chosen appears in its place with Logseq's own list, calendar or box open. Left empty, it
 goes again. The list also holds, after those, the properties its tags give it that Logseq hides while empty (a property set
 to **Hide empty value**, which Logseq draws no row for): the one chosen asks for its value as Set property does, and once
-written Logseq shows it, with the Undo arrow after the words. At rest, and while keys are typed, there is nothing, and the +
-takes no room. A page's own properties already
-show their empty ones as faint names, so they have no +.
+written Logseq shows it, with the Undo arrow after the words. While keys are typed the number and the tags keep their place.
+Until 0.40.4 a mark stood after the words instead ("P 3"), there only under the pointer. A page's own properties already
+show their empty ones as faint names, so they have no number.
 
 ### An opened node, and digging
 
@@ -1566,3 +1571,14 @@ The mark of empty properties and the button after a value fade in and out in 150
 ### Changed in 0.40.4
 
 The mark of empty properties and the button after a value come as a plain hover does: at once as the pointer comes near, in the 150 ms fade, with no wait before it (the owner, 4 December 2026: "return it to normal hover speed"). Where they come is as in 0.40.2: only near their own place.
+
+### Changed in 0.41.0
+
+**How many of a bullet's properties are empty is now a faint number at the right end of the bullet's line, after its tags**, there without the pointer, so a long outline is read at a glance down its right edge (the owner, 4 December 2026: "with a large outline of bullets I would have no idea unless i went and hovered over each thing", then: "just a number on the right of the tag that are currently right aligned ... just moving the tags a little to the left"). It takes the place of the mark after the words ("P 3"), which was there only under the pointer.
+
+- Every bullet keeps the same narrow place for the number (26 points), so the tags stand in one line down the page whether a bullet has a number or not. A bullet with nothing empty shows nothing there.
+- The number counts what the bullet's tags give it and it holds nothing in, those Logseq hides while empty too.
+- A task's own Priority, Scheduled and Deadline are not counted at rest, or every task would say 2 for ever: they join the number as the pointer comes onto it, and a task with nothing else empty shows its number only then.
+- Under the pointer the number is stronger; a press opens the same **Empty here** list as before, and the one chosen is filled with Logseq's own list, calendar or box.
+- While keys are typed in the bullet the tags and the number keep their place.
+- Underneath: what is empty is read for all the bullets on the screen in one question (`read.emptiesOf`) and again when the graph changes; the code of the old mark is gone (its following of the pointer, `touch.emptiesAt`, `read.hiddenEmpties`, `read.taskEmpties`). Measured in a real Logseq while typing, moving the pointer and changing page, the number adds nothing that shows.

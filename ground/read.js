@@ -70,8 +70,7 @@
                               true where unfolding it would show nothing, no bullet under it and no property drawn under it)
      read.holdersOfMany(ids)  who holds any of those nodes under one of the person's properties, in one question: [[holder id,
                               property ident (bare), member id]]
-     read.hiddenEmpties(uuid) the properties its tags give a node that Logseq hides while empty and the node has nothing in:
-                              [prop] by name (the props of read.schema)
+     read.emptiesOf(uuids)    what stands empty on each of those nodes, in one go: uuid -> { given: [prop], own: [task's own] }
      read.schema()            { props: ident -> { ident, title, type, hidden, at, range: [tag id], many }, byTag: tag id -> [ident] }
                               hidden: the property is set to "Hide by default" in Logseq
                               at: where Logseq shows it, 'properties' | 'block-left' | 'block-right' | 'block-below'
@@ -682,19 +681,35 @@ async function lastLike(id, tagIds, ident, value, idents) {
   return out;
 }
 
-/* The properties a node's tags give it that Logseq keeps out of sight while empty (a property set to Hide empty value: Logseq
-   draws no row for it, so the + of empty properties finds none on the screen), and the node holds nothing in: [prop], by name.
-   A property set to be hidden altogether is left out. */
-const hidesEmpty = () => once('hidesEmpty', async () => new Set((await q('[:find ?i :where [?p :logseq.property/hide-empty-value true] [?p :db/ident ?i]]')).map(([i]) => bare(i))));
-async function hiddenEmpties(uuid) {
-  const at = await node(uuid);
-  if (!at) return [];
-  const [tagIndex, known, mine, quiet] = await Promise.all([tags(), schema(), tagsOf(at.id), hidesEmpty()]);
-  const idents = new Set();
-  for (const id of mine.filter(one => tagIndex.has(one))) for (const up of G.tags.above(id, tagIndex)) for (const ident of known.byTag.get(up) || []) if (quiet.has(ident)) idents.add(ident);
-  if (!idents.size) return [];
-  const held = new Set((await q(`[:find ?a :where [${at.id} ?a _] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)).map(([a]) => bare(a)));
-  return [...idents].filter(ident => !held.has(ident)).map(ident => known.props.get(ident)).filter(prop => prop && !prop.hidden).sort((a, b) => a.title.localeCompare(b.title));
+/* What stands empty on each of many nodes, read in one go for the bullets on the screen (the count at the right end of a bullet's
+   line, node/empty.js): uuid -> { given: [prop], own: [{ builtin, title }] }.
+     given  the properties its tags give it (their own and those of the tags above them) that it holds nothing in, by name;
+            one set to be hidden altogether is left out
+     own    a task's Priority, Scheduled and Deadline, whichever it has not set (a task is a node with a status or the Task tag) */
+async function emptiesOf(uuids) {
+  const list = [...new Set((uuids || []).map(u => String(u).toLowerCase()))].filter(u => UUID.test(u)), out = new Map();
+  if (!list.length) return out;
+  const [tagIndex, known, nodes] = await Promise.all([tags(), schema(), q(`[:find ?u ?b :where ${amongUuids('?u', list)} [?b :block/uuid ?u]]`)]);
+  const ids = nodes.map(([, b]) => b).filter(isId);
+  if (!ids.length) return out;
+  const these = among('?b', ids), BUILT = ['priority', 'scheduled', 'deadline'];
+  const [tagged, held, status, tasks, built] = await Promise.all([
+    q(`[:find ?b ?t :where ${these} [?b :block/tags ?t]]`),
+    q(`[:find ?b ?a :where ${these} [?b ?a _] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`),
+    q(`[:find ?b :where ${these} [?b :logseq.property/status _]]`).catch(() => []),
+    q(`[:find ?b :where ${these} [?b :block/tags ?x] [?x :db/ident :logseq.class/Task]]`).catch(() => []),
+    q(`[:find ?b ?a :where ${these} [?b ?a _] [(contains? #{:logseq.property/priority :logseq.property/scheduled :logseq.property/deadline} ?a)]]`).catch(() => [])]);
+  const group = rows => { const by = new Map(); for (const [b, v] of rows) { if (!by.has(b)) by.set(b, []); by.get(b).push(v); } return by; };
+  const tagsBy = group(tagged), heldBy = group(held), builtBy = group(built), task = new Set([...status, ...tasks].map(([b]) => b));
+  for (const [u, b] of nodes) {
+    const has = new Set((heldBy.get(b) || []).map(bare)), idents = new Set();
+    for (const id of (tagsBy.get(b) || []).filter(one => tagIndex.has(one))) for (const up of G.tags.above(id, tagIndex)) for (const ident of known.byTag.get(up) || []) if (!has.has(ident)) idents.add(ident);
+    const given = [...idents].map(ident => known.props.get(ident)).filter(prop => prop && !prop.hidden).sort((x, y) => x.title.localeCompare(y.title));
+    const set = new Set((builtBy.get(b) || []).map(a => bare(a).replace(/^logseq\.property\//, '')));
+    const own = task.has(b) ? BUILT.filter(key => !set.has(key)).map(key => ({ builtin: key, title: key[0].toUpperCase() + key.slice(1) })) : [];
+    out.set(String(u).toLowerCase(), { given, own });
+  }
+  return out;
 }
 
 /* The properties the tags of a node give it (the owner, 29 November 2026: the property list opened with P should start with the
@@ -711,20 +726,6 @@ async function tagProps(uuid) {
     seen.add(ident); out.push({ ident, title: prop.title, tag: tagIndex.get(up)?.title || '' });
   }
   return out;
-}
-
-/* A task's own properties that Logseq hides while they are empty, for the + that offers them (the owner, 29 November 2026: "the +
-   to add properties hidden when empty should appear on bullets"): Priority, Scheduled and Deadline, whichever the task has not
-   set. A task is a node with a status or the Task tag. [{ builtin: 'priority' | 'scheduled' | 'deadline', title }]; none for a node that is no task. */
-async function taskEmpties(uuid) {
-  const at = await node(uuid);
-  if (!at) return [];
-  const [[task] = [], held] = await Promise.all([
-    q(`[:find ?x :where (or-join [?x] [${at.id} :logseq.property/status ?x] (and [${at.id} :block/tags ?x] [?x :db/ident :logseq.class/Task]))]`),
-    q(`[:find ?a :where [${at.id} ?a _] [(contains? #{:logseq.property/priority :logseq.property/scheduled :logseq.property/deadline} ?a)]]`)]);
-  if (!task) return [];
-  const has = new Set(held.map(([a]) => bare(a).replace(/^logseq\.property\//, '')));
-  return [['priority', 'Priority'], ['scheduled', 'Scheduled'], ['deadline', 'Deadline']].filter(([key]) => !has.has(key)).map(([builtin, title]) => ({ builtin, title }));
 }
 // The choices of a task's priority, in Logseq's order (Low, Medium, High, Urgent).
 const priorities = () => once('priorities', async () => (await q('[:find ?t ?o :where [?p :db/ident :logseq.property/priority] [?v :block/closed-value-property ?p] [?v :block/title ?t] [(get-else $ ?v :block/order "") ?o]]')).sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)).map(([t]) => String(t)));
@@ -1110,5 +1111,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, hiddenEmpties, taskEmpties, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

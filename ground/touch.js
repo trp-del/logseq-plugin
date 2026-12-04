@@ -26,8 +26,8 @@
      touch.once(placed)       in every opened node, a property Logseq lists although it already stands in its own place is
                               left out (placed: the names of properties standing at a line's start or end)
      touch.seat(editor, uuid) where a node dug into stands under its value's row: { top, left, row, mark } or null
-     touch.emptiesAt(target), touch.fillEmpty(row)   a node's empty properties kept out of sight, found under the pointer and
-                              opened to be filled
+     touch.emptySlots(), touch.fillEmpty(row)   a node's empty properties kept out of sight: where their count stands on each
+                              bullet's line, and one opened to be filled
      touch.pages()            Logseq's own pages on screen, each { el, uuid, feed }: the main page, a page in the sidebar,
                               a day in the journals feed (feed: true)
      touch.hold(el, uuid, what) a page on the main view held still as it opens: the whole page unseen until each piece above
@@ -2674,49 +2674,32 @@ ${PAGE} .ls-page-title .is-page-title-row :is(.flex-col, .block-main-content, .b
         sidebar's edge line; let shrink, the words wrap inside, as Logseq already breaks a word too long for a line */
 /* A node's empty properties where they are kept out of sight: a bullet's quiet line of properties, and the rows of a node
    opened in place. The rows stay Logseq's own; nothing is put among them.
-     touch.emptiesAt(target, any)  the node under the pointer, when it keeps empty properties hidden (any: also when it keeps
-                              none on the screen, rows then []): { uuid, x, y, rows: [{ name,
-                              row }] }, x and y where a mark 22 across can stand after the last property shown (after the
-                              node's words where none is shown); else null
-     touch.fillEmpty(row)     shows that row and opens Logseq's own way of filling it; left empty, the row goes again */
+     touch.fillEmpty(row)     shows that row and opens Logseq's own way of filling it; left empty, the row goes again
+     touch.emptySlots()       every bullet on the screen whose own line can carry the count of its empty properties, after its
+                              tags: [{ uuid, rows: [{ name, row }] (the empty ones drawn for it), mark (the count standing
+                              there, or null), put(el) }] */
 const PROP_ROW = '.bottom-property-pill, .property-pair.property-panel-row', EMPTY_ROW = ':has(.empty-value), .property-panel-row-empty';
 const drawn = el => el.getClientRects().length > 0;
-// Where what a row shows ends: of its words, links and boxes, the one lowest and farthest along (a row in an opened node is as
-// wide as the node, so its own edge says nothing). A link's box takes in what the plugin says after it.
-function rowEnd(row) {
-  const doc = row.ownerDocument, walk = doc.createTreeWalker(row, 5);   // elements and words
-  let end = null, node;
-  while ((node = walk.nextNode())) {
-    let rects = [];
-    if (node.nodeType === 3) { if (!node.textContent.trim()) continue; const range = doc.createRange(); range.selectNodeContents(node); rects = range.getClientRects(); }
-    else if (node.matches('a, input, textarea, img, [role="checkbox"]')) rects = node.getClientRects();
-    for (const rect of rects) if (rect.width && (!end || rect.top >= end.bottom - 4 || (rect.bottom > end.top + 4 && rect.right > end.right))) end = rect;
+/* The count of a bullet's empty properties stands at the right end of the bullet's own line, after its tags, which all stand
+   a little further left for it (the owner, 4 December 2026, drawing a line down the right edge: "put the p2, or maybe just a
+   number on the right of the tag ... just moving the tags a little to the left"). SLOT is that line; a value written as bullets
+   has none of its own. */
+const SLOT = ':scope > .block-main-container .block-main-content';
+const slotOf = block => [...block.querySelectorAll(SLOT)].find(el => el.closest('.ls-block[blockid]') === block) || null;
+/* Every empty row, shown or kept out of sight: with Logseq's "Toggle display hidden properties" on, the empty rows are all shown,
+   and the ones on screen were left out of the list while those Logseq hides when empty were in it (the owner's picture, 3 December
+   2026: Account missing from Empty here, Reference listed). */
+const emptyRows = block => [...block.querySelectorAll(PROP_ROW)].filter(row => row.parentElement.closest('.ls-block[blockid]') === block && row.matches(EMPTY_ROW) && drawn(row.parentElement))
+  .map(row => ({ row, name: row.querySelector('.property-k')?.textContent.trim() })).filter(one => one.name);
+function emptySlots() {
+  const out = [];
+  for (const block of host().querySelectorAll(':is(#main-content-container, #right-sidebar, .lk-editor) .ls-block[blockid]')) {
+    if (block.closest(PROP_ROW)) continue;
+    const holder = slotOf(block);
+    if (!holder) continue;
+    out.push({ uuid: block.getAttribute('blockid').toLowerCase(), rows: emptyRows(block), mark: [...holder.children].find(el => el.classList.contains('lk-empty-count')) || null, put: el => holder.appendChild(el) });
   }
-  return end || row.getBoundingClientRect();
-}
-function emptiesAt(target, any = false) {   // any: the node under the pointer also when none of its rows on the screen is empty (rows: [])
-  if (!target?.closest?.('#main-content-container, #right-sidebar, .lk-editor')) return null;
-  let block = target.closest('.ls-block[blockid]');
-  while (block?.closest(PROP_ROW)) block = block.closest(PROP_ROW).parentElement.closest('.ls-block[blockid]');   // a value written as bullets is its node's
-  const children = target.closest('.block-children-container');
-  if (!block || (children && block.contains(children))) return null;
-  const own = [...block.querySelectorAll(PROP_ROW)].filter(row => row.parentElement.closest('.ls-block[blockid]') === block);
-  /* Every empty row, shown or kept out of sight: with Logseq's "Toggle display hidden properties" on, the empty rows are all shown,
-     and the ones on screen were left out of the list while those Logseq hides when empty were in it (the owner's picture, 3 December
-     2026: Account missing from Empty here, Reference listed). */
-  const rows = own.filter(row => row.matches(EMPTY_ROW) && drawn(row.parentElement))
-    .map(row => ({ row, name: row.querySelector('.property-k')?.textContent.trim() })).filter(one => one.name);
-  if (!rows.length && !any) return null;
-  const shown = own.filter(drawn), words = [...block.querySelectorAll('.block-title-wrap')].find(el => el.closest('.ls-block[blockid]') === block);
-  const lines = words?.getClientRects();
-  /* Always at the end of the bullet's words, wherever its properties stand (the owner, 30 November 2026: the + showed up below a
-     bullet when its properties showed): the one place to look for it. Where it has no words, the end of its last property. */
-  let end = lines?.length ? lines[lines.length - 1] : shown.length ? rowEnd(shown[shown.length - 1]) : null;
-  if (!end) return null;
-  /* A bullet with no words yet has words of no height, at the top of its line: the + stood half on the line above (the owner's
-     review, 29 November 2026: "+, to set property, moves below the bullet"). It stands in the middle of the bullet's own line. */
-  if (!end.height) { const line = [...block.querySelectorAll('.block-row')].find(el => el.closest('.ls-block[blockid]') === block)?.getBoundingClientRect(); if (line?.height) end = { right: end.right, top: line.top, height: Math.min(line.height, 24) }; }
-  return { uuid: block.getAttribute('blockid').toLowerCase(), x: Math.round(Math.min(end.right + 6, block.getBoundingClientRect().right - 34)), y: Math.round(end.top + end.height / 2 - 11), rows };
+  return out;
 }
 function fillEmpty(row) {
   const doc = row.ownerDocument, win = doc.defaultView;
@@ -2743,6 +2726,9 @@ function fillEmpty(row) {
 // A row being filled stays in sight: past every rule that keeps an empty one out of it.
 const FILLING = '[data-lk-fill]'.repeat(8);
 const FILL = `
+/* The room at the right end of a bullet's own line for the count of its empty properties (node/empty.js): its tags stand that
+   much further left, on every bullet alike, so they stay in one line down the page. */
+:is(#main-content-container, #right-sidebar, .lk-editor) .ls-block[blockid] > .block-main-container .block-main-content { position: relative; padding-right: 26px; }
 /* The way back after a value just filled (write/formalise.js): where the button after a value stands, in its place for that while. */
 .bottom-property-pill:has(> .lk-fill-undo) { position: relative !important; overflow: visible !important; }
 .bottom-property-pill > .lk-fill-undo { position: absolute; left: calc(100% + 2px); top: 50%; transform: translateY(-50%); margin: 0; }
@@ -3507,5 +3493,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
