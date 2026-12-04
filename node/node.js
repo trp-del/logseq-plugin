@@ -527,8 +527,8 @@ function draw(state, made, names, statuses) {
     const said = list.said || list.tag || '', via = list.kind === 'property', made = G.listview.shape(state, list, names, today);
     const plus = state.add && via ? `<button type="button" class="lk-plus" title="Add a ${G.esc(list.one || 'node')}" aria-label="Add a ${G.esc(list.one || 'node')}">${G.touch.icon('plus', 14)}</button>` : '';   // on a list of several kinds too: the new node gets the kind most of them are
     const lined = via || (made && list.count);   // two lines: what the list is, then what it holds
-    const first = lined ? `<span class="${via || list.kind === 'due' ? 'lk-prop' : 'lk-plain'}">${G.esc(list.name)}</span>${list.count ? '' : plus}` : '';
-    const name = made && list.count ? G.listview.head(state, list, made, plus, today) : via ? (list.count ? `<span class="lk-said">${G.esc(list.tag ? said : `${said} nodes`)}</span>${plus}` : '')
+    const first = lined ? `<span class="${via || list.kind === 'due' ? 'lk-prop' : 'lk-plain'}">${G.esc(list.name)}</span>${plus}` : '';   // the + always after the name (the owner, 4 December 2026): the line of kinds under it ends with the ⋯ alone
+    const name = made && list.count ? G.listview.head(state, list, made, '', today) : via ? (list.count ? `<span class="lk-said">${G.esc(list.tag ? said : `${said} nodes`)}</span>` : '')
       : `<span class="${list.kind === 'due' ? 'lk-prop' : list.kind === 'none' ? 'lk-none' : 'lk-plain'}">${G.esc(list.name)}</span>${said ? ` <span class="lk-tag">${G.esc(said)}</span>` : ''}`;
     if (head.children[1].innerHTML !== first) head.children[1].innerHTML = first;
     if (made && !head.dataset.thin) { head.dataset.thin = '1'; head.firstElementChild.innerHTML = CHEV; }
@@ -773,6 +773,7 @@ mark.lk-hit { background: none; color: var(--lk-text); font-weight: 600; padding
 .lk-list-head { display: flex; align-items: center; gap: 2px var(--lk-mark-gap); min-height: 28px; margin-left: -18px; cursor: default; border-radius: var(--lk-corner); }
 .lk-list-head > .lk-fold { cursor: pointer; }
 .lk-list-head:focus-visible { outline: none; background: var(--lk-wash); }
+/* Every head alike (the owner, 4 December 2026): its arrow out of sight at rest, in view under the pointer or the keys, and kept in view on a list that is folded, which else would not say that it is. */
 .lk-list-head .lk-fold { opacity: 0; margin-top: 0; }
 .lk-list-head:hover .lk-fold, .lk-list-head:focus-visible .lk-fold, .lk-list-head[aria-expanded="false"] .lk-fold { opacity: 1; }
 /* A group's name over its rows (Todo's "Overdue", Search's "Pages"): small and bold, the one form for every place that lists by groups. */
@@ -791,7 +792,7 @@ mark.lk-hit { background: none; color: var(--lk-text); font-weight: 600; padding
 .lk-list-via:empty { display: none; }
 .lk-list-via > svg:first-child { flex: none; width: 13px; height: 13px; margin: 5.5px 5.5px 0 1.5px; color: var(--lk-off); }
 .lk-list-via > .ti:first-child { flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: var(--lk-mark-box); height: 24px; margin: 0 var(--lk-mark-gap) 0 0; font-size: var(--lk-small); color: var(--lk-off); }   /* the mark's box, on the name's first line */
-.lk-list-head[data-one] > :is(.lk-fold, .lk-list-name) { display: none; }
+.lk-list-head[data-one] > .lk-list-name { display: none; }
 /* A list of Relations has the day after the bullet, inside the line. Opened, the node stands where its words stood, and its
    day stays where it was. */
 .lk-list[data-viewed] > .lk-rows > .lk-row { position: relative; }
@@ -810,7 +811,6 @@ mark.lk-hit { background: none; color: var(--lk-text); font-weight: 600; padding
 .lk-list[data-viewed] > .lk-rows > .lk-row[data-open="1"]::before { content: ""; position: absolute; left: 23px; top: 11px; width: 6px; height: 6px; border-radius: 50%; background: var(--lk-line); z-index: 1; }
 .lk-list-head[data-thin] { padding-bottom: 6px; align-items: flex-start; transition: padding-bottom .16s ease-out; }   /* the room under the head goes and comes with the fold, in its time */
 .lk-list-head[data-thin] > .lk-list-name { align-items: baseline; }
-.lk-list-head[data-thin] > .lk-fold { opacity: 1 !important; }   /* the one arrow, in the quiet grey every arrow has, never fainter */
 .lk-list-head[data-thin]:hover > .lk-fold { color: var(--lk-text); }
 .lk-list-head[data-plain] > .lk-list-via > .lk-plain { font-size: var(--lk-line-size); }
 .lk-list[data-picking] .lk-row > .lk-fold { display: none; }
@@ -824,7 +824,6 @@ mark.lk-hit { background: none; color: var(--lk-text); font-weight: 600; padding
 .lk-said { font-weight: 500; }
 /* What a list's head says of its nodes ("4 Transfers", the kinds with their counts) is a size under the lines it heads, in every place (the owner, 26 November 2026). */
 .lk-list-head .lk-said, .lk-list-head .lk-tabs { font-size: var(--lk-line-size); }
-.lk-list-head:has(> .lk-list-via:not(:empty)) .lk-fold { opacity: 1; }   /* on the count's line the arrow stays in view, faint, as it was */
 .lk-list-name .lk-tag { margin-left: .5em; font-size: var(--lk-small); }
 .lk-span { margin-left: auto; padding-left: 12px; font-size: var(--lk-small); color: var(--lk-off); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Where a found node holds the words: the property and its values under its line, on the words' own edge. */

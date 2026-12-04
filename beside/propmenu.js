@@ -8,7 +8,7 @@
 (function () {
 const G = window.PluginDoor;
 G.part({
-  key: 'propmenu', title: 'Properties of its tag first', about: 'In the list of properties Logseq opens to add or change one, the properties of the node’s tag stand at the top.',
+  key: 'propmenu', title: 'Tag’s properties first', about: 'In the list of properties Logseq opens to add or change one, the properties of the node’s tag stand at the top.',
   start(base) { G.touch.tagFirstProperties(base); },
 });
 })();

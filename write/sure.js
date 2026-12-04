@@ -12,8 +12,8 @@
 (function () {
 const G = window.PluginDoor;
 G.part({
-  key: 'sure', title: 'Sure values', defaultOn: false, about: 'Writes to your graph unasked. On leaving a bullet you wrote in, what its words say for certain is written into its empty properties, once: a value you take away is not written again.',
-  settings: [{ key: 'sureLinksOn', type: 'boolean', default: false, title: 'Sure values: link web addresses', description: 'A web address typed without http:// (example.com) is made a link on leaving the bullet, which rewrites the bullet\'s words. Off unless switched on.' }],
+  key: 'sure', title: 'Certain values', defaultOn: false, about: 'Writes to your graph unasked. On leaving a bullet you wrote in, what its words say for certain is written into its empty properties, once: a value you take away is not written again.',
+  settings: [{ key: 'sureLinksOn', type: 'boolean', default: false, title: 'Link web addresses', description: 'A web address typed without http:// (example.com) is made a link on leaving the bullet, which rewrites the bullet\'s words.' }],
   start(base) {
     const busy = new Set(), written = G.touch.keptParts('lk.sure-written', 2000);
     base.onStop(G.touch.left(async (uuid, left) => {

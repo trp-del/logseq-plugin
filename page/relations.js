@@ -23,7 +23,6 @@ G.part({
 .lk-relwrap:not(:has(.lk-relpage > .lk-list)) { display: none; }
 .lk-relpage { gap: 28px; margin: 0 0 0 -30px; padding-left: 20px; }   /* the padding keeps what hangs left of the rows in view while the section rolls */
 .lk-relpage > :first-child { margin-top: 28px; }   /* the room above the first list is inside the section, so it rolls with it */   /* a list's name on the edge of the word Relations and of the page's property names (26 November 2026); its rows stay one step in under it */
-.lk-relpage > .lk-list > .lk-list-head[data-one] > .lk-list-via { margin-left: calc(var(--lk-mark-box) + var(--lk-mark-gap)); }   /* a head with no arrow keeps the arrow's room */
 .lk-relpage > .lk-list > .lk-rows { margin-left: -7px; }
 .lk-relpage > .lk-list > .lk-more { position: relative; left: -7px; }   /* Show more on its rows' words' edge */   /* a row's dot one step in from its list's name, as Logseq sets a child under its parent */
 .lk-relsec { margin: 0; }

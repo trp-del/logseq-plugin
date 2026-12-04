@@ -1,11 +1,13 @@
-/* NODE: the + under the pointer. A node's empty properties are kept out of sight; while the pointer is on a node that has some,
-   a faint + stands after its last property. A press lists them, and the one chosen is filled with Logseq's own list, calendar
+/* NODE: the mark of empty properties under the pointer. A node's empty properties are kept out of sight; while the pointer is
+   on a node that has some, a faint mark stands after its last property: the P that means property everywhere, and how many are
+   empty (the owner, 4 December 2026: "do P number"; a + is kept for making something new). A press lists them, and the one chosen is filled with Logseq's own list, calendar
    or box. At rest, and while keys are typed, there is nothing, and the + takes no room (the owner, 26 November 2026, building
    it from the drawing of three ways).
      G.empty.start(base)   stands it, whichever parts run; G.empty.CSS its one rule */
 (function () {
 const G = window.PluginDoor;
-const CSS = `.lk-plus.lk-empty-plus { position: fixed; z-index: 9; margin: 0; }`;
+const CSS = `.lk-plus.lk-empty-plus { position: fixed; z-index: 9; margin: 0; width: auto; padding: 0 4px 0 2px; gap: 1px; font: inherit; font-size: var(--lk-small); line-height: 20px; font-variant-numeric: tabular-nums; }
+.lk-empty-p { flex: none; width: 14px; height: 14px; background: currentColor; -webkit-mask: var(--lk-kind-property) center / contain no-repeat; mask: var(--lk-kind-property) center / contain no-repeat; }`;
 function start(base) {
   const doc = G.host();
   let button = null, at = null, last = null, under = null;   // under: the element the pointer was on, and where it stood, when the + came
@@ -18,7 +20,7 @@ function start(base) {
   const unseen = uuid => {
     if (quiet.has(uuid)) return quiet.get(uuid) || [];
     quiet.set(uuid, null);
-    Promise.all([G.read.hiddenEmpties(uuid), G.read.taskEmpties(uuid)]).then(([given, own]) => [...given, ...own]).then(props => { quiet.set(uuid, props); if (at?.uuid === uuid) at = { ...at, extra: props }; else if (last?.isConnected && !button) consider(last); }, () => quiet.set(uuid, []));
+    Promise.all([G.read.hiddenEmpties(uuid), G.read.taskEmpties(uuid)]).then(([given, own]) => [...given, ...own]).then(props => { quiet.set(uuid, props); if (at?.uuid === uuid) { at = { ...at, extra: props }; tell(); } else if (last?.isConnected && !button) consider(last); }, () => quiet.set(uuid, []));
     return [];
   };
   base.onStop(G.touch.changed(() => quiet.clear()));
@@ -51,16 +53,22 @@ function start(base) {
     G.menu(button, [{ group: 'Empty here' }, ...spot.rows.map(one => ({ word: one.name, face: 'prop', take: () => setTimeout(() => { hide(); G.touch.fillEmpty(one.row); }, 0) })),
       ...extra.map(prop => ({ word: prop.title, face: 'prop', take: () => setTimeout(() => fill(spot.uuid, prop), 0) }))]);
   };
+  // How many are empty: the rows on the screen, and those Logseq hides while empty that no row names.
+  const tell = () => {
+    if (!button || !at) return;
+    const named = new Set(at.rows.map(one => one.name)), n = at.rows.length + (at.extra || []).filter(prop => !named.has(prop.title)).length, words = `${n} empty ${n === 1 ? 'property' : 'properties'}`;
+    button.lastElementChild.textContent = String(n); button.title = words; button.setAttribute('aria-label', words);
+  };
   const show = spot => {
     at = spot;
     if (!button) {
-      button = doc.createElement('button'); button.type = 'button'; button.className = 'lk-plus lk-empty-plus'; button.title = 'Empty properties'; button.setAttribute('aria-label', 'Empty properties');
-      button.innerHTML = G.touch.icon('plus', 14);
+      button = doc.createElement('button'); button.type = 'button'; button.className = 'lk-plus lk-empty-plus';
+      button.innerHTML = '<span class="lk-empty-p" aria-hidden="true"></span><span class="lk-empty-n"></span>';
       for (const type of ['pointerdown', 'mousedown']) button.addEventListener(type, event => { event.preventDefault(); event.stopPropagation(); });   // the bullet keeps the keys
       button.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); list(); });
       doc.body.appendChild(button);
     }
-    button.style.left = spot.x + 'px'; button.style.top = spot.y + 'px';
+    button.style.left = spot.x + 'px'; button.style.top = spot.y + 'px'; tell();
   };
   const menuOpen = () => !!doc.querySelector('.lk-menu');
   const consider = target => {

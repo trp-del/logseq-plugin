@@ -83,7 +83,7 @@
      touch.nativeSideSearch(words)  Logseq's own search as a section of the right sidebar; answers whether it came
      touch.hyperLink(base)     the hyper key pressed alone in a bullet types [[
      touch.singleDollar(base)  a $ typed in a bullet stays one $ (Logseq puts $$); gives back what stops it
-     touch.bulletSpots(uuids) bullets on screen by uuid, not being written in: { uuid, at, put(el) }, as foldedSpots
+     touch.bulletSpots(uuids) bullets on screen by uuid, not being written in: { uuid, at, note, put(el), values: [{ name, el }], marks, under(el) }, as foldedSpots
      touch.bulletBox(uuid)    where a bullet's own line stands on screen ({ left, right, top, bottom }), null where it is not
      touch.foldedSpots()      Logseq's folded bullets on screen, each { uuid, at, put(el), bare(on) }: at, what the plugin put after its
                               words before; put(el) places el right after its words. touch.FOLDED the stylesheet that shows
@@ -102,7 +102,8 @@
      touch.menuLineWords(base, named, words)   a line the plugin put in a bullet's menu says words() as the menu opens
      touch.actingBlocks()             the uuids of the bullet being written, else the selected ones, read from the screen
      touch.actingNode()               the uuid of the bullet being written, else the first selected, else the page on screen
-     touch.menuItem(label, run, { page })   an item in a bullet's right-click menu and in a page's (page: false, not in a page's): run({ uuid }) or run({ page })
+     touch.menuItem(label, run, { page, was })   an item in a bullet's right-click menu and in a page's (page: false, not in a page's): run({ uuid }) or run({ page }); was: its name before a renaming
+     touch.menuDress(base)   Logseq's own menus dressed as the plugin's: a deleting line red, the plugin's lines one group, Delete page last
      touch.menuLines(base, isHidden, offer)   Logseq's menus' lines, hidden ones left out; a right-click on one is offered
      touch.topMenu(lines)             lines { word, take } in Logseq's menu at the top right
      touch.keep(settings)     settings of the plugin's own, kept by Logseq
@@ -1681,9 +1682,41 @@ const MENUS = [
 ];
 const KEYS_SHOWN = '.shui-shortcut-combo, .ui__dropdown-menu-shortcut, .ui__context-menu-shortcut, .keyboard-shortcut, kbd, svg';
 const RULES = '.ui__dropdown-menu-separator, .ui__context-menu-separator, .menu-separator, [role="separator"], hr';
+const lineName = row => { if (row.dataset?.lkName) return row.dataset.lkName; const copy = row.cloneNode(true); for (const el of copy.querySelectorAll(KEYS_SHOWN)) el.remove(); return (copy.textContent || '').replace(/\s+/g, ' ').trim(); };
+/* Logseq's own menus dressed as the plugin's are (the owner, 4 December 2026: "red and delete should be in more spot like
+   when you right click a page name"): a line that deletes is red, as it is in every menu of the plugin's; the lines the plugin
+   put in (OWN_LINES, kept by menuItem) stand as one group under a dividing line; and in a page's menu Delete page stands last,
+   under a line of its own. Only how the lines are drawn and where they stand on screen changes (an order given in the style):
+   no line is moved in Logseq's markup, which Logseq redraws as it pleases. An arrow key so still walks Logseq's order. */
+const OWN_LINES = new Set(), WAS_NAMED = new Map(), DELETES = /^Delete\b/;
+function menuDress(base) {
+  const set = (el, name, value) => { if (value == null) { if (el.hasAttribute(name)) el.removeAttribute(name); } else if (el.getAttribute(name) !== value) el.setAttribute(name, value); };
+  const dress = () => {
+    for (const box of host().querySelectorAll('.ls-context-menu-content, .ui__context-menu-content, .ui__dropdown-menu-content')) {
+      if (box.closest('.lk-menu')) continue;
+      for (const row of box.querySelectorAll('[role="menuitem"]')) {
+        const name = row.dataset.lkName || lineName(row), goes = DELETES.test(name), own = OWN_LINES.has(name);
+        set(row, 'data-lk-goes', goes ? '' : null); set(row, 'data-lk-own', own ? '' : null);
+        if (name === 'Delete page' && row.parentElement.children.length > 1) set(row.parentElement, 'data-lk-ordered', '');   // only the lines' own holder is ordered, and only where the line stands among others
+      }
+    }
+  };
+  base.style('menu-dress', `
+:is(.ui__dropdown-menu-content, .ui__context-menu-content, .ls-context-menu-content) [role="menuitem"][data-lk-goes] { color: var(--lk-going) !important; }
+[role="menuitem"]:is([data-lk-own], [data-lk-goes]) { position: relative; }
+[role="menuitem"][data-lk-own]:not([data-lk-hidden]), [data-lk-ordered] > [role="menuitem"][data-lk-goes]:not([data-lk-hidden]) { margin-top: 11px; }   /* the room and the line of Logseq's own dividing line as the plugin draws it (floats, above): 5 over, 1, 5 under, 9 in from each side */
+[role="menuitem"][data-lk-own]:not([data-lk-hidden])::before, [data-lk-ordered] > [role="menuitem"][data-lk-goes]:not([data-lk-hidden])::before { content: ""; position: absolute; left: 9px; right: 9px; top: -6px; height: 1px; background: var(--lk-hair); pointer-events: none; }
+[role="menuitem"][data-lk-own]:not([data-lk-hidden]) ~ [role="menuitem"][data-lk-own] { margin-top: 0; }
+[role="menuitem"][data-lk-own]:not([data-lk-hidden]) ~ [role="menuitem"][data-lk-own]::before { content: none; }
+[data-lk-ordered] { display: flex; flex-direction: column; }
+[data-lk-ordered] > [data-lk-own] { order: 1; }
+[data-lk-ordered] > [data-lk-goes] { order: 2; }`);
+  base.onStop(watch(dress, { at: '.ls-context-menu-content, .ui__context-menu-content, .ui__dropdown-menu-content' }));
+  base.onStop(() => { for (const el of host().querySelectorAll('[data-lk-goes], [data-lk-own], [data-lk-ordered]')) { el.removeAttribute('data-lk-goes'); el.removeAttribute('data-lk-own'); el.removeAttribute('data-lk-ordered'); } });
+}
 function menuLines(base, isHidden, offer) {
-  const doc = host(), win = doc.defaultView;
-  const nameOf = row => { if (row.dataset?.lkName) return row.dataset.lkName; const copy = row.cloneNode(true); for (const el of copy.querySelectorAll(KEYS_SHOWN)) el.remove(); return (copy.textContent || '').replace(/\s+/g, ' ').trim(); };
+  const doc = host(), win = doc.defaultView, nameOf = lineName;
+  const hiddenNow = (where, name) => isHidden(where, name) || (WAS_NAMED.has(name) && isHidden(where, WAS_NAMED.get(name)));   // a line the plugin renamed stays hidden under the name it was hidden by
   const mark = (el, out) => { if (out !== el.hasAttribute('data-lk-hidden')) el.toggleAttribute('data-lk-hidden', out); };
   const found = target => {
     for (const place of MENUS) {
@@ -1701,7 +1734,7 @@ function menuLines(base, isHidden, offer) {
   const rules = holder => { let seen = false, last = null; for (const child of holder.children) { if (child.matches(RULES)) { const out = !seen || !!last; mark(child, out); if (!out) last = child; continue; } if (!drawn(child)) continue; seen = true; last = null; } if (last) mark(last, true); };
   const pass = () => {
     for (const place of MENUS) for (const box of doc.querySelectorAll(place.box)) {
-      for (const row of box.querySelectorAll(place.row)) mark(row, isHidden(place.where, nameOf(row)));
+      for (const row of box.querySelectorAll(place.row)) mark(row, hiddenNow(place.where, nameOf(row)));
       for (const holder of new Set([...box.querySelectorAll(RULES)].map(one => one.parentElement))) rules(holder);
     }
     // The / menu's group names (Format, Heading, Task status) go with their lines: a name over nothing drawn is left out.
@@ -1903,7 +1936,8 @@ function menuLineWords(base, named, words) {
   };
   base.onStop(watch(relabel, { at: '.ls-context-menu-content, .ui__context-menu-content' }));
 }
-function menuItem(label, run, { page = true } = {}) {
+function menuItem(label, run, { page = true, was = '' } = {}) {
+  OWN_LINES.add(label); if (was) WAS_NAMED.set(label, was);   // was: the name the line had before, by which someone may have hidden it
   logseq.Editor.registerBlockContextMenuItem(label, event => run({ uuid: event?.uuid }));
   if (page) logseq.App.registerPageMenuItem?.(label, event => run({ page: event?.page }));
 }
@@ -2196,7 +2230,14 @@ function bulletSpots(uuids) {
   const own = (block, selector) => [...block.querySelectorAll(selector)].find(el => el.closest('.ls-block[blockid]') === block);
   return [...host().querySelectorAll('.ls-block[blockid]')].filter(block => want.has(block.getAttribute('blockid').toLowerCase())).map(block => {
     const words = own(block, '.block-title-wrap');
-    return words ? { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-pending'), note: own(block, '.lk-filled'), put: el => words.append(el) } : null;
+    if (!words) return null;
+    /* values: the bullet's properties that are drawn with a value, each by its name and its element (a value just filled gets
+       its way back after it); marks: those ways back standing now; under(el): el set on a line of its own under the properties,
+       or after the words where the bullet shows no property (true where it went under them). */
+    const mine = el => el.closest('.ls-block[blockid]') === block, holder = own(block, '.positioned-properties.block-below');
+    const values = [...block.querySelectorAll('.positioned-properties.block-below .bottom-property-pill')].filter(el => mine(el) && !el.querySelector('.empty-value') && el.getClientRects().length).map(el => ({ name: (el.querySelector('.property-k')?.textContent || '').trim(), el }));
+    return { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-pending'), note: own(block, '.lk-filled'), put: el => words.append(el), values,
+      marks: [...block.querySelectorAll('.bottom-property-pill > .lk-fill-undo')].filter(mine), under: el => { (holder || words).append(el); return !!holder; } };
   }).filter(Boolean);
 }
 // The bullets marked bare that are no longer folded (all of them, when the plugin stops) lose the mark.
@@ -2671,7 +2712,7 @@ function emptiesAt(target, any = false) {   // any: the node under the pointer a
   /* A bullet with no words yet has words of no height, at the top of its line: the + stood half on the line above (the owner's
      review, 29 November 2026: "+, to set property, moves below the bullet"). It stands in the middle of the bullet's own line. */
   if (!end.height) { const line = [...block.querySelectorAll('.block-row')].find(el => el.closest('.ls-block[blockid]') === block)?.getBoundingClientRect(); if (line?.height) end = { right: end.right, top: line.top, height: Math.min(line.height, 24) }; }
-  return { uuid: block.getAttribute('blockid').toLowerCase(), x: Math.round(Math.min(end.right + 6, block.getBoundingClientRect().right - 22)), y: Math.round(end.top + end.height / 2 - 11), rows };
+  return { uuid: block.getAttribute('blockid').toLowerCase(), x: Math.round(Math.min(end.right + 6, block.getBoundingClientRect().right - 34)), y: Math.round(end.top + end.height / 2 - 11), rows };
 }
 function fillEmpty(row) {
   const doc = row.ownerDocument, win = doc.defaultView;
@@ -2698,6 +2739,10 @@ function fillEmpty(row) {
 // A row being filled stays in sight: past every rule that keeps an empty one out of it.
 const FILLING = '[data-lk-fill]'.repeat(8);
 const FILL = `
+/* The way back after a value just filled (write/formalise.js): where the button after a value stands, in its place for that while. */
+.bottom-property-pill:has(> .lk-fill-undo) { position: relative !important; overflow: visible !important; }
+.bottom-property-pill > .lk-fill-undo { position: absolute; left: calc(100% + 2px); top: 50%; transform: translateY(-50%); margin: 0; }
+.bottom-property-pill:has(> .lk-fill-undo) > .lk-edit { display: none !important; }
 :is(#lk-none, html) .bottom-property-pill${FILLING} { display: flex !important; }
 :is(#lk-none, html) .lk-editor :is(.bottom-property-pill, .property-pair)${FILLING} { display: grid !important; }
 `;
@@ -2943,7 +2988,7 @@ ${AREA} .ls-page-title-container${OUT} { font-size: 30px !important; line-height
 ${AREA} .ls-page-title-container${OUT} .block-content-or-editor-inner { font-size: inherit !important; line-height: inherit !important; }
 ${AREA} .ls-page-title-container${OUT} :is(.block-title-wrap, .editor-inner textarea) { font-weight: 600 !important; letter-spacing: -.015em; }
 /* The plugin's own pages (Ontology, Todo, the Recycle list) title the same way as Logseq's. */
-.lk-page > .lk-page-title { font-size: 30px; line-height: 1.3; letter-spacing: -.015em; }
+.lk-page > .lk-page-title { font-size: 30px; line-height: 1.3; letter-spacing: -.015em; color: inherit; }   /* in the ink of Logseq's own titles, which is the page's ink (the owner, 4 December 2026) */
 #journals .journal-item { border-bottom-color: transparent !important; }`,
   /* A page's title without the presses Logseq shows over it under the pointer, "Add icon" and "Set property" ("Add tag
      property" on a tag's page) (the owner, 27 November 2026: "hide add property and set icon on a page"; 28 November: "get rid
@@ -3449,5 +3494,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

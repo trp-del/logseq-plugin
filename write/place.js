@@ -53,7 +53,7 @@ const fail = error => console.error('Logseq Plugin: what was just made could not
 const inTurn = () => { let last = Promise.resolve(); return work => (last = last.then(work).catch(fail)); };
 const HASH = /#\S/;   // a tag being typed
 G.part({
-  key: 'placing', title: 'A new tag asks where it goes', about: 'A tag made while writing: a list of your tags opens at the line to put it under one.',
+  key: 'placing', title: 'New-tag placement', about: 'A tag made while writing: a list of your tags opens at the line to put it under one.',
   start(base) {
     let known = null, hash = false, alive = true;   // hash: a # stood in the bullet being written since the tags were last read
     const turn = inTurn();
@@ -77,7 +77,7 @@ G.part({
   },
 });
 G.part({
-  key: 'kind', title: 'A new page asks what it is', about: 'A page made while writing: a list of your tags opens at the line to say what kind of thing it is.',
+  key: 'kind', title: 'New-page tag', about: 'A page made while writing: a list of your tags opens at the line to say what kind of thing it is.',
   start(base) {
     let since = Date.now(), alive = true, at = { box: null, names: new Set() };   // at: the box being written in, and the names it links that are settled
     const asked = new Set(), known = new Set(), turn = inTurn();   // known: the pages a reading has already been made for
@@ -113,7 +113,7 @@ G.part({
        mentioned, the tag its name suggests as one press, Tag… for the list of tags, and Delete (to Logseq's Recycle). Lines
        ticked are tagged together. A line leaves as its page gets a tag; words typed at the top narrow the lines. */
     base.style('untagged', `
-.lk-untagged { max-width: 52rem; margin: 0 auto; padding: 24px 16px 64px; }
+.lk-untagged { max-width: var(--lk-list-page); padding: 24px 0 64px 10px; }
 .lk-untagged-top { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
 .lk-untagged-count { font-size: var(--lk-words-size); font-weight: 600; margin-right: auto; }
 .lk-untagged-note { color: var(--lk-off); font-size: var(--lk-small); margin: 0 0 14px; }
@@ -123,12 +123,11 @@ G.part({
 .lk-untagged-row[hidden] { display: none; }
 .lk-untagged-row[data-uuid] { padding-left: 6px; margin-left: -6px; border-radius: var(--lk-corner); outline: none; }
 .lk-untagged-row[data-uuid]:focus { background: var(--lk-wash); }
-.lk-untagged-keys { margin-top: -8px; }
-.lk-untagged-tabs { display: flex; gap: 4px; margin: 0 0 14px; border-bottom: 1px solid var(--lk-hair); }
-.lk-untagged-tabs .lk-tab { padding: 6px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--lk-off); font: inherit; cursor: pointer; }
+.lk-untagged-keys kbd { font: inherit; color: var(--lk-quiet); }   /* the keys as plain letters, a shade over their words, with no box and no sentence over them (the owner, 4 December 2026) */
+.lk-untagged-tabs { display: flex; gap: 18px; margin: 0 0 14px; border-bottom: 1px solid var(--lk-hair); }
+.lk-untagged-tabs .lk-tab { padding: 6px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--lk-off); font: inherit; cursor: pointer; }
 .lk-untagged-tabs .lk-tab.on { color: inherit; border-bottom-color: currentColor; }
 .lk-untagged-n { margin-left: 4px; font-size: var(--lk-small); color: var(--lk-off); font-variant-numeric: tabular-nums; }
-.lk-untagged-keys kbd { font: inherit; padding: 0 4px; border: 1px solid var(--lk-hair); border-radius: 4px; }
 .lk-untagged-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lk-untagged-name a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; color: inherit; text-decoration: none; }
 .lk-untagged-name a:hover { text-decoration: underline; }
@@ -167,8 +166,8 @@ G.part({
       const where = page => { if (page.where) return page.where; const from = [...(told.get(page.id) || [])].filter(Boolean); return from.length ? `Mentioned in ${from[0]}${from.length > 1 ? ` and ${from.length - 1} more` : ''}` : 'Mentioned nowhere'; };
       const count = n => inBullets ? (n ? `${n} ${n === 1 ? 'bullet with properties has' : 'bullets with properties have'} no tag` : 'Every bullet with properties has a tag') : n ? `${n} ${n === 1 ? 'page has' : 'pages have'} no tag` : 'Every page has a tag';
       el.innerHTML = `<div class="lk-untagged"><div class="lk-untagged-tabs" role="tablist"><button type="button" class="lk-tab${inBullets ? '' : ' on'}" role="tab" data-do="tab" data-tab="pages">Pages <span class="lk-untagged-n">${named.length}</span></button><button type="button" class="lk-tab${inBullets ? ' on' : ''}" role="tab" data-do="tab" data-tab="bullets">Bullets with properties <span class="lk-untagged-n">${bullets.length}</span></button></div><div class="lk-untagged-top"><span class="lk-untagged-count">${count(pages.length)}</span>${pages.length ? `<input class="lk-untagged-find" type="text" placeholder="${inBullets ? 'Find a bullet' : 'Find a page'}" aria-label="${inBullets ? 'Find a bullet' : 'Find a page'}" spellcheck="false"><button type="button" class="lk-btn" data-do="many" disabled>Tag the ticked…</button>` : ''}</div>
-        ${pages.length ? `<div class="lk-untagged-note">${inBullets ? 'These bullets hold something under your properties and have no tag. A bullet gets its tag here and leaves the list.' : 'A page gets its tag here and leaves the list.'} Tick several to give them one tag together.</div><div class="lk-untagged-note lk-untagged-keys">Keys: <kbd>↑</kbd> <kbd>↓</kbd> move · <kbd>↩</kbd> tag · <kbd>S</kbd> take the suggested tag · <kbd>Space</kbd> tick ${inBullets ? '' : '· <kbd>⌫</kbd> delete '}· <kbd>O</kbd> open · <kbd>/</kbd> find</div><div class="lk-untagged-row"><input type="checkbox" class="lk-tick" data-do="all" aria-label="Tick every page shown"><span class="lk-untagged-in">Tick all shown</span></div>` : '<div class="lk-untagged-none">Nothing to do here.</div>'}
-        ${pages.map(page => { const tag = page.bullet ? page.guess : tags.get(guess(page.title)); return `<div class="lk-untagged-row" tabindex="0" data-uuid="${G.esc(page.uuid)}"><input type="checkbox" class="lk-tick" data-do="tick" aria-label="Tick ${G.esc(page.title)}"><span class="lk-untagged-name"><a data-do="open">${G.esc(page.title)}</a><span class="lk-untagged-in">${G.esc(where(page))}</span></span>${tag ? `<button type="button" class="lk-btn lk-untagged-guess" data-do="guess" data-tag="${G.esc(tag.uuid)}" title="Give it the tag its name suggests">${G.esc(tag.title)}</button>` : ''}<button type="button" class="lk-btn lk-low" data-do="tag">Tag…</button>${page.bullet ? '' : '<button type="button" class="lk-btn lk-low lk-going-btn" data-do="delete" title="Send the page to Logseq’s Recycle">Delete</button>'}</div>`; }).join('')}</div>`;
+        ${pages.length ? `<div class="lk-untagged-note lk-untagged-keys">Keys: <kbd>↑</kbd> <kbd>↓</kbd> move · <kbd>↩</kbd> tag · <kbd>S</kbd> take the suggested tag · <kbd>Space</kbd> tick ${inBullets ? '' : '· <kbd>⌫</kbd> delete '}· <kbd>O</kbd> open · <kbd>/</kbd> find</div><div class="lk-untagged-row"><input type="checkbox" class="lk-tick" data-do="all" aria-label="Tick every page shown"><span class="lk-untagged-in">Tick all shown</span></div>` : '<div class="lk-untagged-none">Nothing to do here.</div>'}
+        ${pages.map(page => { const tag = page.bullet ? page.guess : tags.get(guess(page.title)); return `<div class="lk-untagged-row" tabindex="0" data-uuid="${G.esc(page.uuid)}"><input type="checkbox" class="lk-tick" data-do="tick" aria-label="Tick ${G.esc(page.title)}"><span class="lk-untagged-name"><a data-do="open">${G.esc(page.title)}</a><span class="lk-untagged-in">${G.esc(where(page))}</span></span>${tag ? `<button type="button" class="lk-btn lk-untagged-guess" data-do="guess" data-tag="${G.esc(tag.uuid)}" title="Give it the tag its name suggests">${G.esc(tag.title)}</button>` : ''}<button type="button" class="lk-btn lk-low lk-i-tag" data-do="tag">Tag…</button>${page.bullet ? '' : '<button type="button" class="lk-btn lk-low lk-going-btn lk-i-bin" data-do="delete" title="Send the page to Logseq’s Recycle">Delete</button>'}</div>`; }).join('')}</div>`;
       const rows = () => [...el.querySelectorAll('.lk-untagged-row[data-uuid]')], shown = () => rows().filter(row => !row.hidden), ticked = () => shown().filter(row => row.querySelector('.lk-tick').checked);
       let current = null;   // the row the keys are on: the next one takes its place when it leaves
       const many = el.querySelector('[data-do="many"]'), says = el.querySelector('.lk-untagged-count');

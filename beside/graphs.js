@@ -16,7 +16,7 @@ const CSS = `
 .lk-menu.lk-graphs .lk-item { min-height: 44px; padding: 8px 16px; font-size: var(--lk-words-size); border-radius: 8px; }
 .lk-graphs .lk-item-word { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`;
 G.part({
-  key: 'graphs', title: 'The graph switcher', about: 'Hold Control and press Tab to go through your graphs, as Cmd-Tab goes through apps.',
+  key: 'graphs', title: 'Graph switcher', about: 'Hold Control and press Tab to go through your graphs, as Cmd-Tab goes through apps.',
   start(base) {
     base.style('graphs', CSS);
     const doc = G.host(), win = doc.defaultView, R = G.graphs;

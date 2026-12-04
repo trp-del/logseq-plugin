@@ -39,7 +39,7 @@ const CSS = `
 @media (max-width: 1000px) { .lk-sheet { font-size: var(--lk-line-size); } .lk-sheet-cols { columns: 2; } }
 @media (prefers-reduced-motion: reduce) { .lk-sheet { transition: none; transform: translate(-50%, -50%); } }`;
 G.part({
-  key: 'keys', title: 'The key sheet', about: 'Hold Option on its own for a moment and a sheet of keys comes: let go and it stays, to type into.',
+  key: 'keys', title: 'Key sheet', about: 'Hold Option on its own for a moment and a sheet of keys comes: let go and it stays, to type into.',
   start(base) {
     base.style('keys', CSS);
     const doc = G.host(), win = doc.defaultView;

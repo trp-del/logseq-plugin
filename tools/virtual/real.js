@@ -50,14 +50,14 @@ const CHECKS = [
     const note = () => page.evaluate(() => !!document.querySelector('.ls-block[data-collapsed="true"] .lk-held-note'));
     const start = await note();
     await page.click('.lk-held-note', { button: 'right' }); await sleep(500);
-    const asked = await page.locator('text=Hide the info at the end').count();
-    await page.click('text=Hide the info at the end'); await sleep(1500);
+    const asked = await page.locator('text=Hide folded summary').count();
+    await page.click('text=Hide folded summary'); await sleep(1500);
     const gone = !(await note()), other = await page.evaluate(() => !!document.querySelector('.ls-block'));
     const kept = await frame().evaluate(() => PluginDoor.touch.keptParts('lk.folded-hidden', 300).keys().length);
     await frame().evaluate(id => PluginDoor.touch.keptParts('lk.folded-hidden', 300).drop(id), FOLDED);   // as the bullet's menu line does
     await frame().evaluate(() => document.dispatchEvent(new Event('mouseup'))); await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(3000);
     // and Logseq's own bullet menu has the line that brings it back, and puts it away again
-    const bullet = `.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, line = 'text=/^(Hide|Show) the info at the end$/';
+    const bullet = `.ls-block[blockid="${FOLDED}"] > .block-main-container .bullet-container`, line = 'text=/^(Hide|Show) folded summary$/';
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2500);
     await page.click(bullet, { button: 'right' }); await sleep(600); const menu = await page.locator(line).count(); await page.click(line); await sleep(1200); const off = !(await note());
     await page.click(bullet, { button: 'right' }); await sleep(600); await page.click(line); await sleep(1200); const on = await note();
@@ -358,7 +358,7 @@ const CHECKS = [
     if (chip.length) { await page.click(`.ls-block[blockid="${made}"] .lk-pending .lk-pend`); await sleep(7000); }
     const after = await tagsNow();
     await page.evaluate(u => window.logseq.api.remove_block(u), made);
-    const ok = chip.length === 1 && /Tag\s*Bill payment\?/.test(chip[0]) && !before.tags.length && after.tags.join() === 'Bill payment' && after.held.includes('Dollar Amount') && after.held.includes('Charged by');
+    const ok = chip.length === 1 && /Tag:\s*Bill payment/.test(chip[0]) && !/\?/.test(chip[0]) && !before.tags.length && after.tags.join() === 'Bill payment' && after.held.includes('Dollar Amount') && after.held.includes('Charged by');
     return ok || JSON.stringify({ chip, before, after });
   }],
   ['the name of a bullet that has a tag, written as plain words in another bullet, becomes a link to that bullet', async (page, frame) => {
@@ -408,10 +408,10 @@ const CHECKS = [
     for (const u of [made, ...olds]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
     for (const name of [tagName, ups]) await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), name);
     await frame().evaluate(async uuid => { try { await PluginDoor.write.remove?.(uuid); } catch (error) { /* left in the test graph */ } }, set.prop);
-    const ok = chip.length === 1 && chip[0].startsWith(`Tag ${tagName}?`) && /zreturned/.test(chip[0]) && after.tags.join() === tagName && (after.held[propName] || []).join() === ups;
+    const ok = chip.length === 1 && chip[0].startsWith(`Tag: ${tagName}`) && /zreturned/.test(chip[0]) && after.tags.join() === tagName && (after.held[propName] || []).join() === ups;
     return ok || JSON.stringify({ chip, after });
   }],
-  ['a tagged bullet left has its properties filled from its words, a linked name and a hidden property too; what was filled is said after it, and a × takes one back', async (page, frame, shots) => {
+  ['a tagged bullet left has its properties filled from its words, a linked name and a hidden property too; each value filled has an arrow after it that takes it back, the hidden one shown as a property for that while', async (page, frame, shots) => {
     const stamp = Date.now().toString(36), words = 'Fill check ' + stamp;
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
@@ -423,17 +423,18 @@ const CHECKS = [
       return { hidden: !!now?.hidden, bill: bill.uuid, before, memo: memo.uuid }; }, [made, memo]); await sleep(1500);
     await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(` paid $45.10 to Streamly, ${memo}: call them back`, { delay: 10 }); await page.keyboard.press('Escape'); await sleep(6000);
     const held = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid); return (await G.read.held([n.id])).get(n.id) || {}; }, made);
-    const told = await page.evaluate(uuid => [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-filled .lk-fill`)].map(el => el.innerText.replace(/\s+/g, ' ').trim()), made);
+    const seen = uuid => { const b = document.querySelector(`.ls-block[blockid="${uuid}"]`); return { marks: [...b.querySelectorAll('.bottom-property-pill > .lk-fill-undo')].map(el => el.parentElement.querySelector('.property-k')?.textContent.trim()).sort(), shown: [...b.querySelectorAll('.lk-filled .lk-fill')].map(el => el.innerText.replace(/\s+/g, ' ').trim()), old: b.querySelectorAll('.lk-filled [data-x]').length }; };
+    const told = await page.evaluate(seen, made);
     if (shots) await page.screenshot({ path: path.join(shots, 'filled.png') });
-    await page.click(`.ls-block[blockid="${made}"] .lk-filled .lk-fill:has-text("Dollar Amount") [data-x]`); await sleep(2500);
+    await page.click(`.ls-block[blockid="${made}"] .bottom-property-pill:has-text("Dollar Amount") > .lk-fill-undo`); await sleep(2500);
     const after = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid); return (await G.read.held([n.id])).get(n.id) || {}; }, made);
-    const toldAfter = await page.evaluate(uuid => [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-filled .lk-fill`)].length, made);
+    const toldAfter = await page.evaluate(seen, made);
     await page.evaluate(u => window.logseq.api.remove_block(u), made);
     await frame().evaluate(async facts => { const G = PluginDoor; await G.write.tagProperties(facts.bill, facts.before); G.read.forget(); }, facts); await sleep(800);
     // The hidden property is deleted from the plugin, as Ontology deletes one: Logseq leaves a hidden property standing, so it is shown again first.
     const dropped = await frame().evaluate(async uuid => { const G = PluginDoor; let said = ''; try { await G.write.dropProperty(uuid); } catch (error) { said = String(error?.message || error); } G.read.forget(); return said || ([...(await G.read.schema()).props.values()].some(p => String(p.uuid).toLowerCase() === String(uuid).toLowerCase() && !p.gone) && (await G.read.q(`[:find ?p :where [?p :block/uuid #uuid "${uuid}"] (not [?p :logseq.property/deleted-at])]`)).length ? 'it still stands' : 'gone'); }, facts.memo);
-    const ok = dropped === 'gone' && String(held['Dollar Amount']) === '45.1' && String(held['Charged by']) === 'Streamly' && facts.hidden && String(held[memo]) === 'call them back' && told.length === 3 && told.some(t => t.startsWith(`${memo} call them back`) && /hidden/.test(t))
-      && !after['Dollar Amount'] && String(after['Charged by']) === 'Streamly' && toldAfter === 2;
+    const ok = dropped === 'gone' && String(held['Dollar Amount']) === '45.1' && String(held['Charged by']) === 'Streamly' && facts.hidden && String(held[memo]) === 'call them back' && told.marks.join() === 'Charged by,Dollar Amount' && told.shown.length === 1 && told.shown[0].startsWith(`${memo}: call them back`) && !told.old
+      && !after['Dollar Amount'] && String(after['Charged by']) === 'Streamly' && toldAfter.marks.join() === 'Charged by' && toldAfter.shown.length === 1;
     return ok || JSON.stringify({ facts, held, told, after, toldAfter, dropped });
   }],
   ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages stand on a page of their own, where a suggested tag is one press and the line then leaves', async (page, frame, shots) => {
@@ -528,7 +529,7 @@ const CHECKS = [
     await frame().evaluate(async u => { const [[i]] = await PluginDoor.read.q('[:find ?i :where [?p :block/title "Completed"] [?p :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.property")]]'); await PluginDoor.write.setDay(u, String(i).replace(/^:/, ''), 20261128); }, tagged);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
     await page.hover(`.ls-block[blockid="${tagged}"] .block-title-wrap`); await sleep(1600);
-    const plus = await page.evaluate(() => { const e = document.querySelector('.lk-empty-plus'); if (!e) return null; const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().width), c.borderRadius]; });
+    const plus = await page.evaluate(() => { const e = document.querySelector('.lk-empty-plus'); if (!e) return null; const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().height), c.borderRadius]; });   // the mark of empty properties: a P and how many, as tall as the button after a value
     const edit = await page.evaluate(id => { const e = document.querySelector(`.ls-block[blockid="${id}"] .bottom-property-pill > .lk-edit`); if (!e) return null; const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().width), c.borderRadius]; }, tagged);
     const ok = search.radius === '10px' && search.blur && search.shadow && menu.radius === '10px' && menu.blur && menu.z === '9999' && plus && plus[0] === 20 && plus[1] === '6px' && edit && edit[0] === 20 && edit[1] === '6px';
     return ok || JSON.stringify({ search, menu, plus, edit });

@@ -3,7 +3,7 @@
 (function () {
 const G = window.PluginDoor;
 G.part({
-  key: 'dollar', title: 'One $ when typing $', about: 'A $ typed in a bullet stays one $, so an amount such as $97.10 is not taken for maths. Logseq on its own types $$.',
+  key: 'dollar', title: 'Single $', about: 'A $ typed in a bullet stays one $, so an amount such as $97.10 is not taken for maths. Logseq on its own types $$.',
   start(base) { G.touch.singleDollar(base); },
 });
 })();

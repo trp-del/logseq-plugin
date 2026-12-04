@@ -29,7 +29,7 @@ function html(held) {
   return parts.join('');
 }
 G.part({
-  key: 'folded', title: 'What a folded bullet holds', about: 'After a folded bullet’s words: its unfinished tasks, the files right under it and the nearest day due.',
+  key: 'folded', title: 'Folded summary', about: 'After a folded bullet’s words: its unfinished tasks, the files right under it and the nearest day due.',
   start(base) {
     base.style('folded', `${G.touch.FOLDED}
 .lk-held-note { display: inline-flex; align-items: baseline; gap: .25em; margin-left: .5em; white-space: nowrap; user-select: none; cursor: default; font-size: var(--lk-small); color: var(--lk-quiet); font-weight: 400; }
@@ -60,7 +60,7 @@ G.part({
         const el = G.host().createElement('span');
         el.className = 'lk-held-note'; el.contentEditable = 'false'; el.dataset.held = key; el.title = said(now); el.innerHTML = html(now);
         for (const type of ['mousedown', 'pointerdown', 'click']) el.addEventListener(type, event => event.stopPropagation());
-        el.addEventListener('contextmenu', event => { event.preventDefault(); event.stopPropagation(); G.menu(el, [{ word: 'Hide the info at the end', take: () => toggle(spot.uuid) }]); });
+        el.addEventListener('contextmenu', event => { event.preventDefault(); event.stopPropagation(); G.menu(el, [{ word: 'Hide folded summary', take: () => toggle(spot.uuid) }]); });
         spot.put(el);
       }
       if (missing.length) read(missing);
@@ -80,12 +80,12 @@ G.part({
       draw();
     };
     /* The line in a bullet's right-click menu says what it will do for that bullet (the owner, 30 November 2026: "has to be a
-       toggle ... because one would not know if something is hidden"): Hide the info at the end, or Show the info at the end
+       toggle ... because one would not know if something is hidden"): Hide folded summary, or Show folded summary
        while it is hidden. Logseq takes one fixed name for a plugin's line, so the line's words are changed as the menu opens,
        for the bullet it opened on; the fixed name stays on the line (data-lk-name), so a line hidden by name stays hidden. */
-    const LINE = 'Hide or show the info at the end';
-    G.touch.menuItem(LINE, asked => { if (asked?.uuid) toggle(asked.uuid); }, { page: false });
-    const words = () => { const [uuid] = G.touch.actingBlocks(); return uuid && hidden(uuid) ? 'Show the info at the end' : 'Hide the info at the end'; };
+    const LINE = 'Hide or show folded summary';
+    G.touch.menuItem(LINE, asked => { if (asked?.uuid) toggle(asked.uuid); }, { page: false, was: 'Hide or show the info at the end' });
+    const words = () => { const [uuid] = G.touch.actingBlocks(); return uuid && hidden(uuid) ? 'Show folded summary' : 'Hide folded summary'; };
     G.touch.menuLineWords(base, LINE, words);   // the words are changed in the ground, which alone knows Logseq's menu
     base.onStop(G.touch.watch(draw));
     // What a folded bullet holds (statuses, days, files) is not changed by bullets' words alone (F88).

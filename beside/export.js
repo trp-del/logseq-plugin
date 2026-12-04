@@ -267,14 +267,14 @@ async function quick(action) {
 }
 
 G.part({
-  key: 'export', title: 'Export', about: 'A page, or some bullets, out as a printed page (PDF) or as Markdown: Export… in the command palette, or PDF or Markdown… on a bullet’s or a page’s menu.',
+  key: 'export', title: 'Export', about: 'A page, or some bullets, out as a printed page (PDF) or as Markdown: Export… in the command palette, or Export as PDF or Markdown… on a bullet’s or a page’s menu.',
   start(base) {
     base.style('export', CSS);
     G.touch.command('lk-export-page', 'Export: this page…', () => show());
     G.touch.command('lk-export-bullets', 'Export: the selected bullets…', () => show({ blockFirst: true }));
     G.touch.command('lk-export-md', 'Export: copy this page as Markdown', () => quick('md'));
     G.touch.command('lk-export-pdf', 'Export: save this page as PDF', () => quick('pdf'));
-    G.touch.menuItem('PDF or Markdown…', asked => show(asked));
+    G.touch.menuItem('Export as PDF or Markdown…', asked => show(asked), { was: 'PDF or Markdown…' });
     base.onStop(G.touch.graphChanged(() => shut?.()));
     base.onStop(() => shut?.());
   },

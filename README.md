@@ -9,7 +9,7 @@ ticked, whatever the plugin itself asks for: installed without it, the plugin st
 stays until you close it. Each part can be switched off in the plugin's settings, and a change there takes effect when the
 plugin is reloaded. As the plugin starts, the page you are on changes once: its look and everything it adds to the page come
 in together, once what it reads for them is in (at most a second and a half), never piece by piece. Loaded again (a release,
-Update plugins), the page stays as it was while the plugin loads, Logseq's own references and tags never showing in between,
+Plugin updates), the page stays as it was while the plugin loads, Logseq's own references and tags never showing in between,
 and the new plugin takes its place in one frame.
 
 **A note is a node. The plugin shows any node whole, and lets it be changed wherever it appears.**
@@ -26,9 +26,9 @@ Each layer uses only the layers under it. `node tools/layers.js` fails if a file
 | 1 The node | `node/` | One line for any node. A press opens the node in place as Logseq's own editor, with the lists of what points at it underneath, each row a line that opens in turn. What the plugin changes carries a small faint Undo arrow right after its words. One table, its rows sorted by a press on a column's name and held in groups that fold (Ontology's properties). |
 | 2 The node's page | `page/` | Relations: under a page, one list for each property that points at it, then where it is mentioned. At the right end of a page's title, its tags and the tags above them; on a tag's page, its parent above the title. |
 | 3 Arriving | `arrive/` | Search: a section of the right sidebar to reach any node by its words, a kind or a value, opening in the main view. Todo: your open tasks by day, on a page of its own and in the right sidebar. |
-| 4 Writing | `write/` | Sure values: on leaving a bullet, what its words say for certain is written into its empty properties. Typing # shows your tags as an outline. A new tag asks where it goes, and a new page asks what it is. Auto-fill: a command lists what a bullet's plain words say for its empty properties, each filled only on a press (filling off until switched on). |
+| 4 Writing | `write/` | Certain values: on leaving a bullet, what its words say for certain is written into its empty properties. Typing # shows your tags as an outline. A new tag asks where it goes, and a new page asks what it is. Auto-fill: a command lists what a bullet's plain words say for its empty properties, each filled only on a press (filling off until switched on). |
 | 5 Tending | `tend/` | Ontology: your tags as an outline and your properties as a table, on a page of its own and in the right sidebar; a press on a name goes to its page. Move values: the values of one property put into another. |
-| Beside the stack | `beside/` | Two pages side by side: ⌘-click a link and its page opens beside the one you are on. Focusing into a bullet and out glides. The key sheet: Option held alone shows the keys. Export: a page or some bullets out as a printed page (PDF) or as Markdown, with a preview whose words can be changed first. Update plugins: two keys bring every plugin to its newest: Logseq's own updater for those it installed (from its marketplace or a GitHub release), a reload for those from a folder. Alfred: the plugin answers the Alfred workflow (`alfred/`), so a node is found, seen whole and changed from Alfred as on its own page. |
+| Beside the stack | `beside/` | Side-by-side pages: ⌘-click a link and its page opens beside the one you are on. Focusing into a bullet and out glides. Key sheet: Option held alone shows the keys. Export: a page or some bullets out as a printed page (PDF) or as Markdown, with a preview whose words can be changed first. Plugin updates: two keys bring every plugin to its newest: Logseq's own updater for those it installed (from its marketplace or a GitHub release), a reload for those from a folder. Alfred: the plugin answers the Alfred workflow (`alfred/`), so a node is found, seen whole and changed from Alfred as on its own page. |
 
 `core/` holds the pieces that decide (how words read, how rows are grouped and ordered, how a tag's path runs). They know
 nothing of Logseq and are checked without it (`node tools/check.js`, which runs each test file by name: `node --test test/` fails on Node 22). Each thing is decided in one of them: a day said in words
@@ -87,7 +87,7 @@ A row:
 | Click the arrow, or Escape once nothing is being written | The opened node closes; Escape closes the innermost first. The arrow then fades again |
 | Click the bullet | Goes to that node, as Logseq's bullet does (in Search, Todo and Relations alike) |
 | Shift-click, or Shift-Enter | Opens the node in the right sidebar |
-| ⌘-click | In the main view, opens the node beside the page you are on (Two pages side by side) |
+| ⌘-click | In the main view, opens the node beside the page you are on (Side-by-side pages) |
 | Click a link in the line | Goes to that node |
 | Click a task's circle | Lists Logseq's statuses; a press sets one |
 | Right-click | Open, Open in sidebar, Tags…, Set property… (the property, then its value, as Pick nodes asks for them), the statuses of a task, Delete (in red): words alone, a status with its circle |
@@ -121,14 +121,14 @@ Everything the plugin's Relations did before the rebuild, built again on the reb
 | "no Topic?" after a node | Click | A property four in five of the list hold and this node lacks: asks its value there; the value written gets the Undo arrow |
 | A mention | Click a step of where it sits | Under a mention stands the page it is on, and the bullet it is under: each opens |
 
-A day in the journals feed has its lists at the foot of the day. **Relations: the Recycle list** opens Logseq's Recycle as a
+A day in the journals feed has its lists at the foot of the day. **Recycle list** opens Logseq's Recycle as a
 plain list of the deleted pages (a deleted bullet is gone from the graph; only a page lies in Logseq's Recycle): Restore
 brings a page back; Delete asks under the line, as every delete that asks does (a red yes and Cancel, the keyboard waiting on
 Cancel), and deletes for good; with more than one page in it, **Delete all** at the list's top asks once for every page. A
 page is said to be back or gone only when it is: a restore or a delete Logseq refused is
 said, and its line stays.
 
-**Deleted for good: backups.** Before anything is deleted for good (a page deleted from the Recycle, Delete all, a tag deleted
+**Deleted-page backups.** Before anything is deleted for good (a page deleted from the Recycle, Delete all, a tag deleted
 or merged into another with the bullets written on its page, the bullets of today's journal), the plugin keeps a copy: the pages
 with their bullets in order, their words, properties, tags and ids, and what pointed at them (the nodes holding the tag, values
 pointing at it, links in words). It is kept 30 days in the plugin's own storage on this computer (`~/.logseq/storages/logseq-plugin`),
@@ -195,7 +195,7 @@ Nothing is written to the graph.
   place (Ontology, Search, a page's Relations): the question counts what truly goes (the nodes that hold the tag itself, its
   child tags, the bullets on its page; for a property the nodes that hold a value under it, which go with it), and the Undo
   arrow follows a property, bringing back its values and the tags that gave it, and a tag that took nothing with it; for a tag
-  that took more, the question says a copy is kept for 30 days (Deleted for good: backups). A bullet is deleted at the press, with the Undo arrow.
+  that took more, the question says a copy is kept for 30 days (Deleted-page backups). A bullet is deleted at the press, with the Undo arrow.
 - The presses are drawn as before the rebuild: the yes that decides filled in the ink, a plain press a quiet capsule, a
   third-level press with no ground, Delete in red on no ground with its bin; a small picture before a press's word where its job has one (Open in sidebar, Set tag, Set property,
   Undo, Restore, Move values).
@@ -249,7 +249,7 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
 - A task's line says no time spent ("16d1h") at its right end.
 - A bullet's properties under its words are one quiet line of names and values, wrapping, with no outline; the one being
   written has a capsule round it; one with nothing in it stays out of the line, and a line of nothing but empty ones takes no
-  room. The faint + for empty properties stands on the bullet's own line, also on a bullet with no words yet.
+  room. The faint mark of empty properties (a P and their number) stands on the bullet's own line, also on a bullet with no words yet.
 - The right sidebar is flat, as before the rebuild: no row of Logseq's own on top (Contents, Page graph, Help), no grey ground, no
   card round a section (no shadow, rounded corner or band behind its head). It stands on the page's own ground with a
   hairline at its edge (still the handle for its width) and a thin line between one section and the next. What a section
@@ -264,7 +264,7 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   a large card under the toolbar at the top right; more than one peek above it. Every notice goes after four seconds, a
   failure too, and stays while the pointer or the keys are on it; its × closes it at once.
 
-### Focusing into a bullet and out (`beside/glide.js`, drawn in `ground/touch.js`, timed in `ground/look.js`)
+### Smooth focus (`beside/glide.js`, drawn in `ground/touch.js`, timed in `ground/look.js`)
 
 Where Logseq swaps the whole view at once, the bullet you focus into glides from where it stood to the top in about a
 quarter of a second, its children with it, and the rest of the old view fades where it stood. Stepping out runs the same
@@ -297,9 +297,9 @@ A node of an embed, focused into from the outline it is shown in, steps out (the
 the page it was written on; inside the embed each step goes up one embedded node until then. With the Mac's Reduce motion
 on, nothing moves: the old view only fades. Only the main view moves, not the right sidebar. A view with more than 600
 bullets is not faded, only the bullet glides; a bullet so far down that Logseq has not drawn it gets no glide. Nothing is
-written to the graph. The part has its own switch in the plugin's settings (**Focusing into a bullet and out**).
+written to the graph. The part has its own switch in the plugin's settings (**Smooth focus**).
 
-### A page's place (`page/place.js`)
+### Tag path (`page/place.js`)
 
 On the main page, at the right end of the title's line: each of the page's tags with the tags it sits under, up to the top, on
 one line that gives way with an ellipsis, its middle level with the title's. Where the title and the line do not both fit,
@@ -365,7 +365,7 @@ Logseq's top right menu, or g then , outside a bullet) is one short page: the hi
 **Bring back**; a tick for each of the two keys the plugin takes; and a tick for each part, a change taking effect the next
 time the plugin is loaded.
 
-### Two pages side by side (`beside/split.js`, Logseq's markup in `ground/touch.js`)
+### Side-by-side pages (`beside/split.js`, Logseq's markup in `ground/touch.js`)
 
 ⌘-click (Ctrl-click away from the Mac) a link to a page in the main view: a link in the words or in a property's value, a
 tag, a tag in a page's place, or a line of the plugin's lists. That page opens beside the one you are on: the main area splits
@@ -390,10 +390,10 @@ things differ: its place stands under the title rather than at its end, and Logs
 its sidebar. The right half comes in from the right as it opens, and another page taking it rolls out (no motion where less
 motion is asked for). If it cannot be shown within a
 couple of seconds, the split closes, the sidebar goes back to how it was, and a notice says so: a half never stands blank.
-Loading the plugin again closes the split. Nothing is written to the graph. Switch it off with **Two pages side by side** in
+Loading the plugin again closes the split. Nothing is written to the graph. Switch it off with **Side-by-side pages** in
 the plugin's settings.
 
-### The key sheet (`beside/keys.js`, its lines in `core/sheet.js`)
+### Key sheet (`beside/keys.js`, its lines in `core/sheet.js`)
 
 Hold Option on its own for a moment (0.7 seconds) and a sheet of keys fills most of the window: **Writing**, **Arranging
 bullets**, **Finding**, **Moving around** and **Two letters, outside a bullet** (Logseq's and the plugin's, such as g j and
@@ -417,7 +417,7 @@ A quick Option with a letter, as in typing é, is over before the sheet would co
 brings it, nor does it come over one of Logseq's windows, menus or lists, or one of the plugin's. Keys are told here, not
 set: Logseq's keyboard settings set them. The part can be switched off in the plugin's settings.
 
-### The graph switcher (`beside/graphs.js`, ordered by `core/graphs.js`, Logseq's markup in `ground/touch.js`)
+### Graph switcher (`beside/graphs.js`, ordered by `core/graphs.js`, Logseq's markup in `ground/touch.js`)
 Hold Control and press Tab, and your graphs stand in a list in the middle of the window, in the look of the plugin's menus, gone through as Cmd-Tab goes through the Mac's apps.
 The graphs stand by name, each always in its own place; the one you were in before is lit.
 
@@ -465,9 +465,9 @@ parent's heading the row does not say it again.
 A task's right-click has **Priority…** (Urgent, High, Medium, Low, and Remove priority when it has one) and **Deadline…**
 (Today, Tomorrow, Next week, and Remove deadline when it has one), each with the Undo arrow at the task's line.
 
-### Sure values (`write/sure.js`)
+### Certain values (`write/sure.js`)
 
-**Off until you switch it on** (Preferences, Sure values): it writes to your graph without asking. When you leave a bullet
+**Off until you switch it on** (Preferences, Certain values): it writes to your graph without asking. When you leave a bullet
 you wrote in, what its words already say for certain is written into its empty properties:
 
 - a node you linked, under the one property of the bullet's tags that takes that kind of node;
@@ -483,7 +483,7 @@ A web address held by a plain-text property reads very short in the property's r
 goes further, underlined like other links. No web address in a property has the arrow after it. Cmd-click opens it; the full address shows under the pointer,
 and a plain click stays Logseq's. Nothing in the graph is changed.
 
-With its own switch on (**Sure values: link web addresses**, off by default), a web address typed without http:// in front is
+With its own switch on (**Link web addresses**, off by default), a web address typed without http:// in front is
 made a link when you leave its bullet: `vanguard.com` is written as
 `[vanguard.com](https://vanguard.com)`, so it reads as typed, with the arrow after it, and one step of Undo takes it back.
 An address starts with www. or ends in a common ending (.com, .org, .gov …); .in, .me, .app and the like need www. before
@@ -511,43 +511,45 @@ a value is offered only on its own words (a word of its description, or more tha
 bullets add weight, never a reason, so "electric bill" does not say who charged it), only where one value stands clearly above
 the others ("electric or internet" offers neither), never on a lower-case word that is a one-word name ("the water company" is
 not Water); a value two empty properties could take goes to the one the other words speak of (by the properties' names and
-descriptions), else to none. What it reads is never filled unasked: it waits as a dashed suggestion, saying the words it rests
+descriptions), else to none. What it reads is never filled unasked: it waits as a suggestion underlined with dashes, saying the words it rests
 on. Free-text properties are not read by meaning.
 
-A line fills that property, **Fill all** fills them all. **Filling is off until you switch on "Fill properties from the menu"**;
+A line fills that property, **Fill all** fills them all. **Filling is off until you switch on "Fill from the menu"**;
 until then the menu is a preview. Nothing is written without a press; a property that holds a value is never changed (it is
 read again right before each write); where the bullet's words changed since they were read, nothing is written. A property
 that holds any node is filled only from links; free words are never guessed. Each value is one step of Logseq's Undo, and the
 Undo arrow takes back all that one press wrote. Values show on the screen and never go to the console.
-**As you leave a bullet** (Preferences, **Fill properties as I leave a bullet**, off until switched on): what its words say
+**As you leave a bullet** (Preferences, **Fill as I leave a bullet**): what its words say
 plainly (an amount with $, a day, a labelled number, a node's exact name, a clear yes or no, a choice named) is written into its
-empty properties, a faint "filled 3" fading after its words; nothing while you type in it. What is less sure (a name read with
-a slip, a value from last time, an amount without $) waits after its words as a temporary suggestion, dashed, faint, with a ?:
-a press fills it, its × leaves it for good. Suggestions are kept on this Mac, not in the graph, for 30 days. A value it wrote
+empty properties and simply stands there as a property; for a quarter of a minute a small arrow after each value just written
+takes that one value back, and a value written into a property Logseq hides on the bullet is shown for that while as a
+property is, with the same arrow. Nothing while you type in it. What is less sure (a name read with
+a slip, a value from last time, an amount without $) waits after its words as a temporary suggestion: its name and its value,
+a shade quieter than what is written, the value underlined with dashes. A press fills it, its × (under the pointer) leaves it for good. Suggestions are kept on this Mac, not in the graph, for 30 days. A value it wrote
 and you took away is not written again (`lk.formalise-written`). The keys reach a suggestion too, and Tab stays Logseq's: where
 no bullet is selected, Tab and Shift-Tab come to it in the window's order (where a bullet is selected, Tab indents it, as
 ever); Enter or Space fills it, Delete leaves it, Left and Right go along the bullet's suggestions, Escape goes back to the
 bullet, selected. After a fill or a leave the keys stay on the bullet's next suggestion.
 
-### One $ when typing $ (`beside/dollar.js`, written in `ground/touch.js`)
+### Single $ (`beside/dollar.js`, written in `ground/touch.js`)
 
 Logseq types $$ for a $ (it has no setting for it), so an amount such as $97.10 opened maths to the line's end. A $ typed in
 a bullet now stays one $; with words selected, Logseq's own wrapping stays. Switch the part off to have Logseq's $$ back.
 
-### Tags as an outline on # (`write/where.js`)
+### Tag outline on # (`write/where.js`)
 
 Typing `#` while writing shows your tags as their outline, each under the tags it sits under, in place of Logseq's flat list.
 Words typed narrow it to the tags Logseq's list finds, the typed letters heavier, those they sit under shown in a quieter ink; Logseq's other lines
 (Task, Card, New tag and the rest) follow. Up and Down walk, Enter or Tab or a press takes, Escape lets go.
 
-### A new tag asks where it goes (`write/place.js`)
+### New-tag placement (`write/place.js`)
 
 A tag made while you write (Logseq's "New tag …") stands at the top. A list of your tags opens next to your line, as an outline:
 Down or Up lights a tag and Enter puts the new tag under it. A letter typed while it stands narrows it, as words after `#` do (no `#`
 needed; the letters do not go into the bullet), Backspace takes one back, and the list stands as tall as the window allows; a space
 or a mark typed first, or Escape, leaves it at the top and writes on. The other keys never leave your bullet. Logseq's own Undo takes the placing back. A tag made anywhere else is not asked about.
 
-### A new page asks what it is (`write/place.js`)
+### New-page tag (`write/place.js`)
 
 A page made while you write (Logseq's "New page …" in its list on `[[`) is of no kind. The same list opens at your line, headed
 by the page's name and, under it, "New page. Pick its tag with ↑ ↓ and ↩, or type to search. Esc skips.": Down or Up lights a tag and Enter gives the page that tag; Escape, or writing on, leaves the
@@ -571,7 +573,8 @@ written (the question for a new tag or page) only the arrow folds: the keys stay
 ### An empty property (`node/empty.js`)
 
 A bullet's empty properties stay out of its line of properties, and a node opened in a row shows none. While the pointer is
-on such a node, a faint + stands after its last property (after its words where it shows none). A press lists the empty
+on such a node, a faint mark stands after its words: the P that means property, and how many are empty ("P 3"; a + is kept
+for making something new). A press lists the empty
 ones under "Empty here"; the one chosen appears in its place with Logseq's own list, calendar or box open. Left empty, it
 goes again. The list also holds, after those, the properties its tags give it that Logseq hides while empty (a property set
 to **Hide empty value**, which Logseq draws no row for): the one chosen asks for its value as Set property does, and once
@@ -653,8 +656,9 @@ in force in the ink with a line under it: **Tags**, **Properties** and **History
 tags under it as an outline, as many areas side by side as fit. The lines of the selected tag run between the edges of the
 areas, in the gaps and over the band above the areas, never over a name or a tick box. Properties shows your properties as the table they
 were before the rebuild (below). History lists what was changed from Ontology (a move, a merge, a rename, a deletion, a move of values),
-newest first, each with its day and time, kept on this computer for 30 days; "Nothing has been changed yet." when there is
-nothing. The newest line carries the Undo arrow after its words while that change is still the last change to the graph; the
+newest first, in columns (the hour, what happened with a small picture before its word, the thing it happened to with the mark of its
+kind, where or into what, and the way back at the line's end), the day said once over its lines, kept on this computer for 30 days; "Nothing has been changed yet." when there is
+nothing. The newest line carries the Undo arrow at its end while that change is still the last change to the graph; the
 arrow goes at the next change, as every arrow does. Every other line has an Undo of its own where its change still stands whole:
 a move, a rename, a property put on a tag or taken off, the tags a property's values must have; a press writes back what was, and
 the line goes. Where something it touched was changed again since, the line says "changed again since" in place of its Undo; a
@@ -785,7 +789,7 @@ with the same three tabs: your tags as an outline, each under the tag it sits un
 It works there as on the page; Logseq's own page
 for a tag or a property says what it keeps (the tag it extends, its properties, a property's kind and what it takes).
 
-### Update plugins (`beside/update.js`, its words in `core/update.js`)
+### Plugin updates (`beside/update.js`, its words in `core/update.js`)
 
 **u p** (two keys one after the other, as Logseq's own **t p** for its plugins page), or **Update plugins** in the command
 palette, brings every plugin Logseq runs to its newest:
@@ -814,7 +818,7 @@ A page, or some bullets, out of Logseq as a printed page (PDF) or as Markdown. I
 
 **The ways in:** in the command palette, **Export: this page…**, **Export: the selected bullets…**,
 and, with the choices as they were left and no window, **Export: copy this page as Markdown** and **Export: save this page as
-PDF**; **PDF or Markdown…** on a bullet's right-click menu (that bullet with everything under it) and on a page's menu. With
+PDF**; **Export as PDF or Markdown…** on a bullet's right-click menu (that bullet with everything under it) and on a page's menu. With
 bullets picked, "this page" means the bullets picked.
 
 **The export window** lies over Logseq. Its bar has the column's icon, **PDF** and **Markdown** as two tabs, and at the right
@@ -856,7 +860,7 @@ afterwards. **Save as file…** asks for a folder, names the file after the page
 2.md") and shows it in the Finder. In Markdown, pictures and files are named by their path in the graph's `assets` folder and
 are not copied.
 
-### Import from another graph (`page/imports.js`, decided in `core/imports.js`, read by `core/edn.js`, written by `ground/imports.js`, Logseq's calls in `ground/touch.js`)
+### Import from a graph (`page/imports.js`, decided in `core/imports.js`, read by `core/edn.js`, written by `ground/imports.js`, Logseq's calls in `ground/touch.js`)
 
 A page, or every page of a graph, brought from one graph into another, with a look at what it would do first (the owner, 3
 December 2026: "safely import EDN from one graph to another graph … very clear if there are issues and how to deal with the
@@ -864,12 +868,12 @@ issues"; then "the commands are confusing and why can't I import the pages of a 
 
 Three commands, each named for what it does:
 
-- **Copy this page to another graph** (Logseq's command list; **Copy to another graph** in a page's menu), in the graph the
+- **Copy this page to another graph** (Logseq's command list; **Copy to another graph…** in a page's menu), in the graph the
   page is in.
 - **Copy this whole graph to another graph** (the command list; a press on the import page too): every page of the open graph,
   with its tags and properties and their times, as Logseq writes a graph for people. Not copied: what is in that graph's
   Recycle, and what belongs to the graph itself (its files, its settings, its history of values).
-- **Import from another graph**: a page of the plugin's own, with what is ready to import, a place to paste an export (what
+- **Import from a graph**: a page of the plugin's own, with what is ready to import, a place to paste an export (what
   Logseq's "Export page EDN data" or "Export block EDN data" copied), and what was imported before.
 
 A copy is kept in the plugin's own storage on this computer (`~/.logseq/storages/logseq-plugin`), never anywhere else, for 30
@@ -1037,7 +1041,7 @@ Only what you do, where you do it. Into the graph:
   right-click.
 - **Search**: a page made (Option-Enter in Search; a bullet in today's journal, Cmd-Enter; words no command has); a bullet at
   the end of today's journal (Option-Enter, Add to Today).
-- **A page's place**: a page's tag changed from the path at its title; a tag put under another from its Parent line.
+- **Tag path**: a page's tag changed from the path at its title; a tag put under another from its Parent line.
 - **While you write**: the sure values, on leaving a bullet; a web address typed without http:// made a link in the bullet's
   own words; a new tag put under another, and a new page given a tag, from the two questions.
 - **Ontology**: a new tag, at the top or under a tag (Add child tag…); a tag moved (Tab, Shift-Tab, Move up a level, Move under…, Move to the top); tags or properties
@@ -1046,7 +1050,7 @@ Only what you do, where you do it. Into the graph:
   have.
 - **Move values**: values copied or moved from one property into another, a new property made for them where one is asked
   for, and that property taken away again by the move's Undo.
-- **The Recycle list**: a page brought back, or deleted for good.
+- **Recycle list**: a page brought back, or deleted for good.
 - **Alfred**: the changes under Alfred above (a bullet's words, a new bullet, a bullet moved or deleted, a property's value, a
   tag, a status, a task, a note, a bullet at the end of a page, files and the bullets made for them).
 - A day's journal page, made where a day is written and the graph has no page for it yet (a date given as a value, a bullet or
@@ -1069,7 +1073,7 @@ Outside the graph, the plugin keeps:
   and which properties each holds); the lines of Move
   values, with what each node held before the move, until Done; how Todo is grouped and sorted, the statuses it leaves out and
   where a task's day stands; where a result's day stands in Search; the order your graphs were last opened in, for the graph
-  switcher; and, for one minute while Update plugins reloads this plugin, what to say once it is back.
+  switcher; and, for one minute while Plugin updates reloads this plugin, what to say once it is back.
 - **Only while Logseq runs**: the tab and the order of the table each place of Ontology was left on, and what Alfred changed
   last.
 

@@ -70,6 +70,19 @@ const kept = {
   write(graph, g) { const was = G.touch.kept(GROUPS, {}).get(), all = was && typeof was === 'object' ? { ...was } : {}; all[graph] = g; G.touch.kept(GROUPS, {}).set(all); },
 };
 const saidHtml = said => said.map(([kind, text]) => kind ? `<span class="lk-${kind}">${G.esc(text)}</span>` : G.esc(text)).join('');
+/* A line of History as columns (the owner, 4 December 2026: "organize it so both are clear and one is not faded"): what
+   happened (its first word, with the word that completes it: Put on, Took off), the thing it happened to, and where or into
+   what. Read from the line's words as they were kept, so the lines kept before read the same way. */
+const JOINS = new Set([', ', ' and ']), ACT_ICON = { Took: 'x', Put: 'plus', Made: 'plus', Moved: 'move', Copied: 'copy', Renamed: 'rename', Merged: 'merge', Deleted: 'bin' };
+const saidColumns = said => {
+  const first = said[0] && !said[0][0] ? said[0][1].trim() : '', [verb, ...more] = first.split(' ');
+  let i = said[0] && !said[0][0] ? 1 : 0; while (i < said.length && (said[i][0] || JOINS.has(said[i][1]) || / part of $/.test(said[i][1]))) i++;
+  const thing = [...(more.length ? [['', `${more.join(' ')} `]] : []), ...said.slice(said[0] && !said[0][0] ? 1 : 0, i)]; let where = said.slice(i), act = verb || 'Changed';
+  if (verb === 'Put' && where[0]?.[1] === ' on ') { act = 'Put on'; where = where.slice(1); }
+  else if (verb === 'Took' && where[0]?.[1] === ' off ') { act = 'Took off'; where = [['', 'from '], ...where.slice(1)]; }
+  else if (where[0] && !where[0][0]) where = [['', where[0][1].trimStart()], ...where.slice(1)];
+  return { act, icon: ACT_ICON[verb] || 'rename', thing, where };
+};
 const names = (list, kind) => list.flatMap((one, i) => [...(i ? [['', i === list.length - 1 ? ' and ' : ', ']] : []), [kind, one]]);
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 G.part({
@@ -116,7 +129,7 @@ G.part({
 }
 .lk-page { padding: 0 0 48px; }
 .lk-page-title { font-size: var(--ls-page-title-size, 2rem); font-weight: 600; line-height: 1.25; margin: 0 0 18px; color: var(--lk-text); }
-.lk-map { --lk-ground: var(--lk-paper); padding-left: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+.lk-map { --lk-ground: var(--lk-paper); padding-left: 10px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
 .lk-map > .lk-add { order: 1; flex: 1 1 180px; max-width: 362px; position: static; margin-left: 0; padding-left: 0; background: none; }   /* one line, no box: the same width as its underline */   /* on its own page the line that adds scrolls with the page */
 .lk-map > .lk-values { order: 2; margin: 0 0 12px auto; }   /* the two presses stand beside the line where there is room, under it where there is not: never over it (found by hand) */
 .lk-map > .lk-side { order: 3; margin-bottom: 12px; }
@@ -187,18 +200,30 @@ G.part({
 .lk-map > .lk-ask { order: 5; }
 .lk-ontology:not([data-tab="tags"]):not([data-tab="props"]) > .lk-merge { display: none; }
 /* History: what was changed here, newest first. */
-.lk-history { display: flex; flex-direction: column; gap: 6px; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
+/* History in columns: when, what happened (a small picture before its word), to what, where or into what, and the way back
+   at the end of the line. Each name in the face of its kind with the kind's mark before it; no word heavier or fainter than
+   another but the hour and why a line has no way back; the day said once over its lines. */
+.lk-history { display: grid; grid-template-columns: max-content max-content fit-content(36%) minmax(0, 1fr) fit-content(26%); column-gap: 20px; row-gap: 6px; align-items: baseline; max-width: 860px; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
 .lk-map > .lk-history { order: 7; flex: 0 0 100%; }
-.lk-history-line { display: flex; gap: 16px; align-items: baseline; }
-.lk-history-when { flex: none; min-width: 7.5em; color: var(--lk-quiet); font-variant-numeric: tabular-nums; }
-.lk-history .lk-tag { font-family: var(--lk-tag-face); }
-.lk-history .lk-prop { color: var(--lk-text); }
-.lk-history-why { margin-left: 8px; color: var(--lk-quiet); font-size: var(--lk-small); }   /* why a line has no Undo */
+.lk-history > .lk-none { grid-column: 1 / -1; }
+.lk-history-day { grid-column: 1 / -1; color: var(--lk-quiet); font-size: var(--lk-small); }
+.lk-history-day:not(:first-child) { margin-top: 12px; }
+.lk-history-line { display: contents; }
+.lk-history-when { color: var(--lk-quiet); font-variant-numeric: tabular-nums; }
+.lk-history-act { white-space: nowrap; }
+.lk-history-act::before { content: ""; display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 6px; background: currentColor; -webkit-mask: var(--lk-ic) center / contain no-repeat; mask: var(--lk-ic) center / contain no-repeat; }
+.lk-history :is(.lk-tag, .lk-prop) { color: var(--lk-text); }
+.lk-history .lk-tag { font-family: var(--lk-tag-face); --lk-kind: var(--lk-kind-tag); }
+.lk-history .lk-prop { --lk-kind: var(--lk-kind-property); }
+.lk-history :is(.lk-tag, .lk-prop)::before { content: ""; display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; background: var(--lk-quiet); -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; }
+.lk-history-back { display: flex; justify-content: flex-end; min-width: 20px; }
+.lk-history-back .lk-undo { margin: 0; }
+.lk-history-why { color: var(--lk-quiet); font-size: var(--lk-small); text-align: right; }   /* why a line has no Undo */
 /* The table of properties: across the page's whole width, its tick boxes on the same left edge as the tags' (node/table.js). */
 .lk-ontology[data-tab="props"] > .lk-rel { display: block; padding-left: 0; }
 .lk-ontology:not(.lk-map)[data-tab="props"] > .lk-rel { padding-right: 0; }
-.lk-ontology .lk-table a.lk-prop { color: var(--lk-text); font-size: var(--lk-line-size); text-decoration: underline; text-decoration-color: var(--lk-link); text-decoration-thickness: var(--lk-link-width); text-underline-offset: 3px; }
-.lk-ontology .lk-table a.lk-prop:hover { text-decoration-color: currentColor; }
+.lk-ontology .lk-table a.lk-prop { color: var(--lk-text); font-size: var(--lk-line-size); text-decoration: none; text-underline-offset: 3px; }   /* a property's name in its typewriter face is told already: the line under it comes only under the pointer (the owner, 4 December 2026) */
+.lk-ontology .lk-table a.lk-prop:hover { text-decoration: underline; text-decoration-color: var(--lk-link); text-decoration-thickness: var(--lk-link-width); }
 .lk-trow.lk-renaming > .lk-td:first-of-type > .lk-words { display: none; }
 .lk-tgroup.lk-renaming > .lk-tgroup-words { display: none; }
 .lk-tgroup > .lk-rename { box-sizing: border-box; width: auto; min-width: 0; height: 22px; margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--lk-text); border-radius: 0; background: none; box-shadow: none; outline: 0; color: var(--lk-text); font: inherit; font-weight: 500; }   /* the group's name where it stood, underlined while it is written, as a row's */
@@ -225,7 +250,7 @@ G.part({
        touched still stands as the change left it; where something was changed again since, the line says so. A change that
        Logseq's Undo alone can bring back (a merge, a property deleted) is taken back only while it is the last change, by the
        arrow; a tag deleted with what it held cannot be brought back; values moved are taken back from Move values' own line. */
-    const LAST = 'taken back only while it is the last change';
+    const LAST = 'undone only as the last change';
     const ways = {
       async ctx() { G.read.forget(); const tags = await G.read.tags(); return { tags, byUuid: new Map([...tags.values()].map(tag => [String(tag.uuid).toLowerCase(), tag])), props: await G.read.properties() }; },
       async read(puts, ctx) {   // what each thing the change touched is now; ctx: the tags and properties read once for many lines
@@ -262,9 +287,9 @@ G.part({
        line in History: the library tells of the press once it has finished (G.undo.taken). Where the Undo stopped part of
        the way, the line stays. */
     base.onStop(G.undo.taken((uuid, whole) => { const mine = standing; if (!mine || mine.uuid !== uuid) return; standing = null; if (whole) history.drop(mine.graph, mine.when); }));
-    G.tending = { did: said => did(said, '', { why: 'taken back from Move values’ own line' }) };
+    G.tending = { did: said => did(said, '', { why: 'undone from Move values’ own line' }) };
     // A tag or a property deleted, from Ontology or from any other row that shows one: its line in History.
-    base.onStop(G.ask.removed(({ kind, gone, arrow }) => did([['', 'Deleted '], ...names(gone, kind === 'tag' ? 'tag' : 'prop')], arrow, { why: arrow ? LAST : 'what it held cannot be brought back' })));
+    base.onStop(G.ask.removed(({ kind, gone, arrow }) => did([['', 'Deleted '], ...names(gone, kind === 'tag' ? 'tag' : 'prop')], arrow, { why: arrow ? LAST : 'what it held cannot come back' })));
     /* One drawing for both places. In the sidebar: one outline. On the page: every top tag an area of its own, side by side,
        so the lines between tags run in the gaps and over the band above the areas. A drawing that fails is said in the console
        and left empty: the ground would otherwise try it again at every change of the page. */
@@ -1072,24 +1097,31 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       const past = async () => {
         if (holder.dataset.tab !== 'history') return;
         const lines = history.read(await graph()), today = G.days.number(new Date());
-        const when = ms => { const at = new Date(ms), day = G.days.number(at); return `${day === today ? 'Today' : G.days.short(day, today)}, ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`; };
+        const dayOf = ms => { const day = G.days.number(new Date(ms)); return day === today ? 'Today' : G.days.short(day, today); }, hour = ms => { const at = new Date(ms); return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`; };
         const name = await graph(), turn = (history_.lkTurn || 0) + 1; history_.lkTurn = turn;
-        history_.innerHTML = lines.length ? lines.map(one => `<div class="lk-history-line"><span class="lk-history-when">${G.esc(when(one.when))}</span><span>${saidHtml(one.said)}</span></div>`).join('') : '<div class="lk-none">Nothing has been changed yet.</div>';
-        // The newest line, where it is the change the Undo arrow stands for: the library's arrow after its words, while it stands.
+        let said = '', day = '';
+        for (const one of lines) {
+          const on = dayOf(one.when), c = saidColumns(one.said);
+          if (on !== day) { day = on; said += `<div class="lk-history-day">${G.esc(on)}</div>`; }   // the day once, over its lines
+          said += `<div class="lk-history-line"><span class="lk-history-when">${hour(one.when)}</span><span class="lk-history-act lk-i-${c.icon}">${G.esc(c.act)}</span><span class="lk-history-what">${saidHtml(c.thing)}</span><span class="lk-history-where">${saidHtml(c.where)}</span><span class="lk-history-back"></span></div>`;
+        }
+        history_.innerHTML = lines.length ? said : '<div class="lk-none">Nothing has been changed yet.</div>';
+        const backs = [...history_.querySelectorAll('.lk-history-back')];   // each line's last column: its way back, or why it has none
+        // The newest line, where it is the change the Undo arrow stands for: the library's arrow at its end, while it stands.
         const arrowed = lines.length && standing && standing.when === lines[0].when;
-        if (arrowed) G.undo.beside(history_.firstElementChild.lastElementChild, standing.uuid);
+        if (arrowed) G.undo.beside(backs[0], standing.uuid);
         // Every other line: its own Undo where its change still stands whole, else why not (F84).
         let ctx = null;
         const say = (words, why) => { const el = doc.createElement('span'); el.className = 'lk-history-why'; el.textContent = why; words.appendChild(el); };
         for (const [i, one] of lines.entries()) {
           if (i === 0 && arrowed) continue;
-          const words = history_.children[i]?.lastElementChild;
+          const words = backs[i];
           if (!words) continue;
-          if (!one.back) { say(words, 'no way back was kept for it'); continue; }
+          if (!one.back) { say(words, 'no way back was kept'); continue; }
           if (one.back.why) { say(words, one.back.why); continue; }
           let whole = false; try { ctx ||= await ways.ctx(); whole = await ways.stands(one.back.puts, ctx); } catch (error) { whole = false; }
           if (history_.lkTurn !== turn) return;   // drawn again meanwhile
-          if (!whole) { say(words, 'changed again since'); continue; }
+          if (!whole) { say(words, 'changed since'); continue; }
           G.undo.line(words, async () => { await ways.take(one.back.puts); history.drop(name, one.when); });
         }
       };

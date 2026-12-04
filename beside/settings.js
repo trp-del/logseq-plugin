@@ -131,8 +131,8 @@ label.lk-set-row { cursor: pointer; }
     base.onStop(() => clearTimeout(later));
     // A switch never set reads as its default.
     const on = (key, fallback) => { const value = G.setting(key); return typeof value === 'boolean' ? value : fallback; };
-    // What a row says under its name: the description's first whole sentences, up to about a line and a half; "Off unless switched on." is left out (the switch shows it).
-    const short = text => { const all = String(text || '').replace(/^Off unless switched on\.\s*/, '').match(/[^.]+(?:\.(?!\s|$)[^.]*)*\.?/g) || []; let said = ''; for (const one of all) { if (said && (said + one).length > 150) break; said += one; if (said.length >= 70) break; } return said.trim(); };
+    // What a row says under its name: the description's first whole sentences, up to about a line and a half; "Off unless switched on." and its like are left out (the switch shows it).
+    const short = text => { const all = String(text || '').replace(/\b(?:Off unless switched on|On unless switched off)(?:\s*\([^)]*\))?\.\s*/g, '').match(/[^.]+(?:\.(?!\s|$)[^.]*)*\.?/g) || []; let said = ''; for (const one of all) { if (said && (said + one).length > 150) break; said += one; if (said.length >= 70) break; } return said.trim(); };
     const words = (title, about) => `<span><b>${G.esc(title)}</b><small>${G.esc(short(about))}</small></span>`;
     const own = (part, live) => (part.settings || []).map(one => {
       if (one.type === 'boolean') return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="checkbox" role="switch" class="lk-switch" data-key="${G.esc(one.key)}"${on(one.key, one.default === true) ? ' checked' : ''}></label>`;

@@ -1,19 +1,19 @@
-/* PAGE: the Recycle list. Logseq's Recycle as a plain list on a page of the plugin's own (Relations: the Recycle list, in
+/* PAGE: the Recycle list. Logseq's Recycle as a plain list on a page of the plugin's own (Recycle list, in
    Logseq's command list): the deleted pages, newest first. In Logseq 2.0.2 only a page lies in the Recycle (a deleted bullet is
    gone from the graph); should a later Logseq keep a bullet there, its line is marked "bullet", with the page it came from, and
    is handled as a page is. Each line has Restore, which
    is Logseq's own restore, and Delete, which asks under the line first, with the shared question (node/ask.js: a red yes and
    Cancel, the keyboard waiting on Cancel), and then deletes for good, once a copy is kept (ground/backup.js: kept 30 days, brought
-   back from Deleted for good: backups). Delete all asks once for every line, and keeps one copy of them all first; where the
+   back from Deleted-page backups). Delete all asks once for every line, and keeps one copy of them all first; where the
    copy cannot be kept nothing is deleted. A line is said to be back, or gone, only when it is: by Logseq's answer, and where Logseq answers nothing, by the
    Recycle read afresh. What Logseq refused is said in words and stays in the list. */
 (function () {
 const G = window.PluginDoor;
 G.part({
-  key: 'recycle', title: 'The Recycle list', about: 'Logseq’s Recycle as a plain list: bring a deleted page back, or delete it for good.',
+  key: 'recycle', title: 'Recycle list', about: 'Logseq’s Recycle as a plain list: bring a deleted page back, or delete it for good.',
   start(base) {
     base.style('recycle', `
-.lk-recycle { max-width: 46rem; margin: 0 auto; padding: 24px 16px 64px; }
+.lk-recycle { max-width: var(--lk-list-page); padding: 24px 0 64px 10px; }
 .lk-recycle-top { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; color: var(--lk-quiet); font-size: var(--lk-line-size); }
 .lk-recycle-top .lk-btn { margin-left: auto; }
 .lk-recycle-row { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 0; border-top: 1px solid var(--lk-hair); }
@@ -26,7 +26,7 @@ G.part({
       const rows = await G.read.recycled().catch(() => []);
       const said = row => row.words || (row.isPage ? 'A page with no name' : 'A bullet with no words');
       const kind = rows.every(row => row.isPage) ? 'page' : 'thing';   // every line is a page, said once above them; a bullet is the exception, marked on its line
-      el.innerHTML = `<div class="lk-recycle"><div class="lk-row"><div class="lk-recycle-top"><span>${rows.length ? `${rows.length} deleted ${kind}${rows.length === 1 ? '' : 's'} Logseq still keeps` : 'Logseq’s Recycle is empty'}</span>${rows.length > 1 ? '<button type="button" class="lk-btn lk-low lk-going-btn lk-i-bin" data-do="all">Delete all</button>' : ''}</div></div><div class="lk-recycle-rows">${rows.map(row =>
+      el.innerHTML = `<div class="lk-recycle"><div class="lk-row"><div class="lk-recycle-top"><span>${rows.length ? `${rows.length} deleted ${kind}${rows.length === 1 ? '' : 's'} Logseq still keeps` : 'Logseq’s Recycle is empty'}</span>${rows.length > 1 ? '<button type="button" class="lk-btn lk-going-btn lk-i-bin" data-do="all">Delete all</button>' : ''}</div></div><div class="lk-recycle-rows">${rows.map(row =>
         `<div class="lk-row"><div class="lk-recycle-row" data-uuid="${G.esc(row.uuid)}"><span class="lk-bul" aria-hidden="true"></span><span class="lk-recycle-words">${G.esc(said(row))}${row.isPage ? '' : `<span class="lk-recycle-from">bullet${row.from ? ` from ${G.esc(row.from)}` : ''}</span>`}</span><button type="button" class="lk-btn lk-low lk-i-undo" data-do="restore">Restore</button><button type="button" class="lk-btn lk-low lk-going-btn lk-i-bin" data-do="delete">Delete</button></div></div>`).join('')}</div></div>`;
       // Whether Logseq did it is read from its answer, and where it answers nothing from the Recycle itself, read afresh: what is
       // no longer kept there is back, or gone.
@@ -78,9 +78,9 @@ G.part({
         else if (what === 'all') ask(press.closest('.lk-row'), press, { words: `Delete all ${rows.length} for good?`, note: 'A copy is kept for 30 days.', yes: 'Delete for good', take: () => forGood(rows) });
       };
     };
-    const page = G.touch.page('lk-recycle', 'The Recycle list', el => { draw(el); });
+    const page = G.touch.page('lk-recycle', 'Recycle list', el => { draw(el); });
     base.onStop(page.off);
-    G.touch.command('lk-recycle', 'Relations: the Recycle list', page.open);
+    G.touch.command('lk-recycle', 'Recycle list', page.open);
   },
 });
 })();

@@ -11,7 +11,7 @@
    Enter or Space fills it, Delete or Backspace leaves it, Left and Right go along the bullet's suggestions, Escape goes back
    to the bullet, selected. After a fill or a leave the keys stay on the next suggestion of that bullet.
    The command "Auto-fill this bullet" lists all of it in a menu under the bullet's line (above it where the window has no
-   room below), each line filling one; filling from it waits on "Fill properties from the menu".
+   room below), each line filling one; filling from it waits on "Fill from the menu".
    Safe by these rules: only empty properties, read again right before each write; only a bullet whose words were changed, and
    never while it is being written in; once per bullet and property (a value taken away is not written again, as Sure values,
    kept in lk.formalise-written); nothing where the words changed since they were read. Each value is a step of Logseq's Undo.
@@ -81,7 +81,7 @@ async function one(uuid, v) {
   return 1;
 }
 async function fill(uuid, facts, chosen) {
-  if (!G.on('formaliseFill')) { G.say('Auto-fill: filling is off, so nothing was written. Switch on “Fill properties from the menu” in Preferences.', 'warning'); return 0; }
+  if (!G.on('formaliseFill')) { G.say('Auto-fill: filling is off, so nothing was written. Switch on “Fill from the menu” in Preferences.', 'warning'); return 0; }
   if ((await G.read.typed(uuid)) !== (facts.kept ?? facts.text)) { G.say('Auto-fill: the bullet’s words changed since they were read. Nothing was written; run it again.', 'warning'); return 0; }
   let steps = 0, left = 0;
   const writes = (async () => { for (const v of chosen) { const made = await one(uuid, v); if (made) { steps += made; console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}) on bullet ${uuid}; it was empty`); } else left++; } return steps; })();
@@ -92,27 +92,38 @@ async function fill(uuid, facts, chosen) {
   return steps;
 }
 const CSS = `
-.lk-pending { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 6px; vertical-align: baseline; font-size: var(--lk-small); line-height: 18px; user-select: none; }
-.lk-pend { display: inline-flex; align-items: center; gap: 4px; height: 20px; box-sizing: border-box; padding: 0 6px; border: 1px dashed var(--lk-line); border-radius: var(--lk-corner); color: var(--lk-off); cursor: pointer; white-space: nowrap; }
-.lk-pend:is(:hover, :focus-visible) { color: var(--lk-quiet); background: var(--lk-wash); outline: none; }   /* the keys' place takes the wash, never a ring, as every press of the plugin's */
-.lk-pend-name { font-family: var(--lk-prop-face); }
-.lk-pend-x { opacity: 0; transition: opacity var(--lk-fade-show); padding: 0 2px; }
+/* A suggestion reads as the property it would be, its name and its value, a shade under what is written; the dashed line under
+   the value alone says it is not written yet (the owner, 4 December 2026: "just underline the value, not label", "no need for ?").
+   No box. Its × comes under the pointer or the keys. */
+.lk-pending { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin-left: 12px; vertical-align: baseline; user-select: none; }
+.lk-pend { display: inline-flex; align-items: baseline; gap: 4px; border-radius: var(--lk-corner); cursor: pointer; white-space: nowrap; outline: none; }
+.lk-pend:focus-visible { background: var(--lk-wash); box-shadow: 0 0 0 3px var(--lk-wash); }   /* the keys' place takes the wash, never a ring, as every press of the plugin's */
+.lk-pend-name { font-family: var(--lk-prop-face); font-size: var(--lk-prop-size, 12px); color: var(--lk-quiet); }
+.lk-pend-value { font-size: var(--lk-line-size); color: var(--lk-quiet); text-decoration: underline dashed var(--lk-line); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.lk-pend:is(:hover, :focus-visible) .lk-pend-value { color: var(--lk-text); text-decoration-color: var(--lk-quiet); }
+.lk-pend-x { opacity: 0; transition: opacity var(--lk-fade-show); color: var(--lk-quiet); font-size: var(--lk-small); padding: 0 2px; }
 .lk-pend:is(:hover, :focus-visible) .lk-pend-x { opacity: 1; }
-.lk-filled { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 6px; color: var(--lk-off); font-size: var(--lk-small); line-height: 18px; user-select: none; transition: opacity 1.6s ease; }
-.lk-fill { display: inline-flex; align-items: center; gap: 4px; height: 20px; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--lk-hair); border-radius: var(--lk-corner); white-space: nowrap; }
-.lk-fill-hid { font-style: italic; opacity: .8; }
-.lk-fill .lk-pend-x { opacity: .55; cursor: pointer; }
-.lk-fill .lk-pend-x:hover { opacity: 1; color: var(--lk-quiet); }
+/* What was just written is a property like the others. For a quarter of a minute a small arrow after its value takes it back;
+   a value Logseq hides on the bullet is shown for that while as a property is, in full ink, with the same arrow. */
+.lk-fill-undo { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-text); opacity: .5; cursor: pointer; transition: opacity 1.6s ease; }
+.lk-fill-undo svg { width: 13px; height: 13px; }
+.lk-fill-undo:is(:hover, :focus-visible) { opacity: 1; background: var(--lk-wash); outline: none; transition: none; }
+.lk-fill-undo.lk-gone { opacity: 0; }
+.lk-filled { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin-left: 12px; user-select: none; transition: opacity 1.6s ease; }
+.lk-filled.lk-filled-row { display: flex; margin-left: 0; }
+.lk-fill { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; white-space: nowrap; }
+.lk-fill-value { font-size: var(--lk-line-size); color: var(--lk-text); }
+.lk-fill .lk-fill-undo { margin-left: -2px; }
 .lk-filled.lk-gone { opacity: 0; }`;
 G.part({
-  key: 'formalise', title: 'Auto-fill properties', about: 'Fills a bullet\'s empty properties from its plain words (an amount, a day, a name). The command lists them; filling as you leave a bullet is a setting of its own.',
+  key: 'formalise', title: 'Auto-fill', about: 'Fills a bullet\'s empty properties from its plain words (an amount, a day, a name). The command lists them; filling as you leave a bullet is a setting of its own.',
   settings: [
-    { key: 'formaliseAutoOn', type: 'boolean', default: true, title: 'Fill properties as I leave a bullet', description: 'On unless switched off (since 0.34.0). As you leave a bullet you wrote in, what its words say plainly is written into its empty properties (Cmd-Z takes each back), and what is less sure waits after its words as a temporary suggestion: a press fills it, its × leaves it. What was filled is said after the bullet for a quarter of a minute, a hidden property’s value too, each with a × that takes it back. Suggestions are kept on this Mac, not in the graph, for 30 days.' },
-    { key: 'formaliseFillOn', type: 'boolean', default: false, title: 'Fill properties from the menu', description: 'Off unless switched on. With it on, a line of the Auto-fill menu fills that empty property of the bullet, and the last line fills them all.' }],
+    { key: 'formaliseAutoOn', type: 'boolean', default: true, title: 'Fill as I leave a bullet', description: 'What your words say plainly is written when you leave the bullet. What is less sure waits after the words as a suggestion, its value underlined with dashes: a press fills it, its × leaves it. A value just written has an arrow after it for a quarter of a minute that takes it back (Cmd-Z does too). Suggestions are kept on this Mac, not in the graph, for 30 days.' },
+    { key: 'formaliseFillOn', type: 'boolean', default: false, title: 'Fill from the menu', description: 'A line of the Auto-fill menu fills that empty property of the bullet, and the last line fills them all.' }],
   start(base) {
     const written = G.touch.keptParts('lk.formalise-written', 2000), waiting = G.touch.keptParts('lk.formalise-pending', 500), left = G.touch.keptParts('lk.formalise-dismissed', 2000), filled = new Map(), busy = new Set(), taking = new Set(), drawn = new Set();   // drawn: bullets that show suggestions, so they are taken away once none wait
     let stopped = false;
-    base.onStop(() => { stopped = true; for (const el of G.host().querySelectorAll('.lk-pending, .lk-filled')) el.remove(); });
+    base.onStop(() => { stopped = true; for (const el of G.host().querySelectorAll('.lk-pending, .lk-filled, .lk-fill-undo')) el.remove(); });
     base.style('formalise', CSS);
     const live = () => { const now = Date.now(), out = new Map(); for (const uuid of waiting.keys()) { const one = waiting.get(uuid); if (!one || now - one.at > DAYS30 || !one.items?.length) waiting.drop(uuid); else out.set(uuid, one); } return out; };
     let pending = live();
@@ -141,7 +152,7 @@ G.part({
       const doc = G.host(), el = doc.createElement('span');
       el.className = 'lk-pending'; el.dataset.key = JSON.stringify(items);
       const why = v => `Not written yet${v.how === 'kind' ? (v.rests?.length ? `: your earlier ${v.label} notes say “${v.rests.join('”, “')}” too` : ': its words fit this tag’s properties') : v.how === 'habit' ? `: held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : ''}`;
-      el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" tabindex="0" role="button" aria-label="${G.esc(`${v.title}: ${shown(v)}? ${why(v)}. Enter fills it, Delete leaves it.`)}" title="${G.esc(why(v))}. Click or Enter to fill it; × or Delete to leave it."><span class="lk-pend-name">${G.esc(v.title)}</span><span>${G.esc(shown(v))}?</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('');
+      el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" tabindex="0" role="button" aria-label="${G.esc(`${v.title}: ${shown(v)}. ${why(v)}. Enter fills it, Delete leaves it.`)}" title="${G.esc(why(v))}. Click or Enter to fill it; × or Delete to leave it."><span class="lk-pend-name">${G.esc(v.title)}:</span><span class="lk-pend-value">${G.esc(shown(v))}</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('');
       const stop = event => { event.preventDefault(); event.stopPropagation(); };
       for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // Logseq's own press would open the bullet (and a press gives no focus, so no wash stays)
       el.addEventListener('click', event => { stop(event); const x = event.target.closest('[data-x]'), chip = event.target.closest('[data-i]'); if (x) leave(uuid, Number(x.dataset.x)); else if (chip) accept(uuid, Number(chip.dataset.i)); }, true);
@@ -168,33 +179,58 @@ G.part({
           if (keysOn?.uuid === spot.uuid) { const all = el.querySelectorAll('[data-i]'); all[Math.min(keysOn.i, all.length - 1)]?.focus({ preventScroll: true }); keysOn = null; }
         }
         if (!items.length && keysOn?.uuid === spot.uuid) keysOn = null;
-        /* What was just filled, said after the bullet's words: each property with its value, so a value Logseq hides on the
-           bullet (a property hidden by default) is seen too (the owner, 4 December 2026: "I have not seen it occur once"). It
-           stays a quarter of a minute, drawn again where Logseq draws the bullet anew; a × takes that one value back. */
+        /* What was just filled (the owner, 4 December 2026: "I thought auto-filled should just appear", "keep undo next"): the
+           value stands among the bullet's properties as Logseq draws it, and for a quarter of a minute a small arrow after it
+           takes that one value back. A value Logseq does not draw there (a property hidden by default) is shown for that while
+           as a property is, in full ink, with the same arrow, on a line under the others. Drawn again where Logseq draws the
+           bullet anew. */
         const told = filled.get(spot.uuid);
-        if (told && Date.now() > told.until) { filled.delete(spot.uuid); spot.note?.remove(); }
-        else if (told && !told.items.length) { filled.delete(spot.uuid); spot.note?.remove(); }
-        else if (told && spot.note?.dataset.key !== told.key) {
-          spot.note?.remove();
-          const note = G.host().createElement('span'); note.className = 'lk-filled'; note.dataset.key = told.key;
-          note.innerHTML = '<span>filled</span>' + told.items.map((v, i) => `<span class="lk-fill" title="${G.esc(`Filled from your words${v.hidden ? '. This property is hidden on the bullet' : ''}. × takes it back.`)}"><span class="lk-pend-name">${G.esc(v.title)}</span><span>${G.esc(v.shown)}</span>${v.hidden ? '<span class="lk-fill-hid">hidden</span>' : ''}<span class="lk-pend-x" data-x="${i}" role="button" aria-label="${G.esc(`Take ${v.title} back`)}">×</span></span>`).join('');
-          const stop = event => { event.preventDefault(); event.stopPropagation(); };
-          for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) note.addEventListener(type, stop, true);
-          note.addEventListener('click', event => { stop(event); const x = event.target.closest('[data-x]'); if (x) back(spot.uuid, told.items[Number(x.dataset.x)]); }, true);
-          if (Date.now() > told.until - 1600) note.classList.add('lk-gone');
-          spot.put(note);
+        if (told && (Date.now() > told.until || !told.items.length)) { filled.delete(spot.uuid); spot.note?.remove(); for (const mark of spot.marks) mark.remove(); }
+        else if (told) {
+          const going = Date.now() > told.until - 1600, late = Date.now() - told.since > 1200, drawnAt = new Map(spot.values.map(one => [one.name, one.el])), loose = [];
+          for (const v of told.items) {
+            const pill = drawnAt.get(v.title);
+            if (pill) { if (![...pill.children].some(el => el.classList.contains('lk-fill-undo'))) pill.append(undo(spot.uuid, v)); }
+            else if (v.hidden || late) loose.push(v);   // not drawn among the properties: hidden there, or (a moment on) drawn some other way
+          }
+          for (const mark of spot.marks) { if (!told.items.some(v => v.ident === mark.dataset.ident)) mark.remove(); else mark.classList.toggle('lk-gone', going); }
+          const key = JSON.stringify(loose.map(v => v.ident));
+          if (!loose.length) spot.note?.remove();
+          else if (spot.note?.dataset.key !== key) {
+            spot.note?.remove();
+            const note = G.host().createElement('span'); note.className = 'lk-filled'; note.dataset.key = key;
+            for (const v of loose) {
+              const one = G.host().createElement('span'); one.className = 'lk-fill';
+              one.innerHTML = `<span class="lk-pend-name">${G.esc(v.title)}:</span><span class="lk-fill-value">${G.esc(v.shown)}</span>`;
+              one.append(undo(spot.uuid, v)); note.append(one);
+            }
+            const stop = event => { event.preventDefault(); event.stopPropagation(); };
+            for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) note.addEventListener(type, stop);   // a press on the words is not Logseq's to open the bullet with
+            if (going) note.classList.add('lk-gone');
+            if (spot.under(note)) note.classList.add('lk-filled-row');
+          } else spot.note.classList.toggle('lk-gone', going);
         }
       }
+    }
+    // The small arrow after a value just filled: a press takes that one value back.
+    const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h5a3 3 0 0 1 0 6H6M5 6l2.5-2.5M5 6l2.5 2.5"/></svg>';
+    function undo(uuid, v) {
+      const button = G.host().createElement('button'), words = `Take ${v.title} back${v.hidden ? ' (a property hidden on the bullet)' : ''}`;
+      button.type = 'button'; button.className = 'lk-fill-undo'; button.dataset.ident = v.ident; button.title = words; button.setAttribute('aria-label', words); button.tabIndex = -1; button.innerHTML = ARROW;
+      const stop = event => { event.preventDefault(); event.stopPropagation(); };
+      for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) button.addEventListener(type, stop);   // the bullet keeps the keys, and Logseq's own press does not open the value
+      button.addEventListener('click', event => { stop(event); back(uuid, v); });
+      return button;
     }
     // One filled value taken back from its ×: the property is emptied, and it is not filled again from these words.
     async function back(uuid, v) {
       const told = filled.get(uuid); if (!told || !v) return;
-      told.items = told.items.filter(one => one !== v); told.key = JSON.stringify(told.items.map(one => one.ident)); draw();
+      told.items = told.items.filter(one => one !== v); draw();
       try { await G.undo.after(uuid, Promise.resolve(G.write.clear(uuid, v.ident)).then(() => 1)); }
       catch (error) { console.error('Logseq Plugin: formalise could not take a value back', error?.message); G.say(`Auto-fill: ${v.title} could not be taken back.`, 'warning'); }
     }
     const TOLD = 15000;
-    const tell = (uuid, items) => { filled.set(uuid, { items, key: JSON.stringify(items.map(one => one.ident)), until: Date.now() + TOLD }); setTimeout(draw, TOLD - 1500); setTimeout(draw, TOLD + 200); };
+    const tell = (uuid, items) => { filled.set(uuid, { items, since: Date.now(), until: Date.now() + TOLD }); for (const ms of [300, 1300, TOLD - 1500, TOLD + 200]) setTimeout(draw, ms); };
     base.onStop(G.touch.watch(draw));
     const onLeft = async uuid => {
       if (!G.on('formaliseAuto') || busy.has(uuid)) return;

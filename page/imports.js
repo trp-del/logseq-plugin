@@ -6,7 +6,7 @@
    and writes.
      Copy this page to another graph         (Logseq's command list; Copy to another graph in a page's menu)
      Copy this whole graph to another graph  (the command list; a press on the page too)
-     Import from another graph               (the page: what is ready, a place to paste, what was imported before)
+     Import from a graph               (the page: what is ready, a place to paste, what was imported before)
    After a copy the page says which graph to open, each a press: the graph opens and the preview of the copy stands there.
    Preview changes nothing: it says what will be added (green), what is already here and not changed, where there is a
    choice (each with the choice in force, always one that changes nothing here), and what is left out. Import writes all of it
@@ -21,7 +21,7 @@ const esc = text => G.esc(String(text ?? ''));
 const n = (count, one, many = one + 's') => `${count} ${count === 1 ? one : many}`;
 const few = (list, most = 4) => list.slice(0, most).map(one => `“${one}”`).join(', ') + (list.length > most ? ` and ${list.length - most} more` : '');
 const CSS = `
-.lk-imports { max-width: 46rem; margin: 0 auto; padding: 24px 16px 64px; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
+.lk-imports { max-width: var(--lk-list-page); padding: 24px 0 64px 10px; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
 .lk-imports-top { margin: 0 0 16px; color: var(--lk-quiet); }
 .lk-imports-head { margin: 24px 0 4px; color: var(--lk-quiet); font-size: var(--lk-small); font-weight: 600; }
 .lk-imports-row { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 0; border-top: 1px solid var(--lk-hair); }
@@ -43,7 +43,7 @@ const CSS = `
 .lk-imports .lk-row > :is(.lk-imports-row) { grid-column: 1 / -1; }`;
 
 G.part({
-  key: 'imports', title: 'Import from another graph', about: 'A page, or every page of a graph, copied in one graph and imported into another, with a preview of what it would do first, and what to do where it cannot.',
+  key: 'imports', title: 'Import from a graph', about: 'A page, or every page of a graph, copied in one graph and imported into another, with a preview of what it would do first, and what to do where it cannot.',
   start(base) {
     base.style('imports', CSS);
     const two = v => String(v).padStart(2, '0');
@@ -125,8 +125,8 @@ ${health.items.length ? '' : '<div>Which ones could not be read here. Logseq lis
       if (state.copied) {
         const c = state.copied, others = G.graphs.order(G.touch.graphs.list()).filter(url => url !== state.here);
         return `<div class="lk-ask" role="status"><div class="lk-ask-head">${c.whole ? `Every page of ${esc(c.title)} is copied` : `“${esc(c.title)}” is copied`} (${[c.whole ? n(c.pages, 'page') : '', n(c.bullets, 'bullet'), c.files ? n(c.files, 'file') : ''].filter(Boolean).join(', ')})</div>
-${others.length ? `<div>Now open the graph to import it into:</div><div class="lk-imports-say">${others.map(url => `<button type="button" class="lk-btn lk-i-go" data-do="go" data-url="${esc(url)}">${esc(G.graphs.name(url))}</button>`).join('')}</div><div class="lk-ask-note">It opens with a preview. Nothing is imported until you press Import there.</div>` : '<div>Now open the graph to import it into, and choose “Import from another graph” in Logseq’s command list there.</div>'}
-<div class="lk-answers"><button type="button" class="lk-btn lk-low" data-do="close">Done</button></div></div>`;
+${others.length ? `<div>Now open the graph to import it into:</div><div class="lk-imports-say">${others.map(url => `<button type="button" class="lk-btn lk-i-go" data-do="go" data-url="${esc(url)}">${esc(G.graphs.name(url))}</button>`).join('')}</div><div class="lk-ask-note">It opens with a preview. Nothing is imported until you press Import there.</div>` : '<div>Now open the graph to import it into, and choose “Import from a graph” in Logseq’s command list there.</div>'}
+<div class="lk-answers"><button type="button" class="lk-btn lk-low lk-i-tick" data-do="close">Done</button></div></div>`;
       }
       if (state.result) {
         const r = state.result.receipt, first = r.open, files = r.files || [], can = files.filter(file => file.from).length;
@@ -203,7 +203,7 @@ ${done.length ? `<div class="lk-imports-head">Imported earlier</div>${done.map(r
         else if (what === 'go') {
           const url = press.dataset.url;
           pending = { id: state.copied?.id, at: Date.now() };
-          if (!(await G.touch.graphs.open(url))) { pending = null; G.say(`${G.graphs.name(url)} was not opened: Logseq’s list of graphs does not show it. Open it yourself, then choose “Import from another graph” there.`, 'warning'); }
+          if (!(await G.touch.graphs.open(url))) { pending = null; G.say(`${G.graphs.name(url)} was not opened: Logseq’s list of graphs does not show it. Open it yourself, then choose “Import from a graph” there.`, 'warning'); }
         }
         else if (what === 'repair') {
           state.busy = 'Saving a backup, then repairing…'; show();
@@ -237,7 +237,7 @@ ${done.length ? `<div class="lk-imports-head">Imported earlier</div>${done.map(r
       draw(el).then(() => { if (want?.id) look({ id: want.id }); });
       return () => { if (current?.el === el) current = null; };
     };
-    const page = G.touch.page('lk-imports', 'Import from another graph', open);
+    const page = G.touch.page('lk-imports', 'Import from a graph', open);
     base.onStop(page.off);
     // The page shows what was copied, and which graph to open: there or already there, it is drawn anew.
     const shown = () => { if (page.at() && current) current.redraw(); else page.open(); };
@@ -267,8 +267,8 @@ ${done.length ? `<div class="lk-imports-head">Imported earlier</div>${done.map(r
     }));
     G.touch.command('lk-imports-copy', 'Copy this page to another graph', () => copy());
     G.touch.command('lk-imports-copy-all', 'Copy this whole graph to another graph', () => copyAll());
-    G.touch.command('lk-imports', 'Import from another graph', page.open);
-    G.touch.menuItem('Copy to another graph', copy);
+    G.touch.command('lk-imports', 'Import from a graph', page.open);
+    G.touch.menuItem('Copy to another graph…', copy, { was: 'Copy to another graph' });
   },
 });
 })();

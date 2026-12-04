@@ -38,6 +38,7 @@ G.look = {
   --lk-words-size: 16px; --lk-small: 13px; --lk-prop-size: .87em;   /* the sizes: a page's words (a window's and a menu's are --lk-line-size), small (a label too: the 12px label was merged into it, 3 December 2026, at the 13px the owner set for group names); a property's name a touch under the words beside it */
   --lk-corner: 6px; --lk-corner-float: 10px; --lk-corner-round: 999px; --lk-corner-tick: 4px;   /* the corners: a lit line, a field and a small box; what floats; a press; a tick box, Logseq's own box's */
   --lk-line-size: 14px; --lk-line-lead: 21px; --lk-line-h: 28px;
+  --lk-list-page: 720px;   /* how wide a page that is one list stands (Todo, the Recycle list, Deleted-page backups, Import from a graph, Untagged pages): one width, and its lines begin where its title does, 10 in (the owner, 4 December 2026) */
   --lk-mark-box: 16px; --lk-mark-gap: 4px;   /* a mark before words (a bullet, a fold arrow, a list's mark) stands in a box 16 wide that ends 4 before them */
   --lk-answers-gap: 4px;   /* a question's presses (lk-answers, node/ask.js) stand this much further under what is above them than the question's other lines do */
   --lk-z-table: 9990; --lk-z-export: 9996; --lk-z-sheet: 9998; --lk-z-menu: 9999; --lk-z-top: 2147483000;   /* what stands over what: a table's pop-up, the export's page, the key sheet, every menu, and what stands over Logseq's own windows (Search, a menu over a menu of Logseq's) */

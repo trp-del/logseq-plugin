@@ -19,7 +19,7 @@ const brought = (before, now, market) => {
   if (words) say(words, market.failed?.length ? 'warning' : 'success');
 };
 G.part({
-  key: 'update', title: 'Update plugins', about: 'u p: every plugin is brought to its newest: those Logseq installed (from its marketplace or a GitHub release) are updated by Logseq\'s own updater, those from a folder are loaded again.',
+  key: 'update', title: 'Plugin updates', about: 'u p: every plugin is brought to its newest: those Logseq installed (from its marketplace or a GitHub release) are updated by Logseq\'s own updater, those from a folder are loaded again.',
   settings: [{ key: 'autoUpdateOn', type: 'boolean', default: false, title: 'Update itself', description: 'Off unless switched on. Twenty seconds after start, and every six hours after, this plugin asks Logseq\'s own updater for a newer release of itself and, when there is one, Logseq puts it in and loads it. Only a copy installed from a GitHub release can: one loaded from a folder is updated by what is put in the folder.' }],
   start(base) {
     const kept = G.touch.plugins.took();   // left by the reload that started this very run: what came before it

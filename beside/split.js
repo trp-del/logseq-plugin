@@ -12,7 +12,7 @@ const MIN = 320;        // the narrowest a half is dragged to
 const SHOW_MS = 2500;   // how long the page beside may take to show
 const NOT_SHOWN = 'The page could not be shown beside, so the two pages were put back as one.';
 G.part({
-  key: 'split', title: 'Two pages side by side', about: '⌘-click a link in the main view and its page opens beside the one you are on.',
+  key: 'split', title: 'Side-by-side pages', about: '⌘-click a link in the main view and its page opens beside the one you are on.',
   start(base) {
     const side = G.touch.beside, doc = G.host(), view = doc.defaultView;
     base.style('split', G.touch.SPLIT + `

@@ -11,11 +11,11 @@
 (function () {
 const G = window.PluginDoor;
 G.part({
-  key: 'hyper', title: 'Hyper key starts a link', about: 'The hyper key (Cmd, Ctrl, Option and Shift as one key) pressed alone while writing types [[, which opens the list of pages to link.',
+  key: 'hyper', title: 'Hyper-key link', about: 'The hyper key (Cmd, Ctrl, Option and Shift as one key) pressed alone while writing types [[, which opens the list of pages to link.',
   start(base) { G.touch.hyperLink(base); },
 });
 G.part({
-  key: 'names', title: 'Names become links', about: 'Writes to your graph. On leaving a bullet you wrote in, the name of a page, or of a bullet that has one of your tags, written as plain words becomes a link to it. Undo takes it back, and a link you take away is not made again.',
+  key: 'names', title: 'Auto-link names', about: 'Writes to your graph. On leaving a bullet you wrote in, the name of a page, or of a bullet that has one of your tags, written as plain words becomes a link to it. Undo takes it back, and a link you take away is not made again.',
   start(base) {
     const busy = new Set(), written = G.touch.keptParts('lk.names-linked', 4000);
     const pages = async () => {

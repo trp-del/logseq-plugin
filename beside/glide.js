@@ -8,7 +8,7 @@
 const G = window.PluginDoor;
 const IN = 'mod+.', OUT = 'mod+,';   // Logseq's own keys for focusing in and out
 G.part({
-  key: 'glide', title: 'Focusing into a bullet and out',
+  key: 'glide', title: 'Smooth focus',
   about: 'The bullet you focus into glides to the top and back, and comes back selected. An up arrow after the line above it, and Cmd-, step out one level; from a bullet focused in the journal, back to the journal where you were. A folded bullet rolls shut and open. With the Mac’s Reduce motion on, the view only fades.',
   start(base) {
     const T = G.touch.glide, { wait, rest: settleFor } = G.look.MOTION.glide;

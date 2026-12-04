@@ -131,7 +131,7 @@ async function menu(at, row, more) {
     { word: 'Open', take: () => G.touch.open(uuid) },
     { word: 'Open in sidebar', take: () => G.touch.open(uuid, true) },
     ...(kind ? [] : [{ gap: true }, { word: 'Tags…', take: () => pickTags(at, row.dataset.uuid) }, { word: 'Set property…', take: () => setProperty(at, row.dataset.uuid) }]),   // not on a tag or a property itself
-    ...(statuses.length ? [{ gap: true }, { group: 'Status' }, ...statuses.map(s => ({ word: s.title, icon: G.touch.statusIcon(s.icon), on: s.id === now, take: () => setStatus(row, s) }))] : []),
+    ...(statuses.length && !kind ? [{ gap: true }, { group: 'Status' }, ...statuses.map(s => ({ word: s.title, icon: G.touch.statusIcon(s.icon), on: s.id === now, take: () => setStatus(row, s) }))] : []),   // a tag or a property is no task: no Status there (the owner, 5 December 2026)
     ...((more && more(row, at)) || []),   // what the place itself offers for this row
     { gap: true },
     /* Delete. A bullet goes at the press, with the Undo arrow: Undo brings it back. A page asks first, in the red box under
@@ -193,7 +193,7 @@ G.line.CSS = `
 .lk-row[data-open="soon"] > .lk-open { height: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; visibility: hidden; }   /* Logseq is still filling it in: the line stays until it is whole, and the node takes no room at all until it rolls out (its own 6 of room under it pushed every row below down for a third of a second) */
 .lk-fold { display: inline-flex; align-items: center; justify-content: center; width: var(--lk-mark-box); height: 24px; margin-top: 2px; padding: 0; border: 0; background: none; color: var(--lk-off); cursor: pointer; opacity: 0; }
 .lk-fold svg { width: 14px; height: 14px; transition: transform var(--lk-fade); }
-.lk-row:hover > .lk-fold, .lk-row:has(:focus-visible) > .lk-fold, .lk-row[data-open] > .lk-fold, .lk-list-head .lk-fold { opacity: 1; }
+.lk-row:hover > .lk-fold, .lk-row:has(:focus-visible) > .lk-fold, .lk-row[data-open] > .lk-fold { opacity: 1; }
 .lk-row[data-open] > .lk-fold svg, [aria-expanded="true"] > .lk-fold svg { transform: rotate(90deg); }
 .lk-fold:hover { color: var(--lk-text); }
 .lk-line { display: flex; align-items: baseline; gap: 4px; padding: 2px 6px 2px 0; border-radius: var(--lk-corner); line-height: 24px; cursor: default; }

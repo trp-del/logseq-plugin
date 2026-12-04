@@ -6,7 +6,7 @@
 (function () {
 const G = window.PluginDoor;
 G.part({
-  key: 'where', title: 'Tags as an outline on #', about: 'Typing # shows your tags as an outline in place of Logseq’s flat list.',
+  key: 'where', title: 'Tag outline on #', about: 'Typing # shows your tags as an outline in place of Logseq’s flat list.',
   start(base) {
     let tags = new Map(), shut = null;
     const read = async () => { tags = await G.read.tags(); };

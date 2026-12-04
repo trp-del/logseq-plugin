@@ -5,10 +5,10 @@
 (function () {
 const G = window.PluginDoor;
 G.part({
-  key: 'backups', title: 'Deleted for good: backups', about: 'The copies kept before a delete for good: bring one back, or forget it.',
+  key: 'backups', title: 'Deleted-page backups', about: 'The copies kept before a delete for good: bring one back, or forget it.',
   start(base) {
     base.style('backups', `
-.lk-backups { max-width: 46rem; margin: 0 auto; padding: 24px 16px 64px; }
+.lk-backups { max-width: var(--lk-list-page); padding: 24px 0 64px 10px; }
 .lk-backups-top { margin: 0 0 16px; color: var(--lk-quiet); font-size: var(--lk-line-size); }
 .lk-backups-row { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 0; border-top: 1px solid var(--lk-hair); }
 .lk-backups-row .lk-bul { flex: none; }
@@ -55,9 +55,9 @@ G.part({
       };
       draw(el);
     };
-    const page = G.touch.page('lk-backups', 'Deleted for good: backups', open);
+    const page = G.touch.page('lk-backups', 'Deleted-page backups', open);
     base.onStop(page.off);
-    G.touch.command('lk-backups', 'Deleted for good: backups', page.open);
+    G.touch.command('lk-backups', 'Deleted-page backups', page.open);
     G.backup.list().catch(error => console.warn('Logseq Plugin: the copies could not be read at start', error));   // copies older than 30 days go
   },
 });

@@ -6,7 +6,7 @@
 const G = window.PluginDoor;
 const LEVELS = [0, 1, 2, 3, 4, 5, 6];
 G.part({
-  key: 'headings', title: 'Headings by key', about: 'Cmd-1 to Cmd-6 make the bullet a heading, Cmd-0 makes it plain.',
+  key: 'headings', title: 'Heading keys', about: 'Cmd-1 to Cmd-6 make the bullet a heading, Cmd-0 makes it plain.',
   start(base) {
     for (const level of LEVELS) {
       const label = level ? `Heading ${level}` : 'Plain text (no heading)';
