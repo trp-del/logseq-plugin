@@ -502,7 +502,7 @@ G.part({
       drawPieces();
       return () => {
         boxes.delete(box); win.clearTimeout(box.timer); holder.removeEventListener('keydown', keep);
-        field.removeEventListener('input', onInput); field.removeEventListener('keydown', onKey); rel.removeEventListener('keydown', backUp);
+        field.removeEventListener('input', quick ? onInputQuick : onInput); field.removeEventListener('keydown', quick ? onKeyQuick : onKey); rel.removeEventListener('keydown', backUp);
         choicesEl.removeEventListener('click', onChoice); choicesEl.removeEventListener('keydown', onChoice);
         piecesEl.removeEventListener('click', onPiece);
         rel.removeEventListener('lk-drawn', mark); rel.removeEventListener('lk-drawn', current); rel.removeEventListener('mouseover', onHover); list.off();

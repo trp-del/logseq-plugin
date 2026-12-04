@@ -48,6 +48,7 @@ G.part({
       if (landed) { landed = null; T.unselect(); }
       held?.(); held = null;
       const view = T.view();
+      if (before) T.uncover(before);   // a leaving that no arrival followed: its cover and the listener it put on the view go
       before = view && { ...view, at: Date.now(), uuid: shown ?? T.route(), address: at, pushed };
       /* The old view stands until the new one is ready: leaving a focused bullet, and leaving any view for a page, which is shown
          whole only once what stands above its bullets is in (F42): the two change in one frame, never an empty view between. */

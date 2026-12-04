@@ -222,9 +222,15 @@ const CHECKS = [
     await page.hover('.lk-op-line:has(.lk-op-name:text-is("Auto-pay"))'); await page.click('.lk-op-line:has(.lk-op-name:text-is("Auto-pay")) .lk-op-off'); await sleep(3500);
     const taken = !(await rowsNow()).some(text => text.startsWith('Auto-pay'));
     await pick('Bills'); await sleep(1200); const other = await read();
+    // a tag under Bill payment gets Bill payment's properties, said under "From Bill payment", and has no × to take them off there
+    const kid = 'Stoat ' + Date.now().toString(36);
+    await frame().evaluate(async kid => { const G = window.PluginDoor; G.read.forget(); const over = [...(await G.read.tags()).values()].find(tag => tag.title === 'Bill payment'); const made = await G.write.newTag(kid); await G.write.placeTag(made, over.uuid); }, kid); await sleep(4000);
+    const kidFound = await pick(kid); await sleep(1500); const below = await read();
+    const kidOffs = await page.evaluate(() => document.querySelectorAll('.lk-onto-props .lk-op-off').length);
+    await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), kid); await sleep(2500);
     await page.click('.lk-op-shut'); await sleep(400); const shut = await page.evaluate(() => !!document.querySelector('.lk-ontology.lk-has-props'));
-    const ok = !before && found && shown && shown.title === 'Bill payment' && shown.right && shown.rows.includes('Dollar Amount') && shown.groups[0] === 'Properties' && fills && added && taken && other && other.title === 'Bills' && !other.rows.includes('Dollar Amount') && !shut;
-    return ok || JSON.stringify({ before, found, shown, fills, added, taken, other, shut });
+    const ok = !before && found && shown && shown.title === 'Bill payment' && shown.right && shown.rows.includes('Dollar Amount') && shown.groups[0] === 'Properties' && kidFound && below && below.title === kid && below.groups.includes('From Bill payment') && below.rows.includes('Dollar Amount') && kidOffs === 0 && fills && added && taken && other && other.title === 'Bills' && !other.rows.includes('Dollar Amount') && !shut;
+    return ok || JSON.stringify({ before, found, shown, fills, added, taken, other, kidFound, below, kidOffs, shut });
   }],
   ['"parent/name" makes a tag under another from the breadcrumb\'s Change tag list and from Ontology\'s New tag line', async (page, frame) => {
     const stamp = Date.now().toString(36), name = 'Gnu page ' + stamp, one = 'Oryx ' + stamp, two = 'Addax ' + stamp;
@@ -272,6 +278,24 @@ const CHECKS = [
     await page.evaluate(async names => { for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [...names, `Tagged ${tag} ${stamp}`, tag]);
     const ok = first === names[0] && second === names[1] && back === names[0] && got.includes(tag) && afterS === names[1] && list === 'Set Tags' && got2.includes(tag) && afterTag === names[2] && ticked === true;
     return ok || JSON.stringify({ first, second, back, afterS, got, list, got2, afterTag, ticked });
+  }],
+  ['a bullet that holds a property and has no tag stands under Bullets with properties on the untagged page, with the tag that gives the property suggested; tagged, it leaves', async (page, frame, shots) => {
+    const stamp = Date.now().toString(36), words = 'Loose bill ' + stamp;
+    const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);
+    const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
+    const made = await page.evaluate(async words => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); const block = await window.logseq.api.insert_block(u, words, { sibling: true }); return block.uuid; }, words); await sleep(1000);
+    const set = await frame().evaluate(async uuid => { const G = window.PluginDoor; G.read.forget(); const prop = [...(await G.read.schema()).props.values()].find(one => one.title === 'Installment'); await logseq.Editor.upsertBlockProperty(uuid, prop.ident, 'third'); return prop.ident; }, made); await sleep(1500);
+    await run('lk-untagged'); await sleep(3500);
+    await page.click('.lk-untagged-tabs [data-tab="bullets"]'); await sleep(3000);
+    const line = () => page.evaluate(words => { const rows = [...document.querySelectorAll('.lk-untagged-row[data-uuid]')], row = rows.find(r => r.querySelector('a')?.innerText === words); return { count: document.querySelector('.lk-untagged-count')?.innerText || '', here: !!row, guess: row?.querySelector('[data-do="guess"]')?.innerText || '', where: row?.querySelector('.lk-untagged-in')?.innerText || '', del: !!row?.querySelector('[data-do="delete"]') }; }, words);
+    const list = await line();
+    if (shots) await page.screenshot({ path: path.join(shots, 'untagged-bullets.png') });
+    await page.fill('.lk-untagged-find', stamp); await sleep(400); await page.click('.lk-untagged-row[data-uuid]:not([hidden]) [data-do="guess"]'); await sleep(3500);
+    const tagged = await q(`[:find ?t :where [?b :block/title "${words}"] [?b :block/tags ?c] [?c :block/title ?t]]`), back = await line();
+    await page.click('.lk-untagged-tabs [data-tab="pages"]'); await sleep(2500); const pagesTab = await page.evaluate(() => document.querySelector('.lk-untagged-count')?.innerText || '');
+    await page.evaluate(uuid => window.logseq.api.remove_block(uuid), made); await sleep(800);
+    const ok = !!set && list.here && /bullets? with properties ha(s|ve) no tag$/.test(list.count) && list.guess === 'Bill payment' && /holds Installment/.test(list.where) && /^On Plugin test: folded/.test(list.where) && !list.del && tagged.includes('Bill payment') && !back.here && /pages? ha(s|ve) no tag$|Every page/.test(pagesTab);
+    return ok || JSON.stringify({ set, list, tagged, back, pagesTab });
   }],
   ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages stand on a page of their own, where a suggested tag is one press and the line then leaves', async (page, frame, shots) => {
     const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), tag = 'Bongo ' + stamp;

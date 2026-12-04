@@ -1438,3 +1438,14 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   Backspace sends the page to the Recycle, O opens it, / goes to the line that finds; from that line ↓ or Enter goes to
   the first row. When a row leaves, the next one takes the keys, so a long list is cleared without the mouse. The keys
   are said in a line under the count.
+
+### Added in 0.31.0
+
+- **Untagged pages has a second tab, *Bullets with properties*.** It lists the bullets that hold something under one of
+  your properties and have no tag: written like tagged ones, never tagged. Each says its page and the properties it
+  holds; the tag suggested is the one whose properties (its own and those of the tags over it) cover the most of them.
+  The suggested tag, *Tag…*, the ticks, the line that finds and the keys work as on the Pages tab; a bullet has no
+  Delete there.
+- Tidied: the quick Search takes its own two listeners off its field when it closes, and a view left twice with no
+  arrival between no longer keeps the first cover's scroll listener. A sweep of every listener, observer and timer the
+  plugin puts on Logseq's window found no other that builds up.
