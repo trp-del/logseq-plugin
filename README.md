@@ -1363,3 +1363,21 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   lit tag and Left shuts it (Cmd-Down and Cmd-Up too), until letters narrow the list.
 - **Tags…** from a row's menu has a line to type in, and words no tag has make a new one, as under Tags in a table.
 - **A new page asks what it is:** a tag made there then asks which tag it goes under, as one made on # does.
+
+### Added in 0.23.0
+
+- **Left goes to the tag above:** in every outline of tags in a menu, Left on a tag with nothing to shut lights the tag it
+  sits under.
+- **A tag made under another:** in the lists a new page or a new tag asks in, `tag/words` makes the new tag under that tag
+  (`conti/Dentist`: Dentist under Continuant), and so does `/words` on a tag the arrows lit. The head of the list says so.
+- **The list a new tag is put under makes the tag it lacks:** words no tag has make one, the new tag goes under it, and it
+  asks in its turn where it goes.
+- **Tags found more easily:** by their words' first letters (`cl`: Cover Letter) and, from four letters, through one slip
+  (`compny`). In the list on # Logseq itself finds the tags, as before.
+- **Recent:** the five tags last taken stand first, in the list on # before anything is typed and in the lists asked in.
+- **Tag the selected bullets…** (a command): one list of tags for all the bullets selected. A tag all of them have is ticked
+  and comes off them all; any other goes on each that lacks it; words no tag has make one.
+- **Suggested:** a new page asked what it is has the tag its name suggests first in the list, read from the tag's own name
+  in the page's or the words it shares with that tag's pages. It is never lit unasked: Enter still writes on.
+- **Untagged pages: say what each is** (a command): the pages with no tag in one list. One taken gets the list of tags, and
+  the list of pages stands again without it.
