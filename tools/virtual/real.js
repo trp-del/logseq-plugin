@@ -615,25 +615,32 @@ const CHECKS = [
     const head = await page.evaluate(() => document.querySelector('.lk-pm-head')?.innerText || 'no section'); await page.keyboard.press('Escape'); await sleep(300);
     return (headings === '[]' && head === 'On Bills') || JSON.stringify({ headings, head });
   }],
-  ['the count on a task bullet offers the task’s Priority and Scheduled (not Deadline, which is set) and writes the one chosen', async page => {
+  ['the count on a tagged task lists the task’s Priority, Scheduled and Deadline under Task, without counting them, and writes the one chosen; a task with no tag has no count', async page => {
     const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
-    const [[task]] = await q('[:find ?u :where [?b :block/title "Parent with child"] [?b :block/uuid ?u]]');
+    const [[task]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'), [[bare]] = await q('[:find ?u :where [?b :block/title "Parent with child"] [?b :block/uuid ?u]]');
     const stored = async () => JSON.stringify(await q(`[:find ?t :where [?b :block/uuid #uuid "${task}"] [?b :logseq.property/priority ?p] [?p :block/title ?t]]`));
-    await page.evaluate(async id => { try { await window.logseq.api.remove_block_property(id, 'logseq.property/priority'); } catch (e) { /* none */ } }, task);
+    const at = id => page.locator(`.ls-block[blockid="${id}"] > .block-main-container .lk-empty-count`);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2500);
     await page.mouse.move(5, 5); await sleep(1500);
-    const mark = page.locator(`.ls-block[blockid="${task}"] > .block-main-container .lk-empty-count`);   // a task with no tag: its count is there, unseen until the pointer comes to it
-    const plus = await mark.count() && await mark.evaluate(e => getComputedStyle(e).opacity === '0') ? 1 : 0;
-    await mark.hover(); await sleep(500);
-    await mark.click(); await sleep(900);
-    const list = await page.evaluate(() => [...document.querySelectorAll('.lk-menu .lk-item')].map(e => e.innerText.replace(/\s+/g, ' ').trim()));
-    await page.click('.lk-menu .lk-item:has-text("Priority")'); await sleep(900);
-    const choices = await page.evaluate(() => [...document.querySelectorAll('.lk-menu .lk-item')].map(e => e.innerText.replace(/\s+/g, ' ').trim()));
-    await page.click('.lk-menu .lk-item:has-text("High")'); await sleep(1800);
-    const after = await stored();
-    await page.evaluate(async id => window.logseq.api.remove_block_property(id, 'logseq.property/priority'), task);   // as it was
-    const ok = plus === 1 && list.some(t => /Priority/.test(t)) && list.some(t => /Scheduled/.test(t)) && !list.some(t => /Deadline/.test(t)) && choices.length >= 3 && after === '[["High"]]';
-    return ok || JSON.stringify({ plus, list, choices, after });
+    const before = (await at(task).innerText()).trim(), none = await at(bare).count();   // the task with no tag: nothing, at rest or under the pointer
+    await page.evaluate(id => window.logseq.api.upsert_block_property(id, 'logseq.property/status', 'Todo'), task); await sleep(2500);   // the tagged bullet a task, for this check
+    let list = [], heads = [], choices = [], after = '', as = '';
+    try {
+      as = (await at(task).innerText()).trim();
+      await at(task).hover(); await sleep(500);
+      await at(task).click(); await sleep(900);
+      list = await page.evaluate(() => [...document.querySelectorAll('.lk-menu .lk-item')].map(e => e.innerText.replace(/\s+/g, ' ').trim()));
+      heads = await page.evaluate(() => document.querySelector('.lk-menu').innerText.split('\n').map(t => t.trim()).filter(Boolean));
+      await page.click('.lk-menu .lk-item:has-text("Priority")'); await sleep(900);
+      choices = await page.evaluate(() => [...document.querySelectorAll('.lk-menu .lk-item')].map(e => e.innerText.replace(/\s+/g, ' ').trim()));
+      await page.click('.lk-menu .lk-item:has-text("High")'); await sleep(1800);
+      after = await stored();
+    } finally {   // as it was
+      await page.keyboard.press('Escape');
+      await page.evaluate(async id => { for (const key of ['logseq.property/priority', 'logseq.property/status']) { try { await window.logseq.api.remove_block_property(id, key); } catch (e) { /* none */ } } }, task); await sleep(1200);
+    }
+    const ok = /^\d+$/.test(before) && as === before && none === 0 && heads.indexOf('Task') > 0 && ['Priority', 'Scheduled', 'Deadline'].every(word => heads.indexOf(word) > heads.indexOf('Task')) && list.length === +before + 3 && choices.length >= 3 && after === '[["High"]]';
+    return ok || JSON.stringify({ before, as, none, heads, list, choices, after });
   }],
   ['the buttons after values in a bullet’s line: a calendar on a day, + on a node, a chevron on a choice, none on a number; faint, no room taken, each opens its editor and stays on the page; the count of empty properties stands at the end of the line, close after the tags', async (page, frame) => {
     const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);

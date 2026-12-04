@@ -581,8 +581,8 @@ keeps the same narrow place for it (14 points; 21 where ten or more are empty), 
 bullet has a number or not, and the number stands as near its tags as one tag stands to the next; a bullet
 with nothing empty shows nothing there. The number counts what the bullet's tags give it and it holds nothing in, those
 Logseq hides while empty too, and is the same number under the pointer, only stronger. A task's own Priority, Scheduled and
-Deadline are not in it (every task would say 2 for ever): they come in the list, under their own heading **Task**; a task
-with nothing else empty has a number of those alone, there only as the pointer comes onto its place. A press lists the empty
+Deadline are not in it (every task would say 2 for ever): they come in the list, under their own heading **Task**, and a task
+with nothing else empty has no number. A press lists the empty
 ones under "Empty here"; the one chosen appears in its place with Logseq's own list, calendar or box open. Left empty, it
 goes again. The list also holds, after those, the properties its tags give it that Logseq hides while empty (a property set
 to **Hide empty value**, which Logseq draws no row for): the one chosen asks for its value as Set property does, and once
@@ -1593,3 +1593,7 @@ The number of empty properties after a bullet's tags, from the owner's recording
 - **The number is the same under the pointer**, only stronger ("the number changes when I hover over it": a task's 2 became 5 as the pointer came, its Priority, Scheduled and Deadline joining it). Those three are not in the number; in the list a press opens they come after the others, under their own heading **Task**. A task with nothing else empty still has a number of those alone, there only as the pointer comes onto its place.
 - **The number stands close after the tags**, as near as one tag stands to the next ("reduce the space between tag and number substantially"): its place is 14 points wide where it was 26, so the tags moved back right by 12. Where ten or more are empty the place is 21.
 - **A switch in Preferences**, under Calm look: **How many of a bullet's properties are empty**. Switched off, no number is said at rest; each is there only under the pointer, in the same place, so the list can still be opened.
+
+### Changed in 0.41.2
+
+**A task with no tag has no number of empty properties**, at rest or under the pointer (the owner, 4 December 2026, of the 3 that came only under the pointer on such a task: "that 3 is invisible until I hover", and chose that it never show). A number now only ever means empty properties the bullet's tags give it. On a task that has a number, Priority, Scheduled and Deadline are still in its list under **Task**; on a task with no tag they are set Logseq's own way.
