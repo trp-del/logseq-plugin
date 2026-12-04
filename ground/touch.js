@@ -2118,6 +2118,26 @@ function foldedSpots() {
 /* The hyper key (Cmd, Ctrl, Option and Shift as one key, as a Caps Lock set to be one sends them) pressed and let go alone,
    in a bullet being written: [[ is typed there, through the editor's own insert, so Logseq opens its list of pages as it does
    for [[ typed by hand (the owner, 4 December 2026). With another key (a shortcut of the person's own) it does nothing. */
+/* Words sent to a model and its answer taken, as text: the one place the plugin speaks to anything outside Logseq, and only
+   where the person switched the review on and pressed its button. A plugin's own fetch is refused by a service that does not
+   name Logseq's plugins among those it answers (Ollama on this computer, Anthropic), so the request goes through Logseq's
+   own door for plugins' requests, made by the app and not by the page; fetch is tried first for this computer, where a
+   service that does answer plugins is answered at once. Answers the body, whatever the status said. */
+async function send(url, { headers = {}, data = {} } = {}) {
+  const local = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])([:/]|$)/i.test(url);
+  const plain = async () => (await fetch(url, { method: 'POST', headers, body: JSON.stringify(data) })).text();
+  const door = async () => {
+    const apis = window.parent?.apis;
+    if (!apis?.doAction) throw new Error('this Logseq lends plugins no way to ask');
+    const got = await apis.doAction(['httpRequest', 'lk-' + Date.now() + '-' + Math.round(Math.random() * 1e6), { url, method: 'POST', headers, data, returnType: 'text', timeout: 300000 }]);
+    if (typeof got !== 'string') return JSON.stringify(got ?? '');
+    try { const read = JSON.parse(got); if (Array.isArray(read) && read[0] === "~#'" && typeof read[1] === 'string') return read[1]; } catch (error) { /* plain words */ }
+    return got;
+  };
+  let last = null;
+  for (const way of local ? [plain, door] : [door, plain]) { try { return await way(); } catch (error) { last = error; } }
+  throw last || new Error('no answer');
+}
 function hyperLink(base) {
   const MOD = /^(Meta|Control|Alt|AltGraph|Shift|OS|Hyper|Super|CapsLock)$/, all = event => event.metaKey && event.ctrlKey && event.altKey && event.shiftKey;
   let armed = 0;
@@ -3419,5 +3439,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { send, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

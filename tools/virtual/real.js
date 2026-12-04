@@ -320,6 +320,38 @@ const CHECKS = [
     const ok = /\[\[\]?\]?$/.test(typed.trim()) && typed.includes('[[') && list && kept.toLowerCase().includes(`[[${String(made).toLowerCase()}]]`) && / paid \[\[/.test(kept) && / now$/.test(kept);
     return ok || JSON.stringify({ typed, list, kept, made, shown });
   }],
+  ['the ontology review sends a model the rules page and the structure and none of the notes; a finding\'s button moves the tag, Undo puts it back, and a fix that names nothing of the graph gets no button', async (page, frame, shots) => {
+    const stamp = Date.now().toString(36), a = 'Zstate ' + stamp, b = 'Zkind ' + stamp, seen = [];
+    const none = { tag: '', under: '', property: '', name: '', to: '', from: '', into: '' };
+    const answer = { findings: [{ title: `${a} is a state`, why: 'A tag says what a thing is.', fix: { ...none, kind: 'move', tag: a, under: b } }, { title: 'A ghost', why: 'Nothing.', fix: { ...none, kind: 'move', tag: 'Ghost ' + stamp, under: b } }, { title: 'Only told', why: 'No single change mends it.', fix: { ...none, kind: 'none' } }] };
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' };
+    const server = require('http').createServer((req, res) => { let body = ''; req.on('data', d => body += d); req.on('end', () => { if (req.method === 'POST') seen.push({ url: req.url, body }); res.writeHead(200, { 'content-type': 'application/json', ...cors }); res.end(req.method === 'POST' ? JSON.stringify({ message: { role: 'assistant', content: JSON.stringify(answer) } }) : ''); }); });
+    await new Promise(done => server.listen(11998, '127.0.0.1', done));
+    const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
+    const parents = () => frame().evaluate(async a => { const G = PluginDoor; G.read.forget(); const tags = await G.read.tags(), tag = [...tags.values()].find(t => t.title === a); return (tag?.parents || []).map(id => tags.get(id)?.title).filter(Boolean).join(','); }, a);
+    try {
+      await frame().evaluate(async ([a, b]) => { const G = PluginDoor; await G.write.newTag(a); await G.write.newTag(b); await logseq.updateSettings({ reviewWith: 'ollama', reviewOllamaUrl: 'http://127.0.0.1:11998', reviewOllamaModel: 'mock' }); }, [a, b]); await sleep(1500);
+      await run('lk-review'); await sleep(2500);
+      const before = await page.evaluate(() => document.querySelector('.lk-review-name')?.innerText || '');
+      await page.click('.lk-review [data-do="review"]'); await sleep(6000);
+      if (shots) await page.screenshot({ path: path.join(shots, 'review.png') });
+      const got = seen[0] ? JSON.parse(seen[0].body) : null, sys = got?.messages?.[0]?.content || '', user = got?.messages?.[1]?.content || '';
+      const rows = await page.evaluate(() => [...document.querySelectorAll('.lk-review-item')].map(row => [row.querySelector('.lk-review-title').innerText, [...row.querySelectorAll('button')].map(b => b.innerText).join('|')]));
+      await page.click('.lk-review-item[data-i="0"] [data-do="fix"]'); await sleep(2500);
+      const moved = await parents(), done = await page.evaluate(() => document.querySelector('.lk-review-item[data-i="0"]')?.innerText || '');
+      await page.click('.lk-review-item[data-i="0"] [data-do="undo"]'); await sleep(2500);
+      const back = await parents();
+      const rules = await frame().evaluate(async () => { const G = PluginDoor; G.read.forget(); const at = (await G.read.pageNames()).find(p => p.title === 'Ontology rules'); return at ? (await G.read.outline(at.uuid, true)).length : 0; });
+      const ok = /Not reviewed yet|findings? open|Nothing breaks/.test(before) && seen.length === 1 && seen[0].url === '/api/chat' && got.model === 'mock' && /<rules>[\s\S]*A tag has one parent[\s\S]*<\/rules>/.test(sys) && user.includes(`- ${a}  0`) && user.includes(`- ${b}  0`) && !/nothing under it/i.test(sys + user)
+        && rows.length === 3 && rows[0][1] === `Move ${a} under ${b}|Leave it` && rows[1][1] === 'Leave it' && rows[2][1] === 'Leave it' && moved === b && /Done: Move/.test(done) && /Undo/.test(done) && back === '' && rules > 10;
+      return ok || JSON.stringify({ before, seen: seen.length, url: seen[0]?.url, sys: sys.slice(0, 80), user: user.slice(0, 200), rows, moved, done, back, rules });
+    } finally {
+      server.close();
+      await frame().evaluate(() => logseq.updateSettings({ reviewOllamaUrl: 'http://localhost:11434', reviewOllamaModel: 'llama3.1' })).catch(() => {});
+      for (const name of [a, b, 'Ontology rules']) await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), name);
+      await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
+    }
+  }],
   ['a tagged bullet left has its properties filled from its words, a linked name and a hidden property too; what was filled is said after it, and a × takes one back', async (page, frame, shots) => {
     const stamp = Date.now().toString(36), words = 'Fill check ' + stamp;
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);

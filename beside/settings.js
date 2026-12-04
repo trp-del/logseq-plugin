@@ -10,7 +10,7 @@ const GROUPS = [
   ['Finding and moving', ['search', 'todo', 'split', 'graphs', 'glide', 'keys'], 'search'],
   ['Pages and relations', ['relations', 'through', 'place', 'folded'], 'link'],
   ['Writing', ['formalise', 'sure', 'where', 'placing', 'kind', 'propmenu', 'headings', 'dollar', 'hyper', 'names'], 'pencil'],
-  ['Tags and properties', ['ontology', 'moving'], 'tag'],
+  ['Tags and properties', ['ontology', 'review', 'moving'], 'tag'],
   ['Deleting and graphs', ['recycle', 'backups', 'imports', 'export'], 'trash'],
   ['Appearance', ['calm', 'hidden'], 'eye'],
   ['Upkeep and other apps', ['update', 'diagnose', 'outside'], 'settings'],
@@ -43,6 +43,7 @@ const SKETCH = {
   names: () => r(q('You write'), t('paid Wells Fargo'), q('→'), t('paid [[Wells Fargo]]')),
   dollar: () => r(q('You type'), k('$'), q('→'), t('$97.10'), gap, q('not'), '<s class="lk-pv-q">$$97.10$$</s>'),
   ontology: () => `<div class="lk-pv-two"><div>${r(dot, t('Continuant'), gap, q('37'))}${r(in1, dot, t('Entity'), gap, q('17'))}${r(in1, in1, dot, t('Person'), gap, q('2'))}</div><div>${r(dot, t('Occurent'), gap, q('14'))}${r(in1, dot, t('Bill payment'), gap, q('7'))}</div></div>`,
+  review: () => r(t('<b>Paid</b> is a state, not a kind of thing')) + r(q('Your rules: a tag says what a thing is.')) + r(btn('Take it out of the tags'), btn('Leave it')),
   moving: () => r(chip('Paid by'), q('→'), chip('Payee', ' lk-pv-on'), gap, q('12 values')) + r(btn('Look first'), btn('Move')),
   recycle: () => r(t('Old shopping list'), gap, q('3 days ago'), btn('Restore')) + r(t('Draft letter'), gap, q('last week'), btn('Restore')),
   backups: () => r(t('Old shopping list'), gap, q('kept 27 more days'), btn('Bring back')) + r(q('a copy is kept before every delete for good')),
@@ -62,7 +63,7 @@ G.part({
        part that is always on. */
     const run = name => () => G.touch.commands().find(one => one.name === name)?.run();
     base.style('topitem', '.lk-topitem:hover { background: var(--lk-lit); }');
-    base.onStop(G.touch.topMenu([{ word: 'Search', icon: 'search', key: 'search', take: run('lk-search') }, { word: 'Search in the sidebar', icon: 'layout-sidebar-right', key: 'search', take: run('lk-search-side') }, { word: 'Ontology', icon: 'sitemap', key: 'ontology', take: run('lk-ontology') }, { word: 'Untagged pages', icon: 'tag-off', key: 'kind', take: run('lk-untagged') }, { word: 'Todo', icon: 'checkbox', key: 'todo', take: run('lk-todo-side') }, { word: 'Preferences', icon: 'adjustments', key: 'settings', take: run('lk-settings') }].filter(line => G.on(line.key))));
+    base.onStop(G.touch.topMenu([{ word: 'Search', icon: 'search', key: 'search', take: run('lk-search') }, { word: 'Search in the sidebar', icon: 'layout-sidebar-right', key: 'search', take: run('lk-search-side') }, { word: 'Ontology', icon: 'sitemap', key: 'ontology', take: run('lk-ontology') }, { word: 'Ontology review', icon: 'checklist', key: 'review', take: run('lk-review') }, { word: 'Untagged pages', icon: 'tag-off', key: 'kind', take: run('lk-untagged') }, { word: 'Todo', icon: 'checkbox', key: 'todo', take: run('lk-todo-side') }, { word: 'Preferences', icon: 'adjustments', key: 'settings', take: run('lk-settings') }].filter(line => G.on(line.key))));
     /* Laid out as the Mac's System Settings (the owner, 3 December 2026: "design it like a macos settings panel"): the groups in a
        list at the left, the one chosen at the right as rounded boxes, a feature a box, its name and what it does at the left
        of each row and its switch at the right, its own options as further rows of the same box. In a narrow place the list
@@ -88,8 +89,8 @@ label.lk-set-row { cursor: pointer; }
 .lk-set-row.lk-set-own { padding-left: 26px; }
 .lk-set-row.lk-set-own b { font-weight: 400; }
 .lk-set-row.lk-set-off b { color: var(--lk-quiet); }
-.lk-set-row input[type=text] { flex: none; width: 11rem; max-width: 45%; padding: 3px 8px; border: 1px solid var(--lk-hair); border-radius: 6px; outline: 0; background: color-mix(in srgb, var(--lk-text) 4%, transparent); color: inherit; font: inherit; text-align: right; }
-.lk-set-row input[type=text]:focus { border-color: var(--lk-line); }
+.lk-set-row input[type=text], .lk-set-row input[type=password], .lk-set-row select { flex: none; width: 11rem; max-width: 45%; padding: 3px 8px; border: 1px solid var(--lk-hair); border-radius: 6px; outline: 0; background: color-mix(in srgb, var(--lk-text) 4%, transparent); color: inherit; font: inherit; text-align: right; }
+.lk-set-row input[type=text]:focus, .lk-set-row input[type=password]:focus, .lk-set-row select:focus { border-color: var(--lk-line); }
 .lk-set-row > small { flex: none; margin: 0; }
 /* The switch: a pill with a knob, as the Mac's. */
 .lk-switch { flex: none; appearance: none; -webkit-appearance: none; position: relative; width: 36px; height: 21px; margin: 0; border: 0; border-radius: 11px; background: color-mix(in srgb, var(--lk-text) 22%, transparent); cursor: pointer; transition: background .15s; }
@@ -130,7 +131,13 @@ label.lk-set-row { cursor: pointer; }
     const words = (title, about) => `<span><b>${G.esc(title)}</b><small>${G.esc(short(about))}</small></span>`;
     const own = (part, live) => (part.settings || []).map(one => {
       if (one.type === 'boolean') return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="checkbox" role="switch" class="lk-switch" data-key="${G.esc(one.key)}"${on(one.key, one.default === true) ? ' checked' : ''}></label>`;
-      if (one.type === 'string') return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="text" data-text="${G.esc(one.key)}" value="${G.esc(G.setting(one.key) ?? one.default ?? '')}" spellcheck="false" autocomplete="off"></label>`;
+      if (one.type === 'string') {
+        // choices: one of a few, as a list to pick from; secret: a key, shown as dots.
+        const now = G.setting(one.key) ?? one.default ?? '';
+        const field = one.choices ? `<select data-text="${G.esc(one.key)}">${one.choices.map(([value, word]) => `<option value="${G.esc(value)}"${value === now ? ' selected' : ''}>${G.esc(word)}</option>`).join('')}</select>`
+          : `<input type="${one.secret ? 'password' : 'text'}" data-text="${G.esc(one.key)}" value="${G.esc(now)}" spellcheck="false" autocomplete="off">`;
+        return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}${field}</label>`;
+      }
       return '';
     }).join('');
     const feature = part => {

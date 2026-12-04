@@ -262,7 +262,7 @@ G.part({
        line in History: the library tells of the press once it has finished (G.undo.taken). Where the Undo stopped part of
        the way, the line stays. */
     base.onStop(G.undo.taken((uuid, whole) => { const mine = standing; if (!mine || mine.uuid !== uuid) return; standing = null; if (whole) history.drop(mine.graph, mine.when); }));
-    G.tending = { did: said => did(said, '', { why: 'taken back from Move values’ own line' }) };
+    G.tending = { did: (said, back) => did(said, '', back || { why: 'taken back from Move values’ own line' }) };   // back: the way back of a change another part made (the review's fixes)
     // A tag or a property deleted, from Ontology or from any other row that shows one: its line in History.
     base.onStop(G.ask.removed(({ kind, gone, arrow }) => did([['', 'Deleted '], ...names(gone, kind === 'tag' ? 'tag' : 'prop')], arrow, { why: arrow ? LAST : 'what it held cannot be brought back' })));
     /* One drawing for both places. In the sidebar: one outline. On the page: every top tag an area of its own, side by side,
