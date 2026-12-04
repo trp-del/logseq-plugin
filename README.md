@@ -1381,3 +1381,13 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   in the page's or the words it shares with that tag's pages. It is never lit unasked: Enter still writes on.
 - **Untagged pages: say what each is** (a command): the pages with no tag in one list. One taken gets the list of tags, and
   the list of pages stands again without it.
+
+### Added in 0.23.1
+
+- **Untagged pages, a page of their own:** the command opens a page, not a small list. Each line has the page (a press
+  opens it), where it is mentioned, the tag its name suggests as one press, **Tag…** for the list of tags and **Delete**
+  (to Logseq's Recycle). Tick several to give them one tag together; words typed at the top narrow the lines; a line leaves
+  as its page gets a tag.
+- **A page's tag path:** the list a right-click opens to change the tag makes a tag from words none has.
+- **The lists asked in while writing:** the head is the name of what was made and, under it, how a tag is picked ("Pick its
+  tag with ↑ ↓ and ↩, or type to search. Esc skips.").
