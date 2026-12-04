@@ -1391,3 +1391,10 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 
 - **The property list (Ctrl-Alt-P) keeps its first line lit when it opens under a resting mouse.** The line under the
   mouse was lit instead, so Enter gave another property than the first. The mouse lights a line once it moves.
+
+### Added in 0.26.0
+
+- **Ontology shows a tag's properties at the right of the outline.** On the Ontology page, select a tag (a press beside
+  its name, or the arrow keys) and its properties stand in a list at the right of all the tags: its own first, then
+  those each tag over it gives it ("From …"), each with what it holds. A press on a property goes to its page, Shift
+  in the sidebar; the × puts the list away until another tag is selected.

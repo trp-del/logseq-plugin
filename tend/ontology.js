@@ -123,6 +123,19 @@ G.part({
 .lk-map > :is(.lk-values, .lk-side) { font-size: var(--lk-line-size); }   /* the presses of one screen at one size: the row of actions' */
 .lk-map > .lk-ask { flex: 0 0 100%; min-width: 0; }
 .lk-map > .lk-rel { order: 6; flex: 0 0 100%; min-width: 0; }
+.lk-ontology > .lk-onto-props { display: none; }
+.lk-map.lk-has-props[data-tab="tags"] > .lk-rel { flex: 1 1 0; align-self: flex-start; }
+.lk-map.lk-has-props[data-tab="tags"] > .lk-onto-props { display: block; order: 6; flex: 0 0 250px; min-width: 0; align-self: flex-start; position: sticky; top: 12px; margin-top: 22px; padding: 2px 0 10px 16px; border-left: 1px solid var(--lk-hair); font-size: var(--lk-line-size); max-height: calc(100vh - 120px); overflow-y: auto; }
+.lk-op-head { display: flex; align-items: center; gap: 8px; padding: 2px 0 6px 8px; }
+.lk-op-title { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.lk-op-shut { flex: none; width: 22px; height: 22px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); font-size: 16px; line-height: 1; cursor: pointer; }
+.lk-op-shut:hover { background: var(--lk-wash); color: inherit; }
+.lk-op-group { padding: 8px 8px 2px; font-size: var(--lk-small); color: var(--lk-off); user-select: none; }
+.lk-op-row { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 3px 8px 4px; border: 0; border-radius: var(--lk-corner); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lk-op-row:hover, .lk-op-row:focus-visible { background: var(--lk-wash); outline: none; }
+.lk-op-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.lk-op-holds { flex: none; max-width: 45%; font-size: var(--lk-small); color: var(--lk-off); text-align: right; }
+.lk-op-none { padding: 3px 8px 4px; color: var(--lk-off); }
 .lk-map > .lk-rel { display: grid; grid-template-columns: repeat(2, minmax(232px, 340px)); justify-content: space-between; gap: 56px 44px; align-items: start; padding: 26px 26px 0 20px; container-type: normal; }   /* one left edge: the title, the line that adds and the top tags' dots (the owner's marked page, 26 Nov) */   /* the columns are counted as the areas are drawn */
 .lk-map > .lk-rel > .lk-list { container: lk-list / inline-size; min-width: 0; }
 .lk-joins { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
@@ -252,7 +265,7 @@ G.part({
       holder.classList.add('lk-ontology'); holder.classList.toggle('lk-map', wide);
       const place = wide ? 'page' : 'side';
       holder.dataset.tab = tabOf[place];
-      holder.innerHTML = `<div class="lk-onto-tabs" role="tablist"></div><div class="lk-onto-acts"></div><div class="lk-rel"></div><div class="lk-history"></div>`;
+      holder.innerHTML = `<div class="lk-onto-tabs" role="tablist"></div><div class="lk-onto-acts"></div><div class="lk-rel"></div><aside class="lk-onto-props" aria-label="The tag’s properties"></aside><div class="lk-history"></div>`;
       const tabsEl = holder.firstElementChild, acts = tabsEl.nextElementSibling, history_ = holder.lastElementChild;
       /* A new tag is made at the top. A name that exists is shown instead of made twice: nothing was written, so the line that
          adds is answered no steps and sets no Undo arrow (an arrow there would take back the last change made anywhere). */
@@ -354,7 +367,32 @@ G.part({
       const shape = () => [rel.clientWidth, ...[...rel.querySelectorAll(':scope > .lk-list')].map(list => list.offsetHeight)].join();
       const RO = doc.defaultView.ResizeObserver, sized = RO ? new RO(() => { if (!rel.isConnected) return; const now = shape(); if (now !== sized.was) { sized.was = now; lines(); } }) : null;
       sized?.observe(rel);
-      const light = uuid => { if (uuid === lit) return; lit = uuid; lines(); };
+      /* On the page, the properties of the tag selected stand at the right of the whole outline (the owner, 4 December 2026):
+         its own first, then those each tag over it gives it, each with what it holds. A press on one goes to its page, Shift
+         in the sidebar; the cross puts the list away until another tag is selected. */
+      const propsEl = holder.querySelector(':scope > .lk-onto-props');
+      let propsShut = '';
+      const propsOff = () => { holder.classList.remove('lk-has-props'); propsEl.replaceChildren(); };
+      const propsOf = async () => {
+        const id = wide ? ids.get(lit) : null, tag = id == null ? null : tagIndex.get(id), want = lit;
+        if (!tag || propsShut === lit) return propsOff();
+        const [{ props, byTag }, choices] = await Promise.all([G.read.schema(), G.read.choices().catch(() => new Map())]);
+        if (want !== lit) return;
+        const seen = new Set(), line = prop => `<button type="button" class="lk-op-row" data-to="${G.esc(prop.uuid)}"><span class="lk-op-name">${G.esc(prop.title)}</span><span class="lk-op-holds">${G.esc(holdsWords({ type: prop.type, range: prop.range.filter(one => tagIndex.has(one)), choice: (choices.get(prop.ident) || []).length > 0 }))}</span></button>`;
+        const parts = G.tags.path(id, tagIndex).map((one, i) => {
+          const list = (byTag.get(one.id) || []).map(ident => props.get(ident)).filter(prop => prop && !prop.hidden && !seen.has(prop.ident) && seen.add(prop.ident));
+          return i ? (list.length ? `<div class="lk-op-group">From ${G.esc(one.title)}</div>${list.map(line).join('')}` : '') : `<div class="lk-op-group">Properties</div>${list.length ? list.map(line).join('') : '<div class="lk-op-none">None of its own</div>'}`;
+        });
+        propsEl.innerHTML = `<div class="lk-op-head"><span class="lk-op-title">${G.esc(tag.title)}</span><button type="button" class="lk-op-shut" aria-label="Put the properties away" title="Put away">×</button></div>${parts.join('')}`;
+        holder.classList.add('lk-has-props');
+      };
+      const propsLater = () => propsOf().catch(error => console.error('Logseq Plugin: the tag’s properties could not be read', error));
+      const onProps = event => {
+        if (event.target.closest('.lk-op-shut')) { propsShut = lit; return propsOff(); }
+        const to = event.target.closest('.lk-op-row')?.dataset.to; if (to) G.touch.open(to, event.shiftKey);
+      };
+      propsEl.addEventListener('click', onProps);
+      const light = uuid => { if (uuid === lit) return; lit = uuid; propsShut = ''; lines(); propsLater(); };
       /* A row is selected by a press beside its name or by the arrow keys: its lines show, and stay until another row is
          selected. Nothing opens under a tag or a property here (the owner, 25 November 2026: "don't show the whole tag page in
          ontology under a tag nor property page"): a press on the name goes to its page, Shift in the sidebar, Enter too. */
@@ -365,7 +403,7 @@ G.part({
       };
       const onFocus = event => { const row = event.target.closest?.('.lk-rows > .lk-row'); if (row && row.closest('.lk-rel') === rel) select(row); };
       rel.addEventListener('focusin', onFocus);
-      rel.addEventListener('lk-drawn', () => { const row = lit && rel.querySelector(`.lk-row[data-uuid="${lit}"]`); if (row) row.classList.add('lk-chosen'); for (const list of rel.querySelectorAll(':scope > .lk-list')) sized?.observe(list); lines(); });
+      rel.addEventListener('lk-drawn', () => { const row = lit && rel.querySelector(`.lk-row[data-uuid="${lit}"]`); if (row) row.classList.add('lk-chosen'); for (const list of rel.querySelectorAll(':scope > .lk-list')) sized?.observe(list); lines(); propsLater(); });
       /* A tag dragged onto another is put under it, the same write as Move under… (the owner, 29 November 2026: "drag items in the
          ontology outline"), with its Undo arrow and its line in History; dragged onto the empty ground of the outline it goes to
          the top. Not onto itself or a tag under it, nor under the tag it is under already. Tags only, on the Tags tab. */

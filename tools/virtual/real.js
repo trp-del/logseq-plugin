@@ -205,6 +205,18 @@ const CHECKS = [
     const ok = /parent\/name/.test(told) && under === parent && makes === `New tag: ${child} under ${parent}` && sits.includes(parent) && tagged.includes(child) && !left;
     return ok || JSON.stringify({ told, under, makes, sits, tagged, left });
   }],
+  ['on the Ontology page a tag selected has its properties at the right of the outline; the cross puts them away', async (page, frame, shots) => {
+    await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
+    const before = await page.evaluate(() => !!document.querySelector('.lk-ontology.lk-has-props'));
+    const pick = name => page.evaluate(name => { const row = [...document.querySelectorAll('.lk-ontology .lk-list[data-face="tag"] .lk-row')].find(r => r.querySelector('.lk-words')?.innerText.trim() === name); row?.querySelector('.lk-line')?.focus(); return !!row; }, name);
+    const read = () => page.evaluate(() => { const el = document.querySelector('.lk-ontology.lk-has-props > .lk-onto-props'); if (!el) return null; const rel = document.querySelector('.lk-ontology > .lk-rel').getBoundingClientRect(), at = el.getBoundingClientRect(); return { title: el.querySelector('.lk-op-title').innerText, groups: [...el.querySelectorAll('.lk-op-group')].map(g => g.innerText), rows: [...el.querySelectorAll('.lk-op-name')].map(r => r.innerText), right: at.left >= rel.right - 1 && Math.abs(at.top - rel.top) < 60, wide: at.width }; });
+    const found = await pick('Bill payment'); await sleep(1200); const shown = await read();
+    if (shots) await page.screenshot({ path: path.join(shots, 'ontology-props.png') });
+    await pick('Bills'); await sleep(1200); const other = await read();
+    await page.click('.lk-op-shut'); await sleep(400); const shut = await page.evaluate(() => !!document.querySelector('.lk-ontology.lk-has-props'));
+    const ok = !before && found && shown && shown.title === 'Bill payment' && shown.right && shown.rows.includes('Dollar Amount') && shown.groups[0] === 'Properties' && other && other.title === 'Bills' && !other.rows.includes('Dollar Amount') && !shut;
+    return ok || JSON.stringify({ before, found, shown, other, shut });
+  }],
   ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages stand on a page of their own, where a suggested tag is one press and the line then leaves', async (page, frame, shots) => {
     const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), tag = 'Bongo ' + stamp;
     const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);
