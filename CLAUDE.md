@@ -10,9 +10,12 @@ tab). Logseq's **Install plugin from GitHub release** reads the latest release a
 Finished work goes straight to `main`: commit, run the checks, and push to `main` without opening a pull request (the owner,
 3 December 2026: nobody reviews the code, so a pull request adds nothing). Open one only when the owner asks for it.
 
-Releases and GitHub Actions runs are reserved for substantial releases: a version bump needs a lot of changes behind it, not
-one small fix or tweak. Do not raise the version in `package.json`, merge a bump to `main`, or run the release workflow for
-small changes; let them gather on `main` until there is enough for a release.
+When to release and what to number it is yours to decide, without asking (the owner, 4 December 2026: "You don't have to
+ask me when to release a new version or how to number it. I leave that up to you"; before, a bump was kept for a lot of
+changes). The owner tries changes on their Mac through releases, so release once a change they will want to try is finished,
+checked and on `main`, and say which version it is in. Gather small fixes made in one go into one release, not one each.
+Number by what changed: a fix or a tweak raises the last number, a new feature the middle one, a feature removed or made to
+work another way the middle one too. Add the version's notes to the README with the bump.
 
 A copy installed with **Install plugin from GitHub release** (effect box ticked) updates itself only where the setting "Update
 itself" is switched on (off by default since the review of 2 December 2026): then twenty seconds after start and every six
