@@ -144,6 +144,10 @@ G.part({
 .lk-op-add { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 2px; padding: 3px 8px 4px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); font: inherit; text-align: left; cursor: pointer; }
 .lk-op-add:hover, .lk-op-add:focus-visible { background: var(--lk-wash); color: inherit; outline: none; }
 .lk-op-none { padding: 3px 8px 4px; color: var(--lk-off); }
+.lk-op-hint { padding: 4px 8px; color: var(--lk-off); font-size: var(--lk-small); }
+@keyframes lk-op-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.lk-op-fresh > * { animation: lk-op-in .2s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .lk-op-fresh > * { animation: none; } }
 .lk-map > .lk-rel { display: grid; grid-template-columns: repeat(2, minmax(232px, 340px)); justify-content: space-between; gap: 56px 44px; align-items: start; padding: 26px 26px 0 20px; container-type: normal; }   /* one left edge: the title, the line that adds and the top tags' dots (the owner's marked page, 26 Nov) */   /* the columns are counted as the areas are drawn */
 .lk-map > .lk-rel > .lk-list { container: lk-list / inline-size; min-width: 0; }
 .lk-joins { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
@@ -396,7 +400,12 @@ G.part({
       const onHold = () => { held = true; }, onLetGo = () => { if (!held) return; held = false; propsLater(); };
       rel.addEventListener('mousedown', onHold, true);
       for (const kind of ['mouseup', 'dragend']) doc.addEventListener(kind, onLetGo, true);
-      const propsOff = () => { holder.classList.remove('lk-has-props'); propsEl.replaceChildren(); };
+      // The list keeps its place at the right whether a tag is selected or not, so the outline never moves aside for it (the
+      // owner, 4 December 2026: "make the transitions smoother"); what it says comes in softly when another tag is selected.
+      const HINT = '<div class="lk-op-hint">Press a tag’s name to see its properties here.</div>';
+      const propsOff = () => { if (propsEl.dataset.tag !== '') { propsEl.innerHTML = HINT; propsEl.dataset.tag = ''; } };
+      if (wide) { holder.classList.add('lk-has-props'); propsOff(); }
+      const soft = () => { propsEl.classList.remove('lk-op-fresh'); void propsEl.offsetWidth; propsEl.classList.add('lk-op-fresh'); };
       const propsOf = async () => {
         const id = wide ? ids.get(lit) : null, tag = id == null ? null : tagIndex.get(id), want = lit;
         if (held) return;
@@ -412,15 +421,18 @@ G.part({
           return i ? (list.length ? `<div class="lk-op-group">From ${G.esc(one.title)}</div>${list.map(line(false)).join('')}` : '')
             : `<div class="lk-op-group">Properties</div>${list.length ? list.map(line(true)).join('') : '<div class="lk-op-none">None of its own</div>'}<button type="button" class="lk-op-add">${G.touch.icon('plus', 14)}<span>Add property…</span></button>`;
         });
-        propsEl.innerHTML = `<div class="lk-op-head"><button type="button" class="lk-op-title lk-op-row" data-to="${G.esc(tag.uuid)}" title="Open the tag’s page">${G.esc(tag.title)}</button><button type="button" class="lk-op-shut" aria-label="Put the properties away" title="Put away">×</button></div>${parts.join('')}`;
+        propsEl.innerHTML = `<div class="lk-op-head"><button type="button" class="lk-op-title lk-op-row" data-to="${G.esc(tag.uuid)}" title="Open the tag’s page">${G.esc(tag.title)}</button></div>${parts.join('')}`;
+        if (propsEl.dataset.tag !== tag.uuid) soft();
         propsEl.dataset.tag = tag.uuid;
-        holder.classList.add('lk-has-props');
       };
       const propsLater = () => propsOf().catch(error => console.error('Logseq Plugin: the tag’s properties could not be read', error));
       const onProps = event => {
         if (event.target.closest('.lk-op-shut')) { propsShut = lit; return propsOff(); }
         const off = event.target.closest('.lk-op-off')?.dataset.off, add = event.target.closest('.lk-op-add');
-        if (off) return void give(propsEl.dataset.tag, off, false, event.target.closest('.lk-op-off').dataset.title);
+        if (off) {   // taken off only at a second press, on the line that says what goes (the owner, 4 December 2026: not "with just an accidental click")
+          const at = event.target.closest('.lk-op-off'), title = at.dataset.title, tagUuid = propsEl.dataset.tag, tag = tagIndex.get(ids.get(tagUuid));
+          return void G.menu(at, [{ group: `${title} on ${tag?.title || 'the tag'}` }, { word: `Take ${title} off ${tag?.title || 'the tag'}`, icon: G.touch.icon('x', 14), take: () => give(tagUuid, off, false, title) }, { word: 'Keep it', take: () => {} }], {});
+        }
         if (add) return void addTo(add, propsEl.dataset.tag);
         const to = event.target.closest('.lk-op-row')?.dataset.to; if (to) G.touch.open(to, event.shiftKey);
       };

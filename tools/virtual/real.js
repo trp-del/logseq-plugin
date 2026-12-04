@@ -206,20 +206,23 @@ const CHECKS = [
     const ok = /parent\/name/.test(told) && under === parent && makes === `New tag: ${child} under ${parent}` && sits.includes(parent) && tagged.includes(child) && !left;
     return ok || JSON.stringify({ told, under, makes, sits, tagged, left });
   }],
-  ['on the Ontology page a tag whose name is pressed has its properties at the right of the outline; the cross puts them away', async (page, frame, shots) => {
+  ['on the Ontology page a tag whose name is pressed has its properties at the right of the outline, which keeps its place; a property goes only at a second press', async (page, frame, shots) => {
     await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
-    const before = await page.evaluate(() => !!document.querySelector('.lk-ontology.lk-has-props'));
+    const before = await page.evaluate(() => { const el = document.querySelector('.lk-ontology > .lk-onto-props'); return !(el && el.querySelector('.lk-op-hint') && el.getBoundingClientRect().width > 200); });   // the list's place is kept, with a line that says what it is for
+    const leftAt = () => page.evaluate(() => Math.round(document.querySelector('.lk-ontology .lk-list[data-face="tag"]:last-of-type').getBoundingClientRect().left)), restAt = await leftAt();
     const pick = name => page.evaluate(name => { const row = [...document.querySelectorAll('.lk-ontology .lk-list[data-face="tag"] .lk-row')].find(r => r.querySelector('.lk-words')?.innerText.trim() === name); row?.querySelector('.lk-line')?.focus(); return !!row; }, name);
     const read = () => page.evaluate(() => { const el = document.querySelector('.lk-ontology.lk-has-props > .lk-onto-props'); if (!el) return null; const rel = document.querySelector('.lk-ontology > .lk-rel').getBoundingClientRect(), at = el.getBoundingClientRect(); return { title: el.querySelector('.lk-op-title').innerText, groups: [...el.querySelectorAll('.lk-op-group')].map(g => g.innerText), rows: [...el.querySelectorAll('.lk-op-name')].map(r => r.innerText), right: at.left >= rel.right - 1 && Math.abs(at.top - rel.top) < 60, wide: at.width }; });
     await page.locator('.lk-ontology .lk-list[data-face="tag"] .lk-row .lk-words:text-is("Bill payment")').first().click(); await sleep(1500);   // a press on the name selects, and stays on the page
-    const found = await page.evaluate(() => !!document.querySelector('.lk-ontology')); const shown = await read();
+    const found = await page.evaluate(() => !!document.querySelector('.lk-ontology')) && await leftAt() === restAt; const shown = await read();   // and the outline stayed where it was
     if (shots) await page.screenshot({ path: path.join(shots, 'ontology-props.png') });
     // a property put on the tag from the list, counted, and taken off again
     const rowsNow = () => page.evaluate(() => [...document.querySelectorAll('.lk-onto-props .lk-op-line')].map(l => l.innerText.replace(/\s+/g, ' ').trim()));
     const fills = (await rowsNow()).every(text => /\d+ of \d+/.test(text));
     await page.click('.lk-op-add'); await sleep(1000); await page.keyboard.type('Auto-pay', { delay: 30 }); await sleep(400); await page.keyboard.press('Enter'); await sleep(3500);
     const added = (await rowsNow()).some(text => text.startsWith('Auto-pay'));
-    await page.hover('.lk-op-line:has(.lk-op-name:text-is("Auto-pay"))'); await page.click('.lk-op-line:has(.lk-op-name:text-is("Auto-pay")) .lk-op-off'); await sleep(3500);
+    await page.hover('.lk-op-line:has(.lk-op-name:text-is("Auto-pay"))'); await page.click('.lk-op-line:has(.lk-op-name:text-is("Auto-pay")) .lk-op-off'); await sleep(900);
+    const still = (await rowsNow()).some(text => text.startsWith('Auto-pay'));   // the × alone takes nothing off
+    await page.click('.lk-menu .lk-item:has-text("Take Auto-pay off Bill payment")'); await sleep(3500);
     const taken = !(await rowsNow()).some(text => text.startsWith('Auto-pay'));
     await pick('Bills'); await sleep(1200); const other = await read();
     // a tag under Bill payment gets Bill payment's properties, said under "From Bill payment", and has no × to take them off there
@@ -228,7 +231,7 @@ const CHECKS = [
     const kidFound = await pick(kid); await sleep(1500); const below = await read();
     const kidOffs = await page.evaluate(() => document.querySelectorAll('.lk-onto-props .lk-op-off').length);
     await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), kid); await sleep(2500);
-    await page.click('.lk-op-shut'); await sleep(400); const shut = await page.evaluate(() => !!document.querySelector('.lk-ontology.lk-has-props'));
+    const shut = !still;
     const ok = !before && found && shown && shown.title === 'Bill payment' && shown.right && shown.rows.includes('Dollar Amount') && shown.groups[0] === 'Properties' && kidFound && below && below.title === kid && below.groups.includes('From Bill payment') && below.rows.includes('Dollar Amount') && kidOffs === 0 && fills && added && taken && other && other.title === 'Bills' && !other.rows.includes('Dollar Amount') && !shut;
     return ok || JSON.stringify({ before, found, shown, fills, added, taken, other, kidFound, below, kidOffs, shut });
   }],

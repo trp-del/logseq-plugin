@@ -1449,3 +1449,11 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 - Tidied: the quick Search takes its own two listeners off its field when it closes, and a view left twice with no
   arrival between no longer keeps the first cover's scroll listener. A sweep of every listener, observer and timer the
   plugin puts on Logseq's window found no other that builds up.
+
+### Changed in 0.32.0
+
+- **Ontology: the outline no longer moves aside for the list of properties.** The list keeps its place at the right of
+  the Tags tab whether a tag is selected or not (a quiet line says what it is for), so selecting a tag shifts nothing;
+  what it says comes in softly. Its × to put it away is gone with the movement it caused.
+- **A property is taken off a tag only at a second press.** The × at a line's end now opens two lines, *Take … off …*
+  and *Keep it*; a slip of the pointer takes nothing off. The Undo arrow and the line in History stay as they were.
