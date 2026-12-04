@@ -450,7 +450,7 @@ all brings them back), and **By day** groups the tasks by day, page, parent (the
 or status, and sorts each group by day or by name. All of it is kept for the next time, on this Mac. A second level of
 grouping is not built.
 
-The same list stands on a page of its own, in the middle of the window, at a reading width: **Todo** in the command palette,
+The same list stands on a page of its own, at a reading width, beginning where every page begins: **Todo** in the command palette,
 or g then d outside a bullet.
 
 A day said in the words of a new task becomes its Deadline and leaves the words: today, tomorrow, a weekday ("friday", "by
