@@ -53,6 +53,7 @@
    place (opts.swap: it stands at once, with no fade) or lets it go. Enter is the bullet's until the opener calls fresh() on what
    G.menu gave back: the lines are then those of the words as they stand.
    opts.make(words) with opts.narrow answers a last line for words that name no line, as with opts.find.
+   item.recent: a tag last taken, shown again at the list's head (G.recent); words typed leave these out.
    opts.hit: words typed elsewhere that found the lines (in a bullet, after "#"): their letters are marked as in Search.
    opts.quiet: a list offered while a bullet is being written, as Logseq offers its own: the keys stay in the bullet, nothing is
    lit until an arrow is pressed, Enter takes only a lit line, Escape lets go, and any other key lets go and goes on into the
@@ -71,6 +72,12 @@ G.folds = {
 };
 const STEP = 29, NARROW = 24, ARROW_W = 16, MENU_ARROW = 8;   // MENU_ARROW: the arrow's room in a menu, half of it, the arrow reaching left into the glass's own 5 and never into the highlight (the owner, 3 December 2026: the left side at half its length)
 const ARROWS = `` + '';   // ARROW_W: the fold arrow's width; the outline's highlight starts after it, at the bullet, as Ontology's does
+// The tags last taken from a list, newest first, by name, kept on this Mac: a list of tags shows them at its head.
+const recent = G.touch.kept('lk.tags-recent', []);
+G.recent = {
+  list: () => { const was = recent.get(); return Array.isArray(was) ? was.filter(name => typeof name === 'string') : []; },
+  note(name) { if (name) recent.set([name, ...G.recent.list().filter(one => one !== name)].slice(0, 12)); },
+};
 G.outline = {
   STEP, NARROW, SIZE: 'var(--lk-small)', LEAD: 24, PAD: 1,
   state: items => G.tags.folds(items, G.folds.shut),
@@ -90,7 +97,7 @@ function make(at, items, opts, parent) {
   const tree = items.some(item => item.depth != null);   // tags as an outline: each a bullet, a line down from it along the tags under it
   if (tree) menu.classList.add('lk-menu-tree');
   menu.innerHTML = (opts.find ? `<input class="lk-menu-find" type="text" placeholder="${G.esc(opts.find === true ? 'Find' : opts.find)}" aria-label="${G.esc(opts.find === true ? 'Find' : opts.find)}" spellcheck="false" autocomplete="off">` : '') + '<div class="lk-menu-list">' + items.map((item, i) => item.gap ? '<div class="lk-gap"></div>' : item.group ? `<div class="lk-group">${G.esc(item.group)}</div>`
-    : `<button type="button" class="lk-item${item.sub ? ' lk-has-sub' : ''}${item.on ? ' on' : ''}${item.goes ? ' lk-goes' : ''}${item.path ? ' lk-path' : ''}" role="menuitem" data-i="${i}" data-also="${G.esc(item.also || '')}" data-face="${item.face || ''}" style="${tree ? `padding-left: ${(item.depth || 0) * STEP}px; ` : ''}--lk-d: ${item.depth || 0}"${opts.quiet ? ' tabindex="-1"' : ''}><span class="lk-item-icon">${item.icon || ''}</span>${tree ? `${G.outline.ARROW}<span class="lk-item-bul" aria-hidden="true"></span>` : ''}<span class="lk-item-word">${G.esc(item.word)}</span>${item.value && !item.sub ? `<span class="lk-item-value">${G.esc(item.value)}</span>` : ''}${item.on ? `<span class="lk-item-on">${G.touch.icon('check', 14)}</span>` : ''}${item.sub ? `<span class="lk-item-sub">${G.touch.icon('chevron-right', 14)}</span>` : ''}</button>`).join('') + '</div>';
+    : `<button type="button" class="lk-item${item.sub ? ' lk-has-sub' : ''}${item.on ? ' on' : ''}${item.goes ? ' lk-goes' : ''}${item.path ? ' lk-path' : ''}${item.recent ? ' lk-recent' : ''}" role="menuitem" data-i="${i}" data-also="${G.esc(item.also || '')}" data-face="${item.face || ''}" style="${tree ? `padding-left: ${(item.depth || 0) * STEP}px; ` : ''}--lk-d: ${item.depth || 0}"${opts.quiet ? ' tabindex="-1"' : ''}><span class="lk-item-icon">${item.icon || ''}</span>${tree ? `${G.outline.ARROW}<span class="lk-item-bul" aria-hidden="true"></span>` : ''}<span class="lk-item-word">${G.esc(item.word)}</span>${item.value && !item.sub ? `<span class="lk-item-value">${G.esc(item.value)}</span>` : ''}${item.on ? `<span class="lk-item-on">${G.touch.icon('check', 14)}</span>` : ''}${item.sub ? `<span class="lk-item-sub">${G.touch.icon('chevron-right', 14)}</span>` : ''}</button>`).join('') + '</div>';
   doc.body.appendChild(menu);
   const list = menu.querySelector(':scope > .lk-menu-list');   // the lines scroll here, under the line to type in and above the last line, which stay put on the menu's own glass
   const outline = tree ? [...menu.querySelectorAll('.lk-item')] : [], nameOf = row => items[Number(row.dataset.i)].word;
@@ -193,6 +200,7 @@ function make(at, items, opts, parent) {
   const onKey = event => {
     const all = rows(), now = all.indexOf(doc.activeElement);
     if (foldKey(event, all[now], true)) { /* folded */ }
+    else if (tree && !parent && event.key === 'ArrowLeft' && all[now] && above(all[now])) above(all[now]).focus();   // nothing to shut: to the tag it sits under
     else if (event.key === 'Escape' || (parent && event.key === 'ArrowLeft')) done();
     else if (event.key === 'ArrowDown') all[(now + 1) % all.length]?.focus();
     else if (event.key === 'ArrowUp') all[(now - 1 + all.length) % all.length]?.focus();
@@ -208,7 +216,10 @@ function make(at, items, opts, parent) {
   const on = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); return () => target.removeEventListener(type, fn, opts); };
   let lit = -1;
   const lightable = () => rows().filter(row => !row.classList.contains('lk-path'));   // the lines an arrow lights: lit counts in these, never in the tags shown only as a path
-  const light = to => { const all = lightable(); if (!all.length) return; lit = (to + all.length) % all.length; all.forEach((row, i) => row.classList.toggle('lit', i === lit)); all[lit].scrollIntoView({ block: 'nearest' }); lightUnder(all[lit]); };
+  let said = null;   // what a quiet list says at its head of the lit line, once it has a head
+  const light = to => { const all = lightable(); if (!all.length) return; lit = (to + all.length) % all.length; all.forEach((row, i) => row.classList.toggle('lit', i === lit)); all[lit].scrollIntoView({ block: 'nearest' }); lightUnder(all[lit]); said?.(); };
+  // The line a line of the outline sits under, where it is shown: Left on a line with nothing to shut goes there, as in an outline.
+  const above = row => { const at = outline.indexOf(row), depth = at < 0 ? 0 : items[Number(row.dataset.i)].depth || 0; for (let i = at - 1; i >= 0 && depth > 0; i--) if (!outline[i].hidden && (items[Number(outline[i].dataset.i)].depth || 0) < depth) return outline[i]; return null; };
   // opts.narrow: a letter typed while a quiet list stands narrows it, as words after "#" do, instead of letting go. A letter that
   // starts a word narrows; a space or a mark with nothing typed is writing on (it lets go and goes into the bullet).
   let query = ''; const typedEl = opts.narrow ? Object.assign(doc.createElement('div'), { className: 'lk-menu-typed', hidden: true }) : null;
@@ -216,37 +227,65 @@ function make(at, items, opts, parent) {
   // opts.make(words) with opts.narrow: a last line for words no line is named by ("New tag: …"), taken as any line is
   let quietMade = null; const quietExtra = typedEl && opts.make ? Object.assign(doc.createElement('button'), { type: 'button', className: 'lk-item lk-item-make', hidden: true, tabIndex: -1 }) : null;
   if (quietExtra) list.appendChild(quietExtra);
+  /* With opts.make, a "/" in the words parts the tag to go under from the new tag's name: "per/Dentist" narrows by "per" and
+     its last line makes Dentist under the tag lit as the "/" was typed (the first found, or the one the arrows chose). */
+  let underRow = null, cutWas = -1;
+  const real = row => row && row !== quietExtra && !row.hidden && row.isConnected ? row : null;
   const narrowQuiet = () => {
-    const want = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const cut = quietExtra ? query.indexOf('/') : -1, find = cut < 0 ? query : query.slice(0, cut), name = (cut < 0 ? query : query.slice(cut + 1)).trim();
+    const was = real(lit >= 0 ? lightable()[lit] : null);
+    const want = find.toLowerCase().split(/\s+/).filter(Boolean);
     menu.classList.toggle('lk-narrowed', want.length > 0);
     for (const el of menu.querySelectorAll('.lk-group, .lk-gap')) el.hidden = want.length > 0;
     if (!want.length) { foldUp(); for (const row of outline) { row.classList.remove('lk-path'); G.node.hit(row.querySelector('.lk-item-word'), []); } }
     else {
-      for (const row of outline) row.hidden = !want.every(word => row.textContent.toLowerCase().includes(word));
+      for (const row of outline) row.hidden = row.classList.contains('lk-recent') || !G.tags.holds(nameOf(row), want);   // the tags last taken stand at the head of the whole list only
       const state = G.tags.found(outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: row })), row => !row.hidden);
       outline.forEach((row, i) => { row.hidden = !state[i]; row.classList.toggle('lk-path', state[i] === 'path'); G.node.hit(row.querySelector('.lk-item-word'), state[i] === 'hit' ? want : []); });
     }
     if (quietExtra) {
-      const words = query.trim(), named = words && outline.some(row => nameOf(row).trim().toLowerCase() === words.toLowerCase());
-      quietMade = words && !named ? opts.make(words) : null;
+      const first = outline.find(row => !row.hidden && !row.classList.contains('lk-path')) || null;
+      if (cut < 0) underRow = null; else if (cutWas < 0 || !real(underRow)) underRow = was || (want.length ? first : null);   // the tag the arrows chose, else the first found; with neither, the top
+      cutWas = cut;
+      const named = name && cut < 0 && outline.some(row => nameOf(row).trim().toLowerCase() === name.toLowerCase());
+      quietMade = name && !named ? opts.make(name, underRow ? items[Number(underRow.dataset.i)] : null) : null;
       quietExtra.hidden = !quietMade; if (quietMade) quietExtra.innerHTML = `<span class="lk-item-icon">${G.touch.icon('plus', 14)}</span><span>${G.esc(quietMade.word)}</span>`;
     }
     const found = rows().filter(row => !row.classList.contains('lk-path'));
-    typedEl.hidden = !query; typedEl.innerHTML = `<span class="lk-typed-words">${G.esc(query)}</span>` + (found.length || !query ? '' : '<span class="lk-typed-none">No tag holds this</span>');
+    typedEl.hidden = !query;
     for (const row of menu.querySelectorAll('.lk-item.lit')) row.classList.remove('lit');
-    if (found.length && query) light(0); else { lit = -1; lightUnder(null); }
+    lit = -1;
+    if (!found.length || !query) lightUnder(null);
+    else if (cut >= 0) light(Math.max(0, found.indexOf(quietMade ? quietExtra : underRow)));   // the new tag's line, or the tag it goes under while it has no name
+    else light(0);
+    said();
+  };
+  if (typedEl) said = () => {
+    if (!query) return;
+    const found = rows().filter(row => !row.classList.contains('lk-path')), at = real(lit >= 0 ? lightable()[lit] : null), cut = quietExtra ? query.indexOf('/') : -1;
+    const note = !found.length ? 'No tag holds this'
+      : cut >= 0 ? (quietMade || !underRow ? '' : `Name the new tag under ${nameOf(underRow)}`)
+      : quietExtra && at ? `/ for a new tag under ${nameOf(at)}` : '';
+    typedEl.innerHTML = `<span class="lk-typed-words">${G.esc(query)}</span>` + (note ? `<span class="lk-typed-none">${G.esc(note)}</span>` : '');
   };
   let stale = false; done.fresh = () => { stale = false; };
   const onQuietKey = event => {
-    if (opts.narrow && tree && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    if (opts.narrow && tree && !event.metaKey && !event.ctrlKey && !event.altKey) {   // "/" on a lit tag starts a new tag under it
       if (event.key === 'Backspace' && query) { query = query.slice(0, -1); narrowQuiet(); event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.(); return; }
-      if (event.key.length === 1 && (query ? true : /[\p{L}\p{N}]/u.test(event.key))) { query += event.key; narrowQuiet(); event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.(); return; }
+      if (event.key.length === 1 && (query ? true : /[\p{L}\p{N}]/u.test(event.key) || (event.key === '/' && quietExtra && lit >= 0))) { query += event.key; narrowQuiet(); event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.(); return; }
     }
     const at = lit >= 0 ? lightable()[lit] : null, side = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
     // A lit line folds as in every outline: Left shuts it, Right opens it, Cmd-Up and Cmd-Down as Logseq's own. With a line lit
     // Left and Right are the list's, so one that folds nothing does not let the list go (the owner, 3 December 2026).
-    if (tree && at && !opts.open && !menu.classList.contains('lk-narrowed') && (foldKey(event, at, true) || (side && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey))) { /* folded, or nothing to fold */ }
-    else if (event.key === 'ArrowDown') light(lit + 1);
+    if (tree && at && !opts.open && !menu.classList.contains('lk-narrowed')) {
+      const folded = foldKey(event, at, true);
+      if (folded || (side && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey)) {
+        const up = !folded && event.key === 'ArrowLeft' ? above(at) : null;   // nothing to shut: Left goes to the tag this one sits under
+        if (up && lightable().includes(up)) light(lightable().indexOf(up));
+        event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.(); return;
+      }
+    }
+    if (event.key === 'ArrowDown') light(lit + 1);
     else if (event.key === 'ArrowUp') light(lit < 0 ? -1 : lit - 1);
     else if ((event.key === 'Enter' || event.key === 'Tab') && stale) return;   // the lines are those of the words before the last letter: the key goes on to the list this one stands for
     else if ((event.key === 'Enter' || event.key === 'Tab') && lit >= 0 && lightable()[lit]) take(lightable()[lit]);
@@ -308,7 +347,7 @@ function make(at, items, opts, parent) {
       for (const el of menu.querySelectorAll('.lk-group, .lk-gap')) el.hidden = want.length > 0;
       menu.classList.toggle('lk-narrowed', want.length > 0);   // a narrowed outline stands open: no fold arrows
       if (!want.length) { foldUp(); for (const row of outline) { row.classList.remove('lk-path'); G.node.hit(row.querySelector('.lk-item-word'), []); } }
-      if (want.length) for (const row of menu.querySelectorAll(OWN)) { const text = `${row.textContent} ${row.dataset.also || ''}`.toLowerCase(); row.hidden = !want.every(word => text.includes(word)); if (row.textContent.toLowerCase().trim() === field.value.trim().toLowerCase()) exact = true; }
+      if (want.length) for (const row of menu.querySelectorAll(OWN)) { const text = `${row.textContent} ${row.dataset.also || ''}`.toLowerCase(); row.hidden = tree ? !G.tags.holds(text, want) : !want.every(word => text.includes(word)); if (row.textContent.toLowerCase().trim() === field.value.trim().toLowerCase()) exact = true; }
       if (!tree) for (const row of menu.querySelectorAll(OWN)) G.node.hit(row.querySelector('.lk-item-word'), row.hidden ? [] : want);   // the letters that found it, marked as every list marks them
       if (want.length && tree) {   // each tag found under the tags it sits under, and the letters that found it
         const state = G.tags.found(outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: row })), row => !row.hidden);
@@ -386,6 +425,7 @@ function make(at, items, opts, parent) {
     }
     offs.push(on(field, 'input', narrow), on(field, 'keydown', event => {
       if (foldKey(event, seen()[lit], !field.value)) { /* folded */ }
+      else if (tree && event.key === 'ArrowLeft' && !field.value && !event.metaKey && !event.ctrlKey && !event.altKey && seen()[lit] && seen().includes(above(seen()[lit]))) { walked = true; lightIn(seen().indexOf(above(seen()[lit]))); }   // nothing to shut: to the tag it sits under
       else if (event.key === 'ArrowDown') { walked = true; lightIn(lit + 1); }
       else if (event.key === 'ArrowUp') { walked = true; lightIn(lit - 1); }
       else if (event.key === 'Enter' && event.altKey && opts.alt) other();   // the list closes; with no words typed nothing is done, the lit line least of all

@@ -25,9 +25,13 @@ G.part({
         return { word: tag.title, depth, face: 'tag', path: !row, take: () => row?.press() };
       });
       const rest = list.rows.filter(row => !mine.has(lower(row.name)));
+      for (const item of items) if (!item.path) { const take = item.take; item.take = () => { G.recent.note(item.word); take(); }; }
+      // With nothing typed yet, the tags last taken stand first (the owner, 4 December 2026).
+      const last = lower(list.typed) ? [] : G.recent.list().map(name => items.find(item => !item.path && item.word === name)).filter(Boolean).slice(0, 5);
+      if (last.length) items.unshift({ group: 'Recent' }, ...last.map(item => ({ word: item.word, face: 'tag', recent: true, take: item.take })), { gap: true });
       if (items.length && rest.length) items.push({ gap: true });
       items.push(...rest.map(row => ({ word: row.name, take: () => row.press() })));
-      const takes = items.filter(item => !item.gap && !item.path), typed = lower(list.typed);   // counted as the menu counts its lit line: the tags shown only as a path are passed over
+      const takes = items.filter(item => item.word && !item.path), typed = lower(list.typed);   // counted as the menu counts its lit line: the tags shown only as a path are passed over
       const first = takes.findIndex(item => lower(item.word) === typed), any = takes.length ? 0 : -1;
       shut = G.menu(list.at, items, { quiet: true, stay: true, swap: here(), open: !!typed, lit: Math.max(0, first >= 0 ? first : any), keys: 'tagging', hit: typed });
       return true;

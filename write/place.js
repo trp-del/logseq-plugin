@@ -13,15 +13,30 @@ async function offer(box, head, skip, take, done, failed, fresh) {
   G.read.forget();
   const tags = new Map([...(await G.read.tags())].filter(([id]) => id !== skip));
   if (!tags.size || G.touch.writing() !== box) return;
-  close = G.menu(box, [{ group: head }, ...G.tags.tree(tags).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag',
-    take: () => take(tag).then(() => G.say(done(tag))).catch(error => G.write.refused(failed(tag), error, 'Try again, or do it in Ontology.')) }))], { quiet: true, narrow: true,
-    ...(fresh ? { make: words => ({ word: `New tag: ${words}`, take: () => fresh(words).then(() => G.say(done({ title: words }))).catch(error => G.write.refused(error?.left ? failed({ title: words }) : `The tag “${words}” could not be made`, error, 'Try again, or do it in Ontology.')) }) } : {}) });   // letters typed narrow it (the owner, 2 December 2026); a space or a mark writes on
+  const line = (tag, depth, more) => ({ word: tag.title, depth, face: 'tag', tag, ...more,
+    take: () => { G.recent.note(tag.title); return take(tag).then(() => G.say(done(tag))).catch(error => G.write.refused(failed(tag), error, 'Try again, or do it in Ontology.')); } });
+  const byName = new Map([...tags.values()].map(tag => [tag.title, tag])), last = G.recent.list().map(name => byName.get(name)).filter(Boolean).slice(0, 5);
+  close = G.menu(box, [{ group: head }, ...(last.length ? [{ group: 'Recent' }, ...last.map(tag => line(tag, 0, { recent: true })), { gap: true }] : []), ...G.tags.tree(tags).map(({ tag, depth }) => line(tag, depth))], { quiet: true, narrow: true,
+    // words that name no tag make one; "tag/words" makes it under that tag (the menu hands the tag's line)
+    ...(fresh ? { make: (words, under) => ({ word: under ? `New tag: ${words} under ${under.tag.title}` : `New tag: ${words}`, take: () => fresh(words, under?.tag).then(() => G.say(done({ title: words }))).catch(error => G.write.refused(error?.left ? failed({ title: words }) : `The tag “${words}” could not be made`, error, 'Try again, or do it in Ontology.')) }) } : {}) });   // letters typed narrow it (the owner, 2 December 2026); a space or a mark writes on
 }
 // A tag just made, by its uuid, asks which tag it goes under.
 async function placeNew(box, uuid) {
   G.read.forget();
   const made = [...(await G.read.tags()).values()].find(tag => tag.uuid === uuid);
-  if (made) await offer(box, `${made.title} is a new tag. Put it under:`, made.id, tag => G.write.placeTag(made.uuid, tag.uuid), tag => `${made.title} is now under ${tag.title}`, tag => `${made.title} could not be put under ${tag.title}`);
+  if (made) await offer(box, `${made.title} is a new tag. Put it under:`, made.id, tag => G.write.placeTag(made.uuid, tag.uuid), tag => `${made.title} is now under ${tag.title}`, tag => `${made.title} could not be put under ${tag.title}`, placer(box, made));
+}
+// A tag to put the new one under that does not stand yet is made there, the new one put under it; made at the top, it asks in its turn.
+const placer = (box, made) => async (words, under) => {
+  const tag = await newUnder(words, under);
+  try { await G.write.placeTag(made.uuid, tag); } catch (error) { if (error && typeof error === 'object') error.left = `The tag “${words}” was made all the same.`; throw error; }
+  if (!under && G.touch.writing() === box) placeNew(box, tag).catch(fail);
+};
+// A tag made, at the top or under the tag given; answers its uuid.
+async function newUnder(words, under) {
+  const tag = await G.write.newTag(words);
+  if (under) await G.write.placeTag(tag, under.uuid);
+  return tag;
 }
 const fail = error => console.error('Logseq Plugin: what was just made could not be asked about', error);
 // One look at a time, in the order the changes came. A look never steps aside for a newer one, so what it found is never lost.
@@ -44,7 +59,7 @@ G.part({
       if (!alive || fresh.length !== 1 || !box) return;
       G.read.forget();
       const made = (await G.read.tags()).get(fresh[0]);
-      if (made) await offer(box, `${made.title} is a new tag. Put it under:`, made.id, tag => G.write.placeTag(made.uuid, tag.uuid), tag => `${made.title} is now under ${tag.title}`, tag => `${made.title} could not be put under ${tag.title}`);
+      if (made) await offer(box, `${made.title} is a new tag. Put it under:`, made.id, tag => G.write.placeTag(made.uuid, tag.uuid), tag => `${made.title} is now under ${tag.title}`, tag => `${made.title} could not be put under ${tag.title}`, placer(box, made));
     };
     base.listen(G.host(), 'input', () => { if (hash || !HASH.test(G.touch.writing()?.value || '')) return; hash = true; turn(async () => { known = await G.read.tagIds(); }); }, true);
     base.onStop(G.touch.changed(() => turn(look), true));
@@ -76,11 +91,11 @@ G.part({
       const made = pages[0];
       await offer(box, `${made.title} is a new page. What is it?`, 0, tag => G.write.tag(made.uuid, tag.uuid), tag => `${made.title} is tagged ${tag.title}`, tag => `${made.title} could not be tagged ${tag.title}`,
         // words that name no tag make one, at the top as Logseq's own "New tag" does, and the page is of it (the owner, 3 December 2026)
-        async words => {
-          const tag = await G.write.newTag(words);
+        async (words, under) => {
+          const tag = await newUnder(words, under);
           try { await G.write.tag(made.uuid, tag); } catch (error) { if (error && typeof error === 'object') error.left = `The tag “${words}” was made all the same.`; throw error; }
           // The tag just made stands at the top: it asks where it goes, as one made on "#" does, where that asking is on.
-          if (G.on('placing') && G.touch.writing() === box) turn(() => placeNew(box, tag));
+          if (!under && G.on('placing') && G.touch.writing() === box) turn(() => placeNew(box, tag));
         });
     };
     base.onStop(G.touch.changed(() => turn(look), true));

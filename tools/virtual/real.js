@@ -134,6 +134,57 @@ const CHECKS = [
       && /logseq\.class\/Tag/.test(isTag) && tagged.includes(tag) && asks && asks.head === `${tag} is a new tag. Put it under:` && !!under && parent.includes(under);
     return ok || JSON.stringify({ opened: opened && opened.head, offered, words, isTag, tagged, asks: asks && asks.head, under, parent });
   }],
+  ['in the lists asked in while writing: Left goes to the tag a tag sits under, "tag/words" makes a tag under that tag, and the list a new tag is put under makes the tag it lacks', async page => {
+    const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), name = 'Tapir crossing ' + stamp, tag = 'Zorse ' + stamp, top = 'Onager ' + stamp, over = 'Kiang ' + stamp;
+    const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);
+    const parentOf = title => q(`[:find ?pt :where [?c :block/title "${title}"] [?c :logseq.property.class/extends ?p] [?p :block/title ?pt]]`);
+    const menu = () => page.evaluate(() => { const m = document.querySelector('.lk-menu'); return m ? { head: m.querySelector('.lk-group:not([hidden])')?.innerText.trim() || '', note: m.querySelector('.lk-menu-typed:not([hidden]) .lk-typed-none')?.innerText || '', lit: m.querySelector('.lk-item.lit')?.innerText.trim() || '', depth: Number(m.querySelector('.lk-item.lit')?.style.getPropertyValue('--lk-d') || 0) } : null; });
+    const link = async name => { await page.click(`text=${plain}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(` [[${name}`, { delay: 50 }); await sleep(1000); await page.keyboard.press('Enter'); await sleep(2500); };
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    await page.evaluate(async plain => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, plain); }, plain); await sleep(1500);
+    await link(name);
+    // Left: down to a tag that sits under another, then Left (twice where the first shuts it) is on the tag above
+    let walked = null; for (let i = 0; i < 40 && !(walked = await menu())?.depth; i++) { await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowRight'); await sleep(60); }
+    await page.keyboard.press('ArrowLeft'); await sleep(100); let up = await menu(); if (up.lit === walked.lit) { await page.keyboard.press('ArrowLeft'); await sleep(100); up = await menu(); }
+    // "conti/words": the new tag's line names the tag it goes under, and Enter makes it there and gives it to the page
+    await page.keyboard.type('conti', { delay: 40 }); await sleep(300); const hint = await menu();
+    await page.keyboard.type('/' + tag, { delay: 40 }); await sleep(500); const offered = await menu();
+    await page.keyboard.press('Enter'); await sleep(3500);
+    const under = await parentOf(tag), tagged = await q(`[:find ?t :where [?p :block/title "${name}"] [?p :block/tags ?c] [?c :block/title ?t]]`), asked = await menu();
+    await page.keyboard.press('Escape'); await sleep(300);
+    // a tag made at the top asks where it goes; words no tag has make the tag it goes under, which asks in its turn
+    await link(name + ' b'); await page.keyboard.type(top, { delay: 40 }); await sleep(400); await page.keyboard.press('Enter'); await sleep(3500);
+    const asks = await menu();
+    await page.keyboard.type(over, { delay: 40 }); await sleep(400); const lacks = await menu(); await page.keyboard.press('Enter'); await sleep(3500);
+    const put = await parentOf(top), next = await menu();
+    await page.keyboard.press('Escape'); await sleep(300);
+    await page.evaluate(async names => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, 'A bullet with nothing under it'); for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [name, name + ' b', tag, top, over]);
+    const ok = walked && walked.depth > 0 && up.depth === walked.depth - 1 && up.lit !== walked.lit
+      && /^\/ for a new tag under Continuant/.test(hint.note) && offered.lit === `New tag: ${tag} under Continuant` && under.includes('Continuant') && tagged.includes(tag) && !asked
+      && asks && asks.head === `${top} is a new tag. Put it under:` && lacks.lit === `New tag: ${over}` && put.includes(over) && next && next.head === `${over} is a new tag. Put it under:`;
+    return ok || JSON.stringify({ walked, up, hint, offered, under, tagged, asked, asks: asks && asks.head, lacks, put, next: next && next.head });
+  }],
+  ['a list of tags finds a tag by its words’ first letters and through one slip, and the tags last taken stand first, in the list on # too', async page => {
+    const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), name = 'Gnu crossing ' + stamp;
+    const menu = () => page.evaluate(() => { const m = document.querySelector('.lk-menu'); if (!m) return null; const shown = [...m.querySelectorAll('.lk-item')].filter(r => !r.hidden); return { hits: shown.filter(r => !r.classList.contains('lk-path') && !r.classList.contains('lk-item-make')).map(r => r.innerText.trim()), recent: shown.filter(r => r.classList.contains('lk-recent')).map(r => r.innerText.trim()), groups: [...m.querySelectorAll('.lk-group:not([hidden])')].map(g => g.innerText.trim()), lit: m.querySelector('.lk-item.lit')?.innerText.trim() || '' }; });
+    const link = async name => { await page.click(`text=${plain}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(` [[${name}`, { delay: 50 }); await sleep(1000); await page.keyboard.press('Enter'); await sleep(2500); };
+    const clear = async n => { for (let i = 0; i < n; i++) await page.keyboard.press('Backspace'); await sleep(200); };
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    await page.evaluate(async plain => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, plain); }, plain); await sleep(1500);
+    await link(name);
+    const all = (await menu()).hits, two = all.find(t => /^\p{L}+ \p{L}+$/u.test(t)), long = all.find(t => /^\p{L}{7,}$/u.test(t));
+    const firsts = two.split(' ').map(w => w[0]).join('').toLowerCase(), slipped = (long.slice(0, 3) + long[4] + long[3] + long.slice(5)).toLowerCase();
+    await page.keyboard.type(firsts, { delay: 40 }); await sleep(300); const byFirsts = await menu(); await clear(firsts.length);
+    await page.keyboard.type(slipped, { delay: 40 }); await sleep(300); const bySlip = await menu();
+    await page.keyboard.press('Enter'); await sleep(2500);   // the tag found through the slip is taken
+    await link(name + ' b'); const again = await menu(); await page.keyboard.press('Escape'); await sleep(300);
+    await page.keyboard.type(' #', { delay: 50 }); await sleep(1500); const onHash = await page.evaluate(() => { const m = document.querySelector('.lk-menu.lk-tagging'); return m ? { recent: [...m.querySelectorAll('.lk-item.lk-recent')].map(r => r.innerText.trim()), lit: m.querySelector('.lk-item.lit')?.innerText.trim() || '' } : null; });
+    await page.keyboard.press('Escape'); await sleep(300); await page.keyboard.press('Escape'); await sleep(300);
+    await page.evaluate(async names => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, 'A bullet with nothing under it'); for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [name, name + ' b']);
+    const ok = two && long && byFirsts.hits.includes(two) && bySlip.hits.includes(long) && bySlip.lit === long && !bySlip.recent.length
+      && again && again.recent[0] === long && again.groups.includes('Recent') && !again.lit && onHash && onHash.recent[0] === long;
+    return ok || JSON.stringify({ two, long, firsts, slipped, byFirsts, bySlip, again, onHash });
+  }],
   ['the quick Search shows once drawn and keeps its height while words are typed, so its bottom does not jump', async page => {
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000); await page.keyboard.press('Escape');
     await page.keyboard.press('Control+k');

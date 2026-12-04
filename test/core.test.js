@@ -1042,3 +1042,9 @@ test('Search’s own index finds every typed word, the best first, and follows c
   assert.deepEqual([ix.find('bright'), ix.size], [[1], 1]);
   assert.deepEqual(ix.find('   '), []);
 });
+
+test('a tag\'s name holds the words typed: letters, first letters of its words, or one slip', () => {
+  const { holds } = require('../core/tags.js'), h = (name, typed) => holds(name, typed.toLowerCase().split(/\s+/).filter(Boolean));
+  assert.deepEqual(['cov', 'letter co', 'cl', 'compny', 'comapny', 'conpany', 'companyy'].map(typed => h(typed.startsWith('c') && !/let|cl|cov/.test(typed) ? 'Company' : 'Cover Letter', typed)), [true, true, true, true, true, true, true]);
+  assert.deepEqual([h('Company', 'cl'), h('Company', 'cmp'), h('Company', 'cxmpxny'), h('Cover Letter', 'lc'), h('Bill', 'ball'), h('Company', 'c')], [false, false, false, false, true, true]);
+});

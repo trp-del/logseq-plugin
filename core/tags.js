@@ -10,6 +10,7 @@
                        hidden }: whether lines stand under it, whether it is folded, whether a fold above hides it
    found(list, hit)    an outline [{ depth, name }] narrowed to the names hit(name) takes: for each line 'hit', 'path' (a tag
                        one of them sits under, kept so it is seen in its place) or '' (left out)
+   holds(name, words)  whether a name holds every word typed (lower case): its letters, its words' first letters, or one slip
    counts(tags, pairs) tag id -> how many nodes hold it or a tag below it; pairs: [[tag id, node id]]
    filled(tags, pairs, byTag, held)  ident -> { on: [tag id], filled, of }: the tags that give each property (byTag: tag id ->
                        [ident]), the one with the most nodes first; of: the nodes of those tags (and of the tags below them), summed
@@ -127,7 +128,23 @@ function going(things, nodes = things.reduce((n, one) => n + (one.nodes || 0), 0
   const name = one ? `the ${kind} “${things[0].title}”` : `${things.length} ${kind === 'tag' ? 'tags' : 'properties'}`;
   return { words: `Delete ${name}?${whole ? '' : ' A copy is kept for 30 days.'}`, note: said.join(' '), yes: one ? `Delete the ${kind}` : `Delete ${name}`, whole };
 }
-const api = { path, parent: parentOf, above, tree, under, folds, found, counts, filled, step, going };
+/* Whether a name holds every word typed. A word is held where its letters stand anywhere in the name; or where they are the
+   first letters of the name's words in turn ("cl" for Cover Letter); or, from four letters, where one of the name's words
+   starts with them but for one slip: a letter wrong, missing, too many, or two changed about ("compny", "comapny"). */
+function slip(a, b) {   // whether a and b differ by one slip at most
+  if (a === b) return true;
+  const la = a.length, lb = b.length; if (Math.abs(la - lb) > 1) return false;
+  let i = 0; while (i < la && i < lb && a[i] === b[i]) i++;
+  if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+function holds(name, words) {
+  const text = String(name || '').toLowerCase(), parts = text.split(/[^\p{L}\p{N}]+/u).filter(Boolean), firsts = parts.map(part => part[0]).join('');
+  return words.every(word => text.includes(word)
+    || (word.length >= 2 && parts.length >= 2 && firsts.startsWith(word))
+    || (word.length >= 4 && parts.some(part => [-1, 0, 1].some(more => part.length >= word.length + more && slip(part.slice(0, word.length + more), word)))));
+}
+const api = { path, parent: parentOf, above, tree, under, folds, found, counts, filled, step, going, holds };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).tags = api;
 })(typeof window !== 'undefined' ? window : globalThis);
