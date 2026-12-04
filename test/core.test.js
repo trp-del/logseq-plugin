@@ -1048,3 +1048,9 @@ test('a tag\'s name holds the words typed: letters, first letters of its words, 
   assert.deepEqual(['cov', 'letter co', 'cl', 'compny', 'comapny', 'conpany', 'companyy'].map(typed => h(typed.startsWith('c') && !/let|cl|cov/.test(typed) ? 'Company' : 'Cover Letter', typed)), [true, true, true, true, true, true, true]);
   assert.deepEqual([h('Company', 'cl'), h('Company', 'cmp'), h('Company', 'cxmpxny'), h('Cover Letter', 'lc'), h('Bill', 'ball'), h('Company', 'c')], [false, false, false, false, true, true]);
 });
+
+test('a new page\'s likely tag is read from its name: the tag\'s own name in it, or words it shares with that tag\'s pages', () => {
+  const { suggest } = require('../core/tags.js'), tags = new Map([[1, { title: 'Hotel' }], [2, { title: 'Doctor' }], [3, { title: 'Company' }]]);
+  const named = [{ title: 'Dr. Mei Chen', tags: [2] }, { title: 'Dr. Ana Ruiz', tags: [2] }, { title: 'Acme Insurance', tags: [3] }, { title: 'Chen Holdings', tags: [3] }];
+  assert.deepEqual([suggest('Hilton Hotel', tags, named), suggest('Dr. Lee', tags, named), suggest('Globe Insurance', tags, named), suggest('Chen', tags, named), suggest('Zebra crossing', tags, named), suggest('', tags, named)], [1, 2, 3, 0, 0, 0]);
+});

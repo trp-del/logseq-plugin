@@ -165,7 +165,7 @@ const CHECKS = [
     return ok || JSON.stringify({ walked, up, hint, offered, under, tagged, asked, asks: asks && asks.head, lacks, put, next: next && next.head });
   }],
   ['a list of tags finds a tag by its words’ first letters and through one slip, and the tags last taken stand first, in the list on # too', async page => {
-    const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), name = 'Gnu crossing ' + stamp;
+    const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), name = 'Gnu crossing ' + stamp, other = `Emu path ${stamp}b`;   // other: no word shared with the first, which would have its tag suggested
     const menu = () => page.evaluate(() => { const m = document.querySelector('.lk-menu'); if (!m) return null; const shown = [...m.querySelectorAll('.lk-item')].filter(r => !r.hidden); return { hits: shown.filter(r => !r.classList.contains('lk-path') && !r.classList.contains('lk-item-make')).map(r => r.innerText.trim()), recent: shown.filter(r => r.classList.contains('lk-recent')).map(r => r.innerText.trim()), groups: [...m.querySelectorAll('.lk-group:not([hidden])')].map(g => g.innerText.trim()), lit: m.querySelector('.lk-item.lit')?.innerText.trim() || '' }; });
     const link = async name => { await page.click(`text=${plain}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(` [[${name}`, { delay: 50 }); await sleep(1000); await page.keyboard.press('Enter'); await sleep(2500); };
     const clear = async n => { for (let i = 0; i < n; i++) await page.keyboard.press('Backspace'); await sleep(200); };
@@ -177,13 +177,45 @@ const CHECKS = [
     await page.keyboard.type(firsts, { delay: 40 }); await sleep(300); const byFirsts = await menu(); await clear(firsts.length);
     await page.keyboard.type(slipped, { delay: 40 }); await sleep(300); const bySlip = await menu();
     await page.keyboard.press('Enter'); await sleep(2500);   // the tag found through the slip is taken
-    await link(name + ' b'); const again = await menu(); await page.keyboard.press('Escape'); await sleep(300);
+    await link(other); const again = await menu(); await page.keyboard.press('Escape'); await sleep(300);
     await page.keyboard.type(' #', { delay: 50 }); await sleep(1500); const onHash = await page.evaluate(() => { const m = document.querySelector('.lk-menu.lk-tagging'); return m ? { recent: [...m.querySelectorAll('.lk-item.lk-recent')].map(r => r.innerText.trim()), lit: m.querySelector('.lk-item.lit')?.innerText.trim() || '' } : null; });
     await page.keyboard.press('Escape'); await sleep(300); await page.keyboard.press('Escape'); await sleep(300);
-    await page.evaluate(async names => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, 'A bullet with nothing under it'); for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [name, name + ' b']);
+    await page.evaluate(async names => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, 'A bullet with nothing under it'); for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [name, other]);
     const ok = two && long && byFirsts.hits.includes(two) && bySlip.hits.includes(long) && bySlip.lit === long && !bySlip.recent.length
       && again && again.recent[0] === long && again.groups.includes('Recent') && !again.lit && onHash && onHash.recent[0] === long;
     return ok || JSON.stringify({ two, long, firsts, slipped, byFirsts, bySlip, again, onHash });
+  }],
+  ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages are listed and one taken is asked about', async (page, frame) => {
+    const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), tag = 'Bongo ' + stamp;
+    const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);
+    const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
+    const menu = () => page.evaluate(() => { const m = document.querySelector('.lk-menu'); if (!m) return null; const shown = [...m.querySelectorAll('.lk-item')].filter(r => !r.hidden); return { find: m.querySelector('.lk-menu-find')?.placeholder || '', groups: [...m.querySelectorAll('.lk-group:not([hidden])')].map(g => g.innerText.trim()), first: shown[0]?.innerText.trim() || '', lines: shown.map(r => r.innerText.trim()), on: shown.filter(r => r.classList.contains('on')).map(r => r.innerText.trim()), lit: m.querySelector('.lk-item.lit')?.innerText.trim() || '' }; });
+    const holding = () => q(`[:find (count ?b) :where [?c :block/title "${tag}"] [?b :block/tags ?c]]`);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    await page.evaluate(async plain => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, plain); }, plain); await sleep(1500);
+    // several at once
+    await page.click(`text=${plain}`); await sleep(400); await page.keyboard.press('Escape'); await sleep(400); await page.keyboard.press('Shift+ArrowDown'); await sleep(400);
+    const chosen = await page.evaluate(() => document.querySelectorAll('.ls-block.selected').length);
+    await run('lk-tag-chosen'); await sleep(1500); const many = await menu();
+    await page.keyboard.type(tag, { delay: 30 }); await sleep(400); await page.keyboard.press('Enter'); await sleep(3000); const put = await holding();
+    await page.click(`text=${plain}`); await sleep(400); await page.keyboard.press('Escape'); await sleep(400); await page.keyboard.press('Shift+ArrowDown'); await sleep(400);
+    await run('lk-tag-chosen'); await sleep(1500); await page.keyboard.type(tag, { delay: 30 }); await sleep(400); const ticked = await menu(); await page.keyboard.press('Enter'); await sleep(3000); const off = await holding();
+    await page.keyboard.press('Escape'); await sleep(300);
+    // suggested
+    const name = `Okapi ${stamp} ${tag}`;
+    await page.click(`text=${plain}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(` [[${name}`, { delay: 40 }); await sleep(1000); await page.keyboard.press('Enter'); await sleep(3000);
+    const asked = await menu(); await page.keyboard.press('Escape'); await sleep(400); await page.keyboard.press('Escape'); await sleep(400);
+    // untagged
+    await run('lk-untagged'); await sleep(2000); const list = await menu();
+    await page.keyboard.type(name, { delay: 20 }); await sleep(500); const found = await menu(); await page.keyboard.press('Enter'); await sleep(2000);
+    const tags = await menu(); await page.keyboard.type(tag, { delay: 20 }); await sleep(500); await page.keyboard.press('Enter'); await sleep(3500);
+    const tagged = await q(`[:find ?t :where [?p :block/title "${name}"] [?p :block/tags ?c] [?c :block/title ?t]]`), back = await menu();
+    await page.keyboard.press('Escape'); await sleep(300);
+    await page.evaluate(async names => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, 'A bullet with nothing under it'); for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [name, tag]);
+    const ok = chosen >= 2 && many && many.find === `Set Tags of ${chosen} nodes` && put === `[[${chosen}]]` && ticked.on.includes(tag) && (off === '[]' || off === '[[0]]')
+      && asked && asked.groups[1] === 'Suggested' && asked.first === tag && !asked.lit
+      && list && /no tag$/.test(list.groups[0] || '') && found.lit === name && tags && tags.find === 'Set Tags' && tagged.includes(tag) && back && /no tag$/.test(back.groups[0] || '') && !back.lines.includes(name);
+    return ok || JSON.stringify({ chosen, many: many && many.find, put, ticked: ticked && ticked.on, off, asked: asked && { groups: asked.groups, first: asked.first, lit: asked.lit }, list: list && list.groups, found: found && found.lit, tags: tags && tags.find, tagged, back: back && back.groups });
   }],
   ['the quick Search shows once drawn and keeps its height while words are typed, so its bottom does not jump', async page => {
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000); await page.keyboard.press('Escape');

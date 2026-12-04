@@ -11,6 +11,7 @@
    found(list, hit)    an outline [{ depth, name }] narrowed to the names hit(name) takes: for each line 'hit', 'path' (a tag
                        one of them sits under, kept so it is seen in its place) or '' (left out)
    holds(name, words)  whether a name holds every word typed (lower case): its letters, its words' first letters, or one slip
+   suggest(title, tags, named)  the tag a new page of that name most likely is, by the names of the pages that have tags; 0 for none
    counts(tags, pairs) tag id -> how many nodes hold it or a tag below it; pairs: [[tag id, node id]]
    filled(tags, pairs, byTag, held)  ident -> { on: [tag id], filled, of }: the tags that give each property (byTag: tag id ->
                        [ident]), the one with the most nodes first; of: the nodes of those tags (and of the tags below them), summed
@@ -144,7 +145,25 @@ function holds(name, words) {
     || (word.length >= 2 && parts.length >= 2 && firsts.startsWith(word))
     || (word.length >= 4 && parts.some(part => [-1, 0, 1].some(more => part.length >= word.length + more && slip(part.slice(0, word.length + more), word)))));
 }
-const api = { path, parent: parentOf, above, tree, under, folds, found, counts, filled, step, going, holds };
+/* The tag a new page most likely is, from its name alone, or 0 where nothing says. tags: id -> { title }; named: the pages that
+   have tags, [{ title, tags: [id] }]. A tag whose own name stands in the page's name counts most ("Hilton Hotel": Hotel); then
+   each word the name shares with pages of a tag, by how much that word is that tag's own (of the pages holding the word, the
+   share that have the tag: "Dr. Lee" beside two doctors named "Dr. …"). A word of one or two letters counts only where two
+   pages of the tag hold it. One tag must stand clear of the rest, or none is said. */
+function suggest(title, tags, named) {
+  const wordsOf = text => String(text || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean), mine = [...new Set(wordsOf(title))];
+  if (!mine.length) return 0;
+  const score = new Map(), add = (id, by) => score.set(id, (score.get(id) || 0) + by);
+  for (const [id, tag] of tags) { const name = wordsOf(tag.title); if (name.length && name.every(word => mine.includes(word))) add(id, 2); }
+  for (const word of mine) {
+    const holding = named.filter(page => wordsOf(page.title).includes(word)); if (!holding.length) continue;
+    const by = new Map(); for (const page of holding) for (const id of page.tags) by.set(id, (by.get(id) || 0) + 1);
+    for (const [id, count] of by) if (tags.has(id) && (word.length >= 3 || count >= 2)) add(id, count / holding.length);
+  }
+  const best = [...score].sort((a, b) => b[1] - a[1]);
+  return best.length && best[0][1] >= 1 && (best.length < 2 || best[0][1] > best[1][1]) ? best[0][0] : 0;
+}
+const api = { path, parent: parentOf, above, tree, under, folds, found, counts, filled, step, going, holds, suggest };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).tags = api;
 })(typeof window !== 'undefined' ? window : globalThis);

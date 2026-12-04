@@ -9,14 +9,15 @@
 const G = window.PluginDoor;
 let close = null;
 // The one list both asks open. take(tag) writes; done says what was written, failed what could not be.
-async function offer(box, head, skip, take, done, failed, fresh) {
+async function offer(box, head, skip, take, done, failed, fresh, likely = 0) {
   G.read.forget();
   const tags = new Map([...(await G.read.tags())].filter(([id]) => id !== skip));
   if (!tags.size || G.touch.writing() !== box) return;
   const line = (tag, depth, more) => ({ word: tag.title, depth, face: 'tag', tag, ...more,
     take: () => { G.recent.note(tag.title); return take(tag).then(() => G.say(done(tag))).catch(error => G.write.refused(failed(tag), error, 'Try again, or do it in Ontology.')); } });
   const byName = new Map([...tags.values()].map(tag => [tag.title, tag])), last = G.recent.list().map(name => byName.get(name)).filter(Boolean).slice(0, 5);
-  close = G.menu(box, [{ group: head }, ...(last.length ? [{ group: 'Recent' }, ...last.map(tag => line(tag, 0, { recent: true })), { gap: true }] : []), ...G.tags.tree(tags).map(({ tag, depth }) => line(tag, depth))], { quiet: true, narrow: true,
+  const guess = tags.get(likely);   // the tag its name suggests, first; never lit unasked, so Enter still writes on
+  close = G.menu(box, [{ group: head }, ...(guess ? [{ group: 'Suggested' }, line(guess, 0, { recent: true }), { gap: true }] : []), ...(last.filter(tag => tag !== guess).length ? [{ group: 'Recent' }, ...last.filter(tag => tag !== guess).map(tag => line(tag, 0, { recent: true })), { gap: true }] : []), ...G.tags.tree(tags).map(({ tag, depth }) => line(tag, depth))], { quiet: true, narrow: true,
     // words that name no tag make one; "tag/words" makes it under that tag (the menu hands the tag's line)
     ...(fresh ? { make: (words, under) => ({ word: under ? `New tag: ${words} under ${under.tag.title}` : `New tag: ${words}`, take: () => fresh(words, under?.tag).then(() => G.say(done({ title: words }))).catch(error => G.write.refused(error?.left ? failed({ title: words }) : `The tag “${words}” could not be made`, error, 'Try again, or do it in Ontology.')) }) } : {}) });   // letters typed narrow it (the owner, 2 December 2026); a space or a mark writes on
 }
@@ -37,6 +38,13 @@ async function newUnder(words, under) {
   const tag = await G.write.newTag(words);
   if (under) await G.write.placeTag(tag, under.uuid);
   return tag;
+}
+// The tag a page's name suggests, from the names of the pages that have tags (core/tags.js suggest); 0 for none.
+async function likelyTag(title) {
+  G.read.forget();   // the pages as they stand now: one tagged a moment ago counts, one deleted does not
+  const [tags, pairs, pages] = await Promise.all([G.read.tags(), G.read.tagPairs(), G.read.pageNames()]);
+  const by = new Map(); for (const [tag, node] of pairs) { if (!by.has(node)) by.set(node, []); by.get(node).push(tag); }
+  return G.tags.suggest(title, tags, pages.filter(page => by.has(page.id) && page.title !== title).map(page => ({ title: page.title, tags: by.get(page.id) })));
 }
 const fail = error => console.error('Logseq Plugin: what was just made could not be asked about', error);
 // One look at a time, in the order the changes came. A look never steps aside for a newer one, so what it found is never lost.
@@ -88,7 +96,8 @@ G.part({
       const pages = (await G.read.newPages(since - 1000)).filter(page => !asked.has(page.id));
       for (const page of pages) asked.add(page.id);   // each is asked about once, or not at all when several came at once
       if (!alive || pages.length !== 1 || G.touch.writing() !== box) return;
-      const made = pages[0];
+      const made = pages[0], likely = await likelyTag(made.title).catch(() => 0);
+      if (!alive || G.touch.writing() !== box) return;
       await offer(box, `${made.title} is a new page. What is it?`, 0, tag => G.write.tag(made.uuid, tag.uuid), tag => `${made.title} is tagged ${tag.title}`, tag => `${made.title} could not be tagged ${tag.title}`,
         // words that name no tag make one, at the top as Logseq's own "New tag" does, and the page is of it (the owner, 3 December 2026)
         async (words, under) => {
@@ -96,8 +105,20 @@ G.part({
           try { await G.write.tag(made.uuid, tag); } catch (error) { if (error && typeof error === 'object') error.left = `The tag “${words}” was made all the same.`; throw error; }
           // The tag just made stands at the top: it asks where it goes, as one made on "#" does, where that asking is on.
           if (!under && G.on('placing') && G.touch.writing() === box) turn(() => placeNew(box, tag));
-        });
+        }, likely);
     };
+    /* The pages with no tag yet, in one list: a page taken asks what it is (the list of tags, with a line to type in), and
+       once it has its tag the list of pages stands again without it. */
+    const untagged = async () => {
+      G.read.forget();
+      const [plain, known] = await Promise.all([G.read.newPages(0), G.read.pageNames()]), mine = new Set(known.map(page => page.id));
+      const pages = plain.filter(page => mine.has(page.id)).sort((a, b) => a.title.localeCompare(b.title)), doc = G.host();
+      if (!pages.length) return void G.say('Every page has a tag.');
+      const at = { from: doc.body, x: Math.max(8, doc.defaultView.innerWidth / 2 - 180), y: 96 };
+      G.menu(at, [{ group: `${pages.length} ${pages.length === 1 ? 'page has' : 'pages have'} no tag` }, ...pages.map(page => ({ word: page.title, icon: G.touch.icon('file', 14),
+        take: () => G.line.pickTags(at, page.uuid, true, () => untagged().catch(fail)).catch(fail) }))], { find: 'Find a page with no tag', height: 480 });
+    };
+    G.touch.command('lk-untagged', 'Untagged pages: say what each is', () => untagged().catch(fail));
     base.onStop(G.touch.changed(() => turn(look), true));
     base.onStop(() => { alive = false; close?.(false); });
   },

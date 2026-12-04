@@ -37,6 +37,13 @@ G.part({
       return true;
     };
     base.style('tagging', G.touch.TAGGING);
+    // Several bullets tagged at once: the bullets selected (or the one being written), one list of tags for them all.
+    G.touch.command('lk-tag-chosen', 'Tag the selected bullets…', () => {
+      const ids = G.touch.actingBlocks(), doc = G.host();
+      if (!ids.length) return void G.say('Select the bullets to tag first.');
+      const box = G.touch.bulletBox(ids[0]), at = box ? { from: doc.body, x: box.left, y: box.bottom + 4 } : { from: doc.body, x: Math.max(8, doc.defaultView.innerWidth / 2 - 180), y: 96 };
+      G.line.pickTags(at, ids, true).catch(error => console.error('Logseq Plugin: the tags could not be listed', error));
+    });
     base.onStop(G.touch.tagList(show));
     // Under "Tags" in a table, the tags as an outline in place of Logseq's flat list (26 November 2026).
     base.onStop(G.touch.tagCells((cell, uuid) => G.line.pickTags(cell, uuid, true).catch(error => console.error('Logseq Plugin: the tags could not be listed', error))));

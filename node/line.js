@@ -6,7 +6,7 @@
                                                         after them node.why: values of the node that a search matched
      G.line.act(event, row)                             what a press or a key on a line does; true when it took the event
      G.line.menu(at, row, more)                         the line's right-click menu (a table's row too, node/table.js)
-     G.line.pickTags(at, uuid, typing)                  the tags as an outline, the node's own ticked
+     G.line.pickTags(at, uuid, typing, after)           the tags as an outline, the node's own ticked; uuid may be several nodes'
    A row is the list's element for one node (data-uuid, data-page when the node is a page); the line stands in it. */
 (function () {
 const G = window.PluginDoor, W = G.words;
@@ -73,13 +73,26 @@ async function fresh(uuid, words) {
 // The person's tags as an outline, the node's own ticked: a press puts a tag on the node or takes it off.
 // typing: the list has a line to type in, and words no tag has make a new one, as Logseq's own list of tags does (a row's
 // Tags… and a table's Tags cell both type: the same list, started the same way, in every place).
-async function pickTags(at, uuid, typing = true) {
-  const node = await G.read.node(uuid), failed = error => G.write.refused('The tag could not be changed', error);
+// uuid may be several nodes' (an array): a tag all of them have is ticked, and a press takes it off them all; any other is put
+// on each that lacks it. after(): called once a tag was put on or made, where the caller has more to do (the next page to ask).
+async function pickTags(at, uuid, typing = true, after = null) {
+  const failed = error => G.write.refused('The tag could not be changed', error);
+  if (Array.isArray(uuid) && uuid.length === 1) [uuid] = uuid;
+  if (Array.isArray(uuid)) {
+    const nodes = (await Promise.all(uuid.map(one => G.read.node(one)))).filter(Boolean); if (!nodes.length) return;
+    const [tags, owns] = await Promise.all([G.read.tags(), Promise.all(nodes.map(node => G.read.tagsOf(node.id)))]), sets = owns.map(own => new Set(own));
+    const each = async work => { for (let i = 0; i < nodes.length; i++) await work(nodes[i].uuid, sets[i]); }, told = (text, tag) => () => G.say(`${text} ${nodes.length} nodes: ${tag}`);
+    G.menu(at, [...G.tags.tree(tags).map(({ tag, depth }) => { const all = sets.every(set => set.has(tag.id)); return { word: tag.title, depth, face: 'tag', on: all,
+      take: () => { if (!all) G.recent.note(tag.title); return each((one, set) => all ? G.write.untag(one, tag.uuid) : set.has(tag.id) ? null : G.write.tag(one, tag.uuid)).then(told(all ? 'Taken off' : 'Put on', tag.title)).then(() => all || after?.()).catch(failed); } }; })],
+    { find: `Set Tags of ${nodes.length} nodes`, make: words => ({ word: `New tag: ${words}`, take: () => G.write.newTag(words).then(made => each(one => G.write.tag(one, made))).then(told('Put on', words)).then(() => after?.()).catch(failed) }) });
+    return;
+  }
+  const node = await G.read.node(uuid);
   if (!node) return;
   const [tags, own] = await Promise.all([G.read.tags(), G.read.tagsOf(node.id)]), has = new Set(own);
   G.menu(at, [...G.tags.tree(tags).map(({ tag, depth }) => ({ word: tag.title, depth, face: 'tag', on: has.has(tag.id),
-    take: () => G.undo.after(uuid, has.has(tag.id) ? G.write.untag(uuid, tag.uuid) : G.write.tag(uuid, tag.uuid)).catch(failed) }))],
-  typing ? { find: 'Set Tags', make: words => ({ word: `New tag: ${words}`, take: () => G.undo.after(uuid, fresh(uuid, words)).catch(failed) }) } : {});
+    take: () => { if (!has.has(tag.id)) G.recent.note(tag.title); return G.undo.after(uuid, has.has(tag.id) ? G.write.untag(uuid, tag.uuid) : G.write.tag(uuid, tag.uuid)).then(() => has.has(tag.id) || after?.()).catch(failed); } }))],
+  typing ? { find: 'Set Tags', make: words => ({ word: `New tag: ${words}`, take: () => G.undo.after(uuid, fresh(uuid, words)).then(() => after?.()).catch(failed) }) } : {});
 }
 /* A property's value asked for and written on one node, as Pick nodes asks for it (G.pick.value): the value written gets the
    Undo arrow after the line's words, as a status or a tag does. before: the steps a new option's page took. */
