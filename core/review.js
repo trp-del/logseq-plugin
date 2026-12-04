@@ -118,7 +118,7 @@ function claudeRead(body) {
   return { text };
 }
 function ollama(model, rules, text) {
-  return { model: model || 'llama3.1', stream: false, format: SCHEMA, options: { temperature: 0 }, messages: [{ role: 'system', content: system(rules) }, { role: 'user', content: asks(text) }] };
+  return { model: model || 'qwen3.6:27b', stream: false, format: SCHEMA, options: { temperature: 0 }, messages: [{ role: 'system', content: system(rules) }, { role: 'user', content: asks(text) }] };
 }
 function ollamaRead(body, model) {
   let data = body;

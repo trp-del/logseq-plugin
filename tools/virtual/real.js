@@ -347,7 +347,7 @@ const CHECKS = [
       return ok || JSON.stringify({ before, seen: seen.length, url: seen[0]?.url, sys: sys.slice(0, 80), user: user.slice(0, 200), rows, moved, done, back, rules });
     } finally {
       server.close();
-      await frame().evaluate(() => logseq.updateSettings({ reviewOllamaUrl: 'http://localhost:11434', reviewOllamaModel: 'llama3.1' })).catch(() => {});
+      await frame().evaluate(() => logseq.updateSettings({ reviewOllamaUrl: 'http://localhost:11434', reviewOllamaModel: 'qwen3.6:27b' })).catch(() => {});
       for (const name of [a, b, 'Ontology rules']) await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), name);
       await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
     }

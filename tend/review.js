@@ -16,7 +16,7 @@ G.part({
   key: 'review', title: 'Ontology review', about: 'A model reads the structure of your tags and properties against the rules you wrote on the page “Ontology rules”, and lists what breaks them, each with a button that mends it. Only names and counts are sent, never your notes. Nothing is sent until you press Review.',
   settings: [
     { key: 'reviewWith', type: 'string', default: 'ollama', choices: [['ollama', 'Ollama, on this Mac'], ['claude', 'Claude']], title: 'Reviewed by', description: 'On this computer nothing leaves it. With Claude, the structure and your rules page are sent to Anthropic.' },
-    { key: 'reviewOllamaModel', type: 'string', default: 'llama3.1', title: 'Local model', description: 'The name of a model you have pulled in Ollama. A larger one follows your rules more closely.' },
+    { key: 'reviewOllamaModel', type: 'string', default: 'qwen3.6:27b', title: 'Local model', description: 'The name of a model you have pulled in Ollama. A larger one follows your rules more closely.' },
     { key: 'reviewOllamaUrl', type: 'string', default: 'http://localhost:11434', title: 'Ollama’s address', description: 'Where Ollama answers on this computer.' },
     { key: 'reviewClaudeKey', type: 'string', default: '', secret: true, title: 'Claude API key', description: 'From console.anthropic.com. Kept in this plugin’s settings on this computer and sent only to Anthropic.' },
     { key: 'reviewClaudeModel', type: 'string', default: 'claude-opus-5-5', title: 'Claude model', description: 'Which Claude reads it.' },
@@ -41,7 +41,7 @@ G.part({
     const fail = error => { console.error('Logseq Plugin: the ontology review', error); G.say(error?.plain ? error.message : `The review could not go on: ${error?.message || error}`, 'warning'); };
     const plain = words => Object.assign(new Error(words), { plain: true });
     const who = () => G.setting('reviewWith') === 'claude' ? 'claude' : 'ollama';
-    const whoSays = () => who() === 'claude' ? `Claude (${G.setting('reviewClaudeModel') || 'claude-opus-5-5'})` : `${G.setting('reviewOllamaModel') || 'llama3.1'}, on this computer`;
+    const whoSays = () => who() === 'claude' ? `Claude (${G.setting('reviewClaudeModel') || 'claude-opus-5-5'})` : `${G.setting('reviewOllamaModel') || 'qwen3.6:27b'}, on this computer`;
 
     // What is known of the graph for a review: read once for the words sent and for checking the answer against.
     const facts = async () => {
@@ -79,7 +79,7 @@ G.part({
         catch (error) { throw plain('Claude could not be reached. Is this computer online?'); }
         return R.claudeRead(body);
       }
-      const url = (String(G.setting('reviewOllamaUrl') || '').trim() || 'http://localhost:11434').replace(/\/+$/, ''), model = String(G.setting('reviewOllamaModel') || '').trim() || 'llama3.1';
+      const url = (String(G.setting('reviewOllamaUrl') || '').trim() || 'http://localhost:11434').replace(/\/+$/, ''), model = String(G.setting('reviewOllamaModel') || '').trim() || 'qwen3.6:27b';
       let body;
       try { body = await G.touch.send(url + '/api/chat', { headers: { 'content-type': 'application/json' }, data: R.ollama(model, rulesText, text) }); }
       catch (error) { throw plain(`Ollama did not answer at ${url}. Is it running?`); }
