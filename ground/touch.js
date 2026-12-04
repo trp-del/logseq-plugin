@@ -3034,6 +3034,11 @@ ${AREA} .ls-block .bottom-property-edit-icon${OUT} { display: none !important; }
    number, with nothing seen in the wider ones. Now every step is 32, and the button, faint until pointed at, stands 2 after its
    value and 10 before the next name: the line does not move as it comes, and nothing it holds is covered. */
 ${PILLS}${OUT} .bottom-properties-pills-strip { column-gap: 32px !important; }
+/* Logseq has the last property of the line take all the room left, so the button after its value stood at the row's far end:
+   out of sight past the bullet's edge, or on Logseq's own button for hidden properties where that is shown (the owner, 4 December
+   2026: the calendar button and the + of hidden properties overlap below the properties). The last property is as wide as
+   what it holds, as the others are, and still gives way where the line is short. */
+${PILLS}${OUT} .bottom-property-pill.bottom-property-pill-truncate { flex-grow: 0 !important; }
 ${PILLS}${OUT} .bottom-property-pill > .lk-edit { position: absolute; left: calc(100% + 2px); top: 50%; transform: translateY(-50%); margin: 0; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); opacity: 0; transition: opacity var(--lk-fade); cursor: pointer; }
 ${PILLS}${OUT} .bottom-property-pill > .lk-edit svg { width: 14px; height: 14px; }
 ${PILLS}${OUT} .bottom-property-pill:is(:hover, :focus-within) > .lk-edit, ${PILLS}${OUT} .bottom-property-pill > .lk-edit:is(:hover, :focus-visible) { opacity: 1; }
