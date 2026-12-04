@@ -371,6 +371,24 @@ const CHECKS = [
     for (const u of [made, thing]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
     return (String(kept).toLowerCase().includes(`visited [[${String(thing).toLowerCase()}]] today`) && own === name) || JSON.stringify({ kept, own, thing });
   }],
+  ['an empty property that takes a node, pressed in the bullet\'s own row, opens the plugin\'s list, where typing finds the node and Enter sets it', async (page, frame) => {
+    const stamp = Date.now().toString(36), words = 'Pick check ' + stamp;
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const made = await page.evaluate(async words => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return (await window.logseq.api.insert_block(u, words, { sibling: true })).uuid; }, words); await sleep(800);
+    await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const bill = [...(await G.read.tags()).values()].find(t => t.title === 'Bill payment'); await G.write.tag(uuid, bill.uuid); }, made); await sleep(2000);
+    // The row of a bullet with nothing filled takes no room, so the press is given to the value itself, as a press on it would be.
+    await page.mouse.move(300, 240); await sleep(900);
+    const pressed = await page.evaluate(uuid => { const key = [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] a.property-k`)].find(e => e.textContent.trim() === 'Charged by'); const v = key && [...key.closest('.bottom-property-pill').querySelectorAll('.jtrigger')].filter(e => !e.classList.contains('property-k')).pop(); if (!v) return false; const at = v.querySelector('.empty-text-btn') || v; at.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); at.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); at.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); return true; }, made);
+    if (!pressed) { await page.evaluate(u => window.logseq.api.remove_block(u), made); return 'the row of Charged by was not drawn'; }
+    for (let i = 0; i < 24 && !(await page.evaluate(() => !!document.querySelector('.lk-menu input'))); i++) await sleep(250);
+    const opened = await page.evaluate(() => ({ mine: document.querySelector('.lk-menu input')?.placeholder || '', theirs: [...document.querySelectorAll('input')].some(i => /^Set /.test(i.placeholder || '')) }));
+    await page.keyboard.type('stream', { delay: 40 }); await sleep(1200);
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.lk-menu .lk-item:not([hidden])')].map(row => row.innerText.replace(/\s+/g, ' ').trim()));
+    await page.keyboard.press('Enter'); await sleep(2500);
+    const held = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid); return ((await G.read.held([n.id])).get(n.id) || {})['Charged by'] || []; }, made);
+    await page.evaluate(u => window.logseq.api.remove_block(u), made);
+    return (/A node for Charged by/.test(opened.mine) && !opened.theirs && rows.length >= 1 && /^Streamly/.test(rows[0]) && held.join() === 'Streamly') || JSON.stringify({ opened, rows, held });
+  }],
   ['a tagged bullet left has its properties filled from its words, a linked name and a hidden property too; what was filled is said after it, and a × takes one back', async (page, frame, shots) => {
     const stamp = Date.now().toString(36), words = 'Fill check ' + stamp;
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);

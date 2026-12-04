@@ -2122,6 +2122,29 @@ function foldedSpots() {
    for [[ typed by hand (the owner, 4 December 2026). With another key (a shortcut of the person's own) it does nothing. */
 // How far Logseq's main view is scrolled, read (top left out) or set: a page of the plugin's drawn again where it stood.
 function scrolled(top) { const box = host().querySelector('#main-content-container'); if (!box) return 0; if (top != null) box.scrollTop = top; return box.scrollTop; }
+/* A press on the empty value of a property that takes a node, in a bullet's own rows of properties. Logseq's list for it
+   ("Set <property>") finds nothing once a letter is typed, a name it lists included (seen in 2.0.3, the plugin off as well; the
+   owner, 5 December 2026: "search to fill property does not work"), so the press is given to fn(uuid, name, at) in its place:
+   uuid the bullet's, name the property's as written, at the place pressed. fn answers false to leave the press to Logseq. */
+function emptyValue(base, fn) {
+  const found = event => {
+    const empty = event.target?.closest?.('.jtrigger')?.querySelector?.('.empty-text-btn') && event.target.closest('.jtrigger');
+    if (!empty || empty.classList.contains('property-k')) return null;
+    let row = empty.parentElement, key = null;
+    for (let i = 0; i < 5 && row && !row.classList.contains('ls-block'); i++, row = row.parentElement) { const keys = row.querySelectorAll('a.property-k'); if (keys.length === 1) { key = keys[0]; break; } if (keys.length > 1) break; }
+    const uuid = empty.closest('.ls-block[blockid]')?.getAttribute('blockid');
+    return key && uuid ? { uuid, name: key.textContent.trim(), at: empty } : null;
+  };
+  let mine = null;   // the press being taken, from its first event to its click
+  const on = event => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.type !== 'click') { const hit = found(event); mine = hit && fn(hit.uuid, hit.name, hit.at, true) !== false ? hit : null; }
+    if (!mine) return;
+    event.preventDefault(); event.stopPropagation();
+    if (event.type === 'click') { const hit = mine; mine = null; fn(hit.uuid, hit.name, hit.at, false); }
+  };
+  for (const type of ['pointerdown', 'mousedown', 'click']) base.listen(host(), type, on, true);
+}
 /* Whether this copy of the plugin has been let go (loaded again, or switched off): a listener it left on Logseq's page, for a
    box that was open at that moment, takes itself off at its next call and does nothing more. */
 const gone = () => !window.parent;
@@ -3426,5 +3449,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

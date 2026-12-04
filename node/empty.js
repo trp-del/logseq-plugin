@@ -27,6 +27,25 @@ function start(base) {
     if (left) G.undo.mark(uuid, left);
     G.write.refused('The value could not be written', error, before ? 'The new page was made all the same; the Undo arrow takes it away.' : '');
   })).catch(error => G.write.refused('The choices could not be read', error));
+  /* An empty property that takes a node, pressed in the bullet's own rows: the plugin's list of nodes opens in place of
+     Logseq's, whose search finds nothing (ground/touch.js emptyValue). Known by its name among the person's properties; a
+     name two properties share, or a property of another kind, is left to Logseq. */
+  /* The properties that take a node, by name: read at the start and again after each change to the graph. What was read last
+     stays in use until the new reading is in, so a press right after a change is still taken. */
+  let nodeProps = null, reading = false;
+  const warm = () => { if (reading) return; reading = true; G.read.schema().then(({ props }) => { const seen = new Map(); for (const prop of props.values()) seen.set(prop.title, seen.has(prop.title) ? null : prop); nodeProps = new Map([...seen].filter(([, prop]) => prop && prop.type === 'node')); }).catch(() => {}).finally(() => { reading = false; }); };
+  warm(); base.onStop(G.touch.changed(() => setTimeout(warm, 300)));
+  base.listen(doc, 'pointerover', () => { if (!nodeProps) warm(); }, true);
+  G.touch.emptyValue(base, (uuid, name, where, asking) => {
+    const prop = nodeProps?.get(name);
+    if (!prop) return false;
+    if (asking) return true;
+    G.pick.value(where, prop, (set, before = 0) => G.undo.after(uuid, set(uuid).then(made => made + before)).catch(error => {
+      const left = before + (Number(error?.steps) || 0);
+      if (left) G.undo.mark(uuid, left);
+      G.write.refused('The value could not be written', error, before ? 'The new page was made all the same; the Undo arrow takes it away.' : '');
+    })).catch(error => G.write.refused('The choices could not be read', error));
+  });
   const list = () => {
     const spot = at, named = new Set(spot.rows.map(one => one.name)), extra = (spot.extra || []).filter(prop => !named.has(prop.title));   // one already on the screen is offered once, by its row
     G.menu(button, [{ group: 'Empty here' }, ...spot.rows.map(one => ({ word: one.name, face: 'prop', take: () => setTimeout(() => { hide(); G.touch.fillEmpty(one.row); }, 0) })),
