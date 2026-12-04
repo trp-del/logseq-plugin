@@ -1495,3 +1495,7 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 ### Changed in 0.35.1
 
 **Ontology review.** The local model asked for by default is now `qwen3.6:27b` (about 17 GB, for a Mac with 32 GB of memory), in place of the older and weaker `llama3.1`. Get it once with `ollama pull qwen3.6:27b`. A name you typed yourself in Preferences stays.
+
+### Changed in 0.36.0
+
+**Ontology review taken out of the releases.** The review of your tags and properties by a model (0.35.0, 0.35.1) is no longer part of the plugin you install: it lives on its own branch, `ontology-review`, until it is ready. Everything else is as it was in 0.34.0. The page “Ontology rules”, if the review made one in your graph, stays as an ordinary page.

@@ -3,13 +3,13 @@
 window.PluginFiles = [
   'plugin.js',
   'core/meaning.js',   // reading by meaning (core/extract.js asks it), needing no other piece
-  'core/words.js', 'core/days.js', 'core/lists.js', 'core/tags.js', 'core/sentence.js', 'core/todo.js', 'core/sure.js', 'core/review.js', 'core/extract.js', 'core/search.js', 'core/move.js', 'core/update.js', 'core/view.js', 'core/reads.js', 'core/time.js', 'core/export.js', 'core/diagnose.js', 'core/markdown.js', 'core/paper.js', 'core/sheet.js', 'core/hidden.js', 'core/graphs.js', 'core/groups.js', 'core/through.js', 'core/copies.js', 'core/edn.js', 'core/imports.js',
+  'core/words.js', 'core/days.js', 'core/lists.js', 'core/tags.js', 'core/sentence.js', 'core/todo.js', 'core/sure.js', 'core/extract.js', 'core/search.js', 'core/move.js', 'core/update.js', 'core/view.js', 'core/reads.js', 'core/time.js', 'core/export.js', 'core/diagnose.js', 'core/markdown.js', 'core/paper.js', 'core/sheet.js', 'core/hidden.js', 'core/graphs.js', 'core/groups.js', 'core/through.js', 'core/copies.js', 'core/edn.js', 'core/imports.js',
   'ground/look.js', 'ground/read.js', 'ground/write.js', 'ground/backup.js', 'ground/outside.js', 'ground/touch.js', 'ground/found.js', 'ground/imports.js', 'ground/diagnose.js',
   'node/menu.js', 'node/undo.js', 'node/ask.js', 'node/line.js', 'node/node.js', 'node/view.js', 'node/followed.js', 'node/add.js', 'node/pick.js', 'node/time.js', 'node/table.js', 'node/empty.js',
   'page/relations.js', 'page/place.js', 'page/recycle.js', 'page/backups.js', 'page/imports.js',
   'arrive/search.js', 'arrive/todo.js',
   'write/sure.js', 'write/formalise.js', 'write/where.js', 'write/place.js', 'write/link.js',
-  'tend/move.js', 'tend/ontology.js', 'tend/review.js',
+  'tend/move.js', 'tend/ontology.js',
   'beside/calm.js', 'beside/dollar.js', 'beside/folded.js', 'beside/split.js', 'beside/glide.js', 'beside/update.js', 'beside/outside.js', 'beside/sheets.js', 'beside/export.js', 'beside/keys.js', 'beside/graphs.js', 'beside/headings.js', 'beside/propmenu.js', 'beside/hidden.js', 'beside/diagnose.js', 'beside/settings.js',
   'main.js',
 ];
