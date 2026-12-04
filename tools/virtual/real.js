@@ -112,6 +112,28 @@ const CHECKS = [
     const ok = opened && opened.h > 320 && narrowed && narrowed.shown > 0 && narrowed.shown < opened.shown && narrowed.lit && !/\]\]c/.test(words) && /Continuant/.test(tagged);
     return ok || JSON.stringify({ opened, narrowed, words, tagged });
   }],
+  ['in the list a new page asks "What is it?" in, words that name no tag make one, the page is of it, and it then asks where it goes', async page => {
+    const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), name = 'Okapi crossing ' + stamp, tag = 'Quagga ' + stamp;
+    const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    await page.evaluate(async plain => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, plain); }, plain); await sleep(1500);
+    await page.click(`text=${plain}`); await sleep(500); await page.keyboard.press('End');
+    await page.keyboard.type(` [[${name}`, { delay: 50 }); await sleep(1000); await page.keyboard.press('Enter'); await sleep(2500);
+    const menu = () => page.evaluate(() => { const m = document.querySelector('.lk-menu'); return m ? { head: m.querySelector('.lk-group:not([hidden])')?.innerText.trim() || '', typed: m.querySelector('.lk-menu-typed:not([hidden]) .lk-typed-words')?.innerText || '', lines: [...m.querySelectorAll('.lk-item')].filter(r => !r.hidden).map(r => r.innerText.trim()), lit: m.querySelector('.lk-item.lit')?.innerText.trim() || '' } : null; });
+    const opened = await menu();
+    await page.keyboard.type(tag, { delay: 40 }); await sleep(600); const offered = await menu();
+    const words = await page.evaluate(() => document.activeElement.value);
+    await page.keyboard.press('Enter'); await sleep(3500);
+    const isTag = await q(`[:find ?t :where [?c :block/title "${tag}"] [?c :block/tags ?k] [?k :db/ident ?t]]`), tagged = await q(`[:find ?t :where [?p :block/title "${name}"] [?p :block/tags ?c] [?c :block/title ?t]]`);
+    const asks = await menu();
+    await page.keyboard.press('ArrowDown'); await sleep(300); const under = (await menu())?.lit || ''; await page.keyboard.press('Enter'); await sleep(2500);
+    const parent = await q(`[:find ?pt :where [?c :block/title "${tag}"] [?c :logseq.property.class/extends ?p] [?p :block/title ?pt]]`);
+    await page.keyboard.press('Escape'); await sleep(300);
+    await page.evaluate(async ([n, t]) => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, 'A bullet with nothing under it'); await window.logseq.api.delete_page(n).catch(() => {}); await window.logseq.api.delete_page(t).catch(() => {}); }, [name, tag]);
+    const ok = opened && /What is it/.test(opened.head) && offered && offered.typed === tag && offered.lines.length === 1 && offered.lit === `New tag: ${tag}` && !words.includes(tag)
+      && /logseq\.class\/Tag/.test(isTag) && tagged.includes(tag) && asks && asks.head === `${tag} is a new tag. Put it under:` && !!under && parent.includes(under);
+    return ok || JSON.stringify({ opened: opened && opened.head, offered, words, isTag, tagged, asks: asks && asks.head, under, parent });
+  }],
   ['the quick Search shows once drawn and keeps its height while words are typed, so its bottom does not jump', async page => {
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000); await page.keyboard.press('Escape');
     await page.keyboard.press('Control+k');
