@@ -76,7 +76,7 @@ ${['pages', 'flashcards', 'graph', 'assets', 'ontology', 'todo'].map(kind => `[d
      menu, a tick box, a key told and the return sign after the word plain Enter takes; a small picture before a press's word where its job has one. What a change brings is green text; what it takes away is struck
      through in red; both read where they will happen, before the change is made. */
   PRESS: `
-.lk-btn, .lk-accent, .lk-del { appearance: none; border: 0; font: inherit; cursor: pointer; border-radius: var(--lk-corner-round); display: inline-flex; align-items: center; gap: .35em; padding: 4px 12px; margin: 0; line-height: 1.35; white-space: nowrap; color: var(--lk-text); }
+.lk-btn, .lk-accent, .lk-del { appearance: none; border: 0; font: inherit; font-size: var(--lk-line-size); cursor: pointer; border-radius: var(--lk-corner-round); display: inline-flex; align-items: center; gap: .35em; padding: 4px 12px; margin: 0; line-height: 1.35; white-space: nowrap; color: var(--lk-text); }
 .lk-btn { background: var(--lk-wash); }
 .lk-btn:hover, .lk-btn:focus-visible { background: color-mix(in srgb, currentColor 13%, transparent); outline: none; }
 .lk-btn.lk-low { background: none; padding: 4px 8px; }

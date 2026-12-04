@@ -24,7 +24,7 @@ G.part({
 .lk-todo-hint { flex: none; margin-left: 8px; color: var(--lk-off); font-size: var(--lk-small); white-space: nowrap; }
 .lk-todo-hint:empty { display: none; }
 /* On its own page the list keeps a reading width and stands in the middle. */
-.lk-page[data-page="lk-todo-page"] { max-width: var(--lk-list-page); margin-inline: auto; --lk-ground: var(--lk-page); }   /* the line on top, which stays in view, on the page's own ground: the rows scrolled under it showed through it */
+.lk-page[data-page="lk-todo-page"] { max-width: var(--lk-list-page); --lk-ground: var(--lk-page); }   /* the line on top, which stays in view, on the page's own ground: the rows scrolled under it showed through it */
 /* What is listed and how it is grouped: two quiet words at the end of the line on top, since they change every group. */
 .lk-todo-view { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; }
 .lk-todo-view > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }   /* where the two do not fit side by side (both sidebars open in a small window), the second goes under the first, inside the page (F222: By day ran 6 past the main page) */
