@@ -539,8 +539,12 @@ G.part({
            words are typed, so the bottom never jumps up and down under the line (the owner, 1 December 2026, in a recording). */
         el.style.minHeight = ''; el.style.opacity = '0';
         let wait = null;
-        const reveal = () => { clearTimeout(wait); el?.removeEventListener('lk-drawn', reveal, true); if (!el || el.dataset.on !== '1') return; el.style.opacity = ''; el.style.minHeight = el.offsetHeight + 'px'; };
-        el.addEventListener('lk-drawn', reveal, true); wait = setTimeout(reveal, 350);
+        /* Shown at the latest after 350 ms, but the height it keeps is the first list's, whenever that comes: where the list came
+           later than that (a busy moment), the box kept the height it had empty, and its bottom went down with the list and up
+           again at the first letters (seen once in the full run of 4 December 2026: 353 high, then 132 after two letters). */
+        const show = () => { clearTimeout(wait); if (el && el.dataset.on === '1') el.style.opacity = ''; };
+        const drawn = () => { el?.removeEventListener('lk-drawn', drawn, true); show(); if (el && el.dataset.on === '1') el.style.minHeight = el.offsetHeight + 'px'; };
+        el.addEventListener('lk-drawn', drawn, true); wait = setTimeout(show, 350);
         try { clear = draw(el, 'quick') || null; } catch (error) { console.error('Logseq Plugin: Search could not be drawn', error); }
       };
       return { open, close, isOpen, recall: () => (last && Date.now() - last.at < 120000 ? last.words : ''), off() { close(); doc.removeEventListener('mousedown', outside, true); el?.remove(); el = null; } };

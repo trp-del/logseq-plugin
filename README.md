@@ -1538,3 +1538,15 @@ One pass over how the plugin looks and reads, decided with the owner item by ite
 - **Preferences:** descriptions say what a switch does, without notes such as "On unless switched off (since 0.34.0)".
 - **Fixed, a row's day:** a property that holds a day and a time (such as "Date & Time") is read as a date. A list's **Date** offers it by name, and **Date or journal** uses it before the journal day; before, only a property of a day alone counted, so such rows showed the day they were written on. Two rows of one day stand in the order of their hours, the later first as the later day is; a row with a day alone comes after them. On the timeline too.
 - **Fixed, a long property name:** in an opened bullet a name wider than its column is cut with … instead of running over its value, and the column may be as wide as 220 on a wide page (150 before), so most long names stand whole.
+
+### Changed in 0.40.1
+
+The first pass of the polish, each point measured in Logseq 2.0.4 before and after.
+
+- **The button after the last property of a bullet's line** (the calendar after a day, the + after a node) stands right after its value. Logseq has the last property take all the room left on the line, so its button stood at the line's far end, past the bullet's edge or on whatever stands there.
+- **Todo begins on the edge every other page begins on.** It stood in the middle of the window, 120 further right than the Recycle list, Untagged pages and the others, so the title jumped between them.
+- **A grey button is one size on every page** (words of 14, 27 high). It took the size of the words round it: 30 high on the Recycle list, Deleted-page backups and Untagged pages, 27 elsewhere.
+- **What waits under the pointer comes in the short fade** the button after a value already had: the fold arrow of a row and of a heading, the + of a group, a row's tick, Ontology's ×, and the mark of empty properties. They came at once.
+- **The quick Search keeps its height, also at a busy moment.** Where its first list came later than 350 ms, the box kept the height it had empty, and its bottom went down with the list and up again at the first letters typed. The height it keeps is now the first list's, whenever that comes (found by the full run of checks, where it failed once).
+- **Speed, measured** while typing a sentence, moving the pointer down a page and going between pages: the plugin takes 4 to 15 of every 100 milliseconds the window is busy, the rest is Logseq's own. Its largest cost while typing, the pass that finds Logseq's "Show hidden properties" button, now reads only the areas that can hold one, and costs a third of what it did.
+- **Inside:** writing a value chosen from a list, with its way back, is one function (`G.undo.written`) where three places had it written out.
