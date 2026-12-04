@@ -2166,7 +2166,7 @@ function bulletSpots(uuids) {
   const own = (block, selector) => [...block.querySelectorAll(selector)].find(el => el.closest('.ls-block[blockid]') === block);
   return [...host().querySelectorAll('.ls-block[blockid]')].filter(block => want.has(block.getAttribute('blockid').toLowerCase())).map(block => {
     const words = own(block, '.block-title-wrap');
-    return words ? { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-pending'), put: el => words.append(el) } : null;
+    return words ? { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-pending'), note: own(block, '.lk-filled'), put: el => words.append(el) } : null;
   }).filter(Boolean);
 }
 // The bullets marked bare that are no longer folded (all of them, when the plugin stops) lose the mark.

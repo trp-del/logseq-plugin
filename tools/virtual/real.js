@@ -320,6 +320,29 @@ const CHECKS = [
     const ok = /\[\[\]?\]?$/.test(typed.trim()) && typed.includes('[[') && list && kept.toLowerCase().includes(`[[${String(made).toLowerCase()}]]`) && / paid \[\[/.test(kept) && / now$/.test(kept);
     return ok || JSON.stringify({ typed, list, kept, made, shown });
   }],
+  ['a tagged bullet left has its properties filled from its words, a linked name and a hidden property too; what was filled is said after it, and a × takes one back', async (page, frame, shots) => {
+    const stamp = Date.now().toString(36), words = 'Fill check ' + stamp;
+    await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const made = await page.evaluate(async words => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return (await window.logseq.api.insert_block(u, words, { sibling: true })).uuid; }, words); await sleep(800);
+    const memo = 'Memo ' + stamp; const facts = await frame().evaluate(async ([uuid, name]) => { const G = PluginDoor; G.read.forget(); const bill = [...(await G.read.tags()).values()].find(t => t.title === 'Bill payment'), before = (await G.read.reach(bill.id)).props;
+      const memo = await G.write.newProperty(name, 'default', false); await logseq.Editor.upsertBlockProperty(memo.uuid, 'logseq.property/hide?', true);
+      const id = (await G.read.node(memo.uuid)).id; await G.write.tagProperties(bill.uuid, [...before, id]); await G.write.tag(uuid, bill.uuid);
+      G.read.forget(); const now = [...(await G.read.schema()).props.values()].find(p => p.title === name);
+      return { hidden: !!now?.hidden, bill: bill.uuid, before, memo: memo.uuid }; }, [made, memo]); await sleep(1500);
+    await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(` paid $45.10 to Streamly, ${memo}: call them back`, { delay: 10 }); await page.keyboard.press('Escape'); await sleep(6000);
+    const held = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid); return (await G.read.held([n.id])).get(n.id) || {}; }, made);
+    const told = await page.evaluate(uuid => [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-filled .lk-fill`)].map(el => el.innerText.replace(/\s+/g, ' ').trim()), made);
+    if (shots) await page.screenshot({ path: path.join(shots, 'filled.png') });
+    await page.click(`.ls-block[blockid="${made}"] .lk-filled .lk-fill:has-text("Dollar Amount") [data-x]`); await sleep(2500);
+    const after = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid); return (await G.read.held([n.id])).get(n.id) || {}; }, made);
+    const toldAfter = await page.evaluate(uuid => [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-filled .lk-fill`)].length, made);
+    await page.evaluate(u => window.logseq.api.remove_block(u), made);
+    await frame().evaluate(async facts => { const G = PluginDoor; await G.write.tagProperties(facts.bill, facts.before); await logseq.Editor.removeBlock(facts.memo).catch(() => {}); G.read.forget(); }, facts); await sleep(800);
+    const ok = String(held['Dollar Amount']) === '45.1' && String(held['Charged by']) === 'Streamly' && facts.hidden && String(held[memo]) === 'call them back' && told.length === 3 && told.some(t => t.startsWith(`${memo} call them back`) && /hidden/.test(t))
+      && !after['Dollar Amount'] && String(after['Charged by']) === 'Streamly' && toldAfter === 2;
+    return ok || JSON.stringify({ facts, held, told, after, toldAfter });
+  }],
   ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages stand on a page of their own, where a suggested tag is one press and the line then leaves', async (page, frame, shots) => {
     const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), tag = 'Bongo ' + stamp;
     const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);

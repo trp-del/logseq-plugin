@@ -23,6 +23,15 @@ const DAYS30 = 30 * 86400000;
 async function proposals(uuid) {
   const facts = await G.read.formalising(uuid);
   if (!facts) return null;
+  /* A name the words link is read as that name (since 0.34.0): with "Names become links" a name written plainly is a link by
+     the time the bullet is read, and a node linked by hand says as much as one named. Only the nodes a property may take
+     (facts.names) are read so; the words as the graph keeps them stay in facts.kept, for the check before a write. */
+  facts.kept = facts.text;
+  const linked = [...new Set([...String(facts.text).matchAll(/\[\[([0-9a-f-]{36})\]\]/gi)].map(found => found[1].toLowerCase()))];
+  if (linked.length && facts.names.length) {
+    const ids = new Map((await Promise.all(linked.map(async one => [one, (await G.read.node(one))?.id]))).filter(([, id]) => id)), byId = new Map(facts.names.map(n => [n.id, n.name]));
+    facts.text = String(facts.text).replace(/\[\[([0-9a-f-]{36})\]\]/gi, (whole, one) => byId.get(ids.get(one.toLowerCase())) || whole);
+  }
   const today = G.days.number(new Date());
   let got = G.extract.extract({ ...facts, today });
   const named = got.find(v => v.how === 'name');
@@ -55,7 +64,7 @@ async function one(uuid, v) {
 }
 async function fill(uuid, facts, chosen) {
   if (!G.on('formaliseFill')) { G.say('Auto-fill: filling is off, so nothing was written. Switch on “Fill properties from the menu” in Preferences.', 'warning'); return 0; }
-  if ((await G.read.typed(uuid)) !== facts.text) { G.say('Auto-fill: the bullet’s words changed since they were read. Nothing was written; run it again.', 'warning'); return 0; }
+  if ((await G.read.typed(uuid)) !== (facts.kept ?? facts.text)) { G.say('Auto-fill: the bullet’s words changed since they were read. Nothing was written; run it again.', 'warning'); return 0; }
   let steps = 0, left = 0;
   const writes = (async () => { for (const v of chosen) { const made = await one(uuid, v); if (made) { steps += made; console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}) on bullet ${uuid}; it was empty`); } else left++; } return steps; })();
   try { await G.undo.after(uuid, writes); }
@@ -71,12 +80,16 @@ const CSS = `
 .lk-pend-name { font-family: var(--lk-prop-face); }
 .lk-pend-x { opacity: 0; transition: opacity var(--lk-fade-show); padding: 0 2px; }
 .lk-pend:is(:hover, :focus-visible) .lk-pend-x { opacity: 1; }
-.lk-filled { color: var(--lk-off); font-size: var(--lk-small); margin-left: 6px; transition: opacity 1.6s ease .4s; }
+.lk-filled { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 6px; color: var(--lk-off); font-size: var(--lk-small); line-height: 18px; user-select: none; transition: opacity 1.6s ease; }
+.lk-fill { display: inline-flex; align-items: center; gap: 4px; height: 20px; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--lk-hair); border-radius: var(--lk-corner); white-space: nowrap; }
+.lk-fill-hid { font-style: italic; opacity: .8; }
+.lk-fill .lk-pend-x { opacity: .55; cursor: pointer; }
+.lk-fill .lk-pend-x:hover { opacity: 1; color: var(--lk-quiet); }
 .lk-filled.lk-gone { opacity: 0; }`;
 G.part({
-  key: 'formalise', title: 'Auto-fill properties', about: 'Fills a bullet\'s empty properties from its plain words (an amount, a day, a name). The command lists them; filling as you leave a bullet is a setting of its own, off until switched on.',
+  key: 'formalise', title: 'Auto-fill properties', about: 'Fills a bullet\'s empty properties from its plain words (an amount, a day, a name). The command lists them; filling as you leave a bullet is a setting of its own.',
   settings: [
-    { key: 'formaliseAutoOn', type: 'boolean', default: false, title: 'Fill properties as I leave a bullet', description: 'Off unless switched on. As you leave a bullet you wrote in, what its words say plainly is written into its empty properties (Cmd-Z takes each back), and what is less sure waits after its words as a temporary suggestion: a press fills it, its × leaves it. Suggestions are kept on this Mac, not in the graph, for 30 days.' },
+    { key: 'formaliseAutoOn', type: 'boolean', default: true, title: 'Fill properties as I leave a bullet', description: 'On unless switched off (since 0.34.0). As you leave a bullet you wrote in, what its words say plainly is written into its empty properties (Cmd-Z takes each back), and what is less sure waits after its words as a temporary suggestion: a press fills it, its × leaves it. What was filled is said after the bullet for a quarter of a minute, a hidden property’s value too, each with a × that takes it back. Suggestions are kept on this Mac, not in the graph, for 30 days.' },
     { key: 'formaliseFillOn', type: 'boolean', default: false, title: 'Fill properties from the menu', description: 'Off unless switched on. With it on, a line of the Auto-fill menu fills that empty property of the bullet, and the last line fills them all.' }],
   start(base) {
     const written = G.touch.keptParts('lk.formalise-written', 2000), waiting = G.touch.keptParts('lk.formalise-pending', 500), left = G.touch.keptParts('lk.formalise-dismissed', 2000), filled = new Map(), busy = new Set(), taking = new Set(), drawn = new Set();   // drawn: bullets that show suggestions, so they are taken away once none wait
@@ -136,14 +149,33 @@ G.part({
           if (keysOn?.uuid === spot.uuid) { const all = el.querySelectorAll('[data-i]'); all[Math.min(keysOn.i, all.length - 1)]?.focus({ preventScroll: true }); keysOn = null; }
         }
         if (!items.length && keysOn?.uuid === spot.uuid) keysOn = null;
-        const n = filled.get(spot.uuid);
-        if (n && !spot.at?.parentElement?.querySelector(':scope > .lk-filled')) {
-          filled.delete(spot.uuid);
-          const note = G.host().createElement('span'); note.className = 'lk-filled'; note.textContent = `filled ${n}`;
-          spot.put(note); requestAnimationFrame(() => requestAnimationFrame(() => note.classList.add('lk-gone'))); setTimeout(() => note.remove(), 2400);
+        /* What was just filled, said after the bullet's words: each property with its value, so a value Logseq hides on the
+           bullet (a property hidden by default) is seen too (the owner, 4 December 2026: "I have not seen it occur once"). It
+           stays a quarter of a minute, drawn again where Logseq draws the bullet anew; a × takes that one value back. */
+        const told = filled.get(spot.uuid);
+        if (told && Date.now() > told.until) { filled.delete(spot.uuid); spot.note?.remove(); }
+        else if (told && !told.items.length) { filled.delete(spot.uuid); spot.note?.remove(); }
+        else if (told && spot.note?.dataset.key !== told.key) {
+          spot.note?.remove();
+          const note = G.host().createElement('span'); note.className = 'lk-filled'; note.dataset.key = told.key;
+          note.innerHTML = '<span>filled</span>' + told.items.map((v, i) => `<span class="lk-fill" title="${G.esc(`Filled from your words${v.hidden ? '. This property is hidden on the bullet' : ''}. × takes it back.`)}"><span class="lk-pend-name">${G.esc(v.title)}</span><span>${G.esc(v.shown)}</span>${v.hidden ? '<span class="lk-fill-hid">hidden</span>' : ''}<span class="lk-pend-x" data-x="${i}" role="button" aria-label="${G.esc(`Take ${v.title} back`)}">×</span></span>`).join('');
+          const stop = event => { event.preventDefault(); event.stopPropagation(); };
+          for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) note.addEventListener(type, stop, true);
+          note.addEventListener('click', event => { stop(event); const x = event.target.closest('[data-x]'); if (x) back(spot.uuid, told.items[Number(x.dataset.x)]); }, true);
+          if (Date.now() > told.until - 1600) note.classList.add('lk-gone');
+          spot.put(note);
         }
       }
     }
+    // One filled value taken back from its ×: the property is emptied, and it is not filled again from these words.
+    async function back(uuid, v) {
+      const told = filled.get(uuid); if (!told || !v) return;
+      told.items = told.items.filter(one => one !== v); told.key = JSON.stringify(told.items.map(one => one.ident)); draw();
+      try { await G.undo.after(uuid, Promise.resolve(G.write.clear(uuid, v.ident)).then(() => 1)); }
+      catch (error) { console.error('Logseq Plugin: formalise could not take a value back', error?.message); G.say(`Auto-fill: ${v.title} could not be taken back.`, 'warning'); }
+    }
+    const TOLD = 15000;
+    const tell = (uuid, items) => { filled.set(uuid, { items, key: JSON.stringify(items.map(one => one.ident)), until: Date.now() + TOLD }); setTimeout(draw, TOLD - 1500); setTimeout(draw, TOLD + 200); };
     base.onStop(G.touch.watch(draw));
     base.onStop(G.touch.left(async uuid => {
       if (!G.on('formaliseAuto') || busy.has(uuid)) return;
@@ -151,21 +183,28 @@ G.part({
       try {
         await new Promise(r => setTimeout(r, 500));   // Sure values first, from the links
         if ((await G.touch.writingIn()) === uuid) return;   // gone back in: read again when it is next left
-        const found = await proposals(uuid);
-        if (!found) { save(uuid, []); return; }
-        const { facts, got } = found;
-        if ((await G.read.typed(uuid)) !== facts.text || (await G.touch.writingIn()) === uuid) return;
+        // Read again where the words changed while they were read (a name made a link meanwhile, write/link.js): three times at most.
+        let found = null;
+        for (let tries = 0; tries < 3; tries++) {
+          found = await proposals(uuid);
+          if (!found) { save(uuid, []); return; }
+          if ((await G.touch.writingIn()) === uuid) return;
+          if ((await G.read.typed(uuid)) === found.facts.kept) break;
+          found = null; await new Promise(r => setTimeout(r, 700));
+        }
+        if (!found) return;
+        const { facts, got } = found, put = [];
         let n = 0;
         for (const v of got.filter(v => v.auto && !written.get(`${uuid}|${v.ident}`))) {
           const made = await G.undo.after(uuid, one(uuid, v));
-          if (made) { n++; written.set(`${uuid}|${v.ident}`, true); console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}) on leaving bullet ${uuid}; it was empty`); }
+          if (made) { n++; put.push({ ident: v.ident, title: v.title, shown: shown(v), hidden: !!prop(facts, v.ident).hidden }); written.set(`${uuid}|${v.ident}`, true); console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}) on leaving bullet ${uuid}; it was empty`); }
         }
         const done = new Set(got.filter(v => v.auto).map(v => v.ident));
         const wait = got.filter(v => !v.auto && !done.has(v.ident) && !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`))
           .map(({ ident, value, label, how, spelled, rests, title, kind }) => ({ ident, value, label, how, title, kind, ...(spelled ? { spelled } : {}), ...(rests ? { rests } : {}) }));
         const still = [];   // a property filled meanwhile (by a press, or by hand) waits no more
         for (const v of wait) if (!taking.has(`${uuid}|${v.ident}`) && !(await G.read.under(uuid, v.ident)).held.length) still.push(v);
-        if (n) filled.set(uuid, n);
+        if (n) tell(uuid, put);
         save(uuid, still);
       } catch (error) { console.error('Logseq Plugin: formalise could not read or fill the bullet just left', error?.message); }
       finally { busy.delete(uuid); }

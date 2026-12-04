@@ -1065,3 +1065,13 @@ test('naming: a page name in plain words becomes a link, carefully', () => {
   assert.strictEqual(Sure.naming(`see [[${u(2)}]] and Streamly, #Streamly, \`Streamly\`, https://x.com/Streamly`, names), null);   // linked already; a tag; code; an address
   assert.strictEqual(Sure.naming('paid Wells Fargo', names, page => page === u(1)), null);   // taken away before
 });
+
+test('extract: a property named with a colon takes the words after it', () => {
+  const X = require('../core/extract.js');
+  const props = [{ ident: 'i', title: 'Installment', type: 'default', range: [] }, { ident: 'n', title: 'Notes', type: 'default', range: [] }, { ident: 'a', title: 'Dollar Amount', type: 'number', range: [] }];
+  const got = X.extract({ text: 'Paid the plumber, installment: third of four, Notes: call them back Dollar Amount: 45.10', props, today: 20261204 });
+  const by = Object.fromEntries(got.map(v => [v.ident, v]));
+  assert.strictEqual(by.i.value, 'third of four'); assert.strictEqual(by.i.how, 'label'); assert.strictEqual(by.i.auto, true);
+  assert.strictEqual(by.n.value, 'call them back'); assert.strictEqual(by.a.value, 45.1);
+  assert.strictEqual(X.extract({ text: 'no installment here', props, today: 20261204 }).some(v => v.how === 'label'), false);
+});

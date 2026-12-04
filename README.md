@@ -1471,3 +1471,19 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   take away is not made again in that bullet. Setting: *Names become links* (on; it writes to your graph).
 - Fixed: Logseq's question with *Don't remind me again* (deleting a property from a node) has the tick box on a line of
   its own with room under it, where the plugin's styling had it against the first button.
+
+### Changed in 0.34.0
+
+- **Auto-fill fills as you leave a bullet, on unless switched off.** *Fill properties as I leave a bullet* was off until
+  switched on, so it was never seen (the owner, 4 December 2026). It works on a bullet that has one of your tags, into
+  that tag's empty properties.
+- **What was filled is said after the bullet**, each property with its value ("filled · Dollar Amount 45.10 · Charged by
+  Streamly"), for a quarter of a minute, where a faint "filled 3" faded in two seconds. A property set to *Hide by
+  default* is said too, marked *hidden*: its value is in the graph though Logseq does not show it on the bullet. The ×
+  on one takes that value back, and it is not filled again from those words.
+- **A linked name fills a property.** A node the words link (by `[[`, the hyper key, or *Names become links*) is read as
+  its name was: "paid Streamly" fills *Charged by* whether Streamly is plain or a link. Before, a link was left to
+  *Sure values*, which is off.
+- **`Property: value` fills that property**, for one that holds words or a number: "Notes: call them back". The value
+  runs to the next comma, semicolon, " - ", another property's name with a colon, or the line's end.
+- The bullet is read again where its words changed while it was read (a name made a link at that moment).

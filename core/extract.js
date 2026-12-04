@@ -17,7 +17,7 @@
                        in the words answers
        facts.described { props: ident -> words, values: value -> words }: descriptions, for reading by meaning
        facts.seen      ident -> { value: [words] }: the words of earlier bullets holding each value (newest first), for meaning
-     how: 'money' | 'date' | 'name' | 'cue' | 'choice' | 'id' | 'email' | 'meaning' | 'last'; level: 'likely', or 'last' for history.
+     how: 'label' | 'money' | 'date' | 'name' | 'cue' | 'choice' | 'id' | 'email' | 'meaning' | 'last'; level: 'likely', or 'last' for history.
      meaning (core/meaning.js): a page a narrowed range holds, or a set choice, read from words that do not name it ("electric
      bill" for Electricity), with rests: the words it rests on. Read after names and before history; never filled unasked.
      at/end: where in the text the value was read (none for history). sensitive: an identifier or address, never to be logged.
@@ -98,6 +98,21 @@ function identifier(text, prop) {
   const at = m.index + m[0].length - m[1].length;
   return { value: m[1], at, end: at + m[1].length, label: m[1], sensitive: true };
 }
+/* A property named with a colon and its value after it, "Installment: third of four" (since 0.34.0): the surest way to say
+   it, for a property that holds words or a number. The value runs to the next comma, semicolon, " - ", another "name:" or the
+   line's end; a number property takes it only where it is a number. */
+function labelled(text, prop, others) {
+  const title = String(prop.title || '').trim();
+  if (title.length < 2) return null;
+  const m = new RegExp('(?<![\\w:])' + title.split(/\s+/).map(esc).join('\\s+') + '\\s*:(?!:)[ \\t]*', 'i').exec(text);
+  if (!m) return null;
+  const at = m.index + m[0].length, next = others.map(one => String(one.title || '').trim()).filter(one => one.length > 1).map(one => one.split(/\s+/).map(esc).join('\\s+'));
+  const stop = new RegExp('[,;\\n]|\\s-\\s' + (next.length ? '|\\s(?:' + next.join('|') + ')\\s*:' : ''), 'i').exec(text.slice(at));
+  const value = text.slice(at, stop ? at + stop.index : text.length).trim().replace(/[.]$/, '');
+  if (!value || value.length > 80 || !value.trim()) return null;
+  if (prop.type === 'number') { const n = Number(value.replace(/[$,\s]/g, '')); if (!Number.isFinite(n) || !/\d/.test(value)) return null; return { value: n, at, end: at + value.length, label: String(n) }; }
+  return { value, at, end: at + value.length, label: value };
+}
 const EMAIL = /(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
 function names(text, list) {
   const out = [];
@@ -142,6 +157,8 @@ function extract(facts) {
     taken.add(prop.ident);
     out.push({ ident: prop.ident, value: got.value, label: got.label, how, at: got.at, end: got.end, level: how === 'last' ? 'last' : 'likely', auto: how !== 'last' && how !== 'meaning' && !got.spelled && !got.bare, ...(got.sensitive ? { sensitive: true } : {}), ...(got.spelled ? { spelled: got.spelled } : {}), ...(got.rests ? { rests: got.rests } : {}) });
   };
+  // What is said with the property's own name and a colon first: nothing is surer.
+  { const can = open.filter(p => (p.type === 'default' || p.type === 'number') && !choices.has(p.ident)); for (const prop of can) { const got = labelled(text, prop, props.filter(p => p !== prop)); if (got) give(prop, got, 'label'); } }
   // Identifiers and addresses first: their digits are no amount and no day.
   for (const prop of open.filter(p => p.type === 'default' && !choices.has(p.ident))) { const got = identifier(text, prop); if (got) give(prop, got, 'id'); }
   const email = EMAIL.exec(text);
