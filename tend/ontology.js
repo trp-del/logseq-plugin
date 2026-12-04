@@ -125,7 +125,7 @@ G.part({
 .lk-map > .lk-rel { order: 6; flex: 0 0 100%; min-width: 0; }
 .lk-ontology > .lk-onto-props { display: none; }
 .lk-map.lk-has-props[data-tab="tags"] > .lk-rel { flex: 1 1 0; align-self: flex-start; }
-.lk-map.lk-has-props[data-tab="tags"] > .lk-onto-props { display: block; order: 6; flex: 0 0 250px; min-width: 0; align-self: flex-start; position: sticky; top: 12px; margin-top: 22px; padding: 2px 0 10px 16px; border-left: 1px solid var(--lk-hair); font-size: var(--lk-line-size); max-height: calc(100vh - 120px); overflow-y: auto; }
+.lk-map.lk-has-props[data-tab="tags"] > .lk-onto-props { display: block; order: 6; flex: 0 0 300px; min-width: 0; align-self: flex-start; position: sticky; top: 12px; margin-top: 22px; padding: 2px 0 10px 16px; border-left: 1px solid var(--lk-hair); font-size: var(--lk-line-size); max-height: calc(100vh - 120px); overflow-y: auto; }
 .lk-op-head { display: flex; align-items: center; gap: 8px; padding: 2px 0 6px 0; }
 .lk-op-title.lk-op-row { flex: 1 1 auto; min-width: 0; width: auto; font-weight: 600; overflow-wrap: anywhere; }
 .lk-op-shut { flex: none; width: 22px; height: 22px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); font-size: 16px; line-height: 1; cursor: pointer; }
@@ -134,7 +134,15 @@ G.part({
 .lk-op-row { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 3px 8px 4px; border: 0; border-radius: var(--lk-corner); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .lk-op-row:hover, .lk-op-row:focus-visible { background: var(--lk-wash); outline: none; }
 .lk-op-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.lk-op-holds { flex: none; max-width: 45%; font-size: var(--lk-small); color: var(--lk-off); text-align: right; }
+.lk-op-holds { flex: none; max-width: 40%; font-size: var(--lk-small); color: var(--lk-off); text-align: right; }
+.lk-op-fill { flex: none; min-width: 44px; font-size: var(--lk-small); color: var(--lk-off); text-align: right; font-variant-numeric: tabular-nums; }
+.lk-op-line { display: flex; align-items: center; }
+.lk-op-line > .lk-op-row { flex: 1 1 auto; min-width: 0; width: auto; }
+.lk-op-off { flex: none; width: 20px; height: 22px; margin-left: 2px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); font-size: 15px; line-height: 1; cursor: pointer; opacity: 0; }
+.lk-op-line:hover > .lk-op-off, .lk-op-off:focus-visible { opacity: 1; }
+.lk-op-off:hover { background: var(--lk-wash); color: inherit; }
+.lk-op-add { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 2px; padding: 3px 8px 4px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); font: inherit; text-align: left; cursor: pointer; }
+.lk-op-add:hover, .lk-op-add:focus-visible { background: var(--lk-wash); color: inherit; outline: none; }
 .lk-op-none { padding: 3px 8px 4px; color: var(--lk-off); }
 .lk-map > .lk-rel { display: grid; grid-template-columns: repeat(2, minmax(232px, 340px)); justify-content: space-between; gap: 56px 44px; align-items: start; padding: 26px 26px 0 20px; container-type: normal; }   /* one left edge: the title, the line that adds and the top tags' dots (the owner's marked page, 26 Nov) */   /* the columns are counted as the areas are drawn */
 .lk-map > .lk-rel > .lk-list { container: lk-list / inline-size; min-width: 0; }
@@ -381,20 +389,44 @@ G.part({
         const id = wide ? ids.get(lit) : null, tag = id == null ? null : tagIndex.get(id), want = lit;
         if (held) return;
         if (!tag || propsShut === lit) return propsOff();
-        const [{ props, byTag }, choices] = await Promise.all([G.read.schema(), G.read.choices().catch(() => new Map())]);
+        const [{ props, byTag }, choices, pairs, holding] = await Promise.all([G.read.schema(), G.read.choices().catch(() => new Map()), G.read.tagPairs(), G.read.holding()]);
         if (want !== lit) return;
-        const seen = new Set(), line = prop => `<button type="button" class="lk-op-row" data-to="${G.esc(prop.uuid)}"><span class="lk-op-name">${G.esc(prop.title)}</span><span class="lk-op-holds">${G.esc(holdsWords({ type: prop.type, range: prop.range.filter(one => tagIndex.has(one)), choice: (choices.get(prop.ident) || []).length > 0 }))}</span></button>`;
+        // How filled each is on this tag: of the nodes that have the tag or one under it, how many hold something under it.
+        const below = G.tags.under(id, tagIndex), nodes = new Set(pairs.filter(([one]) => below.has(one)).map(([, node]) => node));
+        const fill = prop => { const has = new Set(holding.get(prop.ident) || []); let n = 0; for (const node of nodes) if (has.has(node)) n++; return nodes.size ? `${n} of ${nodes.size}` : ''; };
+        const seen = new Set(), line = own => prop => `<div class="lk-op-line"><button type="button" class="lk-op-row" data-to="${G.esc(prop.uuid)}"><span class="lk-op-name">${G.esc(prop.title)}</span><span class="lk-op-holds">${G.esc(holdsWords({ type: prop.type, range: prop.range.filter(one => tagIndex.has(one)), choice: (choices.get(prop.ident) || []).length > 0 }))}</span><span class="lk-op-fill" title="How many of the tag’s nodes hold it">${fill(prop)}</span></button>${own ? `<button type="button" class="lk-op-off" data-off="${G.esc(prop.uuid)}" data-title="${G.esc(prop.title)}" aria-label="Take ${G.esc(prop.title)} off ${G.esc(tag.title)}" title="Take off ${G.esc(tag.title)}">×</button>` : ''}</div>`;
         const parts = G.tags.path(id, tagIndex).map((one, i) => {
           const list = (byTag.get(one.id) || []).map(ident => props.get(ident)).filter(prop => prop && !prop.hidden && !seen.has(prop.ident) && seen.add(prop.ident));
-          return i ? (list.length ? `<div class="lk-op-group">From ${G.esc(one.title)}</div>${list.map(line).join('')}` : '') : `<div class="lk-op-group">Properties</div>${list.length ? list.map(line).join('') : '<div class="lk-op-none">None of its own</div>'}`;
+          return i ? (list.length ? `<div class="lk-op-group">From ${G.esc(one.title)}</div>${list.map(line(false)).join('')}` : '')
+            : `<div class="lk-op-group">Properties</div>${list.length ? list.map(line(true)).join('') : '<div class="lk-op-none">None of its own</div>'}<button type="button" class="lk-op-add">${G.touch.icon('plus', 14)}<span>Add property…</span></button>`;
         });
         propsEl.innerHTML = `<div class="lk-op-head"><button type="button" class="lk-op-title lk-op-row" data-to="${G.esc(tag.uuid)}" title="Open the tag’s page">${G.esc(tag.title)}</button><button type="button" class="lk-op-shut" aria-label="Put the properties away" title="Put away">×</button></div>${parts.join('')}`;
+        propsEl.dataset.tag = tag.uuid;
         holder.classList.add('lk-has-props');
       };
       const propsLater = () => propsOf().catch(error => console.error('Logseq Plugin: the tag’s properties could not be read', error));
       const onProps = event => {
         if (event.target.closest('.lk-op-shut')) { propsShut = lit; return propsOff(); }
+        const off = event.target.closest('.lk-op-off')?.dataset.off, add = event.target.closest('.lk-op-add');
+        if (off) return void give(propsEl.dataset.tag, off, false, event.target.closest('.lk-op-off').dataset.title);
+        if (add) return void addTo(add, propsEl.dataset.tag);
         const to = event.target.closest('.lk-op-row')?.dataset.to; if (to) G.touch.open(to, event.shiftKey);
+      };
+      // A property put on the tag or taken off it from that list: one write, with its Undo arrow and its line in History.
+      const give = (tagUuid, propUuid, on, title) => once_('The tag’s properties could not be changed', async () => {
+        const tag = tagIndex.get(ids.get(tagUuid)), prop = await G.read.node(propUuid);
+        if (!tag || !prop) return;
+        const now = await G.read.reach(tag.id), has = now.props.includes(prop.id);
+        if (has === on) return;
+        await G.undo.after(propUuid, G.write.tagProperties(tag.uuid, on ? [...now.props, prop.id] : now.props.filter(one => one !== prop.id)));
+        did(on ? [['', 'Put '], ['prop', title], ['', ' on '], ['tag', tag.title]] : [['', 'Took '], ['prop', title], ['', ' off '], ['tag', tag.title]], propUuid, { puts: [{ gives: tag.uuid, prop: prop.id, on }] });
+        G.read.forget(); propsLater();
+      });
+      const addTo = async (at, tagUuid) => {
+        const tag = tagIndex.get(ids.get(tagUuid)); if (!tag) return;
+        const { props, byTag } = await G.read.schema(), has = new Set(G.tags.path(tag.id, tagIndex).flatMap(one => byTag.get(one.id) || []));
+        const all = [...props.values()].filter(prop => !prop.hidden && !has.has(prop.ident)).sort((a, b) => a.title.localeCompare(b.title));
+        G.menu(at, all.map(prop => ({ word: prop.title, face: 'prop', take: () => give(tagUuid, prop.uuid, true, prop.title) })), { find: `Add a property to ${tag.title}` });
       };
       propsEl.addEventListener('click', onProps);
       const light = uuid => { if (uuid === lit) return; lit = uuid; propsShut = ''; lines(); propsLater(); };

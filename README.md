@@ -1416,3 +1416,10 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   Logseq draws the next one follows the scrolling; the fade put its listener on a second time in place of taking it
   off, so one more stayed at every move. After the plugin was loaded anew (an update), each scroll then threw
   "Cannot read properties of null (reading 'document')" in the console from the old ones.
+
+### Added in 0.28.0
+
+- **Ontology's list of a tag's properties can be worked in.** *Add property…* at the foot of the tag's own puts one of your
+  properties on the tag; the × at a line's end (shown under the pointer) takes it off. Each has its Undo arrow and its
+  line in History. Every line also says how filled it is on this tag ("5 of 7": of the nodes that have the tag or one
+  under it, how many hold something under it).

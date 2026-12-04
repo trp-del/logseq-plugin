@@ -214,10 +214,17 @@ const CHECKS = [
     await page.locator('.lk-ontology .lk-list[data-face="tag"] .lk-row .lk-words:text-is("Bill payment")').first().click(); await sleep(1500);   // a press on the name selects, and stays on the page
     const found = await page.evaluate(() => !!document.querySelector('.lk-ontology')); const shown = await read();
     if (shots) await page.screenshot({ path: path.join(shots, 'ontology-props.png') });
+    // a property put on the tag from the list, counted, and taken off again
+    const rowsNow = () => page.evaluate(() => [...document.querySelectorAll('.lk-onto-props .lk-op-line')].map(l => l.innerText.replace(/\s+/g, ' ').trim()));
+    const fills = (await rowsNow()).every(text => /\d+ of \d+/.test(text));
+    await page.click('.lk-op-add'); await sleep(1000); await page.keyboard.type('Auto-pay', { delay: 30 }); await sleep(400); await page.keyboard.press('Enter'); await sleep(3500);
+    const added = (await rowsNow()).some(text => text.startsWith('Auto-pay'));
+    await page.hover('.lk-op-line:has(.lk-op-name:text-is("Auto-pay"))'); await page.click('.lk-op-line:has(.lk-op-name:text-is("Auto-pay")) .lk-op-off'); await sleep(3500);
+    const taken = !(await rowsNow()).some(text => text.startsWith('Auto-pay'));
     await pick('Bills'); await sleep(1200); const other = await read();
     await page.click('.lk-op-shut'); await sleep(400); const shut = await page.evaluate(() => !!document.querySelector('.lk-ontology.lk-has-props'));
-    const ok = !before && found && shown && shown.title === 'Bill payment' && shown.right && shown.rows.includes('Dollar Amount') && shown.groups[0] === 'Properties' && other && other.title === 'Bills' && !other.rows.includes('Dollar Amount') && !shut;
-    return ok || JSON.stringify({ before, found, shown, other, shut });
+    const ok = !before && found && shown && shown.title === 'Bill payment' && shown.right && shown.rows.includes('Dollar Amount') && shown.groups[0] === 'Properties' && fills && added && taken && other && other.title === 'Bills' && !other.rows.includes('Dollar Amount') && !shut;
+    return ok || JSON.stringify({ before, found, shown, fills, added, taken, other, shut });
   }],
   ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages stand on a page of their own, where a suggested tag is one press and the line then leaves', async (page, frame, shots) => {
     const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), tag = 'Bongo ' + stamp;
