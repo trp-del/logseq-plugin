@@ -121,6 +121,10 @@ G.part({
 .lk-untagged-find:focus { border-color: var(--lk-line); }
 .lk-untagged-row { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 3px 0; border-top: 1px solid var(--lk-hair); }
 .lk-untagged-row[hidden] { display: none; }
+.lk-untagged-row[data-uuid] { padding-left: 6px; margin-left: -6px; border-radius: var(--lk-corner); outline: none; }
+.lk-untagged-row[data-uuid]:focus { background: var(--lk-wash); }
+.lk-untagged-keys { margin-top: -8px; }
+.lk-untagged-keys kbd { font: inherit; padding: 0 4px; border: 1px solid var(--lk-hair); border-radius: 4px; }
 .lk-untagged-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lk-untagged-name a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; color: inherit; text-decoration: none; }
 .lk-untagged-name a:hover { text-decoration: underline; }
@@ -138,15 +142,35 @@ G.part({
       const where = page => { const from = [...(told.get(page.id) || [])].filter(Boolean); return from.length ? `Mentioned in ${from[0]}${from.length > 1 ? ` and ${from.length - 1} more` : ''}` : 'Mentioned nowhere'; };
       const count = n => n ? `${n} ${n === 1 ? 'page has' : 'pages have'} no tag` : 'Every page has a tag';
       el.innerHTML = `<div class="lk-untagged"><div class="lk-untagged-top"><span class="lk-untagged-count">${count(pages.length)}</span>${pages.length ? `<input class="lk-untagged-find" type="text" placeholder="Find a page" aria-label="Find a page" spellcheck="false"><button type="button" class="lk-btn" data-do="many" disabled>Tag the ticked…</button>` : ''}</div>
-        ${pages.length ? `<div class="lk-untagged-note">A page gets its tag here and leaves the list. Tick several to give them one tag together.</div><div class="lk-untagged-row"><input type="checkbox" class="lk-tick" data-do="all" aria-label="Tick every page shown"><span class="lk-untagged-in">Tick all shown</span></div>` : '<div class="lk-untagged-none">Nothing to do here.</div>'}
-        ${pages.map(page => { const tag = tags.get(guess(page.title)); return `<div class="lk-untagged-row" data-uuid="${G.esc(page.uuid)}"><input type="checkbox" class="lk-tick" data-do="tick" aria-label="Tick ${G.esc(page.title)}"><span class="lk-untagged-name"><a data-do="open">${G.esc(page.title)}</a><span class="lk-untagged-in">${G.esc(where(page))}</span></span>${tag ? `<button type="button" class="lk-btn lk-untagged-guess" data-do="guess" data-tag="${G.esc(tag.uuid)}" title="Give it the tag its name suggests">${G.esc(tag.title)}</button>` : ''}<button type="button" class="lk-btn lk-low" data-do="tag">Tag…</button><button type="button" class="lk-btn lk-low lk-going-btn" data-do="delete" title="Send the page to Logseq’s Recycle">Delete</button></div>`; }).join('')}</div>`;
+        ${pages.length ? `<div class="lk-untagged-note">A page gets its tag here and leaves the list. Tick several to give them one tag together.</div><div class="lk-untagged-note lk-untagged-keys">Keys: <kbd>↑</kbd> <kbd>↓</kbd> move · <kbd>↩</kbd> tag · <kbd>S</kbd> take the suggested tag · <kbd>Space</kbd> tick · <kbd>⌫</kbd> delete · <kbd>O</kbd> open · <kbd>/</kbd> find</div><div class="lk-untagged-row"><input type="checkbox" class="lk-tick" data-do="all" aria-label="Tick every page shown"><span class="lk-untagged-in">Tick all shown</span></div>` : '<div class="lk-untagged-none">Nothing to do here.</div>'}
+        ${pages.map(page => { const tag = tags.get(guess(page.title)); return `<div class="lk-untagged-row" tabindex="0" data-uuid="${G.esc(page.uuid)}"><input type="checkbox" class="lk-tick" data-do="tick" aria-label="Tick ${G.esc(page.title)}"><span class="lk-untagged-name"><a data-do="open">${G.esc(page.title)}</a><span class="lk-untagged-in">${G.esc(where(page))}</span></span>${tag ? `<button type="button" class="lk-btn lk-untagged-guess" data-do="guess" data-tag="${G.esc(tag.uuid)}" title="Give it the tag its name suggests">${G.esc(tag.title)}</button>` : ''}<button type="button" class="lk-btn lk-low" data-do="tag">Tag…</button><button type="button" class="lk-btn lk-low lk-going-btn" data-do="delete" title="Send the page to Logseq’s Recycle">Delete</button></div>`; }).join('')}</div>`;
       const rows = () => [...el.querySelectorAll('.lk-untagged-row[data-uuid]')], shown = () => rows().filter(row => !row.hidden), ticked = () => shown().filter(row => row.querySelector('.lk-tick').checked);
+      let current = null;   // the row the keys are on: the next one takes its place when it leaves
       const many = el.querySelector('[data-do="many"]'), says = el.querySelector('.lk-untagged-count');
       const settle = () => { const n = ticked().length; if (many) { many.disabled = !n; many.textContent = n ? `Tag the ${n} ticked…` : 'Tag the ticked…'; } };
-      const gone = async row => { row.inert = true; await G.node.rollUp(row, 0).catch(() => {}); row.remove(); says.textContent = count(rows().length); settle(); if (!rows().length) drawUntagged(el); };
+      const gone = async row => { const all = shown(), at = all.indexOf(row), next = all[at + 1] || all[at - 1], had = row === current || row.contains(el.ownerDocument.activeElement); row.inert = true; if (had && next) { current = next; next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest' }); } await G.node.rollUp(row, 0).catch(() => {}); row.remove(); says.textContent = count(rows().length); settle(); if (!rows().length) drawUntagged(el); };
       const find = el.querySelector('.lk-untagged-find');
       if (find) find.oninput = () => { const want = find.value.toLowerCase().split(/\s+/).filter(Boolean); for (const row of rows()) row.hidden = !G.tags.holds(byUuid.get(row.dataset.uuid)?.title, want); settle(); };
       el.onchange = event => { const what = event.target.dataset?.do; if (what === 'all') for (const row of shown()) row.querySelector('.lk-tick').checked = event.target.checked; if (what === 'all' || what === 'tick') settle(); };
+      /* The keys, on a row (the owner, 4 December 2026): ↑ ↓ walk the rows shown, Enter opens the row's list of tags, S takes its
+         suggested tag, Space ticks it, Delete or Backspace sends the page to the Recycle, O opens it, / goes to the line that finds. */
+      el.onfocusin = event => { const row = event.target.closest?.('.lk-untagged-row[data-uuid]'); if (row) current = row; };
+      el.onkeydown = event => {
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        const doc = el.ownerDocument, typing = event.target === find, row = event.target.closest?.('.lk-untagged-row[data-uuid]'), all = shown();
+        const go = to => { if (!to) return; event.preventDefault(); to.focus({ preventScroll: true }); to.scrollIntoView({ block: 'nearest' }); };
+        if (typing) { if (event.key === 'ArrowDown' || event.key === 'Enter') go(all[0]); else if (event.key === 'Escape' && find.value) { find.value = ''; find.oninput(); } return; }
+        if (!row || event.target.matches('input:not(.lk-tick)')) return;
+        const press = what => { const at = row.querySelector(`[data-do="${what}"]`); if (at && !at.disabled) { event.preventDefault(); at.click(); } }, key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+        if (key === 'ArrowDown') go(all[all.indexOf(row) + 1]);
+        else if (key === 'ArrowUp') go(all[all.indexOf(row) - 1] || find);
+        else if (key === 'Enter' && event.target === row) { if (row.querySelector('.lk-tick').checked && ticked().length > 1) { event.preventDefault(); many.click(); } else press('tag'); }   // a ticked row among several: the one list for them all
+        else if (key === 's') press('guess');
+        else if (key === ' ' && event.target === row) { event.preventDefault(); const tick = row.querySelector('.lk-tick'); tick.checked = !tick.checked; settle(); }
+        else if (key === 'Delete' || key === 'Backspace') press('delete');
+        else if (key === 'o') press('open');
+        else if (key === '/' && find) go(find);
+      };
       el.onclick = event => {
         const press = event.target.closest('[data-do]'), what = press?.dataset.do, row = press?.closest('.lk-untagged-row[data-uuid]'), page = row && byUuid.get(row.dataset.uuid);
         if (what === 'open' && page) G.touch.open(page.uuid, event.shiftKey);

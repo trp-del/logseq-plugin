@@ -1430,3 +1430,11 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   (*Change tag*), as in the Set Tags list. And on Ontology's *New tag* line: `occurent/meeting` makes Meeting under
   Occurent; the parent is the tag of that name, or the one tag the words find. Where no tag or several are found it says
   so and the words stay to be put right.
+
+### Added in 0.30.0
+
+- **Untagged pages is worked with the keys.** On a row: ↑ ↓ walk the rows shown, Enter opens the row's list of tags (on a
+  ticked row among several, the one list for all the ticked), S takes the suggested tag, Space ticks, Delete or
+  Backspace sends the page to the Recycle, O opens it, / goes to the line that finds; from that line ↓ or Enter goes to
+  the first row. When a row leaves, the next one takes the keys, so a long list is cleared without the mouse. The keys
+  are said in a line under the count.

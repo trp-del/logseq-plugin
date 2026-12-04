@@ -249,6 +249,30 @@ const CHECKS = [
     const ok = line === `New tag: ${one} under Continuant` && first.includes('Continuant') && has.includes(one) && !has.includes('Occurent') && /parent\/name/.test(hint) && second.includes('Occurent') && kept.startsWith('no such tag');
     return ok || JSON.stringify({ line, first, has, hint, second, kept });
   }],
+  ['the untagged pages are worked with the keys: arrows walk, S takes the suggested tag, Enter opens the list of tags, and the next row takes the keys', async (page, frame, shots) => {
+    const stamp = Date.now().toString(36), tag = 'Dikdik ' + stamp, names = [`Aaa1 ${stamp} ${tag}`, `Aaa2 ${stamp} plain`, `Aaa3 ${stamp} other`];
+    const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);
+    const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
+    const tagUuid = await frame().evaluate(tag => window.PluginDoor.write.newTag(tag), tag);
+    const helper = await page.evaluate(async n => (await window.logseq.api.create_page(n, {}, { redirect: false }))?.uuid, `Tagged ${tag} ${stamp}`); await frame().evaluate(([u, t]) => window.PluginDoor.write.tag(u, t), [helper, tagUuid]);   // a page of that tag, so the name suggests it
+    for (const n of names) await page.evaluate(n => window.logseq.api.create_page(n, {}, { redirect: false }), n); await sleep(1500);
+    await frame().evaluate(() => window.PluginDoor.read.forget?.());
+    await run('lk-untagged'); await sleep(3500);
+    await page.fill('.lk-untagged-find', stamp); await sleep(400);
+    const on = () => page.evaluate(() => document.activeElement?.closest?.('.lk-untagged-row[data-uuid]')?.querySelector('a')?.innerText || document.activeElement?.className || '');
+    await page.press('.lk-untagged-find', 'ArrowDown'); const first = await on();
+    await page.keyboard.press('ArrowDown'); const second = await on(); await page.keyboard.press('ArrowUp'); const back = await on();
+    if (shots) await page.screenshot({ path: path.join(shots, 'untagged-keys.png') });
+    await page.keyboard.press('s'); await sleep(3500); const afterS = await on();
+    const got = await q(`[:find ?t :where [?p :block/title "${names[0]}"] [?p :block/tags ?c] [?c :block/title ?t]]`);
+    await page.keyboard.press('Enter'); await sleep(1500); const list = await page.evaluate(() => document.querySelector('.lk-menu .lk-menu-find')?.placeholder || '');
+    await page.keyboard.type(tag, { delay: 30 }); await sleep(400); await page.keyboard.press('Enter'); await sleep(3500); const afterTag = await on();
+    const got2 = await q(`[:find ?t :where [?p :block/title "${names[1]}"] [?p :block/tags ?c] [?c :block/title ?t]]`);
+    await page.keyboard.press(' '); const ticked = await page.evaluate(() => document.activeElement?.querySelector?.('.lk-tick')?.checked);
+    await page.evaluate(async names => { for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [...names, `Tagged ${tag} ${stamp}`, tag]);
+    const ok = first === names[0] && second === names[1] && back === names[0] && got.includes(tag) && afterS === names[1] && list === 'Set Tags' && got2.includes(tag) && afterTag === names[2] && ticked === true;
+    return ok || JSON.stringify({ first, second, back, afterS, got, list, got2, afterTag, ticked });
+  }],
   ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages stand on a page of their own, where a suggested tag is one press and the line then leaves', async (page, frame, shots) => {
     const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), tag = 'Bongo ' + stamp;
     const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);
