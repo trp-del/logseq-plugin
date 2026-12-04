@@ -371,10 +371,15 @@ G.part({
          its own first, then those each tag over it gives it, each with what it holds. A press on one goes to its page, Shift
          in the sidebar; the cross puts the list away until another tag is selected. */
       const propsEl = holder.querySelector(':scope > .lk-onto-props');
-      let propsShut = '';
+      // The list comes once the mouse lets go: a tag pressed to be dragged keeps the outline where it is until it is dropped.
+      let propsShut = '', held = false;
+      const onHold = () => { held = true; }, onLetGo = () => { if (!held) return; held = false; propsLater(); };
+      rel.addEventListener('mousedown', onHold, true);
+      for (const kind of ['mouseup', 'dragend']) doc.addEventListener(kind, onLetGo, true);
       const propsOff = () => { holder.classList.remove('lk-has-props'); propsEl.replaceChildren(); };
       const propsOf = async () => {
         const id = wide ? ids.get(lit) : null, tag = id == null ? null : tagIndex.get(id), want = lit;
+        if (held) return;
         if (!tag || propsShut === lit) return propsOff();
         const [{ props, byTag }, choices] = await Promise.all([G.read.schema(), G.read.choices().catch(() => new Map())]);
         if (want !== lit) return;
@@ -1041,7 +1046,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         side.addEventListener('click', open); values?.addEventListener('click', ask_); (holder.querySelector(':scope > .lk-add') || holder.firstElementChild).after(...(values ? [values, side] : [side]));
         offSide = () => { side.removeEventListener('click', open); values?.removeEventListener('click', ask_); side.remove(); values?.remove(); };
       }
-      return () => { footOff(); sized?.disconnect(); offSide?.(); offRemoved(); field?.removeEventListener('input', onFind); field?.parentElement.removeEventListener('keydown', onFindKey, true); offAdd(); list.off(); listeners.delete(past); };
+      return () => { for (const kind of ['mouseup', 'dragend']) doc.removeEventListener(kind, onLetGo, true); footOff(); sized?.disconnect(); offSide?.(); offRemoved(); field?.removeEventListener('input', onFind); field?.parentElement.removeEventListener('keydown', onFindKey, true); offAdd(); list.off(); listeners.delete(past); };
     };
     const section = G.touch.section('lk-ontology', 'Ontology', holder => draw(holder, false), TREE);
     const page = G.touch.page('lk-ontology', 'Ontology', holder => draw(holder, true));

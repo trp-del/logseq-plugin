@@ -1398,3 +1398,8 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   its name, or the arrow keys) and its properties stand in a list at the right of all the tags: its own first, then
   those each tag over it gives it ("From …"), each with what it holds. A press on a property goes to its page, Shift
   in the sidebar; the × puts the list away until another tag is selected.
+
+### Fixed in 0.26.1
+
+- **Ontology: a tag pressed to be dragged keeps the outline still.** In 0.26.0 the list of properties came at the press,
+  which moved the tags while one was being dragged. It now comes once the mouse lets go.

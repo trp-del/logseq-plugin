@@ -35,12 +35,13 @@ const CHECKS = [
     await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
     const parentOf = name => page.evaluate(async n => JSON.stringify((await window.logseq.api.datascript_query(`[:find ?pt :where [?t :block/title "${n}"] [?t :logseq.property.class/extends ?p] [?p :block/title ?pt]]`)).flat()), name);
     const line = name => page.locator(`.lk-row:has(> .lk-line .lk-words:text-is("${name}")) > .lk-line`).first();
+    const drag = async (from, to) => { await line(to).evaluate(el => el.scrollIntoView({ block: 'center' })); await sleep(300); await line(from).dragTo(line(to)); };   // the row dropped on is on the screen before the drag starts, as it is for a hand
     const before = await parentOf('Bank Account');
-    await line('Bank Account').dragTo(line('Person')); await sleep(3000);
+    await drag('Bank Account', 'Person'); await sleep(3000);
     const after = await parentOf('Bank Account');
-    await line('Entity').dragTo(line('Car')); await sleep(1500);   // a tag onto one under it: refused
+    await drag('Entity', 'Car'); await sleep(1500);   // a tag onto one under it: refused
     const entity = await parentOf('Entity');
-    await line('Bank Account').dragTo(line('Financial Instrument')); await sleep(3000);   // and back
+    await drag('Bank Account', 'Financial Instrument'); await sleep(3000);   // and back
     const back = await parentOf('Bank Account');
     return (before.includes('Financial Instrument') && after.includes('Person') && !after.includes('Financial') && entity.includes('Continuant') && back.includes('Financial Instrument')) || JSON.stringify({ before, after, entity, back });
   }],
