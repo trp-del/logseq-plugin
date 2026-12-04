@@ -1499,3 +1499,7 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 ### Changed in 0.36.0
 
 **Ontology review taken out of the releases.** The review of your tags and properties by a model (0.35.0, 0.35.1) is no longer part of the plugin you install: it lives on its own branch, `ontology-review`, until it is ready. Everything else is as it was in 0.34.0. The page “Ontology rules”, if the review made one in your graph, stays as an ordinary page.
+
+### Changed in 0.37.0
+
+**Switches in Preferences work at once.** A feature switched on or off no longer waits for Logseq to be started again: a moment after the switch the plugin loads itself again, and Preferences comes back on the group it showed, where it was scrolled. **Fixed: a page made under the name of a deleted page.** Logseq answered with the deleted page, still in its Recycle, so what was written on it could not be seen. The page is now brought back out of the Recycle with what it held, and a line says so. This held wherever the plugin makes a page by name (Search, a property’s value, a new node). **Fixed:** three boxes (the red question, Move values, the question over ticked rows) could each log one harmless error if the plugin was loaded again while they stood open.

@@ -224,7 +224,7 @@ async function askDelete(state, box, el, uuids) {
   el.querySelector('[data-do="delete-no"]').focus();
   // A press outside the question lets it go, as the red question's does (node/ask.js): the bar comes back, the picks stay.
   const doc = el.ownerDocument, outside = event => {
-    if (!el.isConnected || el.dataset.asking !== '1') { doc.removeEventListener('pointerdown', outside, true); return; }
+    if (G.touch.gone() || !el.isConnected || el.dataset.asking !== '1') { doc.removeEventListener('pointerdown', outside, true); return; }
     if (!el.contains(event.target)) { doc.removeEventListener('pointerdown', outside, true); delete el.dataset.asking; state.redraw(); }
   };
   doc.addEventListener('pointerdown', outside, true);

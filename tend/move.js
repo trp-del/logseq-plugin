@@ -205,7 +205,7 @@ ${!made.refused && state.into ? G.move.left(made).map(words => `<div class="lk-a
     close();
   };
   const onKey = event => {
-    if (!box.isConnected) { doc.removeEventListener('keydown', onKey, true); return; }
+    if (G.touch.gone() || !box.isConnected) { doc.removeEventListener('keydown', onKey, true); return; }
     if (!box.contains(event.target) || doc.querySelector('.lk-menu')) return;
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (state.naming) { state.naming = false; draw(); } else close(); }
     else if (event.key === 'Enter' && event.target.classList.contains('lk-ask-name')) { event.preventDefault(); event.stopPropagation(); const name = event.target.value.trim(); if (name) { const there = props.find(prop => prop.title.toLowerCase() === name.toLowerCase()); state.into = there ? { ident: there.ident, title: there.title } : { isNew: true, title: name }; state.naming = false; again(); } }

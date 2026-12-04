@@ -122,7 +122,13 @@ label.lk-set-row { cursor: pointer; }
 .lk-set-box > .lk-set-note { padding: 10px 12px; }
 @container (max-width: 34rem) { .lk-set-cols { flex-direction: column; gap: 14px; } .lk-set-side { position: static; width: 100%; flex-direction: row; flex-wrap: wrap; } .lk-set-side button { width: auto; } }
 @media (prefers-reduced-motion: reduce) { .lk-switch, .lk-switch::after { transition: none; } }`);
-    let changed = false, chosen = 0;
+    /* A feature switched on or off takes effect at once (it waited for the next start of Logseq): a moment after the last switch
+       the plugin loads itself again, as Update plugins does, and this page comes back on the group it showed, where it was scrolled. */
+    const seat = G.touch.kept('lk.prefs-seat', null), sat = seat.get(); seat.drop();
+    const fresh = sat && Date.now() - sat.at < 20000;
+    let chosen = fresh ? Number(sat.pane) || 0 : 0, slid = fresh ? Number(sat.top) || 0 : 0, later = 0;
+    const again = () => { clearTimeout(later); later = setTimeout(() => { seat.set({ pane: chosen, top: G.touch.scrolled(), at: Date.now() }); G.touch.plugins.again().catch(error => { console.error('Logseq Plugin: could not load itself again', error); G.say('The switch is kept; it takes effect the next time Logseq starts.', 'warning'); }); }, 900); };
+    base.onStop(() => clearTimeout(later));
     // A switch never set reads as its default.
     const on = (key, fallback) => { const value = G.setting(key); return typeof value === 'boolean' ? value : fallback; };
     // What a row says under its name: the description's first whole sentences, up to about a line and a half; "Off unless switched on." is left out (the switch shows it).
@@ -146,7 +152,7 @@ label.lk-set-row { cursor: pointer; }
       chosen = Math.max(0, Math.min(chosen, panes.length - 1));
       const pane = panes[chosen];
       el.innerHTML = `<div class="lk-set-mac"><div class="lk-set-cols"><nav class="lk-set-side" aria-label="Preferences">${panes.map((one, i) => `<button type="button" data-pane="${i}"${i === chosen ? ' aria-current="true"' : ''}><span aria-hidden="true">${G.touch.icon(one.icon, 15)}</span><span>${G.esc(one.name)}</span></button>`).join('')}</nav>
-<div class="lk-set-pane"><h2>${G.esc(pane.name)}</h2>${changed ? '<div class="lk-set-note">A feature switched on or off changes the next time the plugin is loaded (restart Logseq, or run Update plugins).</div>' : ''}${pane.html}</div></div></div>`;
+<div class="lk-set-pane"><h2>${G.esc(pane.name)}</h2>${pane.html}</div></div></div>`;
       el.onclick = async event => {
         const to = event.target.closest('[data-pane]');
         if (to) { chosen = Number(to.dataset.pane) || 0; draw(el); el.querySelector('[aria-current="true"]')?.focus(); return; }
@@ -158,11 +164,11 @@ label.lk-set-row { cursor: pointer; }
         const data = event.target.dataset || {};
         if (data.text) { await G.touch.keep({ [data.text]: event.target.value.trim() }); return; }   // words are kept as typed; the row is not drawn anew under the keys
         if (!data.key) return;
-        await G.touch.keep({ [data.key]: event.target.checked }); if (data.part) changed = true; draw(el);
+        await G.touch.keep({ [data.key]: event.target.checked }); if (data.part) again(); draw(el);
         el.querySelector(`[data-key="${data.key}"]`)?.focus();
       };
     };
-    const page = G.touch.page('lk-settings', 'Preferences', el => { draw(el); });
+    const page = G.touch.page('lk-settings', 'Preferences', el => { draw(el); if (slid) { const top = slid; slid = 0; setTimeout(() => G.touch.scrolled(top), 60); } });
     base.onStop(page.off);
     G.touch.command('lk-settings', 'Preferences', page.open, 'g ,');
   },

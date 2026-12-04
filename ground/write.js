@@ -293,6 +293,10 @@ G.write = {
     if (!title) throw no('a page needs a name');
     const fresh = await logseq.Editor.createPage(title, {}, { redirect: false }), made = fresh || await logseq.Editor.getPage(title);
     if (!made?.uuid) throw no(`Logseq did not make “${title}”`);
+    /* A page of this name that was deleted lies in Logseq's Recycle, and Logseq answers with that one: what was then written
+       on it went into the Recycle, out of sight. It is brought back, with what it held, and the person is told. */
+    const binned = await logseq.DB.datascriptQuery(`[:find ?b :where [?b :block/uuid #uuid "${String(made.uuid)}"] [?b :logseq.property/deleted-at]]`).catch(() => []);
+    if (binned?.length) { await logseq.Editor.restorePage(String(made.uuid)); G.say(`“${title}” was in the Recycle: it is brought back, with what it held.`); }
     if (tagged) {
       try { await logseq.Editor.addBlockTag(String(made.uuid), tagged); }
       catch (error) { if (fresh && error && typeof error === 'object') { error.steps = 1; error.left = `The page “${title}” was made all the same, without the tag.`; } throw error; }

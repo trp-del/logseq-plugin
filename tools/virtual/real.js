@@ -320,6 +320,31 @@ const CHECKS = [
     const ok = /\[\[\]?\]?$/.test(typed.trim()) && typed.includes('[[') && list && kept.toLowerCase().includes(`[[${String(made).toLowerCase()}]]`) && / paid \[\[/.test(kept) && / now$/.test(kept);
     return ok || JSON.stringify({ typed, list, kept, made, shown });
   }],
+  ['a page made under the name of a deleted page brings that page back out of the Recycle, with what it held, where it can be seen', async (page, frame) => {
+    const name = 'Binned page ' + Date.now().toString(36);
+    const live = () => frame().evaluate(async name => { const G = PluginDoor; G.read.forget(); const at = (await G.read.pageNames()).find(p => p.title === name); return at ? (await G.read.outline(at.uuid, true)).map(row => row.words).join('|') : null; }, name);
+    await frame().evaluate(async name => { const G = PluginDoor, uuid = await G.write.newPage(name); await G.write.addBullet(uuid, 'kept words', { page: true }); }, name); await sleep(800);
+    const first = await live();
+    await page.evaluate(n => window.logseq.api.delete_page(n), name); await sleep(1200);
+    const gone = await live();
+    const again = await frame().evaluate(name => PluginDoor.write.newPage(name), name); await sleep(1200);
+    const back = await live();
+    await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), name);
+    return (/kept words/.test(first) && gone === null && !!again && /kept words/.test(back)) || JSON.stringify({ first, gone, again, back });
+  }],
+  ['a feature switched off in Preferences stops at once, and switched on starts again, the page still on its group', async (page, frame) => {
+    const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
+    const started = async () => { for (let i = 0; i < 40; i++) { const got = await frame()?.evaluate(() => window.PluginDoor?.started?.length > 5 ? window.PluginDoor.started.some(p => p.key === 'dollar') : null).catch(() => null); if (got != null) return got; await sleep(250); } return null; };
+    await run('lk-settings'); await sleep(1500);
+    await page.getByText('Writing', { exact: true }).first().click(); await sleep(600);
+    const before = await started();
+    await page.click('.lk-switch[data-key="dollarOn"]'); await sleep(4500);
+    const off = await started(), pane = await page.evaluate(() => document.querySelector('.lk-set-pane h2')?.innerText || '');
+    await page.click('.lk-switch[data-key="dollarOn"]'); await sleep(4500);
+    const on = await started(), pane2 = await page.evaluate(() => document.querySelector('.lk-set-pane h2')?.innerText || '');
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
+    return (before === true && off === false && on === true && pane === 'Writing' && pane2 === 'Writing') || JSON.stringify({ before, off, on, pane, pane2 });
+  }],
   ['a tagged bullet left has its properties filled from its words, a linked name and a hidden property too; what was filled is said after it, and a × takes one back', async (page, frame, shots) => {
     const stamp = Date.now().toString(36), words = 'Fill check ' + stamp;
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);

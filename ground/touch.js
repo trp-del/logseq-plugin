@@ -1549,6 +1549,8 @@ const plugins = {
     for (const id of ids.filter(one => one !== own)) { try { await core.reload(id); } catch (error) { console.error(`Logseq Plugin: ${id} could not be reloaded`, error); } }
     if (ids.includes(own)) await core.reload(own);
   },
+  // The plugin loaded again by Logseq, as Update plugins does it: every part stops and the ones switched on start (Preferences, after a switch).
+  again() { return host().defaultView.LSPluginCore.reload(logseq.baseInfo.id); },
   keep(what) { kept(LOADED).set({ at: Date.now(), ...what }); },
   took() { const note = kept(LOADED), what = note.get(); note.drop(); return what && Date.now() - what.at < 60000 ? what : null; },
 };
@@ -2118,6 +2120,11 @@ function foldedSpots() {
 /* The hyper key (Cmd, Ctrl, Option and Shift as one key, as a Caps Lock set to be one sends them) pressed and let go alone,
    in a bullet being written: [[ is typed there, through the editor's own insert, so Logseq opens its list of pages as it does
    for [[ typed by hand (the owner, 4 December 2026). With another key (a shortcut of the person's own) it does nothing. */
+// How far Logseq's main view is scrolled, read (top left out) or set: a page of the plugin's drawn again where it stood.
+function scrolled(top) { const box = host().querySelector('#main-content-container'); if (!box) return 0; if (top != null) box.scrollTop = top; return box.scrollTop; }
+/* Whether this copy of the plugin has been let go (loaded again, or switched off): a listener it left on Logseq's page, for a
+   box that was open at that moment, takes itself off at its next call and does nothing more. */
+const gone = () => !window.parent;
 function hyperLink(base) {
   const MOD = /^(Meta|Control|Alt|AltGraph|Shift|OS|Hyper|Super|CapsLock)$/, all = event => event.metaKey && event.ctrlKey && event.altKey && event.shiftKey;
   let armed = 0;
@@ -3419,5 +3426,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptiesAt, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

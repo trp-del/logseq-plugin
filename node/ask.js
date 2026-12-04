@@ -38,7 +38,7 @@ function gone(row, { words, note = '', yes = 'Delete', take, calm = false }) {
   box.innerHTML = html({ words, note, yes, calm });
   const rolled = G.node.moved(row, () => row.appendChild(box));
   const close = (refocus = true) => { if (shut !== close) return; shut = null; G.node.goes(box); doc.removeEventListener('pointerdown', outside, true); if (refocus) row.querySelector(':scope > .lk-line')?.focus({ preventScroll: true }); };
-  const outside = event => { if (!box.contains(event.target)) close(false); };
+  const outside = event => { if (G.touch.gone()) return void doc.removeEventListener('pointerdown', outside, true); if (!box.contains(event.target)) close(false); };
   box.addEventListener('click', async event => {
     const does = event.target.closest('[data-do]')?.dataset.do;
     if (!does) return;
