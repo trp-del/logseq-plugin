@@ -343,12 +343,17 @@ function make(at, items, opts, parent) {
     // Whether the person has moved the light since the last letter, and whether Enter came before the notes had answered.
     let walked = false, looking = false, entered = false;
     const OWN = '.lk-item:not(.lk-item-make, .lk-item-found, .lk-found-line)';   // the list's own lines, which the words narrow
+    // In an outline of tags that makes tags, "parent/name" makes the tag under another (the owner, 4 December 2026): the words
+    // before the stroke find the tag it goes under (the one the arrows chose, where they chose one), those after name it.
+    let underRow = null, cutWas = -1;
     const narrow = () => {
-      const want = field.value.trim().toLowerCase().split(/\s+/).filter(Boolean); let exact = false;
+      const cut = opts.make && tree ? field.value.indexOf('/') : -1, typed = (cut < 0 ? field.value : field.value.slice(0, cut)).trim(), name = cut < 0 ? '' : field.value.slice(cut + 1).trim();
+      const was = menu.querySelector('.lk-item.lit:not([hidden])');
+      const want = typed.toLowerCase().split(/\s+/).filter(Boolean); let exact = false;
       for (const el of menu.querySelectorAll('.lk-group, .lk-gap')) el.hidden = want.length > 0;
       menu.classList.toggle('lk-narrowed', want.length > 0);   // a narrowed outline stands open: no fold arrows
       if (!want.length) { foldUp(); for (const row of outline) { row.classList.remove('lk-path'); G.node.hit(row.querySelector('.lk-item-word'), []); } }
-      if (want.length) for (const row of menu.querySelectorAll(OWN)) { const text = `${row.textContent} ${row.dataset.also || ''}`.toLowerCase(); row.hidden = tree ? !G.tags.holds(text, want) : !want.every(word => text.includes(word)); if (row.textContent.toLowerCase().trim() === field.value.trim().toLowerCase()) exact = true; }
+      if (want.length) for (const row of menu.querySelectorAll(OWN)) { const text = `${row.textContent} ${row.dataset.also || ''}`.toLowerCase(); row.hidden = tree ? !G.tags.holds(text, want) : !want.every(word => text.includes(word)); if (row.textContent.toLowerCase().trim() === typed.toLowerCase()) exact = true; }
       if (!tree) for (const row of menu.querySelectorAll(OWN)) G.node.hit(row.querySelector('.lk-item-word'), row.hidden ? [] : want);   // the letters that found it, marked as every list marks them
       if (want.length && tree) {   // each tag found under the tags it sits under, and the letters that found it
         const state = G.tags.found(outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: row })), row => !row.hidden);
@@ -361,12 +366,18 @@ function make(at, items, opts, parent) {
         for (const row of order) list.insertBefore(row, end);
         if (!want.length) for (const el of rest) list.insertBefore(el, first[rest.at.get(el)] || extra);
       }
-      made = opts.make && field.value.trim() && !exact ? opts.make(field.value.trim()) : null;
-      extra.hidden = !made; if (made) extra.innerHTML = `<span class="lk-item-icon">${G.touch.icon('plus', 14)}</span><span>${G.esc(made.word)}</span>`;
+      if (cut >= 0) {
+        const hits = outline.filter(row => !row.hidden && !row.classList.contains('lk-path')), keeps = cutWas < 0 ? was : underRow;
+        underRow = hits.find(row => row.textContent.toLowerCase().trim() === typed.toLowerCase()) || (hits.includes(keeps) ? keeps : null) || (want.length ? hits[0] || null : null);
+      } else underRow = null;
+      cutWas = cut;
+      made = cut >= 0 ? (name && (underRow || !want.length) ? opts.make(name, underRow ? items[Number(underRow.dataset.i)] : null) : null)
+        : opts.make && typed && !exact ? opts.make(typed) : null;
+      extra.hidden = !made; if (made) extra.innerHTML = `<span class="lk-item-icon">${G.touch.icon('plus', 14)}</span><span>${G.esc(made.word)}</span>${made.note ? `<span class="lk-item-value lk-make-note">${G.esc(made.note)}</span>` : ''}`;
       if (hint) hint.hidden = !field.value.trim();
       walked = entered = false;
       if (opts.search) find(field.value.trim());   // first: it marks the lines found for the letters before as old
-      lightIn(0);
+      lightIn(cut >= 0 ? Math.max(0, seen().indexOf(made ? extra : underRow)) : 0);
     };
     // What the words find elsewhere comes under the lines as soon as it is read. One question at a time: it is asked at the first
     // letter, and again, for the words as they then are, when the answer is back. Each answer is shown, also one the typing has
@@ -506,6 +517,7 @@ G.menu.CSS = `
 .lk-menu .lk-item-alt .lk-item-icon { color: var(--lk-text); }
 .lk-menu .lk-item-alt:is(:focus, .lit) { background: var(--lk-lit); }
 .lk-menu .lk-item-alt .lk-item-value { margin-left: auto; }
+.lk-menu .lk-make-note { margin-left: auto; padding-left: 12px; opacity: .6; font-size: 12px; white-space: nowrap; }
 .lk-menu-find { display: block; flex: none; width: auto; box-sizing: border-box; margin: 5px 5px 4px; padding: 4px 9px; border: 0; border-bottom: 1px solid var(--lk-hair); outline: 0; background: none; color: inherit; font: inherit; font-size: var(--lk-line-size); box-shadow: none; border-radius: 0; }
 /* A menu of tags as an outline: its lines as Ontology's (the owner, 27 November 2026: "the tag selector should copy the width of
    highligh selector, remove the small header so it can move closer to edge of left edge and be wider overall if necessary"):

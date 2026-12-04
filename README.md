@@ -1379,3 +1379,10 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   (Cmd-K, Cmd-Shift-P). Cmd-K opens the quick Search, which lists the commands too; Cmd-Shift-P is Logseq's own again.
 - **Logseq's ··· menu** has the plugin's places whatever else is switched on or off: Search, Search in the sidebar,
   Ontology, **Untagged pages**, Todo, Preferences, each where its own feature is on.
+
+### Added in 0.25.0
+
+- **A new tag under another tag, from the Set Tags list** (the one "Tag…" and "Tag the N ticked…" open on Untagged pages,
+  and the one in tables and on lines): type `parent/name`. The words before the stroke find the tag it goes under, or
+  walk to that tag with the arrows and type `/`; the words after name the new tag. The line reads "New tag: name under
+  parent", and Enter makes it there and puts it on the page. A plain "New tag: name" line says the form exists.

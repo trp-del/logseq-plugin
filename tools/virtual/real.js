@@ -180,6 +180,31 @@ const CHECKS = [
       && again && again.recent[0] === long && again.groups.includes('Recent') && !again.lit && onHash && onHash.recent[0] === long;
     return ok || JSON.stringify({ two, long, firsts, slipped, byFirsts, bySlip, again, onHash });
   }],
+  ['on the untagged pages, "parent/name" typed in a page\'s Tag… list makes the tag under the parent and puts it on the page', async (page, frame, shots) => {
+    const stamp = Date.now().toString(36), parent = 'Zebu ' + stamp, child = 'Calf ' + stamp, name = 'Heifer page ' + stamp;
+    const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);
+    const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
+    await frame().evaluate(parent => window.PluginDoor.write.newTag(parent), parent);
+    await page.evaluate(name => window.logseq.api.create_page(name, {}, { redirect: false }), name); await sleep(1500);
+    await frame().evaluate(() => window.PluginDoor.read.forget?.());
+    await run('lk-untagged'); await sleep(3500);
+    await page.fill('.lk-untagged-find', name); await sleep(400);
+    await page.click('.lk-untagged-row[data-uuid]:not([hidden]) [data-do="tag"]'); await sleep(1500);
+    const lit = () => page.evaluate(() => document.querySelector('.lk-menu .lk-item.lit:not([hidden])')?.innerText.trim().replace(/\s+/g, ' ') || '');
+    await page.keyboard.type('new', { delay: 30 }); await sleep(300); const told = await page.evaluate(() => document.querySelector('.lk-menu .lk-item-make:not([hidden])')?.innerText.trim().replace(/\s+/g, ' ') || '');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
+    await page.keyboard.type(parent.toLowerCase() + '/', { delay: 30 }); await sleep(300); const under = await lit();
+    await page.keyboard.type(child, { delay: 30 }); await sleep(300); const makes = await lit();
+    if (shots) await page.screenshot({ path: path.join(shots, 'untagged-under.png') });
+    await page.keyboard.press('Enter'); await sleep(3500);
+    const sits = await q(`[:find ?t :where [?c :block/title "${child}"] [?c :logseq.property.class/extends ?p] [?p :block/title ?t]]`);
+    const tagged = await q(`[:find ?t :where [?p :block/title "${name}"] [?p :block/tags ?c] [?c :block/title ?t]]`);
+    const left = await page.evaluate(name => [...document.querySelectorAll('.lk-untagged-row[data-uuid]')].some(r => r.querySelector('a')?.innerText === name), name);
+    await page.keyboard.press('Escape'); await sleep(300);
+    await page.evaluate(async names => { for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [name, child, parent]);
+    const ok = /parent\/name/.test(told) && under === parent && makes === `New tag: ${child} under ${parent}` && sits.includes(parent) && tagged.includes(child) && !left;
+    return ok || JSON.stringify({ told, under, makes, sits, tagged, left });
+  }],
   ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages stand on a page of their own, where a suggested tag is one press and the line then leaves', async (page, frame, shots) => {
     const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), tag = 'Bongo ' + stamp;
     const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);
