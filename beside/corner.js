@@ -63,7 +63,7 @@ G.part({
       const at = { x: 0, y: 0, from: was && was !== doc.body ? was : doc.body };
       const mine = G.touch.commands(), have = new Map(mine.map(one => [one.name, one])), items = [], used = new Set(['lk-corner']);
       const add = (name, word, value = '') => { if (have.has(name) && !used.has(name)) { used.add(name); items.push({ word, value: have.get(name).key || value, also: have.get(name).label, take: run(name) }); } };   // found by its command's name too
-      add('lk-search', 'Search'); add('lk-search-side', 'Search in the sidebar'); add('lk-todo-side', 'Todo'); add('lk-ontology', 'Ontology'); add('lk-ontology-side', 'Ontology in the sidebar');
+      add('lk-search', 'Search'); add('lk-search-side', 'Search in the sidebar'); add('lk-todo-side', 'Todo'); add('lk-ontology', 'Ontology'); add('lk-ontology-side', 'Ontology in the sidebar'); add('lk-untagged', 'Untagged pages');   // beside Ontology, by a short name (the owner, 4 December 2026)
       items.push({ word: 'New page…', take: () => G.menu(at, [], { find: 'The new page’s name', enter: make, dock: true }) });
       add('lk-recycle', 'Recycle'); add('lk-update-plugins', 'Update plugins'); add('lk-settings', 'Preferences');
       for (const one of mine) if (one.name !== 'lk-todo') add(one.name, one.label);   // Todo stands once, in the sidebar, where it opens; found by "Todo in the sidebar" too
