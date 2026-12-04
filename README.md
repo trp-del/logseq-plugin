@@ -1403,3 +1403,9 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 
 - **Ontology: a tag pressed to be dragged keeps the outline still.** In 0.26.0 the list of properties came at the press,
   which moved the tags while one was being dragged. It now comes once the mouse lets go.
+
+### Changed in 0.27.0
+
+- **Ontology page: a press on a tag's name shows its properties** at the right, where before it went to the tag's page.
+  The tag's page is a press on its name at the head of that list, Enter, or the press with Shift (in the sidebar), Cmd
+  or Ctrl held. In the sidebar's Ontology and for properties a press on a name goes to the page, as before.

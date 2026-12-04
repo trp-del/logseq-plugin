@@ -1,7 +1,7 @@
 /* TENDING: Ontology. Your tags as an outline, each under the tag it sits under, and your properties in a table, on a page of
    their own and in a section of the right sidebar. A tag and a property are nodes like any other, so each row is the one line
    (node/line.js). Nothing opens under a row (the owner, 25 November 2026: "don't show the whole tag page in ontology under a
-   tag nor property page"): a press on a name goes to its page, Shift in the sidebar, Enter too, where a property's kind and
+   tag nor property page"): a press on a name goes to its page (on the page a tag's name selects it instead, since 0.27.0, and shows its properties at the right), Shift in the sidebar, Enter too, where a property's kind and
    what it takes are set with Logseq's own controls; a press beside the name, or the arrow keys, selects the row, which shows
    a tag's lines.
    Three tabs, as before the rebuild (the owner, 26 November 2026, "As before" and then "yes" to the old row of actions, tick
@@ -126,8 +126,8 @@ G.part({
 .lk-ontology > .lk-onto-props { display: none; }
 .lk-map.lk-has-props[data-tab="tags"] > .lk-rel { flex: 1 1 0; align-self: flex-start; }
 .lk-map.lk-has-props[data-tab="tags"] > .lk-onto-props { display: block; order: 6; flex: 0 0 250px; min-width: 0; align-self: flex-start; position: sticky; top: 12px; margin-top: 22px; padding: 2px 0 10px 16px; border-left: 1px solid var(--lk-hair); font-size: var(--lk-line-size); max-height: calc(100vh - 120px); overflow-y: auto; }
-.lk-op-head { display: flex; align-items: center; gap: 8px; padding: 2px 0 6px 8px; }
-.lk-op-title { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.lk-op-head { display: flex; align-items: center; gap: 8px; padding: 2px 0 6px 0; }
+.lk-op-title.lk-op-row { flex: 1 1 auto; min-width: 0; width: auto; font-weight: 600; overflow-wrap: anywhere; }
 .lk-op-shut { flex: none; width: 22px; height: 22px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); font-size: 16px; line-height: 1; cursor: pointer; }
 .lk-op-shut:hover { background: var(--lk-wash); color: inherit; }
 .lk-op-group { padding: 8px 8px 2px; font-size: var(--lk-small); color: var(--lk-off); user-select: none; }
@@ -388,7 +388,7 @@ G.part({
           const list = (byTag.get(one.id) || []).map(ident => props.get(ident)).filter(prop => prop && !prop.hidden && !seen.has(prop.ident) && seen.add(prop.ident));
           return i ? (list.length ? `<div class="lk-op-group">From ${G.esc(one.title)}</div>${list.map(line).join('')}` : '') : `<div class="lk-op-group">Properties</div>${list.length ? list.map(line).join('') : '<div class="lk-op-none">None of its own</div>'}`;
         });
-        propsEl.innerHTML = `<div class="lk-op-head"><span class="lk-op-title">${G.esc(tag.title)}</span><button type="button" class="lk-op-shut" aria-label="Put the properties away" title="Put away">×</button></div>${parts.join('')}`;
+        propsEl.innerHTML = `<div class="lk-op-head"><button type="button" class="lk-op-title lk-op-row" data-to="${G.esc(tag.uuid)}" title="Open the tag’s page">${G.esc(tag.title)}</button><button type="button" class="lk-op-shut" aria-label="Put the properties away" title="Put away">×</button></div>${parts.join('')}`;
         holder.classList.add('lk-has-props');
       };
       const propsLater = () => propsOf().catch(error => console.error('Logseq Plugin: the tag’s properties could not be read', error));
@@ -504,7 +504,10 @@ G.part({
       const opts = { few: 2000,
         ticks: { on: () => holder.dataset.tab !== 'history', has: uuid => pickedNow().has(uuid), flip(uuid, row, on) { if (on) pickedNow().add(uuid); else pickedNow().delete(uuid); bar(); } },
         press(row, event) {
-          if (event.target.closest('.lk-words')) G.touch.open(row.dataset.uuid, event.shiftKey);
+          // On the page a press on a tag's name selects it, which shows its properties at the right (the owner, 4 December
+          // 2026); its page is a press on its name over that list, Enter, or the press with Shift, Cmd or Ctrl held.
+          const shows = wide && isTag(row) && !(event.shiftKey || event.metaKey || event.ctrlKey);
+          if (event.target.closest('.lk-words') && !shows) G.touch.open(row.dataset.uuid, event.shiftKey);
           else row.querySelector(':scope > .lk-line')?.focus({ preventScroll: true });
           return true;
         },

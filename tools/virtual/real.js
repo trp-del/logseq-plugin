@@ -206,12 +206,13 @@ const CHECKS = [
     const ok = /parent\/name/.test(told) && under === parent && makes === `New tag: ${child} under ${parent}` && sits.includes(parent) && tagged.includes(child) && !left;
     return ok || JSON.stringify({ told, under, makes, sits, tagged, left });
   }],
-  ['on the Ontology page a tag selected has its properties at the right of the outline; the cross puts them away', async (page, frame, shots) => {
+  ['on the Ontology page a tag whose name is pressed has its properties at the right of the outline; the cross puts them away', async (page, frame, shots) => {
     await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
     const before = await page.evaluate(() => !!document.querySelector('.lk-ontology.lk-has-props'));
     const pick = name => page.evaluate(name => { const row = [...document.querySelectorAll('.lk-ontology .lk-list[data-face="tag"] .lk-row')].find(r => r.querySelector('.lk-words')?.innerText.trim() === name); row?.querySelector('.lk-line')?.focus(); return !!row; }, name);
     const read = () => page.evaluate(() => { const el = document.querySelector('.lk-ontology.lk-has-props > .lk-onto-props'); if (!el) return null; const rel = document.querySelector('.lk-ontology > .lk-rel').getBoundingClientRect(), at = el.getBoundingClientRect(); return { title: el.querySelector('.lk-op-title').innerText, groups: [...el.querySelectorAll('.lk-op-group')].map(g => g.innerText), rows: [...el.querySelectorAll('.lk-op-name')].map(r => r.innerText), right: at.left >= rel.right - 1 && Math.abs(at.top - rel.top) < 60, wide: at.width }; });
-    const found = await pick('Bill payment'); await sleep(1200); const shown = await read();
+    await page.locator('.lk-ontology .lk-list[data-face="tag"] .lk-row .lk-words:text-is("Bill payment")').first().click(); await sleep(1500);   // a press on the name selects, and stays on the page
+    const found = await page.evaluate(() => !!document.querySelector('.lk-ontology')); const shown = await read();
     if (shots) await page.screenshot({ path: path.join(shots, 'ontology-props.png') });
     await pick('Bills'); await sleep(1200); const other = await read();
     await page.click('.lk-op-shut'); await sleep(400); const shut = await page.evaluate(() => !!document.querySelector('.lk-ontology.lk-has-props'));
