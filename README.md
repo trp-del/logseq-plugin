@@ -574,7 +574,8 @@ written (the question for a new tag or page) only the arrow folds: the keys stay
 ### An empty property (`node/empty.js`)
 
 A bullet's empty properties stay out of its line of properties, and a node opened in a row shows none. While the pointer is
-on such a node, a faint mark stands after its words: the P that means property, and how many are empty ("P 3"; a + is kept
+near the end of such a node's words (on their line, from the last word to a little past their end) and has stayed a moment,
+a faint mark fades in after them, and fades out as the pointer leaves that place: the P that means property, and how many are empty ("P 3"; a + is kept
 for making something new). A press lists the empty
 ones under "Empty here"; the one chosen appears in its place with Logseq's own list, calendar or box open. Left empty, it
 goes again. The list also holds, after those, the properties its tags give it that Logseq hides while empty (a property set
@@ -1550,3 +1551,10 @@ The first pass of the polish, each point measured in Logseq 2.0.4 before and aft
 - **The quick Search keeps its height, also at a busy moment.** Where its first list came later than 350 ms, the box kept the height it had empty, and its bottom went down with the list and up again at the first letters typed. The height it keeps is now the first list's, whenever that comes (found by the full run of checks, where it failed once).
 - **Speed, measured** while typing a sentence, moving the pointer down a page and going between pages: the plugin takes 4 to 15 of every 100 milliseconds the window is busy, the rest is Logseq's own. Its largest cost while typing, the pass that finds Logseq's "Show hidden properties" button, now reads only the areas that can hold one, and costs a third of what it did.
 - **Inside:** writing a value chosen from a list, with its way back, is one function (`G.undo.written`) where three places had it written out.
+
+### Changed in 0.40.2
+
+From the owner's recording of 4 December 2026: "the appearance of the buttons is too jarring and happens when cursor is far away".
+
+- **The mark of empty properties ("P 1")** comes only as the pointer comes near where it stands: on the line of the bullet's last words, from their last word to a little past their end, and after staying there a moment. It came at once wherever the pointer was on the bullet: on its arrow at the far left, on its first words, on its line of properties underneath. It fades in and out (over a quarter of a second) where it came and went at once.
+- **The button after a value** (the calendar after a day, the + after a node, the chevron after a choice) comes as the pointer comes onto the value it stands after, or onto its own place, after a moment and in the same fade. It came as the pointer came onto the property's name, which may be far from it.

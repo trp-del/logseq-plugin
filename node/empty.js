@@ -1,18 +1,31 @@
 /* NODE: the mark of empty properties under the pointer. A node's empty properties are kept out of sight; while the pointer is
-   on a node that has some, a faint mark stands after its last property: the P that means property everywhere, and how many are
+   near the end of the words of a node that has some, a faint mark stands after them: the P that means property everywhere, and how many are
    empty (the owner, 4 December 2026: "do P number"; a + is kept for making something new). A press lists them, and the one chosen is filled with Logseq's own list, calendar
    or box. At rest, and while keys are typed, there is nothing, and the + takes no room (the owner, 26 November 2026, building
    it from the drawing of three ways).
      G.empty.start(base)   stands it, whichever parts run; G.empty.CSS its one rule */
 (function () {
 const G = window.PluginDoor;
-const CSS = `.lk-plus.lk-empty-plus { position: fixed; z-index: 9; margin: 0; width: auto; padding: 0 4px 0 2px; gap: 1px; font: inherit; font-size: var(--lk-small); line-height: 20px; font-variant-numeric: tabular-nums; }
-@starting-style { .lk-plus.lk-empty-plus { opacity: 0; } }   /* it comes in the short fade, as the presses that wait under the pointer do */
+const CSS = `.lk-plus.lk-empty-plus { position: fixed; z-index: 9; margin: 0; width: auto; padding: 0 4px 0 2px; gap: 1px; font: inherit; font-size: var(--lk-small); line-height: 20px; font-variant-numeric: tabular-nums; transition: opacity var(--lk-fade-show), background-color var(--lk-fade); }
+.lk-plus.lk-empty-plus.lk-gone { opacity: 0; pointer-events: none; }
+@starting-style { .lk-plus.lk-empty-plus { opacity: 0; } }   /* it comes and goes in the fade the eye can follow */
 .lk-empty-p { flex: none; width: 14px; height: 14px; background: currentColor; -webkit-mask: var(--lk-kind-property) center / contain no-repeat; mask: var(--lk-kind-property) center / contain no-repeat; }`;
 function start(base) {
   const doc = G.host();
-  let button = null, at = null, last = null, under = null;   // under: the element the pointer was on, and where it stood, when the + came
-  const hide = () => { button?.remove(); button = at = last = under = null; };
+  let button = null, at = null, last = null, under = null;   // under: the element the pointer was on, and where it stood, when the mark came
+  /* The mark comes only as the pointer comes near where it stands: on the line of the bullet's last words, from their last
+     word to a little past their end, and stayed there a moment; then it fades in, and fades out as the pointer leaves that
+     place (the owner's recording, 4 December 2026: "the appearance of the buttons is too jarring and happens when cursor is far
+     away"; it came at once wherever the pointer was on the bullet, on its arrow or on its properties too).
+       cand   where the mark of the node under the pointer would stand, known as the pointer comes onto an element
+       dwell  the wait before it shows; going: the wait while it fades, after which it is taken off the page */
+  const BEFORE = 72, AFTER = 96, LINE = 15, DWELL = 140, FADE = 320;
+  let cand = null, px = -1, py = -1, dwell = 0, going = 0;
+  const view = doc.defaultView;
+  const off = () => { view.clearTimeout(dwell); view.clearTimeout(going); dwell = going = 0; button?.remove(); button = at = under = null; };
+  const hide = () => { off(); last = cand = null; };   // at once: a scroll, a key, a press, the pointer gone from the window
+  const fade = () => { view.clearTimeout(dwell); dwell = 0; if (!button || going) return; button.classList.add('lk-gone'); going = view.setTimeout(() => { going = 0; button?.remove(); button = at = under = null; }, FADE); };
+  const close = () => !!cand && Math.abs(py - (cand.y + 11)) <= LINE && px >= cand.x - BEFORE && px <= cand.x + AFTER;
   /* The properties Logseq hides while empty (Hide empty value) have no row on the screen to fill: they are read from the graph,
      once for each node until the graph changes, and offered after the others; one chosen asks for its value as Pick nodes does
      (G.pick.value), and once written Logseq shows it (the owner, 29 November 2026: "can the plus allow properties that are hidden
@@ -21,7 +34,7 @@ function start(base) {
   const unseen = uuid => {
     if (quiet.has(uuid)) return quiet.get(uuid) || [];
     quiet.set(uuid, null);
-    Promise.all([G.read.hiddenEmpties(uuid), G.read.taskEmpties(uuid)]).then(([given, own]) => [...given, ...own]).then(props => { quiet.set(uuid, props); if (at?.uuid === uuid) { at = { ...at, extra: props }; tell(); } else if (last?.isConnected && !button) consider(last); }, () => quiet.set(uuid, []));
+    Promise.all([G.read.hiddenEmpties(uuid), G.read.taskEmpties(uuid)]).then(([given, own]) => [...given, ...own]).then(props => { quiet.set(uuid, props); if (at?.uuid === uuid) { at = { ...at, extra: props }; tell(); } else if (last?.isConnected && (!button || going)) consider(last); }, () => quiet.set(uuid, []));
     return [];
   };
   base.onStop(G.touch.changed(() => quiet.clear()));
@@ -55,6 +68,7 @@ function start(base) {
   };
   const show = spot => {
     at = spot;
+    view.clearTimeout(going); going = 0; button?.classList.remove('lk-gone');
     if (!button) {
       button = doc.createElement('button'); button.type = 'button'; button.className = 'lk-plus lk-empty-plus';
       button.innerHTML = '<span class="lk-empty-p" aria-hidden="true"></span><span class="lk-empty-n"></span>';
@@ -67,13 +81,19 @@ function start(base) {
   const menuOpen = () => !!doc.querySelector('.lk-menu');
   const consider = target => {
     const near = G.touch.busy() ? null : G.touch.emptiesAt(target, true), extra = near ? unseen(near.uuid) : [];
-    const spot = near && (near.rows.length || extra.length) ? { ...near, extra } : null;
-    if (spot) { show(spot); under = { el: target, top: target.getBoundingClientRect().top }; } else hide();
-    last = target;
+    cand = near && (near.rows.length || extra.length) ? { ...near, extra, el: target, top: target.getBoundingClientRect().top } : null;
+    last = target; weigh();
+  };
+  // Near its place and stayed a moment: it comes. Away from it: it goes.
+  const weigh = () => {
+    if (!close()) { view.clearTimeout(dwell); dwell = 0; fade(); return; }
+    if (button && !going && at && at.uuid === cand.uuid && at.x === cand.x && at.y === cand.y) return;
+    if (!dwell) dwell = view.setTimeout(() => { dwell = 0; if (close()) { show(cand); under = { el: cand.el, top: cand.top }; } }, DWELL);
   };
   base.listen(doc, ['pointermove'], event => {
-    if (event.buttons || menuOpen() || event.target === last || event.target.closest?.('.lk-empty-plus')) return;
-    consider(event.target);
+    if (event.buttons || menuOpen() || event.target.closest?.('.lk-empty-plus')) return;
+    px = event.clientX; py = event.clientY;
+    if (event.target !== last) consider(event.target); else weigh();
   }, { passive: true });
   base.listen(doc, ['keydown'], () => { if (!menuOpen()) hide(); }, { capture: true, passive: true });
   /* A scroll that moved what the + stands by takes it away; one that moved nothing of it (a scroll told a frame late, after the +

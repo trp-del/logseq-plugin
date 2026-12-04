@@ -6,6 +6,9 @@ const path = require('node:path'), ROOT = path.resolve(__dirname, '..', '..');
 const arg = (name, fallback) => { const at = process.argv.indexOf(name); return at > 0 ? process.argv[at + 1] : fallback; };
 const { PAGE, FOLDED } = require('./real-seed.js');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// The pointer brought to the end of a bullet's words and left there: where the mark of empty properties comes (only near its own
+// place, since the owner's recording of 4 December 2026).
+const wordsEnd = async (page, uuid) => { const at = await page.evaluate(u => { const r = [...document.querySelector(`.ls-block[blockid="${u}"] .block-title-wrap`).getClientRects()].pop(); return [r.right - 6, r.top + r.height / 2]; }, uuid); await page.mouse.move(at[0] - 20, at[1]); await page.mouse.move(at[0], at[1]); };
 const CHECKS = [
   ['the plugin’s parts all started', async (page, frame) => { const n = await frame().evaluate(() => window.PluginDoor?.started?.length || 0); return n >= 20 || `only ${n}`; }],
   ['a folded bullet shows its note', page => page.evaluate(() => !!document.querySelector('.ls-block[data-collapsed="true"] .lk-held-note'))],
@@ -528,7 +531,7 @@ const CHECKS = [
     // one, so alone after a full run, and failed in a full run on a fresh graph). The later check writes the same day again.
     await frame().evaluate(async u => { const [[i]] = await PluginDoor.read.q('[:find ?i :where [?p :block/title "Completed"] [?p :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.property")]]'); await PluginDoor.write.setDay(u, String(i).replace(/^:/, ''), 20261128); }, tagged);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
-    await page.hover(`.ls-block[blockid="${tagged}"] .block-title-wrap`); await sleep(1600);
+    await wordsEnd(page, tagged); await sleep(1600);
     const plus = await page.evaluate(() => { const e = document.querySelector('.lk-empty-plus'); if (!e) return null; const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().height), c.borderRadius]; });   // the mark of empty properties: a P and how many, as tall as the button after a value
     const edit = await page.evaluate(id => { const e = document.querySelector(`.ls-block[blockid="${id}"] .bottom-property-pill > .lk-edit`); if (!e) return null; const c = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().width), c.borderRadius]; }, tagged);
     const ok = search.radius === '10px' && search.blur && search.shadow && menu.radius === '10px' && menu.blur && menu.z === '9999' && plus && plus[0] === 20 && plus[1] === '6px' && edit && edit[0] === 20 && edit[1] === '6px';
@@ -619,7 +622,7 @@ const CHECKS = [
     const stored = async () => JSON.stringify(await q(`[:find ?t :where [?b :block/uuid #uuid "${task}"] [?b :logseq.property/priority ?p] [?p :block/title ?t]]`));
     await page.evaluate(async id => { try { await window.logseq.api.remove_block_property(id, 'logseq.property/priority'); } catch (e) { /* none */ } }, task);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2500);
-    await page.hover(`.ls-block[blockid="${task}"] .block-title-wrap`); await sleep(1500);
+    await wordsEnd(page, task); await sleep(1500);
     const plus = await page.locator('.lk-empty-plus').count();
     await page.locator('.lk-empty-plus').first().click(); await sleep(900);
     const list = await page.evaluate(() => [...document.querySelectorAll('.lk-menu .lk-item')].map(e => e.innerText.replace(/\s+/g, ' ').trim()));
@@ -653,7 +656,7 @@ const CHECKS = [
       const stayed = await page.evaluate(() => /Plugin%20test|plugin test/i.test(decodeURIComponent(location.hash)));
       out[name] = { opacity: near.opacity, same: near.w === rest[name].w, opened, stayed }; await page.keyboard.press('Escape'); await sleep(500); await lines();
     }
-    await page.hover(`.ls-block[blockid="${tagged}"] .block-title-wrap`); await sleep(1500);
+    await wordsEnd(page, tagged); await sleep(1500);
     const plus = await page.evaluate(t => { const p = document.querySelector('.lk-empty-plus'), w = document.querySelector('.ls-block[blockid="' + t + '"] .block-title-wrap'); if (!p) return null; const r = p.getBoundingClientRect(), l = w.getBoundingClientRect(), first = document.querySelector('.ls-block[blockid="' + t + '"] .bottom-property-pill').getBoundingClientRect(); return { onWordsLine: r.bottom <= first.top + 2, afterWords: r.left >= l.left }; }, tagged);
     const ok = rest.day.icon === 'calendar' && rest.node.icon === 'plus' && (!rest.choice.has || rest.choice.icon === 'chevron-down') && !rest.number.has && [rest.day, rest.node].every(r => r.opacity === '0' && !r.own)
       && ['day', 'node', 'choice'].every(k => out[k].opacity === '1' && out[k].same && out[k].opened && out[k].stayed) && (!plus || (plus.onWordsLine && plus.afterWords));
