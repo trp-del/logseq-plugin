@@ -38,7 +38,7 @@ nothing of Logseq and are checked without it (`node tools/check.js`, which runs 
 `ground/touch.js` is the only file that names Logseq's own markup or uses anything outside its plugin API. A Logseq update is
 checked against that one file.
 
-A node opened in place (in every list, and in the corner's look at a node), the plugin's own pages (Ontology, Todo, Plugin
+A node opened in place (in every list), the plugin's own pages (Ontology, Todo, Plugin
 settings, the Recycle list) and its sections of the right sidebar (Search, Todo, Ontology) stand on Logseq's Experiments
 calls, the only way Logseq gives a plugin to draw these. Logseq marks those calls as unstable: a Logseq update may change them
 without warning, and these pieces may then stop drawing until the plugin is mended. Where a Logseq lends no page or no sidebar
@@ -222,7 +222,7 @@ Nothing is written to the graph.
 As the plugin drew them before the rebuild; each can be switched off on its own in the plugin's settings.
 
 - The top bar keeps Logseq's own menu and the sidebar button. Home, back, forward, the plugins button and Logseq's search go;
-  Ontology and Todo are in the corner.
+  Ontology and Todo are in Logseq's ··· menu.
 - The left sidebar is quiet: no word over the top rows, a gap between the groups, the graph's name alone. Each line has a
   small faint mark before its name, where Logseq drew its picture. At the top: Journals today's day of the month, Flashcards a
   card lying down, Pages a standing rectangle, Graph view two circles, Tasks a #, Assets a box, and after Logseq's rows the
@@ -314,7 +314,7 @@ goes, with the Undo arrow at the bottom right.
 Two Searches. **Cmd-K** opens the quick one, a box in the middle of the window: words only, Logseq's own answer with the
 nodes that hold the words first, ten rows in one list with the row Enter opens marked (Up and Down move it, so does the pointer;
 Shift-Enter opens it in the sidebar), Escape or a press outside to close, and Escape puts the keys back in the bullet they were in.
-The words are kept for two minutes. A keys line under the list says what each key does (nothing of kinds, values, months or sentences). **Search in the sidebar** (corner, command palette, and the **Search key** in
+The words are kept for two minutes. A keys line under the list says what each key does (nothing of kinds, values, months or sentences). **Search in the sidebar** (Logseq's ··· menu, command palette, and the **Search key** in
 Logseq's plugin settings, `mod+shift+k` at first) opens the full one as a section of the right sidebar with the keys in its
 line; the key pressed while it is on screen takes it out again (a sidebar the key had opened is shut, and the keys go back to the
 bullet they were in); pressed in the quick Search it carries the typed words over. The full one does what Find did (the owner's choices of 26 November 2026), described below.
@@ -324,7 +324,7 @@ bullet they were in); pressed in the quick Search it carries the typed words ove
 - Letters typed light the choice they begin: a kind ("cons" lights Consultation, with its count), or with a kind taken a value
   its nodes hold ("mei" lights Dr. Mei Chen under Provider). Tab takes the lit choice as a piece of the line.
 - A node named exactly the words typed is found even when Logseq's own search misses it (its index can lack older notes;
-  "Rebuild search index" among Logseq's commands mends it). The corner's search finds it the same way.
+  "Rebuild search index" among Logseq's commands mends it).
 - Plain words: Logseq's own search answers: what holds the words first, then what holds them in a value (said after the words, a link in it read by
   the node's name),
   then the rest Logseq found; grouped by kind, the kinds among them offered above. The typed letters are marked a step heavier.
@@ -351,40 +351,17 @@ bullet they were in); pressed in the quick Search it carries the typed words ove
 | Option-Enter | Makes a page of the words typed and goes to it |
 | Escape | Empties the words, then lets go of the pieces |
 
-### The corner (`beside/corner.js`)
+### Keys of your own
 
-The corner is a list of commands and a search, out of the way of what you read and write. Its button stands in Logseq's right
-toolbar (the ⌘ icon), and **Cmd-K** opens it too and, pressed again, closes it (a setting, **The corner opens on ⌘K**, gives Cmd-K
-back to Logseq's own search). The list stands in the window's bottom right corner, at least three quarters of the window
-high. Cmd-P is left as Logseq has it. With **The corner's commands open on ⌘⇧P** ticked in Preferences (off at first), **Cmd-Shift-P** opens them, in place of
-Logseq's palette, and the same key or Escape lets go. The list stands at one size, which does
-not change while the words narrow it. Ontology and Todo stand in Logseq's own top right menu too, over Settings (pressed with the pointer). It
-is a list to type into, as Logseq's own command palette, and a quick search of everything: under the commands, **In your
-notes** lists up to eight pages, bullets, files, tags and properties the words find, each going there. A found line's icon
-says what it is (a page, a bullet, a task's status, a tag, a property, a picture, a PDF, another file); its tag stands at the
-right end, and under its words, for what is not a page, the page it is on. A click on the tag or the page goes there. **A tap on Shift** looks at the lit line, or the one the pointer was
-last moved over: the node stands beside the list as an opened node does (its words, bullets and properties, all Logseq's
-own, so it can be written in; no Relations). The arrows move the look along; Shift or Escape closes it. Shift held for a
-capital does nothing. The commands: the plugin's commands
-first (Search, Todo, Ontology, Ontology in the sidebar, New page…, Recycle, Update plugins and the rest; Todo opens in the sidebar and is found by Todo in the sidebar too), then every command of Logseq's own with its
-key. Letters narrow it, the closest line first, the letters typed marked in every line, the notes found included, as in every list; Enter does the lit line; words no command has offer a new page of that name, and words that name a command never do. Where a page of that name lies in the Recycle nothing is made, and a notice says so and where to restore it.
-**Option-Enter** adds the words typed as a new bullet at the end of today's journal, whichever line is lit. While words are
-typed, a last line **Add to Today ⌥↩**, with a calendar mark and a hairline above it, says so and stays in view; a press on it does the same. The list
-closes, you stay where you were, a notice says **Added to Today**, and Cmd-Z takes the bullet back. With nothing typed the
-list closes and nothing is added.
-What is done to a node stays on its right-click.
-
-**Keys of your own.** Every command of the plugin has a line in Logseq's **Settings → Keymap** (g then s outside a bullet),
-marked with the plugin's name, where a key can be given to it or changed: Search, Todo, Todo in the sidebar, Ontology, the
-corner, Show the keys, the exports and the rest. Those that come with no key read **Unset**. Cmd-K and
-Cmd-Shift-P for the corner are not those lines: they are ticks in Preferences, and a key given in the Keymap comes on
-top of them. A key given there shows beside the command in the corner's list.
+Every command of the plugin has a line in Logseq's **Settings → Keymap** (g then s outside a bullet),
+marked with the plugin's name, where a key can be given to it or changed: Search, Todo, Todo in the sidebar, Ontology,
+Show the keys, the exports and the rest. Those that come with no key read **Unset**.
 
 ### Hidden menu items and Preferences (`beside/hidden.js`, `beside/settings.js`)
 
 A right-click on a line of one of Logseq's menus (a bullet's or a page's right-click menu, a ··· menu, the / menu) offers
 **Hide**: the line is left out from then on. Only the screen changes; a hidden line's key still works. **Preferences** (in
-the corner's commands, Logseq's top right menu, or g then , outside a bullet) is one short page: the hidden items, each with
+Logseq's top right menu, or g then , outside a bullet) is one short page: the hidden items, each with
 **Bring back**; a tick for each of the two keys the plugin takes; and a tick for each part, a change taking effect the next
 time the plugin is loaded.
 
@@ -422,7 +399,7 @@ Hold Option on its own for a moment (0.7 seconds) and a sheet of keys fills most
 bullets**, **Finding**, **Moving around** and **Two letters, outside a bullet** (Logseq's and the plugin's, such as g j and
 g d and g o). Each line is its words, then each key in a small box in mono, the Mac's marks (⌘⇧P); keys that do not fit beside their words go under them, on the words' edge. The columns share the sheet's width, and where the window is too low for every line the sheet scrolls down. Every key is read as it is when
 the sheet comes, a key changed in Logseq's keyboard settings included; a line with no key is left out, and so are Search's
-lines while Search is switched off. While Cmd-K opens the corner, Logseq's own search is not listed with it. The page is not
+lines while Search is switched off. The page is not
 dimmed.
 
 | Do | Result |
@@ -434,7 +411,7 @@ dimmed.
 | Up, Down | Light a line |
 | Escape | Clears what was typed, then closes; the keys go back where they were, into the bullet being written with its caret |
 | A press outside | Closes it, and the press lands |
-| **Show the keys**, in the command palette or the corner | Opens it staying |
+| **Show the keys**, in the command palette | Opens it staying |
 
 A quick Option with a letter, as in typing é, is over before the sheet would come. Option with Cmd, Shift or Ctrl never
 brings it, nor does it come over one of Logseq's windows, menus or lists, or one of the plugin's. Keys are told here, not
@@ -448,7 +425,7 @@ The graphs stand by name, each always in its own place; the one you were in befo
 - Let Control go, press Enter or click a name, and that graph opens. A quick Control-Tab goes straight to the graph before,
   without the list.
 - Escape, leaving the window or a press outside closes the list and nothing changes.
-- “Switch graph” in the corner's commands and Logseq's list of commands opens the same list, which then stays until Enter,
+- “Switch graph” in Logseq's list of commands opens the same list, which then stays until Enter,
   a click, Escape or a press outside.
 - The order is the order you last opened them in, kept on this Mac; graphs not opened since the switcher came follow by name.
 - It opens a graph by pressing that graph's line in Logseq's own list of graphs. A bullet being written is closed first.
@@ -456,7 +433,7 @@ The graphs stand by name, each always in its own place; the one you were in befo
 
 ### Todo (`arrive/todo.js`)
 
-The corner, or **Todo in the sidebar** in the command palette, opens a section of the right sidebar: your open tasks under **Overdue** (past
+**Todo** in Logseq's ··· menu, or **Todo in the sidebar** in the command palette, opens a section of the right sidebar: your open tasks under **Overdue** (past
 its day), **Today**, **Coming up** and **Any time**, each under a small bold word, the words a size smaller
 than a page's. A task's day stands at the right end of its line, red once it has passed; **Date position** in the grouping's menu (the second word on the top line) puts it at the beginning of the line instead. The line at the top, **Add or find a
 todo**, narrows the list to the tasks holding every word typed, and Return adds what is typed as a task on today's journal. A task set Done or Canceled shows its circle ticked, waits a
@@ -671,7 +648,7 @@ and over the band above the areas when they are further apart.
 
 ### Ontology as a page of its own (`tend/ontology.js`)
 
-The corner opens Ontology as a page. Under its title stand three tabs, as before the rebuild, each an icon and a word, the one
+Ontology opens as a page (Logseq's ··· menu, the command palette, g then o). Under its title stand three tabs, as before the rebuild, each an icon and a word, the one
 in force in the ink with a line under it: **Tags**, **Properties** and **History**. Tags shows every top tag as an area with the
 tags under it as an outline, as many areas side by side as fit. The lines of the selected tag run between the edges of the
 areas, in the gaps and over the band above the areas, never over a name or a tick box. Properties shows your properties as the table they
@@ -835,7 +812,7 @@ new release comes in only through u p or Logseq's own plugins page, when you cho
 
 A page, or some bullets, out of Logseq as a printed page (PDF) or as Markdown. It reads your notes and never changes them.
 
-**The ways in:** in the command palette and in the corner's list, **Export: this page…**, **Export: the selected bullets…**,
+**The ways in:** in the command palette, **Export: this page…**, **Export: the selected bullets…**,
 and, with the choices as they were left and no window, **Export: copy this page as Markdown** and **Export: save this page as
 PDF**; **PDF or Markdown…** on a bullet's right-click menu (that bullet with everything under it) and on a page's menu. With
 bullets picked, "this page" means the bullets picked.
@@ -1058,7 +1035,7 @@ Only what you do, where you do it. Into the graph:
 - **Logseq's tables**: a node's cell under Tags puts a tag on or takes it off, or makes a new tag.
 - **Todo**: a task at the end of today's journal, its Deadline the day its words say; a task's priority and deadline from its
   right-click.
-- **Search and the corner**: a page made (Option-Enter in Search; a bullet in today's journal, Cmd-Enter; New page… in the corner, and words no command has); a bullet at
+- **Search**: a page made (Option-Enter in Search; a bullet in today's journal, Cmd-Enter; words no command has); a bullet at
   the end of today's journal (Option-Enter, Add to Today).
 - **A page's place**: a page's tag changed from the path at its title; a tag put under another from its Parent line.
 - **While you write**: the sure values, on leaving a bullet; a web address typed without http:// made a link in the bullet's
@@ -1096,7 +1073,7 @@ Outside the graph, the plugin keeps:
 - **Only while Logseq runs**: the tab and the order of the table each place of Ontology was left on, and what Alfred changed
   last.
 
-A bullet added while another is being written (from Todo, a list's + line, the corner or Alfred) leaves that one for a moment and
+A bullet added while another is being written (from Todo, a list's + line or Alfred) leaves that one for a moment and
 opens it again, the caret where it was: Logseq 2.0.2 would otherwise make a tag named by an id out of a #tag in it.
 
 ## Checking

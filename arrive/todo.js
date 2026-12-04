@@ -5,7 +5,7 @@
 const G = window.PluginDoor;
 const CHECK = 'M5 12l5 5l10 -10';   // a checkmark, as Logseq's own line icons are drawn
 G.part({
-  key: 'todo', title: 'Todo', about: 'Your open tasks, in the right sidebar and on a page of their own. The corner (bottom right) opens the sidebar’s; g then d opens the page.',
+  key: 'todo', title: 'Todo', about: 'Your open tasks, in the right sidebar and on a page of their own. Todo in Logseq’s ··· menu opens the sidebar’s; g then d opens the page.',
   start(base) {
     /* As before the rebuild (the owner, 25 November 2026): the words a size smaller than a page's, each group under a small bold word, a
        task's day at the right end and red once it has passed, the line on top with a + that adds a task and narrows the list
@@ -136,7 +136,7 @@ G.part({
       const tick = doc.defaultView.setInterval(() => { const now = G.days.number(new Date()); if (now !== today) { today = now; list.again(); } }, 60000);
       return () => { sized?.disconnect(); doc.defaultView.clearInterval(tick); viewEl.removeEventListener('click', onView); field.removeEventListener('input', onTyped); field.removeEventListener('keyup', onTyped); offAdd(); list.off(); };
     };
-    // In the sidebar from the corner; in the middle of the window, a page of its own, from the command or g then d.
+    // In the sidebar from Logseq's ··· menu; in the middle of the window, a page of its own, from the command or g then d.
     const section = G.touch.section('lk-todo', 'Todo', draw, CHECK), page = G.touch.page('lk-todo-page', 'Todo', draw);
     base.onStop(section.off); base.onStop(page.off);
     G.touch.command('lk-todo', 'Todo', page.open, 'g d');

@@ -63,11 +63,6 @@ const CHECKS = [
     if (!(menu === 1 && off && on)) return JSON.stringify({ menu, off, on });
     return (start && asked > 0 && gone && other && kept === 1 && (await note())) || JSON.stringify({ start, asked, gone, kept, back: await note() });
   }],
-  ['the corner’s button is in Logseq’s right toolbar, and the old one in the corner is gone', async page => {
-    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(1500);
-    const info = await page.evaluate(() => ({ old: !!document.querySelector('.lk-corner'), bar: [...document.querySelectorAll('#head .r a[title], #head .r button[title], #head [title="Commands and search"]')].map(e => e.title) }));
-    return (!info.old && info.bar.includes('Commands and search')) || JSON.stringify(info);
-  }],
   ['Cmd-K opens the quick Search, a centred popover; again closes it; Cmd-P is not taken', async page => {
     const size = () => page.evaluate(() => { const m = document.querySelector('.lk-search-pop[data-on="1"]'); if (!m) return null; const r = m.getBoundingClientRect(); return { centred: Math.abs(r.left + r.width / 2 - window.innerWidth / 2) < 4, top: Math.round(r.top) }; });
     await page.click('text=Plugin test: folded', { trial: true }).catch(() => {}); await page.keyboard.press('Escape'); await sleep(300);
@@ -241,6 +236,12 @@ const CHECKS = [
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
     return (['Search', 'Ontology', 'Untagged pages', 'Todo', 'Preferences'].every(word => lines.includes(word)) && opened) || JSON.stringify({ lines, opened });
   }],
+  ['the corner is gone: no button of the plugin’s in the toolbar, no command for it, and Cmd-K opens the quick Search', async (page, frame) => {
+    const info = await page.evaluate(() => ({ button: !!document.querySelector('#head [title="Commands and search"]') })), command = await frame().evaluate(() => window.PluginDoor.touch.commands().some(c => c.name === 'lk-corner'));
+    await page.keyboard.press('Escape'); await page.keyboard.press('Control+k'); await sleep(1500); const search = await page.evaluate(() => !!document.querySelector('.lk-search-pop[data-on="1"]')), menu = await page.evaluate(() => !!document.querySelector('.lk-menu'));
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await sleep(500);
+    return (!info.button && !command && search && !menu) || JSON.stringify({ info, command, search, menu });
+  }],
   ['the quick Search shows once drawn and keeps its height while words are typed, so its bottom does not jump', async page => {
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000); await page.keyboard.press('Escape');
     await page.keyboard.press('Control+k');
@@ -262,7 +263,7 @@ const CHECKS = [
     await page.keyboard.press('Control+k'); await sleep(1500);
     const search = await page.evaluate(() => { const p = document.querySelector('.lk-search-pop[data-on="1"]'), c = getComputedStyle(p), label = p.querySelector('.lk-list-name'); const l = label && getComputedStyle(label); return { radius: c.borderRadius, blur: /blur/.test(c.backdropFilter), shadow: c.boxShadow !== 'none', label: l ? [l.fontSize, l.fontWeight] : null }; });
     await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await sleep(500);
-    await page.click('#head [title="Commands and search"]'); await sleep(1000);
+    await frame().evaluate(() => { const G = window.PluginDoor; G.menu({ from: G.host().body, x: 300, y: 200 }, [{ word: 'A line' }, { word: 'Another' }]); }); await sleep(1000);
     const menu = await page.evaluate(() => { const m = document.querySelector('.lk-menu'), c = getComputedStyle(m); return { radius: c.borderRadius, blur: /blur/.test(c.backdropFilter), z: c.zIndex }; });
     await page.keyboard.press('Escape'); await sleep(400);
     const [[tagged]] = await page.evaluate(() => window.logseq.api.datascript_query('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'));
@@ -282,12 +283,6 @@ const CHECKS = [
     const seen = await page.evaluate(() => { const shown = e => !!e && e.getBoundingClientRect().height > 0; return { colours: [...document.querySelectorAll('a[title="Yellow"]')].filter(shown).length, headings: [...document.querySelectorAll('.ls-context-menu-content button[title^="Heading"]')].filter(shown).length, menu: !!document.querySelector('.ls-context-menu-content') }; });
     await page.keyboard.press('Escape');
     return (seen.menu && seen.colours === 0 && seen.headings === 0) || JSON.stringify(seen);
-  }],
-  ['the toolbar button is not the dots, opens the list on a press, and Escape closes it', async page => {
-    const icon = await page.evaluate(() => { const a = document.querySelector('#head [title="Commands and search"]'); const d = a?.querySelector('path')?.getAttribute('d') || ''; return { found: !!a, command: d.startsWith('M7 9a2'), dots: d.includes('M5 12m') }; });
-    await page.click('#head [title="Commands and search"]'); await sleep(1000); const opened = await page.evaluate(() => !!document.querySelector('.lk-menu'));
-    await page.keyboard.press('Escape'); await sleep(700); const closed = !(await page.evaluate(() => !!document.querySelector('.lk-menu')));
-    return (icon.found && icon.command && !icon.dots && opened && closed) || JSON.stringify({ icon, opened, closed });
   }],
   ['Cmd-K works while writing in a bullet and leaves its words alone', async page => {
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000);

@@ -105,7 +105,7 @@ G.part({
 .lk-search .lk-search-hint .lk-key, .lk-search .lk-search-make .lk-key { margin-right: 3px; color: color-mix(in srgb, var(--lk-text) 46%, transparent); font-size: var(--lk-small); font-weight: 400; letter-spacing: 0; }   /* a hint, very quiet (the owner, 2 December 2026): what it does at 56% (4.6:1), its key a mark at 46% (3.3:1, as an icon needs) */
 /* What a node is, in the mark before its words (look.js, data-lk-kind): a page the diamond, a tag the #, a property the P; a line keeps its bullet. */
 .lk-search .lk-bul[data-lk-kind]::before { width: var(--lk-mark-box); height: var(--lk-mark-box); border-radius: 0; background: var(--lk-off); opacity: 1; box-shadow: none; -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; }`);
-    // The key set in the plugin's settings (mod+shift+k at first), through Logseq's own keys, so the key sheet and the corner's list show it.
+    // The key set in the plugin's settings (mod+shift+k at first), through Logseq's own keys, so the key sheet and the list of commands show it.
     const asked = String(G.setting('searchKey') || '').trim().toLowerCase().replace(/\b(cmd|command|ctrl|control|meta)\b/g, 'mod').replace(/\b(option|opt)\b/g, 'alt').replace(/\s+/g, '');
     const mac = /Mac/i.test(G.host().defaultView.navigator.platform || '');
     const told = text => `<span class="lk-key">${text}</span>`;   // a key told as the plugin tells one: faint, small, no box (look.js)
@@ -438,16 +438,16 @@ G.part({
       const inCmd = () => cmdMode;
       const setMode = on => { cmdMode = on; cmdMark.hidden = !on; field.setAttribute('aria-label', on ? 'Commands' : 'Search'); field.placeholder = on ? 'Command' : 'Search'; if (!on && cmdOn) showCmds(false); };
       box.leaveCmd = () => { if (cmdMode) { setMode(false); } };
-      // The plugin's own commands in the corner's order and words, then the rest of them, then every one of Logseq's.
-      const LINES = { 'lk-search': 'Search', 'lk-search-side': 'Search in the sidebar', 'lk-todo-side': 'Todo', 'lk-ontology': 'Ontology', 'lk-ontology-side': 'Ontology in the sidebar', 'lk-recycle': 'Recycle', 'lk-update-plugins': 'Update plugins', 'lk-settings': 'Preferences' };
+      // The plugin's own commands by short names in a set order, then the rest of them, then every one of Logseq's.
+      const LINES = { 'lk-search': 'Search', 'lk-search-side': 'Search in the sidebar', 'lk-todo-side': 'Todo', 'lk-ontology': 'Ontology', 'lk-ontology-side': 'Ontology in the sidebar', 'lk-untagged': 'Untagged pages', 'lk-recycle': 'Recycle', 'lk-update-plugins': 'Update plugins', 'lk-settings': 'Preferences' };
       const allCmds = () => {
-        const mine = G.touch.commands().filter(one => one.name !== 'lk-corner' && one.name !== 'lk-todo'), named = Object.keys(LINES);
+        const mine = G.touch.commands().filter(one => one.name !== 'lk-todo'), named = Object.keys(LINES);
         const first = named.map(name => mine.find(one => one.name === name)).filter(Boolean).map(one => ({ word: LINES[one.name], also: one.label, key: one.key || '', run: one.run }));
         const rest = mine.filter(one => !named.includes(one.name)).map(one => ({ word: one.label, key: one.key || '', run: one.run }));
         const theirs = G.touch.logseqCommands().filter(one => one.label).sort((a, b) => a.id.localeCompare(b.id)).map((one, i) => ({ word: one.label, key: one.key || '', run: one.run, theirs: true, firstTheirs: i === 0 }));
         return first.concat(rest, theirs);
       };
-      // Words no command is named by offer a new page of that name, as the corner's list did.
+      // Words no command is named by offer a new page of that name, as Logseq's own palette does not.
       const makePage = async words => {
         try {
           if ((await G.read.pageNamed(words))?.gone) return G.say(`“${words}” was not made: a page of that name is in the Recycle. Restore it there: Recycle, in the commands.`, 'warning');
@@ -554,7 +554,7 @@ G.part({
     const reach = async quick => { for (let tries = 0; tries < 20; tries++) { const box = onScreen(quick); if (box) return box; await new Promise(resolve => setTimeout(resolve, 100)); } return null; };
     // The quick Search, with its line ready for words.
     const focusQuick = async () => { const again = pop.recall(); pop.open(); const box = await reach(true); if (box) { if (again) box.put(again); box.field.focus(); box.field.select(); } };   // the words of a minute ago are there, selected
-    // The full Search, in the sidebar: from its key, the command, the corner, or another place with a kind already taken (or words carried over).
+    // The full Search, in the sidebar: from its key, the command, or another place with a kind already taken (or words carried over).
     let before = null;   // what the key puts back when it takes Search away again: the sidebar as it was, and the keys where they were
     const focus = async (how = {}) => {
       if (!onScreen(false)) before = { shut: !G.touch.beside.isOpen(), keys: G.touch.keepPlace(), at: G.host().defaultView.location.hash };
@@ -586,8 +586,8 @@ G.part({
     if (asked) base.onStop(G.touch.key(asked, () => { sideSearch(); }));
     G.arrive = { ...(G.arrive || {}), search: async id => focus({ tag: (await G.read.tags()).get(id) || null }) };
     base.onStop(() => { G.arrive = { ...(G.arrive || {}), search() {} }; });
-    // Cmd-K opens the quick Search, centred, again, unless the corner is set to take it (Preferences); pressed again it closes.
-    base.onStop(G.touch.key('mod+k', () => { if (G.setting('cornerOpensOnCommandK') === true && G.started.some(part => part.key === 'corner')) return false; if (pop.isOpen()) pop.close({ restore: true }); else focusQuick(); }));
+    // Cmd-K opens the quick Search, centred; pressed again it closes.
+    base.onStop(G.touch.key('mod+k', () => { if (pop.isOpen()) pop.close({ restore: true }); else focusQuick(); }));
     base.onStop(G.touch.changed(() => kept.clear()));   // what is kept of a kind is forgotten; the list itself reads again at a change (node/node.js), once
   },
 });
