@@ -597,6 +597,9 @@ const fold = page => press(page, 'true'), unfold = page => press(page, 'false');
     let result, why = ''; try { result = await check(page, frame, shots); } catch (error) { result = false; why = String(error.message || error); }
     const ok = result === true; if (!ok) { failed++; if (result && !why) why = String(result); }
     console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${why ? ' — ' + why : ''}`);
+    // Logseq's window itself never scrolls: a check that leaves it scrolled hides the top bar from the checks after it.
+    const slid = await page.evaluate(() => { const top = document.scrollingElement.scrollTop; document.scrollingElement.scrollTop = 0; return top; }).catch(() => 0);
+    if (slid) console.log(`      (the window was left scrolled by ${slid}: put back)`);
   }
   if (shots) await page.screenshot({ path: path.join(shots, 'unfolded.png') });
   if (errors.length) console.log('\nerrors in the page:\n' + [...new Set(errors)].slice(0, 8).join('\n'));
