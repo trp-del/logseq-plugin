@@ -1857,3 +1857,12 @@ The owner's picture of the wide Ontology page, 5 December 2026: all the spare ro
 
 - **Properties that stand alone on a line now come after the ones that share lines.** They stood in the tag's own order: a tag whose first property is one of words had it alone above the line of the others, and one in the middle cut that line in two (the owner, 5 December 2026, of a bill whose Installment stood alone on top: "shouldn't horizonal row be first?"). The shared lines are now first, then each property that has a line to itself, those in their own order. The same in the line of properties at rest for a property named in Preferences.
 - Checks: the real-Logseq check of these settings now also measures that every property standing alone is below the last of the shared ones.
+
+### Fixed in 0.47.2
+
+From a look at the plugin in motion, recorded frame by frame (5 December 2026), three things that moved when they should not:
+
+- **Auto-fill's values arrive in one go.** As a bullet was left, the values it filled came one at a time over a quarter of a second, each pushing the others along the line, with "···" between. They are now kept out of sight while they are written and the line shows whole, once, with its arrows.
+- **p a changes the bullet once.** Logseq draws every property shown in two steps a few frames apart: the bullet went a line shorter, the bullets under it up, and a half-drawn row came before the full ones. The bullet now keeps its height and shows its properties when Logseq has drawn them all, in one frame; on and off alike.
+- **Opening a node in a list no longer slides the page sideways.** Where scrollbars take room (a Mac set to show them always), the page growing past the window brought one and everything slid a few points left, and back as the node closed. The room is now always kept. Where scrollbars float over the page, nothing changes.
+- Checks: the real-Logseq checks now measure, every frame, that auto-fill's values come in one change and that p a changes the bullet's height once at most.
