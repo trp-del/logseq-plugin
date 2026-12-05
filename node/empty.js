@@ -33,13 +33,15 @@ function start(base, { atRest = true } = {}) {
      (those Logseq hides while empty, set to Hide empty value), which ask for their value as Pick nodes does (G.pick.value) and,
      once written, are shown by Logseq (the owner, 29 November 2026: "can the plus allow properties that are hidden when empty
      appear as well?"). One already on the screen is offered once, by its row. A task's own Priority, Scheduled and Deadline,
-     whichever is not set, come after those under their own heading: the number does not count them. */
+     whichever is not set, come after those under their own heading: the number does not count them. Nor does it count a
+     hidden property, which has a row only while Logseq shows the hidden ones: those rows are listed under "Hidden". */
   const list = (spot, where) => {
-    const drawn = new Map(spot.rows.map(one => [one.name, one])), task = new Set(spot.own.map(prop => prop.title));
+    const drawn = new Map(spot.rows.map(one => [one.name, one])), task = new Set(spot.own.map(prop => prop.title)), hid = new Set(spot.hidden || []);
     const inRow = one => ({ word: one.name, face: 'prop', take: () => setTimeout(() => G.touch.fillEmpty(one.row), 0) }), asked = prop => ({ word: prop.title, face: 'prop', take: () => setTimeout(() => fill(spot.uuid, prop, where), 0) });
-    const here = [...spot.rows.filter(one => !task.has(one.name)).map(inRow), ...spot.given.filter(prop => !drawn.has(prop.title)).map(asked)];
+    const here = [...spot.rows.filter(one => !task.has(one.name) && !hid.has(one.name)).map(inRow), ...spot.given.filter(prop => !drawn.has(prop.title)).map(asked)];
+    const unseen = spot.rows.filter(one => !task.has(one.name) && hid.has(one.name)).map(inRow);   // hidden ones, on the screen only while Logseq shows them
     const own = spot.own.map(prop => drawn.has(prop.title) ? inRow(drawn.get(prop.title)) : asked(prop));   // a task's own, also where Logseq draws their rows (its hidden properties shown)
-    G.menu(where, [...(here.length ? [{ group: 'Empty here' }, ...here] : []), ...(own.length ? [{ group: 'Task' }, ...own] : [])]);
+    G.menu(where, [...(here.length ? [{ group: 'Empty here' }, ...here] : []), ...(unseen.length ? [{ group: 'Hidden' }, ...unseen] : []), ...(own.length ? [{ group: 'Task' }, ...own] : [])]);
   };
   /* The count. It says how many properties the bullet's tags give it that it holds nothing in, at rest (the owner, 4 December
      2026: "with a large outline of bullets I would have no idea unless i went and hovered over each thing"), and is the same
@@ -56,21 +58,22 @@ function start(base, { atRest = true } = {}) {
     known.set(uuid, null); wanted.add(uuid);
     if (!asking) asking = view.setTimeout(() => {
       asking = 0; const uuids = [...wanted]; wanted.clear();
-      G.read.emptiesOf(uuids).then(got => { for (const u of uuids) known.set(u, got.get(u) || { given: [], own: [] }); count(); }, () => { for (const u of uuids) known.delete(u); });
+      G.read.emptiesOf(uuids).then(got => { for (const u of uuids) known.set(u, got.get(u) || { given: [], own: [], hidden: [] }); count(); }, () => { for (const u of uuids) known.delete(u); });
     }, 40);
   };
   const facts = uuid => { if (!known.has(uuid)) ask(uuid); return known.get(uuid) || was.get(uuid) || null; };
   const press = event => {
     const mark = event.currentTarget, slot = G.touch.emptySlots().find(one => one.mark === mark), got = slot && facts(slot.uuid);
     event.preventDefault(); event.stopPropagation();
-    if (slot) list({ uuid: slot.uuid, rows: slot.rows, given: got?.given || [], own: got?.own || [] }, mark);
+    if (slot) list({ uuid: slot.uuid, rows: slot.rows, given: got?.given || [], own: got?.own || [], hidden: got?.hidden || [] }, mark);
   };
   function count() {
     for (const slot of G.touch.emptySlots()) {
       /* The same number whatever Logseq draws of the bullet just now (the owner's recording, 4 December 2026, where it went
          3, 6, 7 as the hidden properties and then every property were shown): each empty property once, by its name, and a
-         task's own never, drawn as rows or not. */
-      const got = facts(slot.uuid), task = new Set((got?.own || []).map(prop => prop.title)), rows = slot.rows.filter(one => !task.has(one.name)), named = new Set(rows.map(one => one.name));
+         task's own never, drawn as rows or not. A hidden property is never counted either: it was, while its row was shown
+         (the owner's two pictures of 4 December 2026, a bullet's 2 that read 3 with the hidden ones shown). */
+      const got = facts(slot.uuid), task = new Set((got?.own || []).map(prop => prop.title)), hid = new Set(got?.hidden || []), rows = slot.rows.filter(one => !task.has(one.name) && !hid.has(one.name)), named = new Set(rows.map(one => one.name));
       const n = rows.length + (got?.given || []).filter(prop => !named.has(prop.title)).length;
       let mark = slot.mark;
       if (!n) { mark?.remove(); continue; }

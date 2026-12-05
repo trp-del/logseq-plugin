@@ -69,7 +69,8 @@
                               true where unfolding it would show nothing, no bullet under it and no property drawn under it)
      read.holdersOfMany(ids)  who holds any of those nodes under one of the person's properties, in one question: [[holder id,
                               property ident (bare), member id]]
-     read.emptiesOf(uuids)    what stands empty on each of those nodes, in one go: uuid -> { given: [prop], own: [task's own] }
+     read.emptiesOf(uuids)    what stands empty on each of those nodes, in one go: uuid -> { given: [prop], own: [task's own],
+                              hidden: [the names of the hidden properties] }; a hidden property is never in given
      read.schema()            { props: ident -> { ident, title, type, hidden, at, range: [tag id], many }, byTag: tag id -> [ident] }
                               hidden: the property is set to "Hide by default" in Logseq
                               at: where Logseq shows it, 'properties' | 'block-left' | 'block-right' | 'block-below'
@@ -730,13 +731,14 @@ async function emptiesOf(uuids) {
     q(`[:find ?b ?a :where ${these} [?b ?a _] [(contains? #{:logseq.property/priority :logseq.property/scheduled :logseq.property/deadline} ?a)]]`).catch(() => [])]);
   const group = rows => { const by = new Map(); for (const [b, v] of rows) { if (!by.has(b)) by.set(b, []); by.get(b).push(v); } return by; };
   const tagsBy = group(tagged), heldBy = group(held), builtBy = group(built), task = new Set([...status, ...tasks].map(([b]) => b));
+  const hidden = [...known.props.values()].filter(prop => prop.hidden).map(prop => prop.title);   // by name: a row on the screen is known by its name
   for (const [u, b] of nodes) {
     const has = new Set((heldBy.get(b) || []).map(bare)), idents = new Set();
     for (const id of (tagsBy.get(b) || []).filter(one => tagIndex.has(one))) for (const up of G.tags.above(id, tagIndex)) for (const ident of known.byTag.get(up) || []) if (!has.has(ident)) idents.add(ident);
     const given = [...idents].map(ident => known.props.get(ident)).filter(prop => prop && !prop.hidden).sort((x, y) => x.title.localeCompare(y.title));
     const set = new Set((builtBy.get(b) || []).map(a => bare(a).replace(/^logseq\.property\//, '')));
     const own = task.has(b) ? BUILT.filter(key => !set.has(key)).map(key => ({ builtin: key, title: key[0].toUpperCase() + key.slice(1) })) : [];
-    out.set(String(u).toLowerCase(), { given, own });
+    out.set(String(u).toLowerCase(), { given, own, hidden });
   }
   return out;
 }

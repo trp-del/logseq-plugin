@@ -818,6 +818,21 @@ const CHECKS = [
       && ['day', 'node', 'choice'].every(k => out[k].opacity === '1' && out[k].same && out[k].opened && out[k].stayed) && !!plus && plus.onWordsLine && plus.afterWords && plus.afterTags && plus.seen && /^\d+$/.test(plus.n) && plus.under === plus.n && plus.lit;
     return ok || JSON.stringify({ rest, out, plus });
   }],
+  ['the count of empty properties leaves out a hidden property, also while Logseq shows the hidden ones (p a): the same number, and the hidden one listed apart under Hidden', async (page, frame) => {
+    const hide = on => frame().evaluate(async on => { const G = window.PluginDoor; G.read.forget(); const prop = [...(await G.read.properties()).values()].find(one => one.title === 'ID'); if (on) await logseq.Editor.upsertBlockProperty(prop.uuid, 'logseq.property/hide?', true); else await logseq.Editor.removeBlockProperty(prop.uuid, 'logseq.property/hide?'); G.read.forget(); }, on);
+    const again = async () => { await page.evaluate(name => window.logseq.api.push_state('page', { name }), 'streamly'); await sleep(1500); await page.evaluate(name => window.logseq.api.push_state('page', { name }), PAGE); await sleep(3000); await page.mouse.move(640, 700); };
+    const said = () => page.evaluate(() => { const block = [...document.querySelectorAll('#main-content-container .ls-block[blockid]')].find(b => /Tagged bill test/.test(b.querySelector('.block-title-wrap')?.innerText || '')); return block?.querySelector('.lk-empty-count')?.innerText.trim() || ''; });
+    const listed = async () => { const at = await page.evaluate(() => { const block = [...document.querySelectorAll('#main-content-container .ls-block[blockid]')].find(b => /Tagged bill test/.test(b.querySelector('.block-title-wrap')?.innerText || '')), box = block.querySelector('.lk-empty-count').getBoundingClientRect(); return [box.x + box.width / 2, box.y + box.height / 2]; });
+      await page.mouse.move(at[0], at[1]); await sleep(300); await page.mouse.click(at[0], at[1]); await sleep(800); const text = await page.evaluate(() => document.querySelector('.lk-menu')?.innerText.replace(/\n+/g, ' | ') || ''); await page.keyboard.press('Escape'); await sleep(300); await page.mouse.move(640, 700); return text; };
+    await again(); const open = await said();
+    await hide(true); await sleep(1200); await again();
+    const rest = await said(), restList = await listed();
+    await page.keyboard.press('p'); await page.keyboard.press('a'); await sleep(1800);
+    const shown = await said(), shownList = await listed();
+    await page.keyboard.press('p'); await page.keyboard.press('a'); await sleep(1200);
+    await hide(false); await sleep(1200); await again(); const back = await said();
+    return (Number(open) > 1 && Number(rest) === Number(open) - 1 && shown === rest && back === open && !/ID/.test(restList) && /\| Hidden \| ID$/.test(shownList)) || JSON.stringify({ open, rest, restList, shown, shownList, back });
+  }],
   ['a bullet’s properties stand one step apart (32), each value’s button in the step after it, and the hidden properties mark on the line’s middle at the names’ size', async (page, frame) => {
     const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
     const [[tagged]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'), [[notes, notesId]] = await q('[:find ?u ?i :where [?p :block/title "Notes"] [?p :logseq.property/type _] [?p :block/uuid ?u] [?p :db/ident ?i]]');
