@@ -41,12 +41,13 @@ test('a property that already holds a value is never offered', () => {
 test('a property holding any node is never filled from a plain name', () => {
   assert.deepEqual(run('Comcast bill', [P.partOf]), []);
 });
-test('words in a link are left to Sure values', () => {
-  assert.deepEqual(run('Paid [[Comcast]] [x](https://comcast.com/$5)', [P.billed, P.amount]), []);
+test('a page linked in the words is read as that page (the sentence reader, since 0.43.0); a link with an address is not read', () => {
+  assert.deepEqual(pairs(run('Paid [[Comcast]] [x](https://comcast.com/$5)', [P.billed, P.amount])), { 'p/billed-by': 100 });
 });
-test('two number properties: the word before the amount decides, else nothing', () => {
+test('two number properties: the words by the amount decide, else nothing', () => {
   assert.deepEqual(pairs(run('Cancelled, refund $40', [P.amount, P.refund])), { 'p/refund': 40 });
-  assert.deepEqual(run('Cancelled, $40 back', [P.amount, P.refund]), []);
+  assert.deepEqual(pairs(run('Cancelled, $40 back', [P.amount, P.refund])), { 'p/refund': 40 });   // "back" says a refund (the sentence reader, since 0.43.0)
+  assert.deepEqual(pairs(run('Cancelled, $40', [P.amount, P.refund])), { 'p/dollar-amount': 40 });   // a sum with no word by it is the amount, never the refund
 });
 test('days: said, relative and ISO; two date properties need a word to choose', () => {
   assert.deepEqual(dates('due Dec 5, 2026 or tomorrow or 2027-01-03', TODAY).map(d => d.value), [20261205, 20261203, 20270103]);

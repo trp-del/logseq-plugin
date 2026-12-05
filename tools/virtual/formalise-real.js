@@ -48,7 +48,7 @@ const BULLET = 'Paid Bright Utilities $97.10 on Dec 1, conf BU-1201';
   check('a value the person put in meanwhile stays (the amount stays 1)', kept === 1 && wrote === idents.length - 1, { kept, wrote });
   for (let i = 0; i < wrote + 1; i++) { await run(() => window.PluginDoor.write.undo()); await sleep(400); }
 
-  wrote = await run(async () => { const { uuid, found } = window.__f; return window.PluginDoor.formalise.fill(uuid, { ...found.facts, text: found.facts.text + ' (older)' }, found.got); });
+  wrote = await run(async () => { const { uuid, found } = window.__f; return window.PluginDoor.formalise.fill(uuid, { ...found.facts, kept: (found.facts.kept ?? found.facts.text) + ' (older)' }, found.got); });
   h = await held();
   check('words changed since they were read: nothing written', wrote === 0 && Object.values(h).every(n => n === 0), { wrote, h });
 

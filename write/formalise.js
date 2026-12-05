@@ -1,5 +1,6 @@
 /* WRITING: formalising a bullet, from its plain words (core/extract.js decides; the owner, 2 December 2026: "formalizes the bullet
-   into a unit for databases").
+   into a unit for databases"). The pages, the sums and the days in the words are read by the sentence reader (core/reader.js,
+   since 0.43.0), which knows the part each plays; how a value is written, and when, is as before.
    As a bullet is left (choice C, the owner: "if I see a mistake I can go back"): what its words say plainly (an amount with $, a
    day, a labelled number, a node's exact name, a clear yes or no, a choice named) is written into its empty properties, and a
    faint "filled 3" after its words fades. What is less sure (a name read with a slip, a value from last time, an amount without
@@ -28,8 +29,12 @@ async function proposals(uuid) {
      (facts.names) are read so; the words as the graph keeps them stay in facts.kept, for the check before a write. */
   facts.kept = facts.text;
   const linked = G.words.linked(facts.text);
-  if (linked.length && facts.names.length) {
-    const ids = new Map((await Promise.all(linked.map(async one => [one, (await G.read.node(one))?.id]))).filter(([, id]) => id)), byId = new Map(facts.names.map(n => [n.id, n.name]));
+  const ids = linked.length ? new Map((await Promise.all(linked.map(async one => [String(one).toLowerCase(), (await G.read.node(one))?.id]))).filter(([, id]) => id)) : new Map();
+  /* The sentence reader (core/reader.js) reads a link as the page it is, and the part the words give it. Its grammar library
+     is loaded here, the first time a bullet is read. Without it a linked name is read as that name written plainly, as before. */
+  if ((await G.grammar().catch(() => false)) && G.reader.ready()) facts.links = ids;
+  else if (ids.size && facts.names.length) {
+    const byId = new Map(facts.names.map(n => [n.id, n.name]));
     facts.text = String(facts.text).replace(/\[\[([0-9a-f-]{36})\]\]/gi, (whole, one) => byId.get(ids.get(one.toLowerCase())) || whole);
   }
   const today = G.days.number(new Date());
@@ -66,7 +71,7 @@ async function guess(uuid) {
   const found = G.extract.kind({ text, linked, tagIndex, props: known.props, byTag: known.byTag, seen, plain, linkedBy }), tag = found && tagIndex.get(found.tag);
   return tag ? { ident: '#tag', value: String(tag.uuid), label: tag.title, how: 'kind', title: 'Tag', kind: 'tag', ...(found.words.length ? { rests: found.words } : {}) } : null;
 }
-const from = (facts, v) => v.how === 'habit' ? `held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? 'last time' : v.how === 'meaning' ? `by meaning: “${(v.rests || []).join(' ')}”` : v.spelled ? `spelled “${v.spelled}”` : `“${facts.text.slice(v.at, v.end)}”`;
+const from = (facts, v) => v.said ? v.said : v.how === 'habit' ? `held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? 'last time' : v.how === 'meaning' ? `by meaning: “${(v.rests || []).join(' ')}”` : v.spelled ? `spelled “${v.spelled}”` : `“${facts.text.slice(v.at, v.end)}”`;
 function said({ facts, got }) {
   if (!got.length) return 'Auto-fill: nothing in these words fills an empty property. Nothing was written.';
   return `Auto-fill (preview, nothing written):\n${got.map(v => `${v.title}: ${shown(v)}  (from ${from(facts, v)})`).join('\n')}`;
@@ -74,7 +79,9 @@ function said({ facts, got }) {
 // One value written, as its property takes it; answers the steps of Undo it made (0: it was left, filled meanwhile).
 async function one(uuid, v) {
   if (v.kind === 'tag') { await G.write.tag(uuid, v.value); return 1; }
-  if ((await G.read.under(uuid, v.ident)).held.length) return 0;
+  // Only into an empty property; the second name for a property that holds several ("Met Ben and Chloe") goes beside the first.
+  const held = (await G.read.under(uuid, v.ident)).held;
+  if (held.length && !(v.with && !held.includes(v.value) && held.every(id => v.with.includes(id)))) return 0;
   if (v.kind === 'day') return G.write.setDay(uuid, v.ident, v.value);
   if (v.kind === 'ref') { await G.write.setNode(uuid, v.ident, v.value); return 1; }
   await G.write.setText(uuid, v.ident, v.kind === 'number' ? Number(v.value) : v.value);
@@ -152,7 +159,7 @@ G.part({
     function chips(uuid, items) {
       const doc = G.host(), el = doc.createElement('span');
       el.className = 'lk-pending'; el.dataset.key = JSON.stringify(items);
-      const why = v => `Not written yet${v.how === 'kind' ? (v.rests?.length ? `: your earlier ${v.label} notes say “${v.rests.join('”, “')}” too` : ': its words fit this tag’s properties') : v.how === 'habit' ? `: held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : ''}`;
+      const why = v => `Not written yet${v.how === 'kind' ? (v.rests?.length ? `: your earlier ${v.label} notes say “${v.rests.join('”, “')}” too` : ': its words fit this tag’s properties') : v.how === 'habit' ? `: held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : v.said ? `: read from ${v.said}, and not plainly enough to write unasked` : ''}`;
       el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" tabindex="0" role="button" aria-label="${G.esc(`${v.title}: ${shown(v)}. ${why(v)}. Enter fills it, Delete leaves it.`)}" title="${G.esc(why(v))}. Click or Enter to fill it; × or Delete to leave it."><span class="lk-pend-name">${G.esc(v.title)}:</span><span class="lk-pend-value">${G.esc(shown(v))}</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('');
       const stop = event => { event.preventDefault(); event.stopPropagation(); };
       for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // Logseq's own press would open the bullet (and a press gives no focus, so no wash stays)
@@ -266,7 +273,7 @@ G.part({
         }
         const done = new Set(got.filter(v => v.auto).map(v => v.ident));
         const wait = got.filter(v => !v.auto && !done.has(v.ident) && !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`))
-          .map(({ ident, value, label, how, spelled, rests, title, kind, times }) => ({ ident, value, label, how, title, kind, ...(spelled ? { spelled } : {}), ...(rests ? { rests } : {}), ...(times ? { times } : {}) }));
+          .map(({ ident, value, label, how, spelled, rests, title, kind, times, said, with: beside }) => ({ ident, value, label, how, title, kind, ...(spelled ? { spelled } : {}), ...(rests ? { rests } : {}), ...(times ? { times } : {}), ...(said ? { said } : {}), ...(beside ? { with: beside } : {}) }));
         const still = [];   // a property filled meanwhile (by a press, or by hand) waits no more
         for (const v of wait) if (!taking.has(`${uuid}|${v.ident}`) && !(await G.read.under(uuid, v.ident)).held.length) still.push(v);
         if (n) tell(uuid, put);

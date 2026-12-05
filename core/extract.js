@@ -26,7 +26,7 @@
      read with a slip, not an amount without its $; those wait as temporary suggestions. */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
-const Days = node ? require('./days.js') : root.PluginDoor.days, T = node ? require('./tags.js') : root.PluginDoor.tags, M = node ? require('./meaning.js') : root.PluginDoor.meaning;
+const Days = node ? require('./days.js') : root.PluginDoor.days, T = node ? require('./tags.js') : root.PluginDoor.tags, M = node ? require('./meaning.js') : root.PluginDoor.meaning, Reader = node ? require('./reader.js') : root.PluginDoor.reader;
 const LINKED = /#?\[\[[^\]\n]*\]\]|\(\([^)\n]*\)\)|\[[^\]\n]*\]\([^)\n]*\)|https?:\/\/\S+/g;
 const blank = text => String(text || '').replace(LINKED, m => ' '.repeat(m.length));   // links keep their place, unread
 const low = text => String(text || '').toLowerCase();
@@ -156,7 +156,7 @@ function extract(facts) {
     if (taken.has(prop.ident) && !prop.many) return;
     if (got.at != null) { if (!free(got.at, got.end)) return; used.push(got); }
     taken.add(prop.ident);
-    out.push({ ident: prop.ident, value: got.value, label: got.label, how, at: got.at, end: got.end, level: how === 'last' ? 'last' : 'likely', auto: how !== 'last' && how !== 'meaning' && !got.spelled && !got.bare && !(how === 'habit' && !got.sure), ...(got.times ? { times: got.times } : {}), ...(got.sensitive ? { sensitive: true } : {}), ...(got.spelled ? { spelled: got.spelled } : {}), ...(got.rests ? { rests: got.rests } : {}) });
+    out.push({ ident: prop.ident, value: got.value, label: got.label, how, at: got.at, end: got.end, level: how === 'last' ? 'last' : 'likely', auto: how !== 'last' && how !== 'meaning' && !got.spelled && !got.bare && !got.wait && !(how === 'habit' && !got.sure), ...(got.said ? { said: got.said } : {}), ...(got.with ? { with: got.with } : {}), ...(got.times ? { times: got.times } : {}), ...(got.sensitive ? { sensitive: true } : {}), ...(got.spelled ? { spelled: got.spelled } : {}), ...(got.rests ? { rests: got.rests } : {}) });
   };
   // What is said with the property's own name and a colon first: nothing is surer.
   { const can = open.filter(p => (p.type === 'default' || p.type === 'number') && !choices.has(p.ident)); for (const prop of can) { const got = labelled(text, prop, props.filter(p => p !== prop)); if (got) give(prop, got, 'label'); } }
@@ -164,14 +164,38 @@ function extract(facts) {
   for (const prop of open.filter(p => p.type === 'default' && !choices.has(p.ident))) { const got = identifier(text, prop); if (got) give(prop, got, 'id'); }
   const email = EMAIL.exec(text);
   if (email) for (const prop of open.filter(p => p.type === 'node' && (p.range || []).length && /e-?mail/i.test(p.title))) give(prop, { value: email[0], at: email.index, end: email.index + email[0].length, label: email[0], sensitive: true }, 'email');
+  /* The pages, the sums and the days: read by the sentence reader (core/reader.js), which knows the part each plays ("not
+     Starbucks" fills nothing, "$5 tip" is the tip and not the price, "due Friday" is the deadline). Where its grammar library
+     is not there, the plainer rules under it read them as before. */
+  let read = null;
+  try { read = Reader ? Reader.read({ ...facts, text: raw, used, taken }) : null; }
+  catch (error) { console.error('Logseq Plugin: the sentence reader could not read a bullet; the plainer rules read it', error?.message); }
+  if (read) {
+    /* What the notes written before taught comes first, as it did in the old reader: the word before the price says which of
+       several numbers it is ("for $100" a Refund, "cost $9" Shipping), and the word before a day no property took says which
+       date. Only for a sum and a day the reader leaves standing. */
+    let learned = false;
+    if (cues && read.sum != null) for (const got of money(text).filter(m => !m.bare && m.value === read.sum)) { const prop = byCue(text, got.at, open.filter(p => p.type === 'number' && !taken.has(p.ident)), cues); if (prop && !learned) { give(prop, got, 'money'); learned = true; } }
+    for (const got of read.values) {
+      if (got.price && learned) continue;
+      const prop = open.find(p => p.ident === got.ident), beside = read.values.filter(v => v !== got && v.ident === got.ident).map(v => v.value);
+      if (prop) give(prop, beside.length ? { ...got, with: beside } : got, got.how);
+    }
+    if (cues && read.days.length) for (const got of dates(text, today).filter(d => read.days.includes(d.value))) { const prop = byCue(text, got.at, open.filter(p => p.type === 'date' && !taken.has(p.ident)), cues); if (prop) give(prop, got, 'date'); }
+    // An amount with cents and no $, after a word of paying ("refund of 12.99"), where the reader found no sum: offered, never written unasked.
+    if (read.sum == null && !out.some(v => v.how === 'money' || v.how === 'number')) { const all = money(text), can = open.filter(p => p.type === 'number' && !taken.has(p.ident)), prop = all.length === 1 && all[0].bare ? pick(text, all[0].at, can) : null; if (prop) give(prop, all[0], 'money'); }
+  }
+  if (!read) {
   const amounts = money(text);   // several amounts and nothing saying which is which ("$60 + $5"): none is offered
-  for (const got of amounts) { const can = open.filter(p => p.type === 'number' && !taken.has(p.ident)), prop = amounts.length > 1 ? (can.filter(p => named(text, got.at, p)).length === 1 ? can.find(p => named(text, got.at, p)) : byCue(text, got.at, can, cues)) : (pick(text, got.at, can) || byCue(text, got.at, can, cues)); if (prop) give(prop, got, 'money'); else for (const p of can) torn.add(p.ident); }
-  for (const got of dates(text, today)) { const can = open.filter(p => p.type === 'date' && !taken.has(p.ident)), prop = pick(text, got.at, can) || byCue(text, got.at, can, cues); if (prop) give(prop, got, 'date'); }
+    for (const got of amounts) { const can = open.filter(p => p.type === 'number' && !taken.has(p.ident)), prop = amounts.length > 1 ? (can.filter(p => named(text, got.at, p)).length === 1 ? can.find(p => named(text, got.at, p)) : byCue(text, got.at, can, cues)) : (pick(text, got.at, can) || byCue(text, got.at, can, cues)); if (prop) give(prop, got, 'money'); else for (const p of can) torn.add(p.ident); }
+    for (const got of dates(text, today)) { const can = open.filter(p => p.type === 'date' && !taken.has(p.ident)), prop = pick(text, got.at, can) || byCue(text, got.at, can, cues); if (prop) give(prop, got, 'date'); }
+  }
   for (const prop of open.filter(p => p.type === 'checkbox')) { const got = cue(text, prop); if (got) give(prop, got, 'cue'); }
   for (const prop of open.filter(p => choices.has(p.ident))) { const got = choice(text, choices.get(prop.ident)); if (got?.torn) torn.add(prop.ident); else if (got) give(prop, got, 'choice'); }
   // A plain name: only into a property whose range is narrowed, and only where it fits one empty property alone.
   const fits = (n, prop) => (n.tags || []).some(tag => { const up = T.above(tag, tagIndex); return prop.range.some(id => up.has(id)); });
   for (const got of names(text, known)) {
+    if (read && (!got.spelled || read.aside.has(got.node.id) || read.placed.has(got.node.id))) continue;   // the reader read the names written right; a slip is still read here
     const where = open.filter(p => p.type === 'node' && (p.range || []).length && !(taken.has(p.ident) && !p.many) && fits(got.node, p));
     const prop = pick(text, got.at, where);
     if (prop) give(prop, { ...got, value: got.node.id, ...(got.spelled ? { spelled: got.spelled } : {}) }, 'name');
@@ -183,7 +207,7 @@ function extract(facts) {
   { const went = facts?.went || new Map(), holds = facts?.holds || new Set();
     for (const node of facts?.linked || []) {
       const by = went.get(node.id);
-      if (!by || holds.has(node.id) || out.some(v => v.value === node.id)) continue;
+      if (!by || holds.has(node.id) || out.some(v => v.value === node.id) || read?.aside.has(node.id)) continue;
       const can = open.filter(p => p.type === 'node' && !(taken.has(p.ident) && !p.many) && (!(p.range || []).length || fits(node, p)));
       const n = can.map(p => by.get(p.ident) || 0), top = Math.max(0, ...n);
       if (top < 1 || n.filter(x => x * 2 > top).length !== 1) continue;
@@ -196,7 +220,7 @@ function extract(facts) {
     const left = used.reduce((t, u) => t.slice(0, u.at) + ' '.repeat(u.end - u.at) + t.slice(u.end), text), candidates = {};
     const oneWord = name => !/\s/.test(String(name).trim());
     for (const prop of reading) candidates[prop.ident] = choices.has(prop.ident) ? choices.get(prop.ident).map(c => ({ value: c.raw, label: c.text, oneWord: oneWord(c.text) }))
-      : known.filter(n => n.isPage && fits(n, prop)).map(n => ({ value: n.id, label: n.name, oneWord: oneWord(n.name) }));
+      : known.filter(n => n.isPage && fits(n, prop) && !read?.aside.has(n.id) && !read?.placed.has(n.id)).map(n => ({ value: n.id, label: n.name, oneWord: oneWord(n.name) }));
     for (const got of M.guess({ text: left, props: reading, candidates, described: facts.described || {}, seen: facts.seen || {} })) give(reading.find(p => p.ident === got.ident), got, 'meaning');
   }
   // History: never an amount (it changes), never where the words named something and left it open.

@@ -509,7 +509,7 @@ or a / after. Mail addresses, file names, code, page names and a property's valu
 in are touched, and never one you are writing in at that moment: gone back into at once, a bullet gets its link when you
 next leave it.
 
-### Auto-fill (`write/formalise.js`, decided in `core/extract.js`, read in `ground/read.js`)
+### Auto-fill (`write/formalise.js`, decided in `core/extract.js` and `core/reader.js`, read in `ground/read.js`)
 
 Select a bullet (or write in it) and run **Auto-fill this bullet’s properties** from the command palette. A menu under the bullet's line
 (above it where the window has no room below, never over it) lists what the bullet's
@@ -519,6 +519,34 @@ or "renews" is next year's when its month has passed), yes or no ("not on autopa
 number ("conf BU-1201", "member no. M-9917"), a mail address you have a node for, and the name of a node a property's range
 takes (one slip allowed in a name of six letters or more, said as spelled differently). What the words leave empty may come
 from the last node of the same tag with the same name ("last time"); never an amount.
+
+**The sentence reader** (`core/reader.js` over `core/read-*.js`, since 0.43.0): the pages, the sums and the days in a bullet are
+read by the reading engine of the plugin's first weeks, which reads the part each one plays in the sentence.
+- **A page set aside fills nothing:** "not Starbucks", "instead of Dr. Patel", "about Dr. Patel's report", "did not see Dr. Chen",
+  "Dr. Chen was away". No other rule may fill it either (where it went before, by meaning).
+- **A page goes to the property named for its part:** "Deposited $250 into Chase Checking" is To account and "out of Chase
+  Checking" From account; "Referred by Dr. Patel" is Referred by, not Provider; "Borrowed $40 from Sam" makes Sam the Lender;
+  "Paid Comcast" names who billed. A property named for one part leaves a page the words give another ("Lunch with Sam" is not
+  Bought for). Where two empty properties could take a page and the words do not say which, it waits as a suggestion.
+- **A link is read as the page it is**, with its part, as a name in plain words is. A plain name counts only written whole, and a
+  name of one word only as its page writes it ("Target", never "target").
+- **Two names for a property that holds several are both filled** ("Met Ben and Chloe").
+- **A sum goes by the part it plays:** "$5 tip" is the Tip and never the Amount, "$40 back" a Refund; a sum only compared with
+  or replaced ("was $200", "$7 less than", "$50 of the $95") is none. The price goes to the one number named for money.
+- **A day goes to the date the words make it:** due ("due Friday", "by the 4th"), set for ("scheduled for", "booked for"), a
+  start and an end ("from Jan 5 to Jun 30", "until Dec 12"), done ("paid Nov 20", "fixed the leak on Nov 12"), or the date whose
+  own name stands before it ("renews Mar 3"). Far more ways of saying a day are read ("a week from Monday", "the first Monday
+  of December", "end of the month"). A day set aside for another ("moved from Dec 5 to Dec 12", "not Dec 1") is not read.
+  The year of a day said without one is as decided on 2 December 2026: this year's, and next year's only after a word that
+  looks ahead and in a month already past; 12/1 is December 1.
+- What the notes written before taught still comes first (the word before a sum or a day says which of several properties).
+- It needs a grammar library (`vendor/compromise.js`: compromise 14.19.0, MIT, 350 KB, other people's code, unchanged). It
+  comes with the plugin, nothing is fetched; it is loaded when a bullet is first read (`ground/grammar.js`), not when the plugin
+  starts. Without it the plainer rules read as they did before.
+- Measured on the 151 hand-labelled sentences of `test/reader/`: every one read whole, none wrong (the rules before it: 18
+  whole, 114 with a value missed, 19 with a wrong one); what is written unasked: 146 whole, none wrong, the other 5 waiting as
+  suggestions. English only.
+- Not read yet, though the old engine could: what earlier bullets like this one held, the journal day, the page the bullet is on.
 
 **By meaning** (`core/meaning.js`; word statistics on this computer, no model, no network): words that do not name a value can
 still point at one. Each value a narrowed range holds (a page) or a set choice is known by its name, its description (Logseq's
@@ -1681,3 +1709,18 @@ The owner's two pictures of 5 December 2026: "the property toggle is not even". 
 - **The room over the line is the same hidden and shown.** The mark led its box (no room above it) only while nothing stood on its line; with the empty properties after it the box took its 4 points back. It leads whenever nothing stands before it on the line.
 - So the words, the mark's line and each row it brings stand one line apart (24), and the bullets under a task whose properties are hidden start one line on, as they do under any line of properties.
 - Checks: a new one in the real Logseq makes a task with nothing filled, zooms into it and holds the mark's middle to one line under the words hidden and shown, and the rows to a line apart (it fails on 0.42.3: 18.5 against 24); the check of a bullet's states holds the mark's place down as well as across.
+
+### Changed in 0.43.0
+
+The owner, 5 December 2026, after the first way of filling properties was looked at again: "this new approach needs a lot of improvement", then "go ahead with the first step". The reading engine of the plugin's first weeks is back, under today's safe way of writing.
+
+- **Auto-fill reads the sentence.** The pages, the sums and the days in a bullet are now read by the sentence reader (`core/reader.js` over `core/read-*.js`, the old engine's files brought back). It reads the part each one plays: "not Starbucks" fills nothing; "Deposited $250 into Chase Checking" is To account, not From account; "Referred by Dr. Patel" is not the Provider; "$5 tip" is the Tip, not the Amount; "due Friday" is the deadline and "paid Nov 20" the day it was done.
+- **A link is read as the page it is**, with its part. Before, a linked name was read as that name written plainly and went to the first property that takes its kind.
+- **Two names for one property are both filled** ("Met Ben and Chloe" into a property that holds several). Before, only one was.
+- **How a value is written has not changed:** as you leave the bullet, only into empty properties, with the arrow that takes it back; what is less sure waits as a suggestion. A page two empty properties could take, with nothing in the words to say which, waits.
+- **Kept from today's rules:** labelled values, identifiers, mail addresses, yes or no, set choices, a name with one slip, an amount without its $, by meaning, last time, and what earlier notes taught (which now comes before the reader's own choice for a sum). The year of a day said without one is as decided on 2 December; the old reader took the next such day, so "paid 9/12" written in December would have been next September.
+- **Three changes to the old engine:** a property that takes two kinds of page ("Billed by": an Organization or a Person) is no longer counted as one that takes almost anything, so a name fills it; "Billed by" is who charged, so "Paid Comcast" names it; a link as the graph keeps it counts as a word beside a sum (read without, "$90 to … rather than …" lost its sum).
+- **A grammar library comes with the plugin** (`vendor/compromise.js`: compromise 14.19.0, MIT, 350 KB). The reader needs it: without it one sentence in six is misread. Nothing is fetched from the network; it is loaded when a bullet is first read, not at start. The zip grows from 1.1 MB to 1.3 MB.
+- **Measured:** on the 151 hand-labelled sentences of November (now `test/reader/`), every one is read whole and none wrong; today's rules alone read 18 whole and 19 wrong. Written unasked: 146 whole, none wrong; 5 wait as suggestions. On the 22 messy bullets in the real Logseq the score is as before (41 of 42 right, none wrong).
+- **Not in this step:** what earlier bullets like this one held (the old engine's memory of the graph), the journal day, the page a bullet is on, and learning from corrections. Certain values (off unless switched on) still writes a linked page without reading the sentence.
+- Checks: 188 of the deciding pieces (10 new, the two sets of sentences among them), the virtual ones, and the whole run in the real Logseq (60; the check of the quick Search’s height failed once while other work ran beside it, and passed twice run alone), with a new one that types "moved $90 from Everyday Checking into Rainy Day Savings, not with Alex Rivera" and "with Alex Rivera and Sam Chen" and reads what was written (on 0.42.4 it wrote Rainy Day Savings as the From account and Alex Rivera as an attendee).

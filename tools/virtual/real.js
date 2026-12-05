@@ -431,6 +431,32 @@ const CHECKS = [
     const ok = chip.length === 1 && chip[0].startsWith(`Tag: ${tagName}`) && /zreturned/.test(chip[0]) && after.tags.join() === tagName && (after.held[propName] || []).join() === ups;
     return ok || JSON.stringify({ chip, after });
   }],
+  ['the sentence reader: a bullet left gives each page the property its words give it ("from", "into"), leaves out a page they set aside ("not …"), and puts two names into a property that holds several', async (page, frame, shots) => {
+    const stamp = Date.now().toString(36), tagName = 'Zmove ' + stamp, first = 'Move check ' + stamp, second = 'Meet check ' + stamp;
+    await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
+    const [one, two] = [await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, first]), await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, second])]; await sleep(800);
+    // A tag of its own: two properties that take the same kind of page, a sum, and one that holds several people.
+    const set = await frame().evaluate(async ([tagName, stamp, uuids]) => { const G = PluginDoor; G.read.forget(); const tags = [...(await G.read.tags()).values()], account = tags.find(t => t.title === 'Bank Account').id, person = tags.find(t => t.title === 'Person').id;
+      const tag = await G.write.newTag(tagName), made = [];
+      for (const [title, type, many, range] of [[`From zacct ${stamp}`, 'node', false, [account]], [`To zacct ${stamp}`, 'node', false, [account]], [`Amount ${stamp}`, 'number', false, []], [`Attendees ${stamp}`, 'node', true, [person]]]) made.push({ title, ...(await G.write.newProperty(title, type, many, range)) });
+      G.read.forget(); const ids = []; for (const prop of made) ids.push((await G.read.node(prop.uuid)).id);
+      await G.write.tagProperties(tag, ids); for (const uuid of uuids) await G.write.tag(uuid, tag);
+      G.read.forget(); return { tag, props: made.map(prop => prop.uuid) }; }, [tagName, stamp, [one, two]]); await sleep(1500);
+    await page.click(`text=${first}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' moved $90 from Everyday Checking into Rainy Day Savings, not with Alex Rivera', { delay: 10 }); await page.keyboard.press('Escape'); await sleep(8000);
+    if (shots) await page.screenshot({ path: path.join(shots, 'reader.png') });
+    await page.click(`text=${second}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' with Alex Rivera and Sam Chen', { delay: 10 }); await page.keyboard.press('Escape'); await sleep(8000);
+    const held = uuid => frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid); return (await G.read.held([n.id])).get(n.id) || {}; }, uuid);
+    const a = await held(one), b = await held(two), grammar = await frame().evaluate(() => typeof window.nlp === 'function' && PluginDoor.reader.ready());
+    const waiting = await page.evaluate(uuids => uuids.map(uuid => [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-pending .lk-pend`)].map(el => el.innerText.replace(/\s+/g, ' ').trim())), [one, two]);
+    for (const u of [one, two]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), tagName);
+    for (const uuid of set.props) await frame().evaluate(async uuid => { try { await PluginDoor.write.remove?.(uuid); } catch (error) { /* left in the test graph */ } }, uuid);
+    const of = (got, name) => [].concat(got[`${name} ${stamp}`] || []).map(String).sort().join();
+    const ok = grammar && of(a, 'From zacct') === 'Everyday Checking' && of(a, 'To zacct') === 'Rainy Day Savings' && of(a, 'Amount') === '90' && of(a, 'Attendees') === '' && of(b, 'Attendees') === 'Alex Rivera,Sam Chen' && of(b, 'From zacct') === '' && !waiting.flat().length;
+    return ok || JSON.stringify({ grammar, a, b, waiting });
+  }],
   ['a tagged bullet left has its properties filled from its words, a linked name and a hidden property too; each value filled has an arrow after it that takes it back, the hidden one shown as a property for that while, on a line right under the others', async (page, frame, shots) => {
     const stamp = Date.now().toString(36), words = 'Fill check ' + stamp;
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
