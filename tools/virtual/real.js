@@ -98,21 +98,28 @@ const CHECKS = [
     await page.keyboard.press('Escape'); await sleep(600);
     return (left && sheet) || JSON.stringify({ left, sheet });
   }],
-  ['a row of properties under a bullet is written as the line above it, a colon after its name and the same step on to its value; with every property shown (p a) the rows are a table and have no colon', async (page, frame) => {
+  ['a row of properties under a bullet is written as the line above it, a colon after its name and the same step on to its value; with every property shown (p a) the rows run across the page as the line does: several on one line, 32 from one to the next, each with its colon, none wider than the page, and a value in words on one line as wide as its words', async (page, frame) => {
     const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
     const [[tagged]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'), [[notesId]] = await q('[:find ?i :where [?p :block/title "Notes"] [?p :logseq.property/type _] [?p :db/ident ?i]]');
     await frame().evaluate(async ([u, ni]) => { await logseq.Editor.upsertBlockProperty(u, String(ni).replace(/^:/, ''), 'hidden words'); }, [tagged, notesId]);
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(3000); await page.keyboard.press('Escape'); await page.mouse.move(900, 700); await sleep(400);
-    const read = () => page.evaluate(() => {
-      const block = [...document.querySelectorAll('#main-content-container .ls-block')].filter(b => /Tagged bill test/.test(b.textContent)).pop(), f = n => Math.round(n * 10) / 10;
-      const pill = [...block.querySelectorAll('.bottom-property-pill')].find(p => p.getClientRects().length && !p.querySelector('.empty-value') && p.querySelector('a.property-k')), row = [...block.querySelectorAll('.ls-block-properties .property-panel-row')].find(r => r.getClientRects().length && !r.classList.contains('property-panel-row-empty'));
+    const B = `#main-content-container .ls-block[blockid="${tagged}"]`;
+    const read = () => page.evaluate(sel => {
+      const block = document.querySelector(sel), f = n => Math.round(n * 10) / 10;
+      const pill = [...block.querySelectorAll('.bottom-property-pill')].find(p => p.getClientRects().length && !p.querySelector('.empty-value') && p.querySelector('a.property-k')), all = [...block.querySelectorAll('.ls-block-properties .property-panel-row')].filter(r => r.getClientRects().length), row = all.find(r => !r.classList.contains('property-panel-row-empty'));
       const step = (name, value) => name && value ? f(value.getBoundingClientRect().left - name.getBoundingClientRect().right) : null;
-      return { pill: step(pill?.querySelector('a.property-k'), pill?.querySelector('.bottom-property-content')), row: step(row?.querySelector('a.property-k'), row?.children[1]), colon: row ? getComputedStyle(row.querySelector('.property-key-panel'), '::after').content : '' };
-    });
+      const lines = {}; for (const r of all) { const b = r.getBoundingClientRect(); (lines[Math.round(b.top)] ||= []).push(b); }
+      const gaps = Object.values(lines).flatMap(l => l.slice(1).map((b, i) => f(b.left - l[i].right))), area = block.querySelector('.ls-block-properties').getBoundingClientRect();
+      const notes = all.find(r => (r.querySelector('a.property-k')?.textContent || '').trim() === 'Notes'), words = notes?.querySelector('.block-title-wrap')?.getBoundingClientRect();
+      return { pill: step(pill?.querySelector('a.property-k'), pill?.querySelector('.bottom-property-content')), row: step(row?.querySelector('a.property-k'), row?.children[1]), colon: row ? getComputedStyle(row.querySelector('.property-key-panel'), '::after').content : '', colons: all.every(r => getComputedStyle(r.querySelector('.property-key-panel'), '::after').content === '":"'),
+        rows: all.length, lines: Object.keys(lines).length, gaps: [...new Set(gaps)], inside: all.every(r => r.getBoundingClientRect().right <= area.right + 1), words: words ? [Math.round(words.width), Math.round(words.height)] : null };
+    }, B);
     const rest = await read();
-    await page.keyboard.press('p'); await sleep(150); await page.keyboard.press('a'); await sleep(1500); const every = await read();
-    await page.keyboard.press('p'); await sleep(150); await page.keyboard.press('a'); await sleep(1000);
-    return (rest.pill !== null && rest.row !== null && Math.abs(rest.pill - rest.row) <= 1 && rest.colon === '":"' && every.colon === 'none') || JSON.stringify({ rest, every });
+    const pa = async () => { await page.click(`${B} > .block-main-container .block-title-wrap`, { position: { x: 30, y: 8 } }); await sleep(400); await page.keyboard.press('Escape'); await sleep(300); await page.keyboard.press('p'); await sleep(150); await page.keyboard.press('a'); await sleep(1500); await page.keyboard.press('Escape'); await page.mouse.move(900, 700); await sleep(400); };
+    await pa(); const every = await read();
+    if ((await page.evaluate(() => window.logseq.api.get_state_from_store('ui/show-empty-and-hidden-properties?')))?.['show?']) await pa();
+    return (rest.pill !== null && rest.row !== null && Math.abs(rest.pill - rest.row) <= 1 && rest.colon === '":"' && rest.words && rest.words[0] > 60 && rest.words[1] <= 24
+      && every.colons && every.rows >= 8 && every.lines <= Math.ceil(every.rows / 2) && every.gaps.length > 0 && every.gaps.every(g => Math.abs(g - 32) <= 1) && every.inside && every.words && every.words[0] > 60 && every.words[1] <= 24) || JSON.stringify({ rest, every });
   }],
   ['the quick Search tells Return with the keys that need it (⇧↩ in sidebar), a list’s ⋯ menu says what its lines do in plain words, and on Untagged pages a page mentioned nowhere has one line only', async (page, frame) => {
     const run = name => frame().evaluate(n => window.PluginDoor.touch.commands().find(c => c.name === n).run(), name);

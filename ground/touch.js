@@ -2915,11 +2915,22 @@ ${BULLET} ${ROWS_OF} { font-size: 14px !important; margin: 4px 0 0 -3px !importa
 body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all])${LINE_SHOWS} ${ROWS_OF} { margin-top: -4px !important; }   /* right under the line, a line's height on: the line keeps 4 under it for what follows */
 ${BULLET} ${ROWS_OF} :is(.property-key-panel, .property-key-inner, .property-value-container) { min-height: 24px !important; }
 ${BULLET} ${ROWS_OF} .property-value-container .ls-block { padding-block: 0 !important; }
-/* A row is written as the line above it is, "Name: value": the colon Logseq gives a property of the line, and the same step
-   on to the value (the owner, 5 December 2026: the row stood with no colon and a wider gap, and read as something else).
-   Not where every property is listed (p a): those rows are a table, names in one column and values in the next. */
-body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all]) ${ROWS_OF} .property-pair.property-panel-row > .property-key-panel::after { content: ':'; align-self: center; color: var(--lk-quiet); font: 14px/20px Inter, sans-serif; }
-body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all]) ${ROWS_OF} .property-pair.property-panel-row { column-gap: 4px !important; }
+/* The rows read as the line above them does: "Name: value", one after another across the page with the line's own step
+   (32) between them, on to the next line only when the page's width is used up. Logseq draws them as a table, one property
+   to a line, names in one column: five lines for a task's five properties, four of them empty, where one line says it (the
+   owner, 5 December 2026, of a task with every property shown: "Why aren't these horizontal … having that many lines for
+   properties is cognitive taxing. many should be horizonal"). A value in words that needs the width takes a line of its own.
+   The colon is the one Logseq gives a property of the line, with the same step on to the value. */
+${BULLET} ${ROWS_OF} { display: block !important; }
+${BULLET} ${ROWS_OF} > .properties-panel { display: flex !important; flex-wrap: wrap; align-items: flex-start; gap: 0 !important; margin-left: -32px; }   /* the step stands before each row and the first of a line gives it back: a row kept out of sight then leaves no gap behind */
+${BULLET} ${ROWS_OF} > .properties-panel > div:has(> .property-pair) { display: flex !important; min-width: 0; max-width: 100%; }   /* Logseq's holder of a row stays a box: the list of empty properties asks whether it is drawn */
+${BULLET} ${ROWS_OF} .property-pair.property-panel-row { display: flex !important; align-items: flex-start; column-gap: 4px !important; width: auto !important; min-width: 0; margin-left: 32px !important; }
+${BULLET} ${ROWS_OF} .property-pair.property-panel-row > .property-key-panel { flex: none; width: auto !important; min-width: 0 !important; }
+${BULLET} ${ROWS_OF} .property-pair.property-panel-row > .property-value-container { flex: 0 1 auto; width: auto !important; min-width: 0; }
+${BULLET} ${ROWS_OF} .property-pair.property-panel-row > .property-value-container > .property-value { flex: 0 1 auto !important; min-width: 0; }
+${BULLET} ${ROWS_OF} .property-pair.property-panel-row .property-value-container .ls-block { container-type: normal !important; }   /* a value in words is a bullet of its own, and Logseq measures a bullet as a container: that gives it no width of its own, and in a line it stood one letter wide */
+${BULLET} ${ROWS_OF} .property-pair.property-panel-row .property-value-inner.empty-value { min-width: 16px; }   /* room to press an empty value: in a line it is only as wide as what it holds, and a text value with nothing in it holds nothing */
+${BULLET} ${ROWS_OF} .property-pair.property-panel-row > .property-key-panel::after { content: ':'; align-self: center; color: var(--lk-quiet); font: 14px/20px Inter, sans-serif; }
 ${AT_REST} ${ROWS_OF} .property-pair.property-panel-row-empty:not(:focus-within):not([data-lk-fill]) { display: none !important; }
 ${AT_REST} ${ROWS_OF} > .properties-panel ~ .properties-panel { display: none !important; }
 ${AT_REST}:not(:has(${ROW_SHOWS})) ${ROWS_OF} { height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }   /* nothing to show: no room taken, as the line (the rows stay, for the count to find and fill) */

@@ -253,12 +253,15 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   room. How many of a bullet's properties are empty is a faint number at the right end of the bullet's own line, close after its tags (Preferences, Calm look: switched off, it is there only under the pointer).
   A bullet's properties of words, which Logseq draws as rows under that line, are written as the line is (the names' size and
   the values', the line's left edge, a line's height each), and an empty one stays out of sight like the empty ones of the
-  line. A bullet's properties have three states. **At rest:** what holds a value. **Logseq's P mark pressed** (it stands where
+  line. The rows run across the page as the line does, "Name: value" one after another with the line's own step between
+  them, going on to the next line only where the width is used up; Logseq gives each a line of its own, names in one
+  column. A value in words is as wide as its words, and a long one takes the page's width and runs on under itself. A bullet's properties have three states. **At rest:** what holds a value. **Logseq's P mark pressed** (it stands where
   Logseq offers it: zoomed in, in the sidebar, in a node opened in a list): the empty ones show too, those of the line after
   the mark so that it keeps its place, and the hidden ones under them; on the bullet's page, where Logseq keeps that state but
   offers no mark to close it, the bullet stays at rest. **Every property asked for** (Toggle display hidden properties, `p a`;
   with no bullet selected Logseq does it for every bullet): Logseq lists each as a row, so the line is left to those rows and
-  every property stands once.
+  every property stands once, the rows across the page like the line: a task's Status, Priority, Deadline and Scheduled
+  are one line, not four.
 - The right sidebar is flat, as before the rebuild: no row of Logseq's own on top (Contents, Page graph, Help), no grey ground, no
   card round a section (no shadow, rounded corner or band behind its head). It stands on the page's own ground with a
   hairline at its edge (still the handle for its width) and a thin line between one section and the next. What a section
@@ -1828,3 +1831,10 @@ The owner's picture of the wide Ontology page, 5 December 2026: all the spare ro
 - **Ontology's columns are evenly spaced.** The room left over is shared: the gap between two areas, where a tag's lines run, is now the same as the gap before the tag's properties (about 210 points in a window 1600 wide, 100 in one 1280 wide, never under 44, never over 240). The properties still end at the page's right edge.
 - The layout follows the window: it is worked out again when the window or the sidebar changes the page's width.
 - Checks: 197 of the deciding pieces, the virtual ones, and in the real Logseq a new check that measures the gaps, beside the four other Ontology checks. The whole run in the real Logseq was not repeated.
+
+### Changed in 0.46.0
+
+- **A bullet's properties shown as rows now run across the page.** Logseq gives each a line of its own, names in one column: a task with every property shown (`p a`) took four or five lines, most of them empty (the owner, 5 December 2026: "Why aren't these horizontal … having that many lines for properties is cognitive taxing"). The rows are now written as the line of properties above them: "Name: value", one after another, 32 from one to the next, on to the next line only where the width is used up. A task's Status, Priority, Deadline and Scheduled are one line; a bill's ten properties two lines, not ten. This holds wherever Logseq draws rows under a bullet: a text property at rest, the hidden ones shown by Logseq's P mark, and every property (`p a`), on the page and in the right sidebar.
+- A value in words is as wide as its words and is typed where it stands; a long one takes the page's width and runs on under itself. An empty value keeps room to be pressed (16).
+- Not changed: a node opened inside one of the plugin's lists keeps its names in one column (decided 25 November 2026).
+- Checks: the real-Logseq check of the rows now measures that several share a line, 32 apart, each with its colon, none wider than the page, and that a value in words stands on one line as wide as its words. The list of empty properties still finds every row (it asks whether Logseq's holder of a row is drawn, so the holder stays a box).
