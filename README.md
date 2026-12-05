@@ -707,7 +707,7 @@ and over the band above the areas when they are further apart.
 
 ### Ontology as a page of its own (`tend/ontology.js`)
 
-Ontology opens as a page (Logseq's ··· menu, the command palette, g then o). Under its title stand three tabs, as before the rebuild, each an icon and a word, the one
+Ontology opens as a page (Logseq's ··· menu, the command palette, g then o). It is the one page that is always wide: as wide as Logseq's wide mode (t w) makes a page, whether that mode is on or off, while every other page keeps the width Logseq gives it (the owner, 5 December 2026). Under its title stand three tabs, as before the rebuild, each an icon and a word, the one
 in force in the ink with a line under it: **Tags**, **Properties** and **History**. Tags shows every top tag as an area with the
 tags under it as an outline, as many areas side by side as fit. The lines of the selected tag run between the edges of the
 areas, in the gaps and over the band above the areas, never over a name or a tick box. Properties shows your properties as the table they
@@ -1813,3 +1813,10 @@ Five small points from a look over every screen, each shown to the owner as it w
 - **A list's ⋯ menu in plain words:** "Name from the other side…" (was "Reads back as…"), "Hide on the pages it points to" (was "Hide where it points"), "Select several" and "Stop selecting" (were "Pick nodes" and "Stop picking").
 - **Untagged pages:** a page mentioned nowhere has one line; "Mentioned in …" still stands under a page that is mentioned.
 - Checks: 197 of the deciding pieces, the virtual ones, and the whole run in the real Logseq with two new checks for these five: 64 of 66 passed in the run at 1280 wide; the other two failed on the test graph's own state (four stray tags left by earlier checks had pushed an Ontology row out of view; the Delete page check presses a spot placed for the narrower window) and passed when run again, the tags removed and the window at its own width.
+
+### Changed in 0.45.0
+
+The owner, 5 December 2026: "Can we make ontology the only view that is in wide view always?"
+
+- **The Ontology page is always wide.** It takes the width Logseq's wide mode (t w) gives a page, whether that mode is on or off, so its outline and a tag's properties have the room. Every other page, the plugin's and Logseq's, keeps the width Logseq gives it. Ontology in the sidebar is unchanged.
+- Checks: 197 of the deciding pieces, the virtual ones, and in the real Logseq a new check of the width (Ontology wide with wide mode off; Todo and a page of notes narrow) beside the other Ontology checks. The whole run in the real Logseq was not repeated for this one rule.

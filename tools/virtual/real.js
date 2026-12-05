@@ -263,6 +263,14 @@ const CHECKS = [
     const ok = /parent\/name/.test(told) && under === parent && makes === `New tag: ${child} under ${parent}` && sits.includes(parent) && tagged.includes(child) && !left;
     return ok || JSON.stringify({ told, under, makes, sits, tagged, left });
   }],
+  ['the Ontology page is always as wide as Logseq’s wide mode, with that mode off; another page of the plugin’s and a page of notes keep the narrow width', async (page, frame) => {
+    const run = name => frame().evaluate(n => window.PluginDoor.touch.commands().find(c => c.name === n).run(), name);
+    const read = () => page.evaluate(() => { const el = document.querySelector('.cp__sidebar-main-content'), s = getComputedStyle(document.documentElement); return { max: getComputedStyle(el).maxWidth, wide: s.getPropertyValue('--ls-main-content-max-width-wide').trim(), narrow: s.getPropertyValue('--ls-main-content-max-width').trim(), mode: !!document.querySelector('.ls-wide-mode') }; });
+    await run('lk-ontology'); await sleep(3000); const onto = await read();
+    await run('lk-todo'); await sleep(2000); const todo = await read();
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000); const notes = await read();
+    return (!onto.mode && onto.wide && onto.max === onto.wide && todo.max === todo.narrow && notes.max === notes.narrow && onto.wide !== onto.narrow) || JSON.stringify({ onto, todo, notes });
+  }],
   ['on the Ontology page a tag whose name is pressed has its properties at the right of the outline, which keeps its place; a property goes only at a second press', async (page, frame, shots) => {
     await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
     const before = await page.evaluate(() => { const el = document.querySelector('.lk-ontology > .lk-onto-props'); return !(el && el.querySelector('.lk-op-hint') && el.getBoundingClientRect().width > 200); });   // the list's place is kept, with a line that says what it is for

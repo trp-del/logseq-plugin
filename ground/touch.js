@@ -2742,6 +2742,10 @@ const MENDS = `
 .ls-property-ui-position-sub-pane [data-value] * { pointer-events: none !important; }
 ${PAGE} .ls-page-title .is-page-title-row :is(.flex-col, .block-main-content, .block-content-or-editor-wrap, .block-content-or-editor-inner, .block-row, .block-content-wrapper, .block-content) { min-width: 0 !important; }
 .lk-page > .lk-page-title { padding: 2px 0 0 10px; }   /* a page of the plugin's own (Todo, Ontology, Preferences, the Recycle list) titled on Logseq's title edge and baseline, Calm or not: Logseq's page stands 8 in, its title row 2 more, its words 2 lower */
+/* Ontology is the one page that is always wide, whatever Logseq's own wide mode (t w) is set to (the owner, 5 December 2026:
+   "make ontology the only view that is in wide view always"): its outline and a tag's properties stand beside each other and
+   use the room. The width is the one Logseq's wide mode gives. */
+.cp__sidebar-main-content:has(.lk-page[data-page="lk-ontology"]) { max-width: var(--ls-main-content-max-width-wide, 1440px) !important; }
 `;   /* and a page's title stays inside its pane however narrow: Logseq's title row holds its words in boxes as wide as their longest
         word, which ran 11 px past the title's own edge and, with the right sidebar open and the main page 174 px wide, across the
         sidebar's edge line; let shrink, the words wrap inside, as Logseq already breaks a word too long for a line */
