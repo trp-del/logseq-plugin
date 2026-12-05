@@ -809,6 +809,7 @@ const glide = (() => {
   const still = () => win().matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rowOf = block => block.querySelector(ROW);
   const inView = (rect, box) => rect.bottom > box.top && rect.top < box.bottom && rect.height > 0;
+  const live = () => [...(main()?.children || [])].find(child => !child.classList.contains('lk-ghost')) || null;   // Logseq's own view, not the copy laid over it
   const blocks = () => [...(main()?.querySelectorAll('.ls-block[blockid]') || [])].filter(block => !block.closest('.lk-ghost'));
   const blockIn = uuid => [...(main()?.querySelectorAll(`.ls-block[blockid="${uuid}"]`) || [])].find(block => !block.closest(ASIDE) && rowOf(block)) || null;
   // The line of steps above a focused bullet in the main view (never one inside a node opened in a list).
@@ -829,11 +830,15 @@ const glide = (() => {
       if (inView(rect, box)) rows.set(uuid, { x: rect.left, y: rect.top });
     }
     let copy = null;
-    const body = [...scroller.children].find(child => !child.classList.contains('lk-ghost'));
+    const body = live();
     if (all.length <= MOST && body) {
       copy = body.cloneNode(true);
       for (const node of copy.querySelectorAll('[id]')) node.removeAttribute('id');
       copy.removeAttribute('id');
+      /* Logseq gives the journal's days their height by a rule that hangs on an id, which the copy cannot keep: each day in it is
+         given the height it had, or every day below the first stood higher in the copy than in the view (0.42.2). */
+      const days = body.querySelectorAll('.journal-item'), kept = copy.querySelectorAll('.journal-item');
+      days.forEach((day, at) => { if (kept[at]) Object.assign(kept[at].style, { boxSizing: 'border-box', height: day.getBoundingClientRect().height + 'px' }); });
       const at = body.getBoundingClientRect();   // the copy stands exactly where the view stood
       Object.assign(copy.style, { top: (at.top - box.top) + 'px', left: (at.left - box.left) + 'px', width: at.width + 'px', right: 'auto', margin: '0' });
     }
@@ -1061,6 +1066,8 @@ ${STEPS} > a.lk-out:focus-visible { background: var(--lk-wash); }`,
     back(address) { win().location.hash = address; },
     go: uuid => logseq.App.pushState('page', { name: uuid }),
     replaced: was => !!main() && sign() !== was.sign,
+    // Whether Logseq has taken the old view away and put nothing in yet: going to the journal, the view stands empty for a few frames.
+    blank() { const body = live(); return !!body && !body.textContent.trim() && !body.querySelector('canvas, img, svg, input, textarea, iframe, video'); },
     has: uuid => !!blockIn(uuid),
     focused: () => !!line(),
     isBullet: async uuid => !!(await logseq.Editor.getBlock(uuid).catch(() => null))?.parent,

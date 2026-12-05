@@ -871,6 +871,36 @@ const CHECKS = [
     await keep(before); await sleep(800);
     return (first === 'Image link' && label === true && down === 'Underline' && back === 'Image link' && !/^HIDDEN|^none$/.test(up) && up !== 'Image link') || JSON.stringify({ first, label, down, back, up });
   }],
+  /* The owner's recording of 4 December 2026: the title of a day pressed in the scrolled journal vanished and came flying in from
+     off screen, and Back showed an empty view and then the journal at its top. Read frame by frame: the title is never off its
+     way between the two places, and no frame is empty. */
+  ['a day opened by its title in the scrolled journal: the title glides straight to the top, and Back shows the journal where it was, with no empty view between', async (page, frame) => {
+    await frame().evaluate(async () => { const now = new Date(); for (let d = 0; d < 4; d++) await logseq.Editor.createJournalPage(new Date(now.getFullYear(), now.getMonth(), now.getDate() - d)); });
+    await page.evaluate(() => window.logseq.api.push_state('all-journals')); await sleep(3500);
+    const days = await page.evaluate(() => { const m = document.getElementById('main-content-container'), titles = [...m.querySelectorAll('.journal-item .ls-page-title')]; if (titles.length > 1) m.scrollTop += titles[1].getBoundingClientRect().top - 420; return titles.length; });
+    if (days < 2) return 'fewer than two days in the journal';
+    await sleep(1500);
+    const at = await page.evaluate(() => {
+      const title = [...document.querySelectorAll('#main-content-container .journal-item .ls-page-title')].find(one => { const y = one.getBoundingClientRect().top; return y > 200 && y < 600; });
+      const block = title?.querySelector('.ls-block[blockid]'), words = title?.querySelector('.block-title-wrap')?.getBoundingClientRect();
+      return words && block ? { x: words.left + Math.min(40, words.width / 2), y: words.top + words.height / 2, top: Math.round(block.querySelector(':scope > .block-main-container').getBoundingClientRect().top), uuid: block.getAttribute('blockid'), scroll: document.getElementById('main-content-container').scrollTop } : null;
+    });
+    if (!at || !at.scroll) return 'no day title to press in a scrolled journal';
+    const record = ms => page.evaluate(([uuid, ms]) => { const rows = window.__lkGlide = [], from = performance.now(), m = document.getElementById('main-content-container');
+      const tick = () => { const live = [...m.querySelectorAll('.ls-block[blockid]')].filter(b => !b.closest('.lk-ghost')), row = live.find(b => b.getAttribute('blockid') === uuid)?.querySelector(':scope > .block-main-container');
+        rows.push({ top: row ? Math.round(row.getBoundingClientRect().top) : null, live: live.length, cover: !!m.querySelector('.lk-ghost') }); if (performance.now() - from < ms) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick); }, [at.uuid, ms]);
+    const rows = () => page.evaluate(() => window.__lkGlide);
+    await page.mouse.move(at.x, at.y); await sleep(300);
+    await record(1500); await sleep(80); await page.mouse.click(at.x, at.y); await sleep(1900);
+    const into = await rows(), landed = into[into.length - 1].top;
+    await record(2200); await sleep(80); await page.evaluate(() => history.back()); await sleep(2600);
+    const back = await rows(), home = back[back.length - 1].top;
+    const empty = list => list.filter(one => !one.live && !one.cover).length, astray = list => list.filter(one => one.top !== null && (one.top < landed - 3 || one.top > at.top + 3)).map(one => one.top);
+    await page.evaluate(name => window.logseq.api.push_state('page', { name }), 'Plugin test: folded'); await sleep(1500);
+    const ok = landed !== null && landed < at.top - 100 && !empty(into) && !astray(into).length && !empty(back) && !astray(back).length && home !== null && Math.abs(home - at.top) <= 3;
+    return ok || JSON.stringify({ pressedAt: at.top, landed, home, emptyIn: empty(into), astrayIn: astray(into).slice(0, 6), emptyBack: empty(back), astrayBack: astray(back).slice(0, 6) });
+  }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
 async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in

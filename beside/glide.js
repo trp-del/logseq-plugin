@@ -11,7 +11,7 @@ G.part({
   key: 'glide', title: 'Smooth focus',
   about: 'The bullet you focus into glides to the top and back, and comes back selected. An up arrow after the line above it, and Cmd-, step out one level; from a bullet focused in the journal, back to the journal where you were. A folded bullet rolls shut and open. With the Mac’s Reduce motion on, the view only fades.',
   start(base) {
-    const T = G.touch.glide, { wait, rest: settleFor } = G.look.MOTION.glide;
+    const T = G.touch.glide, { wait, rest: settleFor, blank: blankFor } = G.look.MOTION.glide;
     base.style('glide', T.CSS);
     let before = null;     // the view read as the history changed
     let waiting = null;    // that view, while the new one is waited for; unwatch lets go of the waiting
@@ -64,7 +64,9 @@ G.part({
         if (was.feed && was.rows.has(now)) homes.set(now, { address: was.address, scroll: was.scroll, y: was.rows.get(now).y });
         else if (!was.focused || was.rows.has(now)) homes.delete(now);   // reached another way: out of it is one level up, as ever
       }
-      const home = was.focused && homes.get(was.uuid);
+      /* The same for a day's page opened by its title in the journal, on Back alone (0.42.2): a press on Journals still starts
+         the journal at today. */
+      const home = (was.focused || !was.pushed) && was.uuid && homes.get(was.uuid);
       if (home && home.address === at) was.home = home;
       waiting = was; unwatch = T.soon(settle);
     }
@@ -75,9 +77,12 @@ G.part({
       const late = Date.now() - was.at > wait;
       if (late && !(was.home && T.has(was.uuid))) return letGo();
       T.stay(was);
-      // The same page asked for again (Logseq draws nothing new): the old view, covering it, goes at once.
-      if (!was.focused && !was.home && T.route() === was.uuid && !G.touch.unshown()) { waiting = null; unwatch?.(); unwatch = null; return T.uncover(was); }
+      /* The same page asked for again (Logseq draws nothing new): the old view, covering it, goes at once. Two views that are no
+         page's (the journal, All pages) are the same only at the same address (0.42.2: it went at once between those too). */
+      if (!was.focused && !was.home && T.route() === was.uuid && (was.uuid || T.address() === was.address) && !G.touch.unshown()) { waiting = null; unwatch?.(); unwatch = null; return T.uncover(was); }
       if (!T.replaced(was)) return;
+      // Logseq empties the view for a few frames before it draws the journal: that is not the new view yet (0.42.2).
+      if (!was.home && T.blank() && Date.now() - was.at < blankFor) return;
       // Back in the journal: scrolled to where it was, and the bullet brought to its height, before anything is shown.
       if (was.home && !late) {
         if (!T.has(was.uuid)) { T.scrollTo(was.home.scroll); return; }
@@ -93,9 +98,12 @@ G.part({
       if (!uuid && G.touch.unshown()) return;   // the new page still unseen: the old view stays over it (at most the wait)
       waiting = null; unwatch?.(); unwatch = null;
       if (!uuid) return T.uncover(was);
+      /* Logseq brings a view gone into to its top only a moment after drawing it: where the new view is long enough to stay
+         scrolled, the bullet was sent towards a place off screen and came flying back (0.42.2). So it is at its top first. */
+      if (into && was.pushed) T.scrollTo(0);
       T.play(was, uuid, out);
       if (was.home) held = T.hold(uuid, was.home.y, G.look.MOTION.glide.hold);
-      if (out) select(uuid, turn);
+      if (out && was.focused) select(uuid, turn);   // a bullet comes back selected; a day's title is no bullet
     }
     // Coming back, the bullet is selected; but where you are writing in it (Cmd-, from the editor), the cursor stays.
     function select(uuid, mine) {

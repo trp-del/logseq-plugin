@@ -279,7 +279,12 @@ Where Logseq swaps the whole view at once, the bullet you focus into glides from
 quarter of a second, its children with it, and the rest of the old view fades where it stood. Stepping out runs the same
 glide back, the page fading in round the bullet; the bullet comes back selected with Logseq's own selection, until the view
 changes again. A bullet that lands out of sight is brought to the middle first. Leaving a focused bullet, the old view
-stands until Logseq has drawn the next one, so nothing shows blank or half drawn on the way.
+stands until Logseq has drawn the next one, so nothing shows blank or half drawn on the way. The view gone into starts at
+its top, however far the old one was scrolled, so the bullet lands in sight.
+
+A day opened by its title in the journal glides the same way, the title to the top of its page. Back from there shows the
+journal where you were, the old view standing until the journal is drawn and scrolled back, and the title glides back to
+the place it was pressed at. (A press on Journals starts at today, as ever.)
 
 A bullet focused into from the journal's list of days steps out (the arrow, Cmd-,, writing in it or not) back to that list,
 not to its day's page: the bullet stands where it stood, and where you were writing, the caret is put back. Back does the
