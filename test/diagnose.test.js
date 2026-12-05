@@ -135,3 +135,36 @@ test('late ticks with long tasks still count as a busy page', () => {
   assert.equal(R.health(busy).areas.find(a => a.area === 'Responsiveness').got, 7);
   assert.ok(!R.findings(busy).some(f => /Not counted/.test(f.text)));
 });
+test('the task and heading keys are kept as fixed words, and a press that changed nothing says why', () => {
+  const press = (more = {}) => ({ key: 'Cmd-Return', ago: 4, where: 'a bullet being written', selected: 0, lists: [], action: '', bullet: true, ran: null, before: 'none', after: 'todo', ...more });
+  const kept = R.keys({ presses: [press(), press({ key: 'Cmd-Dr. Mei Chen', where: 'Divorce lawyer', lists: ['pageSearchHashtag', 'plugin lk-tagging', 'Mei Chen’s list'], action: 'Mei Chen', ran: 'Mei', before: 'Waiting for Mei', after: 'done' })],
+    inForce: { task: '⌘↩', headings: ['⌘0', '⌘1', 'none', 'Mei Chen’s own key!'], sharing: [{ id: 'plugin.other/make-task', key: '⌘↩' }, { id: 'Mei Chen', key: '⌘1' }] } });
+  assert.doesNotMatch(JSON.stringify(kept), /Mei|Divorce|Waiting/);
+  assert.deepEqual(kept.presses[1], { key: 'other', ago: 4, where: 'other', selected: 0, lists: ['pageSearchHashtag', 'plugin lk-tagging', 'other'], action: 'other', bullet: true, ran: null, before: 'other', after: 'done' });
+  assert.deepEqual(kept.inForce, { task: '⌘↩', headings: ['⌘0', '⌘1', 'none', 'other'], sharing: [{ id: 'plugin.other/make-task', key: '⌘↩' }, { id: 'other', key: '⌘1' }] });
+  const says = more => R.pressSays(R.keys({ presses: [press(more)] }).presses[0]);
+  assert.equal(says(), 'worked');
+  assert.equal(says({ after: 'none', action: 'pageSearchHashtag' }), 'changed nothing: Logseq had a list open in the bullet (pageSearchHashtag), and it gives this key to that list');
+  assert.equal(says({ after: 'none', lists: ['plugin lk-sheet'] }), 'changed nothing: something stood open (plugin lk-sheet)');
+  assert.equal(says({ after: 'none' }), 'changed nothing: Logseq saw the key, and the status stayed as it was');
+  assert.match(says({ before: 'unknown', after: 'doing' }), /^cannot be told/);
+  assert.match(says({ before: 'unknown', after: 'doing', action: 'pageSearch' }), /^cannot be told whether the status changed; Logseq had a list open in the bullet \(pageSearch\)/);
+  assert.equal(says({ bullet: false, before: null, after: null }), 'no bullet was being written or selected');
+  assert.match(says({ after: null }), /^not read yet/);
+  assert.equal(says({ key: 'Cmd-2', before: '2', after: '2', ran: true }), 'worked');   // already that heading
+  assert.equal(says({ key: 'Cmd-0', before: '3', after: 'none', ran: true }), 'worked');
+  assert.equal(says({ key: 'Cmd-2', before: 'unknown', after: '2', ran: true }), 'worked');   // a heading needs no before
+  assert.equal(says({ key: 'Cmd-2', before: 'none', after: 'none', ran: false }), 'changed nothing: Logseq saw the key and did not run the plugin’s command for it');
+  assert.equal(says({ key: 'Cmd-2', before: 'none', after: 'none', ran: true }), 'changed nothing: the plugin’s command ran, and the heading stayed as it was');
+});
+test('the report tells of a key that changed nothing, of a key not as it comes and of a command on the same key', () => {
+  const stuck = { key: 'Cmd-Return', ago: 3, where: 'a bullet being written', selected: 0, lists: [], action: '', bullet: true, ran: null, before: 'none', after: 'none' };
+  const keys = R.keys({ presses: [stuck, { ...stuck, ago: 2 }], inForce: { task: 'none', headings: ['⌘0', '⌘1', '⌘2', 'none', '⌘4', '⌘5', '⌘6'], sharing: [{ id: 'plugin.other/make-task', key: '⌘↩' }] } });
+  const notes = R.findings({ keys }).map(one => one.text);
+  assert.deepEqual(notes, ['Key Cmd-Return changed nothing: Logseq saw the key, and the status stayed as it was (2 times).', 'Logseq’s key for a task (“Rotate the TODO state”) is unset, not ⌘↩.',
+    'Heading keys not as the plugin gives them (⌘0 to ⌘6): heading 3: unset.', 'Another command has the key ⌘↩: plugin.other/make-task.']);
+  const text = R.markdown({ keys });
+  assert.match(text, /## The task key and the heading keys/); assert.match(text, /\| Cmd-Return \| 3 s ago \| a bullet being written \| 0 \| — \| — \| — \| none \| none \| changed nothing: Logseq saw the key/);
+  for (const task of ['⌘↩', '⌃↩']) assert.deepEqual(R.findings({ keys: R.keys({ presses: [], inForce: { task, headings: ['⌘0', '⌘1', '⌘2', '⌘3', '⌘4', '⌘5', '⌘6'], sharing: [] } }) }), []);
+  assert.match(R.markdown({}), /## The task key and the heading keys/);
+});

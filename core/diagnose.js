@@ -16,6 +16,9 @@
      Meter(keep)                times kept by name (a read, a write, a command, a call to Logseq): add(name, ms, failed) and
                                 list(): { name, calls, failed, p50, p95, max, total } each, of the last keep calls' times
      shapeOf(tags)              the outline of tags, as counts only: { tags, top, deepest, severalParents, loops, widest }
+     keys(raw)                  the presses of the task key and the heading keys, and the keys in force, as the report may
+                                hold them: fixed words, Logseq's own names of lists and commands, a status or a heading level
+     pressSays(press)           what one press came to: 'worked', or why it changed nothing
      health(data)               a score out of 100 and a grade, from five areas each with its points and the reasons it lost any
      markdown(data, now)        the whole report: a note for the reader, the findings, each fact under its heading, then the data
                                 again as JSON */
@@ -141,6 +144,50 @@ function health(data) {
   const score = areas.reduce((n, one) => n + one.got, 0);
   return { score, grade: score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 60 ? 'C' : score >= 40 ? 'D' : 'F', areas };
 }
+/* What the report may hold of the task key and the heading keys: fixed words only. A name of Logseq's (a list, a command, a
+   status) is kept where it is letters, digits, dots, slashes and dashes, and is "other" otherwise; a key as its marks. */
+const NAME = /^[\w./-]{1,60}$/, MARKS = /^[⌘⇧⌥⌃↩⇥⎋⌫⌦↑↓←→\w ,.\/[\]=;'`\\-]{1,24}$/u;
+const name = value => { const said = String(value ?? ''); return NAME.test(said) ? said : said ? 'other' : ''; };
+const marks = value => { const said = String(value ?? ''); return MARKS.test(said) ? said : said ? 'other' : 'none'; };
+const HELD = new Set(['none', 'unread', 'unknown', 'todo', 'doing', 'done', 'backlog', 'in-review', 'canceled', '1', '2', '3', '4', '5', '6']), held = value => HELD.has(String(value)) ? String(value) : 'other';
+function keys(raw) {
+  const yes = value => value === true ? true : value === false ? false : null;
+  const presses = (Array.isArray(raw?.presses) ? raw.presses : []).slice(-12).map(one => ({
+    key: /^(Cmd|Ctrl)-(Return|[0-6])$/.test(one.key) ? one.key : 'other', ago: Number.isFinite(one.ago) ? Math.max(0, Math.round(one.ago)) : null,
+    where: ['a bullet being written', 'another field', 'the page'].includes(one.where) ? one.where : 'other', selected: Number.isInteger(one.selected) ? one.selected : null,
+    lists: (Array.isArray(one.lists) ? one.lists : []).slice(0, 6).map(said => /^plugin [\w-]{1,40}$/.test(said) ? said : name(said)).filter(Boolean),
+    action: name(one.action), bullet: one.bullet !== false, ran: yes(one.ran), before: one.before == null ? null : held(one.before), after: one.after == null ? null : held(one.after) }));
+  const force = raw?.inForce || {};
+  return { presses, inForce: { task: marks(force.task), headings: (Array.isArray(force.headings) ? force.headings : []).slice(0, 7).map(marks),
+    sharing: (Array.isArray(force.sharing) ? force.sharing : []).slice(0, 12).map(one => ({ id: name(one?.id), key: marks(one?.key) })) } };
+}
+// What one press came to: 'worked', or why it changed nothing, in fixed words.
+function pressSays(one) {
+  if (!one.bullet) return 'no bullet was being written or selected';
+  if (one.after == null) return 'not read yet (the report was made within two seconds of the press)';
+  if (one.after === 'unread') return 'the bullet could not be read';
+  const digit = /-([0-6])$/.exec(one.key)?.[1];
+  if (digit) { if (one.after === (digit === '0' ? 'none' : digit)) return 'worked'; }
+  else if (one.before == null || one.before === 'unknown' || one.before === 'unread') return one.action ? `cannot be told whether the status changed; Logseq had a list open in the bullet (${one.action}), and it gives this key to that list`
+    : 'cannot be told: the status before the press is not known (the key came at once after Cmd, or within two seconds of the press before)';
+  else if (one.after !== one.before) return 'worked';
+  if (one.action) return `changed nothing: Logseq had a list open in the bullet (${one.action})${digit ? '' : ', and it gives this key to that list'}`;
+  if (one.lists.length) return `changed nothing: something stood open (${one.lists.join(', ')})`;
+  if (digit) return one.ran ? 'changed nothing: the plugin’s command ran, and the heading stayed as it was' : 'changed nothing: Logseq saw the key and did not run the plugin’s command for it';
+  return 'changed nothing: Logseq saw the key, and the status stayed as it was';
+}
+function keyFindings(found) {
+  const out = [], force = found?.inForce || {};
+  if (found?.error) return ['The task key and the heading keys could not be read.'];
+  const failed = new Map();
+  for (const one of found?.presses || []) { const said = pressSays(one); if (/^changed nothing/.test(said)) { const key = `${one.key} ${said}`; failed.set(key, (failed.get(key) || 0) + 1); } }
+  for (const [said, times] of failed) out.push(`Key ${said}${times > 1 ? ` (${times} times)` : ''}.`);
+  if (force.task && force.task !== '⌘↩' && force.task !== '⌃↩') out.push(`Logseq’s key for a task (“Rotate the TODO state”) is ${force.task === 'none' ? 'unset' : force.task}, not ⌘↩.`);
+  const off = (force.headings || []).map((key, level) => key === `⌘${level}` ? '' : `heading ${level}: ${key === 'none' ? 'unset' : key}`).filter(Boolean);
+  if (off.length) out.push(`Heading keys not as the plugin gives them (⌘0 to ⌘6): ${off.join(', ')}.`);
+  for (const one of force.sharing || []) out.push(`Another command has the key ${one.key}: ${one.id}.`);
+  return out;
+}
 const ms = value => value == null ? '?' : `${Math.round(value)} ms`;
 const errorWords = one => [one.name, one.what].filter(Boolean).join(': ') || 'an error';
 const place = one => [one.at?.length ? `thrown at ${one.at.join(' ← ')}` : '', one.said?.length ? `said at ${one.said.join(' ← ')}` : ''].filter(Boolean).join('; ');
@@ -166,6 +213,7 @@ function findings(data) {
   if (data.runtime?.hiddenTicks) add('note', `${data.runtime.hiddenTicks} timer tick(s) came while Logseq’s page was hidden and were left out of the stalls.`);
   if (data.baseline) for (const k of Object.keys(data.baseline.on.visits || {})) { const d = (data.baseline.on.visits[k] ?? 0) - (data.baseline.off.visits?.[k] ?? 0); if (d > 300) add('note', `The plugin adds ${ms(d)} to “${k}”.`); }
   if (data.startup?.took > 6000) add('note', `The start took ${ms(data.startup.took)}.`);
+  for (const said of keyFindings(data.keys)) add('note', said);
   return out.sort((a, b) => (a.level === 'problem' ? 0 : 1) - (b.level === 'problem' ? 0 : 1));
 }
 const row = (...cells) => `| ${cells.map(cell => String(cell ?? '').replace(/\|/g, '\\|')).join(' | ')} |`;
@@ -220,6 +268,13 @@ function markdown(data, now = new Date()) {
   out.push('## Settings (words and lists only as their size)', '', table(['key', 'value'], Object.entries(data.settings || {}).map(([k, v]) => [k, JSON.stringify(v)])), '');
   out.push('## Logseq’s page (what the plugin relies on)', '', table(['check', 'found', 'detail'], (data.probes || []).map(p => [p.name, p.ok ? 'yes' : 'NO', p.detail || ''])), '');
   out.push('## Self-tests (read only)', '', table(['test', 'result', 'time', 'detail'], (data.tests || []).map(t => [t.name, t.ok ? 'pass' : 'FAIL', ms(t.took), t.error ? `${errorWords(t.error)} ${place(t.error)}`.trim() : t.detail ?? ''])), '');
+  const k = data.keys || {}, sec = s => s == null ? '?' : s < 90 ? `${s} s ago` : `${Math.round(s / 60)} min ago`;
+  out.push('## The task key and the heading keys', '', k.error ? `Could not be read: ${errorWords(k.error)}` : [
+    table(['key', 'in force'], [['a task (Logseq’s “Rotate the TODO state”; ⌘↩ as it comes, ⌃↩ away from the Mac)', k.inForce?.task || '?'], ['headings 0 to 6 (the plugin’s, ⌘0 to ⌘6)', (k.inForce?.headings || []).join(' ') || '?'],
+      ...(k.inForce?.sharing || []).map(one => [`also on ${one.key}`, one.id])]), '',
+    'The last presses of ⌘↩ and ⌘0 to ⌘6 since the plugin started (twelve at most): before and after are the bullet’s status for ⌘↩ and its heading for a number. To have a key that does nothing explained: press it in a bullet, wait two seconds, then make this report again.', '',
+    table(['key', 'when', 'pressed in', 'selected', 'open', 'Logseq’s list', 'the plugin’s command ran', 'before', 'after', 'came to'], (k.presses || []).map(p => [p.key, sec(p.ago), p.where, p.selected ?? '?', p.lists.join(', ') || '—', p.action || '—', p.ran == null ? '—' : p.ran ? 'yes' : 'no', p.before ?? '—', p.after ?? '—', pressSays(p)])),
+  ].join('\n'), '');
   out.push('## Start', '', table(['what', 'value'], [['took', ms(data.startup?.took)], ['settled', data.startup?.settled]]), '');
   out.push('## Notices the plugin showed (where in the code, not their words)', '', table(['status', 'times', 'said at'], (data.notices || []).map(n => [n.status, n.count, n.said.join(' ← ')])), '');
   out.push('## Errors and warnings since the start (newest last)', '', table(['kind', 'times', 'error', 'thrown at', 'said at'], (data.log || []).map(n => [n.kind, n.count, [n.name, n.what].filter(Boolean).join(': '), n.at.join(' ← '), n.said.join(' ← ')])), '');
@@ -233,7 +288,7 @@ const version = value => { const v = String(value ?? '').trim().replace(/^v(?=\d
    3 December 2026: four 400 ms holds, four stalls and four long tasks). Ticks that came late with no long task at all were
    held back by the window itself (a window in the background has its timers slowed), not by work: they are not counted. */
 const busy = (stall, longTasks) => !(stall > 100 && longTasks === 0);
-const api = { where, shape, setting, Log, stats, Meter, shapeOf, health, findings, markdown, version, busy };
+const api = { where, shape, setting, Log, stats, Meter, shapeOf, health, findings, markdown, version, busy, keys, pressSays };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).report = api;
 })(typeof window !== 'undefined' ? window : globalThis);

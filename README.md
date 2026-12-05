@@ -1012,6 +1012,14 @@ to read it (a sample: `shots/diagnostic-report.md`, made by 0.8.2 and older than
 - **responsiveness and resources**: how late a 500 ms tick came (the page's stalls), long tasks on Logseq's page since the
   plugin started, the page's memory, the plugin's elements, style sheets, listeners and stored keys;
 - **your ontology's shape**, counts only: tags, depth, tags under several tags, loops, properties by kind;
+- **the task key and the heading keys**: the key Logseq has in force for a task (⌘↩) and for the headings (⌘0 to ⌘6), any other
+  command on one of those keys, and the last twelve presses of them since the plugin started: where each was pressed (a bullet
+  being written, another field, the page), what stood open, the list Logseq's own state says the bullet had open, whether the
+  plugin's heading command ran, the bullet's status or heading before and after, and what the press came to: worked, or why it
+  changed nothing. To have a key that does nothing explained: press it in a bullet, wait two seconds, make the report. What a
+  bullet held before a press is read as Cmd goes down (a read asked at the press is answered after Logseq has written), and
+  trusted only where it was answered before the press. Logseq gives ⌘↩ to a list of its own while one is open in the bullet
+  (`#`, `[[`, `/`: `cycle-todo!` starts with `when-not get-editor-action`, read in 2.0.4), so the press makes no task then;
 - the versions and window, the graph as counts, each part (started, failed or off), the settings, what the plugin relies on in
   Logseq's page, read-only self-tests, where it showed notices and met errors; then all of it again as JSON.
 
@@ -1200,7 +1208,7 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 ### Added in 0.9.0
 
 - **Auto-fill test** (command palette): **Auto-fill: Test on my own notes and copy the counts** reads the bullets you filled yourself as if their properties were empty, and counts how often Auto-fill would have been right, wrong, or silent. Counts only, copied to paste to a language model; nothing is written.
-- **Diagnostics** (command palette): **Diagnostics: Run health check and copy to clipboard** makes one Markdown report of the plugin's health to paste to a language model: what looks wrong, a health score out of 100 over five areas, the start timeline, every read, write, command and query timed since the start, a short benchmark, responsiveness, memory and the plugin's footprint, the ontology's shape, parts, self-tests and errors by `file:line`. Private by construction: no words from the graph, the console or a notice reach it (`test/diagnose.test.js` checks this).
+- **Diagnostics** (command palette): **Diagnostics: Run health check and copy to clipboard** makes one Markdown report of the plugin's health to paste to a language model: what looks wrong, a health score out of 100 over five areas, the start timeline, every read, write, command and query timed since the start, a short benchmark, responsiveness, memory and the plugin's footprint, the ontology's shape, the task key and the heading keys (each of their last presses, and why one changed nothing), parts, self-tests and errors by `file:line`. Private by construction: no words from the graph, the console or a notice reach it (`test/diagnose.test.js` checks this).
 - The same command then times the same ordinary work with the plugin on and off (about a minute in all), and the report shows the plugin's cost to Logseq row by row.
 - **Ontology: Add child tag…** in a tag's right-click menu: type a name, and the new tag is made under it; the Undo arrow takes it back.
 
@@ -1766,3 +1774,15 @@ The owner, 5 December 2026, of the figures given for the sentence reader: "are y
 - **What it cannot see:** a value an earlier version wrote and you never corrected counts as yours; notes written after a bullet teach its reading here; Certain values is not part of it.
 - Inside: reading a bullet is now two steps (`G.formalise.gather`, `G.formalise.decide`), so the test gathers once and decides twice; `facts.rulesOnly` reads without the sentence reader. Auto-fill itself reads as in 0.43.0.
 - Checks: 195 of the deciding pieces (7 new: the judging, the counting, and that nothing of a bullet reaches the report), the virtual ones, and the whole run in the real Logseq (61, none failed), with a new check that fills five bullets by hand with known answers and reads the counts (5 right, 1 wrong, 2 not in the words, 1 under a property left empty, 1 left out as the plugin's own), and that the bullets hold what they held.
+
+### Changed in 0.44.1
+
+The owner, 5 December 2026: "cmd-return -> tasks and cmd-0 thru cmd-5 don't work anymore", then, after reloading Logseq: "now headings work but not cmd-enter". Neither could be made to fail here: in Logseq 2.0.4 with this plugin both keys work in a bullet being written, on a selected bullet, on a tagged bullet Auto-fill has read, with the page told it is on a Mac, after the plugin is loaded again or switched off and on, with two copies loaded, and after a change of graph. The plugin never handles ⌘↩ itself, and nothing since 0.42.4 touches keys. So the report now says what happens to the press on the computer where it fails.
+
+- **Diagnostics tells what the task key and the heading keys did.** A new part of the report, "The task key and the heading keys": the key Logseq has in force for a task (⌘↩) and for headings 0 to 6 (⌘0 to ⌘6), any other command on one of those keys, and the last twelve presses of them since the plugin started.
+- **For each press:** where it was pressed (a bullet being written, another field, the page), what stood open, the list Logseq's own state says the bullet had open, whether the plugin's heading command ran, the bullet's status or heading before and after, and what it came to: worked, or why it changed nothing. A press that changed nothing is also a line under "What looks wrong".
+- **How to use it:** press the key that does nothing in a bullet, wait two seconds, then run **Diagnostics: Run health check and copy to clipboard** and paste the report.
+- **One cause is already known:** while one of Logseq's own lists is open in the bullet (after `#`, `[[` or `/`), Logseq gives ⌘↩ to that list, so no task is made (read in its code, 2.0.4). The report names the list.
+- **Private as the rest of the report:** fixed words, Logseq's own names for its lists and commands, a status or a heading level. Nothing typed is kept.
+- Inside: `G.touch.keyPresses` tells each press; what a bullet held before a press is read as Cmd goes down, since a read asked at the press itself is answered after Logseq has written, and it is trusted only where it was answered before the press.
+- Checks: 197 of the deciding pieces (2 new: the words of a press, and that nothing from outside reaches the report), the virtual ones, and the whole run in the real Logseq (62, with a new check that presses the keys and reads the report). One check there, the Ontology page's properties at the right of the outline, failed in the run because the test window had been left 980 wide by the day's experiments, and passed at its usual 1280.

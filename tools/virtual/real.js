@@ -25,6 +25,21 @@ const CHECKS = [
     await page.keyboard.press('Escape');
     return (two === '[[2]]' && one === '[[1]]' && none === '[]') || JSON.stringify({ two, one, none });
   }],
+  ['the diagnostic report tells what each press of the task key and the heading keys came to, and why one changed nothing', async (page, frame) => {
+    const k = page.keyboard, held = async key => { await k.down('Control'); await sleep(150); await k.press(key); await k.up('Control'); await sleep(1900); };   // Cmd a moment before the key, as a hand presses it
+    const anchor = await page.evaluate(async () => (await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title "A bullet with nothing under it"] [?b :block/uuid ?u]]'))[0][0]);
+    const words = 'Keys told ' + Date.now().toString(36), uuid = await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchor, words]); await sleep(800);
+    await page.click(`text=${words}`); await sleep(500); await k.press('End');
+    await held('2'); await held('0'); await held('Enter');
+    await k.type(' /', { delay: 40 }); await sleep(900); await held('Enter');   // Logseq's list of commands is open: the key is that list's
+    await k.press('Escape'); await sleep(400); await k.press('Escape'); await sleep(400);
+    const got = await frame().evaluate(async () => { const G = window.PluginDoor, raw = await G.diagnose.collect(), text = G.report.markdown(raw, new Date());
+      return { rows: raw.keys.presses.slice(-4).map(one => [one.key, one.before, one.after, one.ran, one.action, G.report.pressSays(one).split(':')[0]].join(' ')), force: raw.keys.inForce, said: /## The task key and the heading keys/.test(text), noted: G.report.findings(raw).filter(one => /^Key /.test(one.text)).map(one => one.text) }; });
+    await page.evaluate(u => window.logseq.api.remove_block(u), uuid); await sleep(600);
+    const want = ['Ctrl-2 none 2 true  worked', 'Ctrl-0 2 none true  worked', 'Ctrl-Return none todo   worked', 'Ctrl-Return todo todo  commands changed nothing'];
+    return (got.said && JSON.stringify(got.rows) === JSON.stringify(want) && got.force.headings.join(' ') === '⌘0 ⌘1 ⌘2 ⌘3 ⌘4 ⌘5 ⌘6' && /↩/.test(got.force.task) && !got.force.sharing.length
+      && got.noted.length === 1 && /Logseq had a list open in the bullet \(commands\)/.test(got.noted[0])) || JSON.stringify(got);
+  }],
   ['Cmd-3 on a selected bullet makes it a heading', async page => {
     await page.click('text=A bullet with nothing under it'); await sleep(500); await page.keyboard.press('Escape'); await sleep(500);   // Escape leaves the bullet selected
     await page.keyboard.press('Control+3'); await sleep(1500);

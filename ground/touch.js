@@ -94,6 +94,7 @@
                               sidebar's list and what changes it; mark(id, head) draws the node as the right half, unmark()
                               takes that off; shown(id) whether it is really on screen; body(id) what it holds; takeOut(id),
                               reorder(ids); openProps(); until(fn, ms), mainLeft(), mainSized(fn), headIcons(), mainPage()
+     touch.keyPresses(base, ears) each press of Cmd-Return and Cmd-0 to Cmd-6 told as it happens, for the diagnostic report
      touch.openPage()         the uuid of the page (or bullet) open in Logseq's main view; '' where it shows none (the
                               journals, a page of the plugin's own). The same read as touch.beside.mainPage()
      touch.SPLIT              the stylesheet for the sidebar as the right half
@@ -1916,6 +1917,34 @@ function actingBlocks() {
   if (editing) return [editing.getAttribute('blockid')];
   return [...doc.querySelectorAll('.ls-block.selected[blockid]')].map(block => block.getAttribute('blockid'));
 }
+/* The presses of Cmd-Return (Logseq's own key for a task) and Cmd-0 to Cmd-6 (the heading keys), told as they happen, for the
+   diagnostic report: what the page was doing at the press, in fixed words, never what was typed. ears.press(press, uuid):
+   press { key, where, selected, lists, action }: lists, what stood open (Logseq's lists by the name its page gives them, the
+   plugin's by their class); action, the list Logseq's own state says the bullet has open (while one is, Logseq gives
+   Cmd-Return to that list: read in its code, 2.0.4, cycle-todo! starts with when-not get-editor-action); uuid, the bullet the
+   key acts on, '' where none. ears.ready(uuid) comes first, as Cmd (or Ctrl) itself goes down over a bullet: what the bullet
+   holds can only be read before the press then, a read asked at the press itself is answered after Logseq has written. */
+function keyPresses(base, ears) {
+  const doc = host(), view = doc.defaultView;
+  const word = value => { const said = String(value ?? '').replace(/^:/, ''); return /^[\w./-]{1,40}$/.test(said) ? said : said ? 'other' : ''; };
+  const OPEN = '.ui__popover-content, .ui__dialog-content, .ui__dropdown-menu-content, .ui__context-menu-content, .cp__cmdk, .lk-menu, .lk-sheet, .lk-pop';
+  const named = el => el.matches('.lk-menu, .lk-sheet, .lk-pop') ? 'plugin ' + word([...el.classList].find(name => /^lk-(?!menu$|swapped$)/.test(name)) || el.classList[0])
+    : word(el.getAttribute('data-editor-popup-ref')) || (el.matches('.cp__cmdk') ? 'search' : el.matches('.ui__dialog-content') ? 'dialog' : 'menu');
+  base.listen(view, 'keydown', event => {
+    if (event.repeat) return;
+    if (event.key === 'Meta' || event.key === 'Control') { const [uuid = ''] = actingBlocks(); if (uuid) ears.ready(String(uuid)); return; }
+    if (event.metaKey === event.ctrlKey || event.altKey || event.shiftKey) return;
+    const key = event.key === 'Enter' ? 'Return' : /^[0-6]$/.test(event.key) ? event.key : '';
+    if (!key) return;
+    const box = doc.activeElement, writing = box?.tagName === 'TEXTAREA' && /^edit-block/.test(box.id || '');
+    let action = '';
+    try { action = word(view.logseq.api.get_state_from_store('editor/action')); } catch (error) { action = 'unread'; }
+    const lists = [...new Set([...doc.querySelectorAll(OPEN)].filter(el => el.getClientRects().length).map(named))].slice(0, 6);
+    const [uuid = ''] = actingBlocks();
+    ears.press({ key: `${event.metaKey ? 'Cmd' : 'Ctrl'}-${key}`, where: writing ? 'a bullet being written' : box && (/^(INPUT|TEXTAREA|SELECT)$/.test(box.tagName) || box.isContentEditable) ? 'another field' : 'the page',
+      selected: doc.querySelectorAll('.ls-block.selected[blockid]').length, lists, action }, String(uuid || ''));
+  }, true);
+}
 /* The node a list is acting on: the bullet being written, else the first selected, else the page on screen. */
 async function actingNode() {
   const [first] = actingBlocks();
@@ -3578,5 +3607,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

@@ -6,6 +6,8 @@
                                      the moment the plugin's frame began to load
      From watch() on, every read (G.read), write (G.write), command and query to Logseq is timed by its name in the code, and
      how long Logseq's page stalls, its long tasks and its memory are sampled. collect() adds a short read-only benchmark.
+     Each press of Cmd-Return and of Cmd-0 to Cmd-6 is kept too (the last twelve): where it was pressed, what stood open,
+     whether a handler took it, and the bullet's status or heading before and after, so a key that does nothing can be explained.
      diagnose.collect()              everything the report holds, as data. Reads only, writes nothing. Private by construction:
                                      the graph as counts, settings as their kind and size, notices and errors as where in the
                                      plugin they came from; no words from the graph, the console or a notice are kept */
@@ -60,8 +62,51 @@ function sample(base) {
 }
 // A failure whose words are written here, in the plugin, and so may be said as they are.
 class Fixed extends Error {}
+/* The last presses of Cmd-Return and Cmd-0 to Cmd-6, each with what the bullet held before and a moment after: its status
+   for Cmd-Return, its heading for a number (the owner, 5 December 2026: both stopped working on their Mac, and nothing here
+   could show why). What it held before is the read asked as Cmd went down, or the one made after the press before, and only
+   where it was answered before the press: a read answered later may hold what the press wrote. Only fixed words are kept (core/diagnose.js, keys). */
+const presses = [];
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i, SETTLE = 1500;
+async function held(uuid) {
+  if (!UUID.test(uuid)) return null;
+  const rows = await q(`[:find (pull ?b [:logseq.property/heading {:logseq.property/status [:db/ident]}]) :where [?b :block/uuid #uuid "${uuid}"]]`);
+  const one = (Array.isArray(rows[0]) ? rows[0][0] : rows[0]) || {}, at = name => Object.entries(one).find(([key]) => key.replace(/^:/, '') === name)?.[1];
+  const status = at('logseq.property/status'), heading = at('logseq.property/heading');
+  return { status: status == null ? 'none' : String(status.ident ?? status['db/ident'] ?? status[':db/ident'] ?? 'other').split('.').pop(), heading: heading == null ? 'none' : String(heading) };
+}
+function keys(base) {
+  const reading = (uuid, value) => { const one = { uuid, value, done: 0 }; value.then(() => { one.done = Date.now(); }); return one; };
+  let last = { uuid: '', value: null, done: 1 }, prior = last;   // prior: the last read answered, where the newest is still out
+  const ran = name => meters.commands.list().find(one => one.name === name)?.calls || 0;
+  G.touch.keyPresses(base, {
+    ready(uuid) { if (last.uuid === uuid && !last.done) return; prior = last; last = reading(uuid, held(uuid).catch(() => null)); },
+    press(press, uuid) {
+      const digit = /-([0-6])$/.exec(press.key)?.[1], command = digit ? `lk-heading-${digit}` : '', runs = command ? ran(command) : 0;
+      const one = { ...press, bullet: !!uuid, at: Date.now(), ran: null, before: null, after: null }, pick = was => was == null ? 'unread' : digit ? was.heading : was.status;
+      presses.push(one); if (presses.length > 12) presses.shift();
+      if (!uuid) return;
+      // Only a read answered before the press tells what the bullet held before it.
+      const known = last.uuid === uuid && last.done ? last : prior.uuid === uuid && Date.now() - prior.done < 5000 ? prior : null;
+      if (known) known.value.then(was => { one.before = pick(was); }); else one.before = 'unknown';
+      const after = new Promise(resolve => setTimeout(() => held(uuid).then(resolve, () => resolve(null)), SETTLE));
+      prior = { uuid: '', value: null, done: 1 }; last = reading(uuid, after);
+      after.then(now => { one.after = pick(now); if (command) one.ran = ran(command) > runs; });
+    },
+  });
+}
+// The keys Logseq has in force for a task and for the headings, and every other command that has one of those keys.
+async function keysInForce() {
+  await G.touch.keysRead();
+  const own = G.touch.commands(), theirs = G.touch.logseqCommands();
+  const task = theirs.find(one => one.id === 'editor/cycle-todo'), headings = own.filter(one => /^lk-heading-\d$/.test(one.name));
+  const wanted = new Set(['⌘↩', ...headings.map(one => `⌘${one.name.slice(-1)}`)]);
+  const sharing = [...theirs.filter(one => one.id !== 'editor/cycle-todo').map(one => ({ id: one.id, key: one.key })), ...own.filter(one => !headings.includes(one)).map(one => ({ id: one.name, key: one.key }))].filter(one => wanted.has(one.key));
+  return { task: task ? task.key || 'none' : 'not listed', headings: headings.map(one => one.key || 'none'), sharing };
+}
 function watch(base) {
   mark('watching');
+  try { keys(base); } catch (error) { console.warn('Logseq Plugin: the presses of the task and heading keys could not be watched', error); }
   try { instrument(base); } catch (error) { console.warn('Logseq Plugin: the diagnostic timing could not be set up', error); }
   try { sample(base); } catch (error) { console.warn('Logseq Plugin: the diagnostic sampling could not be set up', error); }
   for (const kind of ['error', 'warn']) {
@@ -143,6 +188,7 @@ async function collect() {
     longTasks: longTasks.count == null ? { count: null } : { count: longTasks.count, total: Math.round(longTasks.total), ...R.stats(longTasks.times) },
     memory: { firstMB: mb(memory.first), nowMB: mb(memory.now), peakMB: mb(memory.peak) }, footprint: G.touch.footprint(), base: { ...G.base.live }, hiddenTicks: hidden.ticks };
   data.baseline = baseline();
+  try { data.keys = R.keys({ presses: presses.map(one => ({ ...one, ago: Math.round((Date.now() - one.at) / 1000) })), inForce: await keysInForce() }); } catch (error) { data.keys = { error: R.shape(error, files(), home()) }; }
   const notices = R.Log(20);
   for (const one of (G.say.log || []).filter(one => !/beside\/diagnose\.js/.test(String(one.stack || '')))) notices.add(['info', 'success', 'warning', 'error'].includes(one.status) ? one.status : 'other', { said: R.where(one.stack, files(), ['plugin.js'], home()) }, one.at - began);
   data.notices = notices.list().map(({ kind, count, said }) => ({ status: kind, count, said }));
