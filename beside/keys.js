@@ -63,7 +63,8 @@ G.part({
     // Closed by a key: the keys go back where they were, a bullet being written opened again with its caret.
     function close() { const give = back; hide(); give?.(); }
     // One of Logseq's windows or lists, or one of the plugin's, is open: it has its own keys.
-    const windowOpen = () => G.touch.busy() || !!doc.querySelector('.lk-menu, dialog[open], [role="dialog"]:not(.lk-sheet), [role="alertdialog"]');
+    // Only one that is on the screen counts: the quick Search keeps its shut box in the page, and it kept the sheet away for good.
+    const windowOpen = () => G.touch.busy() || [...doc.querySelectorAll('.lk-menu, dialog[open], [role="dialog"]:not(.lk-sheet), [role="alertdialog"]')].some(one => one.getClientRects().length);
     function show() {
       win.clearTimeout(timer); timer = 0;
       if (windowOpen()) return;

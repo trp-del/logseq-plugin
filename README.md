@@ -1795,3 +1795,10 @@ The owner's two pictures of 4 December 2026 showed the small number after a bull
 - **The list the number opens** keeps "Empty here" for the ones counted. While hidden properties are shown, an empty hidden one is listed apart, under "Hidden", and can still be filled from there.
 - Inside: `G.read.emptiesOf` also answers the names of the hidden properties; `node/empty.js` leaves their rows out of the count.
 - Checks: 197 of the deciding pieces, the virtual ones, and in the real Logseq a new check that hides a property and reads the number at rest and with hidden ones shown, beside the three other checks of the number. The whole run in the real Logseq was not repeated for this small change.
+
+### Fixed in 0.44.3
+
+Found while looking over every screen on 5 December 2026.
+
+- **The sheet of keys opens again after the quick Search has been used.** The sheet (Option held, or "Show the keys") stays away while a window or a list is open. The quick Search (Cmd-K) keeps its box in the page after it is shut, out of sight, and the sheet took that for an open window: once Cmd-K had been pressed, the sheet did not come back until Logseq was reloaded. It now counts only a window that is on the screen.
+- Checks: 197 of the deciding pieces, the virtual ones, and in the real Logseq a new check that opens and shuts the quick Search and then asks for the sheet. The whole run in the real Logseq was not repeated for this small change.

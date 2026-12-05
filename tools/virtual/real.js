@@ -89,6 +89,15 @@ const CHECKS = [
     await page.keyboard.press('Control+p'); await sleep(900); const p = await page.evaluate(() => !!document.querySelector('.lk-search-pop[data-on="1"]')); await page.keyboard.press('Escape');
     return (open && open.centred && !shut && !p) || JSON.stringify({ open, shut, p });
   }],
+  ['the key sheet opens also after the quick Search has been used and shut (its shut box stays in the page)', async (page, frame) => {
+    await page.keyboard.press('Escape'); await sleep(300);
+    await page.keyboard.press('Control+k'); await sleep(1000); await page.keyboard.press('Control+k'); await sleep(800);
+    const left = await page.evaluate(() => !!document.querySelector('.lk-search-pop[data-on="0"]'));
+    await frame().evaluate(() => window.PluginDoor.touch.commands().find(c => c.name === 'lk-keys').run()); await sleep(1500);
+    const sheet = await page.evaluate(() => !!document.querySelector('.lk-sheet.on'));
+    await page.keyboard.press('Escape'); await sleep(600);
+    return (left && sheet) || JSON.stringify({ left, sheet });
+  }],
   ['Search finds by its own index: “bill” lists Bills and the bills (Logseq’s own search left them out), a word written a moment ago is found, a page sent to the Recycle is not', async (page, frame) => {
     const shown = words => frame().evaluate(async w => { const G = window.PluginDoor; return (await G.read.search(w, 80)).map(n => n.words); }, words);
     const bill = await shown('bill');
