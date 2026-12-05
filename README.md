@@ -1802,3 +1802,14 @@ Found while looking over every screen on 5 December 2026.
 
 - **The sheet of keys opens again after the quick Search has been used.** The sheet (Option held, or "Show the keys") stays away while a window or a list is open. The quick Search (Cmd-K) keeps its box in the page after it is shut, out of sight, and the sheet took that for an open window: once Cmd-K had been pressed, the sheet did not come back until Logseq was reloaded. It now counts only a window that is on the screen.
 - Checks: 197 of the deciding pieces, the virtual ones, and in the real Logseq a new check that opens and shuts the quick Search and then asks for the sheet. The whole run in the real Logseq was not repeated for this small change.
+
+### Changed in 0.44.4
+
+Five small points from a look over every screen, each shown to the owner as it was and as proposed (5 December 2026: "yes to all").
+
+- **A row of properties under a bullet reads as the line above it.** A text property stands on a row of its own under the line; it had no colon after its name and a wider gap before its value. It now reads "Name: value" with the line's own step. Where every property is listed (`p a`) the rows are a table, and stay without a colon.
+- **The quick Search tells Return with the keys that need it:** ⇧↩ in sidebar, ⌘↩ to journal, ⌥↩ new page.
+- **Preferences, Search key:** two short lines in place of six.
+- **A list's ⋯ menu in plain words:** "Name from the other side…" (was "Reads back as…"), "Hide on the pages it points to" (was "Hide where it points"), "Select several" and "Stop selecting" (were "Pick nodes" and "Stop picking").
+- **Untagged pages:** a page mentioned nowhere has one line; "Mentioned in …" still stands under a page that is mentioned.
+- Checks: 197 of the deciding pieces, the virtual ones, and the whole run in the real Logseq with two new checks for these five: 64 of 66 passed in the run at 1280 wide; the other two failed on the test graph's own state (four stray tags left by earlier checks had pushed an Ontology row out of view; the Delete page check presses a spot placed for the narrower window) and passed when run again, the tags removed and the window at its own width.
