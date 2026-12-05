@@ -143,7 +143,7 @@ G.part({
     const written = G.touch.keptParts('lk.formalise-written', 2000), waiting = G.touch.keptParts('lk.formalise-pending', 500), left = G.touch.keptParts('lk.formalise-dismissed', 2000), filled = new Map(), busy = new Set(), taking = new Set(), drawn = new Set();   // drawn: bullets that show suggestions, so they are taken away once none wait
     let stopped = false;
     base.onStop(() => { stopped = true; for (const el of G.host().querySelectorAll('.lk-pending, .lk-filled, .lk-fill-undo')) el.remove(); });
-    base.style('formalise', CSS);
+    base.style('formalise', CSS + G.touch.HELD_PROPERTIES);
     const live = () => { const now = Date.now(), out = new Map(); for (const uuid of waiting.keys()) { const one = waiting.get(uuid); if (!one || now - one.at > DAYS30 || !one.items?.length) waiting.drop(uuid); else out.set(uuid, one); } return out; };
     let pending = live();
     const save = (uuid, items) => { if (items.length) waiting.set(uuid, { at: pending.get(uuid)?.at || Date.now(), items }); else waiting.drop(uuid); pending = live(); draw(); };
@@ -278,10 +278,13 @@ G.part({
         if (!found) return;
         const { facts, got } = found, put = [];
         let n = 0;
-        for (const v of got.filter(v => v.auto && !written.get(`${uuid}|${v.ident}`))) {
-          const made = await G.undo.after(uuid, one(uuid, v));
-          if (made) { n++; put.push({ ident: v.ident, title: v.title, shown: shown(v), hidden: !!prop(facts, v.ident).hidden }); written.set(`${uuid}|${v.ident}`, true); console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}) on leaving bullet ${uuid}; it was empty`); }
-        }
+        const sure = got.filter(v => v.auto && !written.get(`${uuid}|${v.ident}`)), reveal = sure.length > 1 ? G.touch.holdProperties(uuid) : null;   // shown whole, once, when the last is in (touch.holdProperties)
+        try {
+          for (const v of sure) {
+            const made = await G.undo.after(uuid, one(uuid, v));
+            if (made) { n++; put.push({ ident: v.ident, title: v.title, shown: shown(v), hidden: !!prop(facts, v.ident).hidden }); written.set(`${uuid}|${v.ident}`, true); console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}) on leaving bullet ${uuid}; it was empty`); }
+          }
+        } finally { await reveal?.(); }
         const done = new Set(got.filter(v => v.auto).map(v => v.ident));
         const wait = got.filter(v => !v.auto && !done.has(v.ident) && !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`))
           .map(({ ident, value, label, how, spelled, rests, title, kind, times, said, with: beside }) => ({ ident, value, label, how, title, kind, ...(spelled ? { spelled } : {}), ...(rests ? { rests } : {}), ...(times ? { times } : {}), ...(said ? { said } : {}), ...(beside ? { with: beside } : {}) }));

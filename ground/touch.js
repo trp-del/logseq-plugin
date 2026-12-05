@@ -28,7 +28,7 @@
      touch.seat(editor, uuid) where a node dug into stands under its value's row: { top, left, row, mark } or null
      touch.emptySlots(), touch.fillEmpty(row)   a node's empty properties kept out of sight: where their count stands on each
                               bullet's line, and one opened to be filled
-     touch.ownLineCss(names, text), touch.ownLines(base, names)   the properties that take a line of their own under a bullet: the
+     touch.ownLineCss(names, text), touch.ownLines(base, names), touch.holdProperties(uuid) and touch.HELD_PROPERTIES (auto-fill's values shown at once)   the properties that take a line of their own under a bullet: the
                               sheet for those named and for those of words, and the pass that marks the named ones in the line
      touch.pages()            Logseq's own pages on screen, each { el, uuid, feed }: the main page, a page in the sidebar,
                               a day in the journals feed (feed: true)
@@ -466,7 +466,11 @@ function free(el) {
   host().defaultView.clearTimeout(one.timer); holding.delete(el); shownAs.set(el, one.uuid); el.removeAttribute('data-lk-hold');
 }
 // The whole page unseen while held: its title's block (the title, the place line, Logseq's property rows, Relations) and its bullets.
-const HELD = `${PAGE}[data-lk-hold] > .page-inner { visibility: hidden !important; }`;
+/* And room for the scrollbar always kept (calm review in action, 5 December 2026): where a scrollbar takes room (Linux, or a Mac
+   set to show scroll bars always), a page that grows past the window as a node opens in a list brought one, and the whole page
+   slid 7 to the left, and back as it closed. Where scrollbars float over the page this keeps no room and changes nothing. */
+const HELD = `${PAGE}[data-lk-hold] > .page-inner { visibility: hidden !important; }
+#main-content-container { scrollbar-gutter: stable; }`;
 /* The plugin's start, drawn once (F140, 27 November 2026: as the plugin was loaded again the page was redrawn seven times in its
    first second, 24 jumps with nothing pressed, because each part's sheet and each piece came in a frame of its own). While the
    plugin starts, each piece it puts into Logseq's window stays out of sight and takes no room (marked as it comes, before it is
@@ -2385,6 +2389,34 @@ function hiddenToggles(base) {
   const view = doc.defaultView;
   const letGo = event => { const to = event.target.closest?.('[data-lk-hidden-toggle]'); if (to && event.detail > 0) view.setTimeout(() => { if (doc.activeElement && to.contains(doc.activeElement)) doc.activeElement.blur(); else if (doc.activeElement === to) to.blur(); }, 0); };
   base.listen(doc, 'click', letGo, true);
+  /* p a shows the change in one frame (calm review in action, 5 December 2026). Logseq draws it in two steps a few frames
+     apart: first the rows emptied (or only the empty ones), the bullet a line shorter and the bullets under it up, then the new
+     rows and the bullets back down. From Logseq's first change to a bullet the keys were meant for (the selected ones, or
+     every one), its properties stay out of sight at the height it had; once nothing has changed in it for 40 ms (at most half
+     a second) they show, as they now stand, at once. Nothing is held if Logseq changes nothing. */
+  let p = 0, armed = null;
+  const STEADY = 'data-lk-steady', typing = () => !!doc.activeElement?.matches('textarea, input, [contenteditable="true"]');
+  const free = () => { if (!armed) return; armed.stop?.(); view.clearTimeout(armed.timer); for (const [block] of armed.tall) if (block.hasAttribute(STEADY)) { block.removeAttribute(STEADY); block.style.removeProperty('min-height'); } armed = null; };
+  const quiet = () => { view.clearTimeout(armed.timer); armed.timer = view.setTimeout(free, Date.now() > armed.until ? 0 : 40); };
+  const heardToggle = changes => {
+    if (!armed) return;
+    let hit = false;
+    for (const change of changes) { const block = change.target.nodeType === 1 && change.target.closest?.('.ls-block[blockid]'); const at = block && armed.tall.get(block); if (at == null) continue; hit = true; if (!block.hasAttribute(STEADY)) { block.style.setProperty('min-height', at + 'px'); block.setAttribute(STEADY, ''); } }
+    if (hit) quiet();
+  };
+  const keyed = event => {
+    if (event.key === 'a' && p && Date.now() - p < 1000 && !typing() && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      free();
+      const ids = actingBlocks(), blocks = ids.length ? ids.flatMap(id => [...doc.querySelectorAll(`.ls-block[blockid="${id}"]`)]) : [...doc.querySelectorAll('#main-content-container .ls-block[blockid], #right-sidebar .ls-block[blockid]')];
+      const tall = new Map(blocks.map(block => [block, Math.round(block.getBoundingClientRect().height)]));
+      armed = { tall, until: Date.now() + 500, stop: watch(heardToggle, { changes: true }) };
+      armed.timer = view.setTimeout(free, 400);   // Logseq changed nothing: nothing was held
+    }
+    p = event.key === 'p' && !typing() ? Date.now() : 0;
+  };
+  base.listen(doc, 'keydown', keyed, true);
+  base.onStop(free);
+  base.style('steady-toggle', `.ls-block[${STEADY}] > .block-main-container .positioned-properties.block-below, .ls-block[${STEADY}] > .ls-block-content-indent > .ls-block-properties { visibility: hidden !important; }`);
   /* The owner, 2 December 2026: Logseq's own P for properties (--lk-kind-property, the mark Favorites and Recent use) at a mark's
      size, then a bullet the size of Logseq's (its dot, with the ring of a folded bullet while the hidden properties are hidden),
      standing on the edge the property names start on; no words. The words stay in the page for a screen reader (aria-label). */
@@ -2964,6 +2996,32 @@ function ownLines(base, names) {
   base.onStop(watch(draw));
   base.onStop(() => { for (const pill of doc.querySelectorAll(`[${OWN_LINE}]`)) pill.removeAttribute(OWN_LINE); });
 }
+const COMING = 'data-lk-coming', WRITING_IN = 'data-lk-filling';
+/* While the values found on leaving a bullet are written (one change of Logseq's each), what they add stays out of sight, so
+   the line does not grow and shuffle once per value (calm review in action, 5 December 2026: four steps over a quarter second,
+   "···" between). holdProperties(uuid) -> done(): the bullet's properties held back while its values are written: what was not on show as it began (a property's pill or row,
+   or the line or panel that holds them) is kept out of sight until done(), which shows it all in one frame, once Logseq has
+   drawn the last value (no change to the bullet for 150 ms, at most a second). An empty property is often there already, unseen
+   (the empty ones are hidden), and is shown by its value: it counts as not on show. */
+function holdProperties(uuid) {
+  const doc = host(), view = doc.defaultView, ITEMS = '.bottom-property-pill, .property-pair, .positioned-properties.block-below, .ls-block-properties';
+  const blocks = () => [...doc.querySelectorAll(`.ls-block[blockid="${uuid}"]`)];
+  const own = block => [...block.querySelectorAll(ITEMS)].filter(el => el.closest('.ls-block') === block);
+  const had = new WeakSet(blocks().flatMap(own).filter(el => el.getClientRects().length));   // on show as it began (an empty property's pill is there already, unseen)
+  let last = Date.now();
+  const mark = () => { for (const block of blocks()) { if (!block.hasAttribute(WRITING_IN)) block.setAttribute(WRITING_IN, ''); for (const el of own(block)) if (!had.has(el) && !el.hasAttribute(COMING)) { el.setAttribute(COMING, ''); last = Date.now(); } } };
+  const heard = changes => { if (changes.some(change => change.target.nodeType === 1 && change.target.closest?.(`.ls-block[blockid="${uuid}"]`))) { last = Date.now(); mark(); } };
+  mark();
+  const stop = watch(heard, { changes: true });
+  return async () => {
+    const until = Date.now() + 1000;
+    while (Date.now() < until && Date.now() - last < 150) await new Promise(r => view.setTimeout(r, 50));
+    stop();
+    for (const el of doc.querySelectorAll(`[${COMING}]`)) el.removeAttribute(COMING);
+    for (const el of doc.querySelectorAll(`[${WRITING_IN}]`)) el.removeAttribute(WRITING_IN);
+  };
+}
+const HELD_PROPERTIES = `\n:is(#lk-none, html) .ls-block[${WRITING_IN}] ${`[${COMING}]`.repeat(9)} { display: none !important; }`;   // over every other display of a pill or row (FILLING's included)
 const TOASTS = '.ui__toaster-viewport', TOAST = `${TOASTS} .ui__toast`;
 const CALM = {
 
@@ -3652,5 +3710,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

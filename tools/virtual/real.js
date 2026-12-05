@@ -98,7 +98,7 @@ const CHECKS = [
     await page.keyboard.press('Escape'); await sleep(600);
     return (left && sheet) || JSON.stringify({ left, sheet });
   }],
-  ['a row of properties under a bullet is written as the line above it, a colon after its name and the same step on to its value; with every property shown (p a) the rows run across the page as the line does: several on one line, 32 from one to the next, each with its colon, none wider than the page, and a value in words on one line as wide as its words', async (page, frame) => {
+  ['a row of properties under a bullet is written as the line above it, a colon after its name and the same step on to its value; with every property shown (p a) the rows run across the page as the line does: several on one line, 32 from one to the next, each with its colon, none wider than the page, and a value in words on one line as wide as its words; p a, on and off, changes the bullet’s height once at most', async (page, frame) => {
     const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
     const [[tagged]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'), [[notesId]] = await q('[:find ?i :where [?p :block/title "Notes"] [?p :logseq.property/type _] [?p :db/ident ?i]]');
     await frame().evaluate(async ([u, ni]) => { await logseq.Editor.upsertBlockProperty(u, String(ni).replace(/^:/, ''), 'hidden words'); }, [tagged, notesId]);
@@ -115,11 +115,14 @@ const CHECKS = [
         rows: all.length, lines: Object.keys(lines).length, gaps: [...new Set(gaps)], inside: all.every(r => r.getBoundingClientRect().right <= area.right + 1), words: words ? [Math.round(words.width), Math.round(words.height)] : null };
     }, B);
     const rest = await read();
-    const pa = async () => { await page.click(`${B} > .block-main-container .block-title-wrap`, { position: { x: 30, y: 8 } }); await sleep(400); await page.keyboard.press('Escape'); await sleep(300); await page.keyboard.press('p'); await sleep(150); await page.keyboard.press('a'); await sleep(1500); await page.keyboard.press('Escape'); await page.mouse.move(900, 700); await sleep(400); };
+    // and the bullet's height, every frame while p a is drawn: it changes once at most (Logseq draws it in two steps; touch.hiddenToggles)
+    const heights = () => page.evaluate(sel => { const seen = window.__lkHeights = [], t0 = performance.now(); const tick = () => { const b = document.querySelector(sel); const h = b ? Math.round(b.getBoundingClientRect().height) : -1; if (seen[seen.length - 1] !== h) seen.push(h); if (performance.now() - t0 < 1400) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, B);
+    const steps = [];
+    const pa = async () => { await page.click(`${B} > .block-main-container .block-title-wrap`, { position: { x: 30, y: 8 } }); await sleep(400); await page.keyboard.press('Escape'); await sleep(300); await heights(); await page.keyboard.press('p'); await sleep(150); await page.keyboard.press('a'); await sleep(1500); steps.push(await page.evaluate(() => window.__lkHeights)); await page.keyboard.press('Escape'); await page.mouse.move(900, 700); await sleep(400); };
     await pa(); const every = await read();
     if ((await page.evaluate(() => window.logseq.api.get_state_from_store('ui/show-empty-and-hidden-properties?')))?.['show?']) await pa();
     return (rest.pill !== null && rest.row !== null && Math.abs(rest.pill - rest.row) <= 1 && rest.colon === '":"' && rest.words && rest.words[0] > 60 && rest.words[1] <= 24
-      && every.colons && every.rows >= 8 && every.lines <= Math.ceil(every.rows / 2) && every.gaps.length > 0 && every.gaps.every(g => Math.abs(g - 32) <= 1) && every.inside && every.words && every.words[0] > 60 && every.words[1] <= 24) || JSON.stringify({ rest, every });
+      && every.colons && every.rows >= 8 && every.lines <= Math.ceil(every.rows / 2) && every.gaps.length > 0 && every.gaps.every(g => Math.abs(g - 32) <= 1) && every.inside && every.words && every.words[0] > 60 && every.words[1] <= 24 && steps.length === 2 && steps.every(one => one.length <= 2)) || JSON.stringify({ rest, every, steps });
   }],
   ['the quick Search tells Return with the keys that need it (⇧↩ in sidebar), a list’s ⋯ menu says what its lines do in plain words, and on Untagged pages a page mentioned nowhere has one line only', async (page, frame) => {
     const run = name => frame().evaluate(n => window.PluginDoor.touch.commands().find(c => c.name === n).run(), name);
@@ -605,7 +608,7 @@ const CHECKS = [
     const ok = grammar && of(a, 'From zacct') === 'Everyday Checking' && of(a, 'To zacct') === 'Rainy Day Savings' && of(a, 'Amount') === '90' && of(a, 'Attendees') === '' && of(b, 'Attendees') === 'Alex Rivera,Sam Chen' && of(b, 'From zacct') === '' && !waiting.flat().length;
     return ok || JSON.stringify({ grammar, a, b, waiting });
   }],
-  ['a tagged bullet left has its properties filled from its words, a linked name and a hidden property too; each value filled has an arrow after it that takes it back, the hidden one shown as a property for that while, on a line right under the others', async (page, frame, shots) => {
+  ['a tagged bullet left has its properties filled from its words, a linked name and a hidden property too; each value filled has an arrow after it that takes it back, the hidden one shown as a property for that while, on a line right under the others; the values come in one change, not one by one', async (page, frame, shots) => {
     const stamp = Date.now().toString(36), words = 'Fill check ' + stamp;
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
@@ -615,7 +618,10 @@ const CHECKS = [
       const id = (await G.read.node(memo.uuid)).id; await G.write.tagProperties(bill.uuid, [...before, id]); await G.write.tag(uuid, bill.uuid);
       G.read.forget(); const now = [...(await G.read.schema()).props.values()].find(p => p.title === name);
       return { hidden: !!now?.hidden, bill: bill.uuid, before, memo: memo.uuid }; }, [made, memo]); await sleep(1500);
-    await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(` paid $45.10 to Streamly, ${memo}: call them back`, { delay: 10 }); await page.keyboard.press('Escape'); await sleep(6000);
+    await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(` paid $45.10 to Streamly, ${memo}: call them back`, { delay: 10 });
+    // how many of its properties are on show, every frame from the leaving on: they come in one change (touch.holdProperties)
+    await page.evaluate(u => { const seen = window.__lkShown = [], t0 = performance.now(); const tick = () => { const b = document.querySelector(`.ls-block[blockid="${u}"]`); const n = b ? [...b.querySelectorAll('.bottom-property-pill')].filter(p => p.closest('.ls-block') === b && p.getClientRects().length).length : -1; if (seen[seen.length - 1] !== n) seen.push(n); if (performance.now() - t0 < 5800) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, made);
+    await page.keyboard.press('Escape'); await sleep(6000); const arrived = await page.evaluate(() => window.__lkShown);
     const held = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid); return (await G.read.held([n.id])).get(n.id) || {}; }, made);
     const seen = uuid => { const b = document.querySelector(`.ls-block[blockid="${uuid}"]`); return { marks: [...b.querySelectorAll('.bottom-property-pill > .lk-fill-undo')].map(el => el.parentElement.querySelector('.property-k')?.textContent.trim()).sort(), shown: [...b.querySelectorAll('.lk-filled .lk-fill')].map(el => el.innerText.replace(/\s+/g, ' ').trim()), old: b.querySelectorAll('.lk-filled [data-x]').length, gap: (() => { const note = b.querySelector('.lk-filled'), line = b.querySelector('.bottom-properties-pills-strip'); return note && line ? Math.round(note.getBoundingClientRect().top - line.getBoundingClientRect().bottom) : null; })() }; };
     const told = await page.evaluate(seen, made);
@@ -628,8 +634,8 @@ const CHECKS = [
     // The hidden property is deleted from the plugin, as Ontology deletes one: Logseq leaves a hidden property standing, so it is shown again first.
     const dropped = await frame().evaluate(async uuid => { const G = PluginDoor; let said = ''; try { await G.write.dropProperty(uuid); } catch (error) { said = String(error?.message || error); } G.read.forget(); return said || ([...(await G.read.schema()).props.values()].some(p => String(p.uuid).toLowerCase() === String(uuid).toLowerCase() && !p.gone) && (await G.read.q(`[:find ?p :where [?p :block/uuid #uuid "${uuid}"] (not [?p :logseq.property/deleted-at])]`)).length ? 'it still stands' : 'gone'); }, facts.memo);
     const ok = dropped === 'gone' && String(held['Dollar Amount']) === '45.1' && String(held['Charged by']) === 'Streamly' && facts.hidden && String(held[memo]) === 'call them back' && told.marks.join() === 'Charged by,Dollar Amount' && told.shown.length === 1 && told.shown[0].startsWith(`${memo}: call them back`) && told.gap === 0 && !told.old
-      && !after['Dollar Amount'] && String(after['Charged by']) === 'Streamly' && toldAfter.marks.join() === 'Charged by' && toldAfter.shown.length === 1;
-    return ok || JSON.stringify({ facts, held, told, after, toldAfter, dropped });
+      && !after['Dollar Amount'] && String(after['Charged by']) === 'Streamly' && toldAfter.marks.join() === 'Charged by' && toldAfter.shown.length === 1 && arrived.length === 2 && arrived[0] === 0;
+    return ok || JSON.stringify({ facts, held, told, after, toldAfter, dropped, arrived });
   }],
   ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages stand on a page of their own, where a suggested tag is one press and the line then leaves', async (page, frame, shots) => {
     const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), tag = 'Bongo ' + stamp;
