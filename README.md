@@ -771,7 +771,7 @@ name and count, which puts back what was kept; it goes at the next change to the
 property leaves out the groups that hold none of what is found. History does not list the groups' changes.
 
 **Tick boxes and the row of actions.** Every tag and every property has a tick box before it, in one column at the area's left
-edge whatever its depth, faint until it is ticked or pointed at; Space ticks the row the keys are on, Escape lets every tick
+edge whatever its depth, on show at rest (so the outline looks tickable); Space ticks the row the keys are on, Escape lets every tick
 go, and a ticked row is lit. Above the rows stands the row of actions, its presses waiting faintly until they can be pressed:
 "Tick tags, then" (with ticks, "2 tags picked"), **Merge…** (two or more), **Move up a level** (not at the top), **Move
 under…**, **Rename** (one), **Delete** (in red) and a × that lets the ticks go. On
