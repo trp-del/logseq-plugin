@@ -2911,6 +2911,11 @@ ${BULLET} ${ROWS_OF} { font-size: 14px !important; margin: 4px 0 0 -3px !importa
 body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all])${LINE_SHOWS} ${ROWS_OF} { margin-top: -4px !important; }   /* right under the line, a line's height on: the line keeps 4 under it for what follows */
 ${BULLET} ${ROWS_OF} :is(.property-key-panel, .property-key-inner, .property-value-container) { min-height: 24px !important; }
 ${BULLET} ${ROWS_OF} .property-value-container .ls-block { padding-block: 0 !important; }
+/* A row is written as the line above it is, "Name: value": the colon Logseq gives a property of the line, and the same step
+   on to the value (the owner, 5 December 2026: the row stood with no colon and a wider gap, and read as something else).
+   Not where every property is listed (p a): those rows are a table, names in one column and values in the next. */
+body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all]) ${ROWS_OF} .property-pair.property-panel-row > .property-key-panel::after { content: ':'; align-self: center; color: var(--lk-quiet); font: 14px/20px Inter, sans-serif; }
+body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all]) ${ROWS_OF} .property-pair.property-panel-row { column-gap: 4px !important; }
 ${AT_REST} ${ROWS_OF} .property-pair.property-panel-row-empty:not(:focus-within):not([data-lk-fill]) { display: none !important; }
 ${AT_REST} ${ROWS_OF} > .properties-panel ~ .properties-panel { display: none !important; }
 ${AT_REST}:not(:has(${ROW_SHOWS})) ${ROWS_OF} { height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }   /* nothing to show: no room taken, as the line (the rows stay, for the count to find and fill) */

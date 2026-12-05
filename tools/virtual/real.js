@@ -98,6 +98,37 @@ const CHECKS = [
     await page.keyboard.press('Escape'); await sleep(600);
     return (left && sheet) || JSON.stringify({ left, sheet });
   }],
+  ['a row of properties under a bullet is written as the line above it, a colon after its name and the same step on to its value; with every property shown (p a) the rows are a table and have no colon', async (page, frame) => {
+    const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
+    const [[tagged]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'), [[notesId]] = await q('[:find ?i :where [?p :block/title "Notes"] [?p :logseq.property/type _] [?p :db/ident ?i]]');
+    await frame().evaluate(async ([u, ni]) => { await logseq.Editor.upsertBlockProperty(u, String(ni).replace(/^:/, ''), 'hidden words'); }, [tagged, notesId]);
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(3000); await page.keyboard.press('Escape'); await page.mouse.move(900, 700); await sleep(400);
+    const read = () => page.evaluate(() => {
+      const block = [...document.querySelectorAll('#main-content-container .ls-block')].filter(b => /Tagged bill test/.test(b.textContent)).pop(), f = n => Math.round(n * 10) / 10;
+      const pill = [...block.querySelectorAll('.bottom-property-pill')].find(p => p.getClientRects().length && !p.querySelector('.empty-value') && p.querySelector('a.property-k')), row = [...block.querySelectorAll('.ls-block-properties .property-panel-row')].find(r => r.getClientRects().length && !r.classList.contains('property-panel-row-empty'));
+      const step = (name, value) => name && value ? f(value.getBoundingClientRect().left - name.getBoundingClientRect().right) : null;
+      return { pill: step(pill?.querySelector('a.property-k'), pill?.querySelector('.bottom-property-content')), row: step(row?.querySelector('a.property-k'), row?.children[1]), colon: row ? getComputedStyle(row.querySelector('.property-key-panel'), '::after').content : '' };
+    });
+    const rest = await read();
+    await page.keyboard.press('p'); await sleep(150); await page.keyboard.press('a'); await sleep(1500); const every = await read();
+    await page.keyboard.press('p'); await sleep(150); await page.keyboard.press('a'); await sleep(1000);
+    return (rest.pill !== null && rest.row !== null && Math.abs(rest.pill - rest.row) <= 1 && rest.colon === '":"' && every.colon === 'none') || JSON.stringify({ rest, every });
+  }],
+  ['the quick Search tells Return with the keys that need it (⇧↩ in sidebar), a list’s ⋯ menu says what its lines do in plain words, and on Untagged pages a page mentioned nowhere has one line only', async (page, frame) => {
+    const run = name => frame().evaluate(n => window.PluginDoor.touch.commands().find(c => c.name === n).run(), name);
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Streamly' })); await sleep(2500); await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+k'); await sleep(1200);
+    const hints = await page.evaluate(() => [...document.querySelectorAll('.lk-search-pop[data-on="1"] .lk-search-hint > span')].map(s => s.innerText.trim()).join(' | '));
+    await page.keyboard.press('Escape'); await sleep(600);
+    const at = await page.evaluate(() => { const m = [...document.querySelectorAll('.lk-list-head .lk-dots')].find(e => e.getClientRects().length); if (!m) return null; const b = m.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
+    if (at) { await page.mouse.move(at[0], at[1]); await sleep(300); await page.mouse.click(at[0], at[1]); await sleep(800); }
+    const words = await page.evaluate(() => (document.querySelector('.lk-menu')?.innerText || '').replace(/\s*\n\s*/g, ' | '));
+    await page.keyboard.press('Escape'); await sleep(400);
+    await run('lk-untagged'); await sleep(2500);
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.lk-untagged-row[data-uuid]')].map(r => ({ said: r.querySelector('.lk-untagged-in')?.innerText || '', high: Math.round(r.getBoundingClientRect().height) })));
+    const bare = rows.filter(r => !r.said), fine = bare.length > 0 && bare.every(r => r.high <= 37) && !rows.some(r => /nowhere/i.test(r.said));
+    return (/⇧↩ in sidebar/.test(hints) && /↩ to journal/.test(hints) && /⌥↩ new page/.test(hints) && /Name from the other side…/.test(words) && /Hide on the pages it points to/.test(words) && /Select several/.test(words) && fine) || JSON.stringify({ hints, words, rows: rows.slice(0, 4) });
+  }],
   ['Search finds by its own index: “bill” lists Bills and the bills (Logseq’s own search left them out), a word written a moment ago is found, a page sent to the Recycle is not', async (page, frame) => {
     const shown = words => frame().evaluate(async w => { const G = window.PluginDoor; return (await G.read.search(w, 80)).map(n => n.words); }, words);
     const bill = await shown('bill');
