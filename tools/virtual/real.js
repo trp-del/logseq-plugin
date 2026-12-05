@@ -429,7 +429,7 @@ const CHECKS = [
     const bare = rows.filter(([, has]) => !has).map(([key]) => key);
     return (rows.length >= 19 && !bare.length && pane === 'Appearance' && off === '0' && on === '0.5') || JSON.stringify({ rows: rows.length, bare, pane, off, on });
   }],
-  ['properties that take a line of their own, set in Preferences under the Calm look: one named there (whatever its capitals) has its line to itself in the line of properties and as a row, and with the switch for text properties on each property of words has too; the rest still share lines; emptied and switched off, they stand across the page again', async (page, frame) => {
+  ['properties that take a line of their own, set in Preferences under the Calm look: one named there (whatever its capitals) has its line to itself in the line of properties and as a row, and with the switch for text properties on each property of words has too; the rest still share lines and come first; emptied and switched off, they stand across the page again', async (page, frame) => {
     const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
     const up = async () => { await sleep(4500); for (let i = 0; i < 40 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length > 5).catch(() => false)); i++) await sleep(250); await sleep(1200); };
     const prefs = async () => { await run('lk-settings'); await sleep(1500); await page.getByText('Appearance', { exact: true }).first().click(); await sleep(600); };
@@ -439,7 +439,7 @@ const CHECKS = [
     const B = `#main-content-container .ls-block[blockid="${u}"]`;
     // each property shown under the bullet, with how many stand on its line
     const lines = async () => { await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2500); await page.mouse.move(5, 5); await sleep(600); return see(); };
-    const see = () => page.evaluate(sel => { const b = document.querySelector(sel), all = [...b.querySelectorAll('.bottom-property-pill:not([data-lk-hidden-toggle]), .property-panel-row')].filter(r => r.parentElement.closest('.ls-block[blockid]') === b && r.getClientRects().length && r.querySelector('a.property-k')).map(r => [r.querySelector('a.property-k').textContent.trim(), Math.round(r.getBoundingClientRect().top)]); return Object.fromEntries(all.map(([name, top]) => [name, all.filter(one => one[1] === top).length])); }, B);
+    const see = () => page.evaluate(sel => { const b = document.querySelector(sel), all = [...b.querySelectorAll('.bottom-property-pill:not([data-lk-hidden-toggle]), .property-panel-row')].filter(r => r.parentElement.closest('.ls-block[blockid]') === b && r.getClientRects().length && r.querySelector('a.property-k')).map(r => [r.querySelector('a.property-k').textContent.trim(), Math.round(r.getBoundingClientRect().top)]); return Object.fromEntries(all.map(([name, top]) => [name, all.filter(one => one[1] === top).length, top]).map(([name, n, top]) => [name, { n, top }])); }, B);
     const pa = async () => { await page.click(`${B} > .block-main-container .block-title-wrap`, { position: { x: 30, y: 8 } }); await sleep(400); await page.keyboard.press('Escape'); await sleep(300); await page.keyboard.press('p'); await sleep(150); await page.keyboard.press('a'); await sleep(1500); await page.keyboard.press('Escape'); await page.mouse.move(5, 5); await sleep(400); };
     const shown = async () => (await page.evaluate(() => window.logseq.api.get_state_from_store('ui/show-empty-and-hidden-properties?')))?.['show?'];
     let pane = null, rest = null, every = null, back = null;
@@ -456,7 +456,9 @@ const CHECKS = [
       await page.evaluate(async () => { await window.LSPluginCore.reload('logseq-plugin'); }); await up();
     }
     back = await lines();
-    const ok = pane && pane.sw && pane.sketch && pane.names === '' && rest && rest['Charged by'] === 1 && rest.Notes === 1 && every && every['Charged by'] === 1 && every.Notes === 1 && every.ID === 1 && every.Installment === 1 && Object.values(every).some(n => n > 1) && back['Charged by'] > 1;
+    const ALONE = ['Charged by', 'Installment', 'ID', 'Notes'], alone = got => ALONE.filter(name => got[name]), last = got => Math.max(...Object.entries(got).filter(([name]) => !ALONE.includes(name)).map(([, one]) => one.top));   // the ones that share lines come first
+    const ok = pane && pane.sw && pane.sketch && pane.names === '' && rest && rest['Charged by']?.n === 1 && rest.Notes?.n === 1 && alone(rest).every(name => rest[name].top > last(rest))
+      && every && ALONE.every(name => every[name]?.n === 1 && every[name].top > last(every)) && Object.values(every).some(one => one.n > 1) && back['Charged by']?.n > 1;
     return ok || JSON.stringify({ pane, rest, every, back });
   }],
   ['a feature switched off in Preferences stops at once, and switched on starts again, the page still on its group', async (page, frame) => {

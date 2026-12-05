@@ -2950,8 +2950,12 @@ const OWN_LINE = 'data-lk-own-line';
 const ownLineNames = names => [...new Set((names || []).map(name => String(name).trim().toLowerCase()).filter(Boolean))];
 function ownLineCss(names, text) {
   const HOLDER = `${BULLET} ${ROWS_OF} > .properties-panel > div`, named = ownLineNames(names).map(name => `[data-property-title="${name.replace(/["\\]/g, '\\$&')}" i]`).join(', ');
-  return [named && `${HOLDER}:has(> .property-pair:is(${named})) { flex-basis: 100%; }`, named && `${PILLS}${OUT} .bottom-property-pill[${OWN_LINE}] { flex-basis: 100%; }`,
-    text && `${HOLDER}:has(> .property-pair :is(.property-block-container, .ls-empty-text-property)) { flex-basis: 100%; }`].filter(Boolean).join('\n');
+  /* They come after the ones that share lines, in their own order: where a tag's first property was one of words it stood alone
+     above the line of the others, and one in the middle cut that line in two (the owner, 5 December 2026, of that picture:
+     "shouldn't horizonal row be first?"). */
+  const ALONE = '{ flex-basis: 100%; order: 1; }';
+  return [named && `${HOLDER}:has(> .property-pair:is(${named})) ${ALONE}`, named && `${PILLS}${OUT} .bottom-property-pill[${OWN_LINE}] ${ALONE}`,
+    text && `${HOLDER}:has(> .property-pair :is(.property-block-container, .ls-empty-text-property)) ${ALONE}`].filter(Boolean).join('\n');
 }
 function ownLines(base, names) {
   const doc = host(), wanted = new Set(ownLineNames(names));

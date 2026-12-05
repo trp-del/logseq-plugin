@@ -259,8 +259,9 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   Some properties can be given a line of their own, the rest still running across the page (Preferences, Appearance, under
   the Calm look): **Text properties on a line of their own** (a switch, off unless switched on) gives one to each property
   that holds words, and **Properties on a line of their own** to each property named there, names with commas between them
-  and met whatever their capitals; a named one has its line in the line of properties too, not only as a row. The names
-  take effect when the box is left. A bullet's properties have three states. **At rest:** what holds a value. **Logseq's P mark pressed** (it stands where
+  and met whatever their capitals; a named one has its line in the line of properties too, not only as a row. The ones
+  that share lines come first and the ones that stand alone after them, in their own order, so that none cuts a line of
+  the others in two. The names take effect when the box is left. A bullet's properties have three states. **At rest:** what holds a value. **Logseq's P mark pressed** (it stands where
   Logseq offers it: zoomed in, in the sidebar, in a node opened in a list): the empty ones show too, those of the line after
   the mark so that it keeps its place, and the hidden ones under them; on the bullet's page, where Logseq keeps that state but
   offers no mark to close it, the bullet stays at rest. **Every property asked for** (Toggle display hidden properties, `p a`;
@@ -1851,3 +1852,8 @@ The owner's picture of the wide Ontology page, 5 December 2026: all the spare ro
   - **Properties on a line of their own**, a box for names with commas between them (for example: Notes, Address): each property named has its line to itself, in the line of properties at rest as well as among the rows. Capitals do not matter. The names take effect when the box is left; nothing has to be reloaded.
 - The rest still share lines. Both need the Calm look's "A bullet's properties as one quiet line", which is what lays the properties across the page.
 - Checks: a new one in the real Logseq types a name into the box and flips the switch in Preferences, and measures that the named property and every text property stand alone on their lines, at rest and with every property shown, that the others still share lines, and that all is across the page again once both are cleared.
+
+### Fixed in 0.47.1
+
+- **Properties that stand alone on a line now come after the ones that share lines.** They stood in the tag's own order: a tag whose first property is one of words had it alone above the line of the others, and one in the middle cut that line in two (the owner, 5 December 2026, of a bill whose Installment stood alone on top: "shouldn't horizonal row be first?"). The shared lines are now first, then each property that has a line to itself, those in their own order. The same in the line of properties at rest for a property named in Preferences.
+- Checks: the real-Logseq check of these settings now also measures that every property standing alone is below the last of the shared ones.
