@@ -57,10 +57,11 @@ function setStatus(row, status) {
   mark(row, status);
   G.undo.after(row.dataset.uuid, G.write.setStatus(row.dataset.uuid, status.title)).catch(error => { G.write.refused('The status could not be set', error); row.dispatchEvent(new (row.ownerDocument.defaultView.CustomEvent)('lk-closed', { bubbles: true })); });
 }
+// The statuses as a menu's lines, the row's own lit; a press sets it.
+const statusItems = (row, statuses, now) => statuses.map(s => ({ word: s.title, icon: G.touch.statusIcon(s.icon), on: s.id === now, take: () => setStatus(row, s) }));
 async function pickStatus(at, row) {
   const statuses = await G.read.statuses(), now = Number(row.dataset.status) || 0;
-  G.menu(at, statuses.map(s => ({ word: s.title, icon: G.touch.statusIcon(s.icon), on: s.id === now,
-    take: () => setStatus(row, s) })));
+  G.menu(at, statusItems(row, statuses, now));
 }
 /* "New tag: …" is two steps of Logseq's Undo, the tag made and the tag put on the node, and the arrow takes back both. Where
    the second is refused the new tag stands alone: the arrow is set for that one step, and the refusal says so. */
@@ -127,7 +128,7 @@ async function menu(at, row, more) {
     { word: 'Open', take: () => G.touch.open(uuid) },
     { word: 'Open in sidebar', take: () => G.touch.open(uuid, true) },
     ...(kind ? [] : [{ gap: true }, { word: 'Tags…', take: () => pickTags(at, row.dataset.uuid) }, { word: 'Set property…', take: () => setProperty(at, row.dataset.uuid) }]),   // not on a tag or a property itself
-    ...(statuses.length && !kind ? [{ gap: true }, { group: 'Status' }, ...statuses.map(s => ({ word: s.title, icon: G.touch.statusIcon(s.icon), on: s.id === now, take: () => setStatus(row, s) }))] : []),   // a tag or a property is no task: no Status there (the owner, 5 December 2026)
+    ...(statuses.length && !kind ? [{ gap: true }, { group: 'Status' }, ...statusItems(row, statuses, now)] : []),   // a tag or a property is no task: no Status there (the owner, 5 December 2026)
     ...((more && more(row, at)) || []),   // what the place itself offers for this row
     { gap: true },
     /* Delete. A bullet goes at the press, with the Undo arrow: Undo brings it back. A page asks first, in the red box under

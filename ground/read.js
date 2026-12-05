@@ -33,7 +33,6 @@
      read.under(uuid, ident)  what one node holds under one property, as the graph keeps it (never kept): { held: [value],
                               words: [{ id, uuid, words, under }] }, words being the values in words among them, each a
                               bullet of Logseq's own, with how many bullets it holds
-     read.heldUnder(node, value)  the name of the property under which one node holds another (uuids), or ''
      read.graph()             the open graph's name
      read.mentions(ids)       where pages are mentioned: [[page id, the name of a page one of whose bullets links it]]
      read.newPages(since)     the plain, untagged pages made since a time in milliseconds (never kept): [{ id, uuid, title }]
@@ -225,12 +224,6 @@ async function holdersOfMany(ids) {
   if (!some.length) return [];
   const rows = await q(`[:find ?b ?a ?v :where ${among('?v', some)} [?b ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")] ${LIVE}]`);
   return rows.map(([b, a, v]) => [b, bare(a), v]).filter(([, ident]) => MINE.test(ident));
-}
-// The name of the property under which one node holds another, '' when it holds it under none (a link in its words).
-async function heldUnder(node, value) {
-  if (!UUID.test(String(node)) || !UUID.test(String(value))) return '';
-  const rows = await q(`[:find ?pt :where [?b :block/uuid #uuid "${node}"] [?v :block/uuid #uuid "${value}"] [?b ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")] [?p :block/title ?pt]]`);
-  return rows.length ? String(rows.map(([t]) => t).sort()[0]) : '';
 }
 const graph = async () => String((await logseq.App.getCurrentGraph())?.name || '');
 // The plain pages made since a moment (a time in milliseconds), asked afresh each time: no journal day, no tag, no property,
@@ -533,15 +526,15 @@ async function typed(uuid) {
     (not [?b :logseq.property/created-from-property _]) (not-join [?b] [?b :logseq.property.node/display-type ?kind] [(not= ?kind :quote)])]`);
   return rows.length ? String(rows[0][0]) : null;
 }
+// The properties a node's tags give it: those of each tag and of every tag above it, each once.
+const givenBy = (own, tagIndex, known) => { const idents = new Set(); for (const id of own) for (const up of G.tags.above(id, tagIndex)) for (const ident of known.byTag.get(up) || []) idents.add(ident); return [...idents].map(ident => known.props.get(ident)).filter(Boolean); };
 async function writing(uuid) {
   const at = await node(uuid);
   if (!at) return null;
   const [tagIndex, known, mine] = await Promise.all([tags(), schema(), tagsOf(at.id)]);
   const own = mine.filter(id => tagIndex.has(id));
   if (!own.length) return null;
-  const idents = new Set();
-  for (const id of own) for (const up of G.tags.above(id, tagIndex)) for (const ident of known.byTag.get(up) || []) idents.add(ident);
-  const props = [...idents].map(ident => known.props.get(ident)).filter(Boolean);
+  const props = givenBy(own, tagIndex, known);
   if (!props.length) return null;
   const [held, refs, [[pageId, pageDay] = []]] = await Promise.all([
     q(`[:find ?a ?v :where [${at.id} ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`),
@@ -571,9 +564,7 @@ async function formalising(uuid) {
   const [tagIndex, known, mine, picks, text] = await Promise.all([tags(), schema(), tagsOf(at.id), choices(), typed(uuid)]);
   const own = mine.filter(id => tagIndex.has(id));
   if (!own.length || text == null) return null;
-  const idents = new Set();
-  for (const id of own) for (const up of G.tags.above(id, tagIndex)) for (const ident of known.byTag.get(up) || []) idents.add(ident);
-  const props = [...idents].map(ident => known.props.get(ident)).filter(Boolean);
+  const props = givenBy(own, tagIndex, known);
   const held = new Set((await q(`[:find ?a :where [${at.id} ?a _] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)).map(([a]) => bare(a)));
   const ranges = new Set(props.filter(p => p.type === 'node' && !held.has(p.ident)).flatMap(p => p.range || []));
   const within = [...tagIndex.keys()].filter(t => [...G.tags.above(t, tagIndex)].some(up => ranges.has(up)));
@@ -594,7 +585,7 @@ async function formalising(uuid) {
               them, [{ ident, type, text, value, day }], the newest 150 a property (core/extract.js learns from these which
               word stands before which property's value: "for $100", "fee $5") */
 async function habits(id, text, open) {
-  const uuids = [...new Set([...String(text).matchAll(/\[\[([0-9a-f-]{36})\]\]/gi)].map(found => found[1].toLowerCase()))];
+  const uuids = G.words.linked(text);
   const found = (await Promise.all(uuids.map(node))).filter(Boolean), ids = found.map(one => one.id), out = { linked: [], holds: new Set(), went: new Map(), cueRows: [] };
   if (ids.length) {
     const [titles, tagRows, wentRows, mine] = await Promise.all([
@@ -1111,5 +1102,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, heldUnder, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

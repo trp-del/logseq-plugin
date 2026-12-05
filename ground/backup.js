@@ -17,11 +17,8 @@
      backup.forget(id)          the copy deleted */
 (function () {
 const G = window.PluginDoor, C = G.copies;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const isId = v => Number.isSafeInteger(v) && v > 0;
+const { UUID, isId, among, amongUuids } = G.read;   // the pattern of an id and the two ways a query names many, as the reading ground has them
 const q = async query => { const rows = await logseq.DB.datascriptQuery(query); return Array.isArray(rows) ? rows : []; };
-const among = (v, ids) => `[(ground [${[...new Set(ids)].filter(isId).join(' ')}]) [${v} ...]]`;
-const amongUuids = (v, uuids) => `[(ground [${[...new Set(uuids)].filter(u => UUID.test(u)).map(u => `#uuid "${u}"`).join(' ')}]) [${v} ...]]`;
 const plain = (words, then = '') => Object.assign(new Error(words), { plain: true, then });
 const low = u => String(u).toLowerCase();
 // What a copy keeps of the properties: the person's own, and those of Logseq's a person sets.

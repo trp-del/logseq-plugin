@@ -153,7 +153,6 @@
                               something of the plugin's may stand there (null where the page has no title of its own)
      touch.titleEnd(el, name)  where a page's path of tags stands: the right end of its title's line on the main page, else
                               under the title
-     touch.lessColumn(el, title)  a column of the tables on a page left out by its name (CALM.table hides it)
      touch.tagCells(open)     a press on a node's Tags cell in one of Logseq's tables calls open(cell, uuid) in place of
                               Logseq's flat list of tags; gives back what hands the cell back
      touch.tableBar(word, run) one more word in the bar Logseq shows over ticked table rows; a press hands run({ ids, bar })
@@ -561,15 +560,6 @@ function pageHead(el, name, above = false) {
   if (!head) { head = host().createElement('div'); head.className = name; if (above) row.before(head); else row.after(head); }
   return head;
 }
-// A column of the tables on a page left out by its name (a tag's own table says the tag on every row): the table is marked
-// with the column's place, and the sheet (CALM.table) hides that place in the head and in every row as it comes.
-function lessColumn(el, title) {
-  for (const table of el.querySelectorAll('.ls-table')) {
-    const cells = [...(table.querySelector('.ls-table-header > .flex-row:not(.sticky-columns)')?.children || [])];
-    const at = title ? cells.findIndex(cell => cell.textContent.trim() === title) + 1 : 0;
-    if ((table.dataset.lkLess || '0') !== String(at)) { if (at) table.dataset.lkLess = String(at); else delete table.dataset.lkLess; }
-  }
-}
 /* What each line of the left sidebar's Favorites and Recent is. Logseq's rows are not moved or added to: each is marked with its
    kind (a row's own picture cannot say it, since a picked icon replaces the tag's or the property's), and the sheet (CALM.left)
    draws the kind's mark before its name and stands Recent in its groups. A row is found in Logseq's list by its place, else by
@@ -664,9 +654,6 @@ function sideNav(lines) {
   pass();
   return () => { for (const off of offs) off(); win.removeEventListener('hashchange', pass); for (const el of doc.querySelectorAll('.lk-nav, .lk-navline')) el.remove(); for (const a of doc.querySelectorAll(`${NAV} a[data-lk-kind]`)) { delete a.dataset.lkKind; delete a.dataset.lkDay; } };
 }
-// The nodes an opened node's values name; and the sheet that says, after each of them, what that node is.
-const valued = editor => [...new Set([...editor.querySelectorAll(VALUE)].filter(a => a.closest('.lk-editor') === editor).map(a => a.dataset.uuid.toLowerCase()))];
-const valueTags = said => [...said].map(([uuid, tag]) => `.lk-editor ${VALUE.replace('[data-uuid]', `[data-uuid="${uuid}" i]`)}::after { content: "${String(tag).replace(/[\\"\n]/g, ' ')}"; display: inline-block; text-indent: 0; margin-left: 0; font-family: var(--lk-tag-face); font-size: var(--lk-tag-size); color: var(--lk-quiet); }`).join('\n');
 
 /* Logseq lends its editor (Experiments.Components.Editor) only inside a tree it hosts itself. Its guide (experiments_api_guide.md)
    gives it `page`, a page's name; the plugin hands it any node's uuid instead, a bullet's too, and Logseq 2.0.2 draws that node
@@ -1555,9 +1542,9 @@ const plugins = {
   keep(what) { kept(LOADED).set({ at: Date.now(), ...what }); },
   took() { const note = kept(LOADED), what = note.get(); note.drop(); return what && Date.now() - what.at < 60000 ? what : null; },
 };
-function section(name, title, draw, path) {
-  const E = logseq.Experiments, React = E?.React;
-  if (!React?.createElement || !E.registerSidebarRenderer) return { open() { G.say(`${title} cannot be shown: this Logseq lends plugins no sidebar section`, 'warning'); }, close() {}, off() {} };
+/* What a sidebar section and a page of the plugin's own share: the elements Logseq gave, each drawn once (draw gives back what
+   clears it) and cleared when it goes. ref(React): the element of a view, drawn as it comes and cleared as it leaves. */
+function holders(title, draw) {
   const drawn = new Map();   // the element Logseq gave -> what clears it
   const fill = holder => {
     if (drawn.has(holder)) return;
@@ -1565,6 +1552,15 @@ function section(name, title, draw, path) {
     try { drawn.set(holder, draw(holder) || (() => {})); } catch (error) { console.error(`Logseq Plugin: ${title} could not be drawn`, error); }
   };
   const clear = holder => { const off = drawn.get(holder); drawn.delete(holder); try { off?.(); } catch (error) { /* gone with its element */ } };
+  return { fill,
+    gone() { for (const one of [...drawn.keys()]) if (!one.isConnected) clear(one); },
+    ref(React) { const ref = React.useRef(null); React.useEffect(() => { const holder = ref.current; if (holder) fill(holder); return () => { if (holder) clear(holder); }; }, []); return ref; },
+    off() { for (const holder of [...drawn.keys()]) { clear(holder); holder.replaceChildren(); } } };
+}
+function section(name, title, draw, path) {
+  const E = logseq.Experiments, React = E?.React;
+  if (!React?.createElement || !E.registerSidebarRenderer) return { open() { G.say(`${title} cannot be shown: this Logseq lends plugins no sidebar section`, 'warning'); }, close() {}, off() {} };
+  const held = holders(title, draw);
   /* Logseq heads a plugin's section with the section's own address and a puzzle: its name and its own drawing are put there, and
      put back whenever Logseq draws the head again. And a section left open while the plugin is loaded again keeps the element
      Logseq gave the plugin's earlier copy, with nothing behind it that answers a press (the walk, 25 November 2026): it is taken
@@ -1577,20 +1573,16 @@ function section(name, title, draw, path) {
     lines.forEach((line, i) => { const d = i ? '' : path; if (line.getAttribute('d') !== d) line.setAttribute('d', d); });
     const holder = head.closest('.sidebar-item')?.querySelector('.lk-section');
     if (holder) {
-      fill(holder);
+      held.fill(holder);
       // The ground the section stands on, for a piece of it that stays in view while the rest scrolls under it.
       // A section lies flat on the sidebar, so its own ground may be none: the first ground painted under it is the one.
       let ground = 'rgba(0, 0, 0, 0)';
       for (let at = head.closest('.sidebar-item'); at && /^(rgba\(0, 0, 0, 0\)|transparent)$/.test(ground); at = at.parentElement) ground = holder.ownerDocument.defaultView.getComputedStyle(at).backgroundColor;
       if (holder.style.getPropertyValue('--lk-ground') !== ground) holder.style.setProperty('--lk-ground', ground);
     }
-    for (const one of [...drawn.keys()]) if (!one.isConnected) clear(one);
+    held.gone();
   });
-  const View = () => {
-    const ref = React.useRef(null);
-    React.useEffect(() => { const holder = ref.current; if (holder) fill(holder); return () => { if (holder) clear(holder); }; }, []);
-    return React.createElement('div', { ref, className: 'lk-section' });
-  };
+  const View = () => React.createElement('div', { ref: held.ref(React), className: 'lk-section' });
   E.registerSidebarRenderer(name, { title, render: () => React.createElement(View) });
   // close: the section taken out of the sidebar by its own ×; answers once it is gone.
   const close = async () => {
@@ -1598,7 +1590,7 @@ function section(name, title, draw, path) {
     find()?.closest('.sidebar-item')?.querySelector('.item-actions .ls-icon-x')?.closest('button')?.click();
     await until(() => !find(), 1500);
   };
-  return { open: () => logseq.Editor.openInRightSidebar('_sidebar.' + name), close, off() { offWatch(); for (const holder of [...drawn.keys()]) { clear(holder); holder.replaceChildren(); } } };
+  return { open: () => logseq.Editor.openInRightSidebar('_sidebar.' + name), close, off() { offWatch(); held.off(); } };
 }
 /* A page of the plugin's own in Logseq's main view, at its own address: Logseq hosts it and draw(el) fills it (and gives back
    what clears it). A page left on screen while the plugin is loaded again keeps the element given to the earlier copy: it is
@@ -1606,22 +1598,16 @@ function section(name, title, draw, path) {
 function page(name, title, draw) {
   const E = logseq.Experiments, React = E?.React, path = '/' + name;
   if (!React?.createElement || !E.registerRouteRenderer) return { open() { G.say(`${title} cannot be shown: this Logseq lends plugins no page`, 'warning'); }, at: () => false, off() {} };
-  const drawn = new Map();
-  const fill = holder => { if (drawn.has(holder)) return; holder.replaceChildren(); holder.className = 'lk-section'; try { drawn.set(holder, draw(holder) || (() => {})); } catch (error) { console.error(`Logseq Plugin: ${title} could not be drawn`, error); } };
-  const clear = holder => { const off = drawn.get(holder); drawn.delete(holder); try { off?.(); } catch (error) { /* gone with its element */ } };
+  const held = holders(title, draw);
   const offWatch = watch(() => {
     const holder = host().querySelector(`.lk-page[data-page="${name}"] > .lk-section`);
-    if (holder) fill(holder);
-    for (const one of [...drawn.keys()]) if (!one.isConnected) clear(one);
+    if (holder) held.fill(holder);
+    held.gone();
   });
-  const View = () => {
-    const ref = React.useRef(null);
-    React.useEffect(() => { const holder = ref.current; if (holder) fill(holder); return () => { if (holder) clear(holder); }; }, []);
-    return React.createElement('div', { className: 'lk-page', 'data-page': name }, React.createElement('h1', { className: 'lk-page-title' }, title), React.createElement('div', { ref, className: 'lk-section' }));
-  };
+  const View = () => React.createElement('div', { className: 'lk-page', 'data-page': name }, React.createElement('h1', { className: 'lk-page-title' }, title), React.createElement('div', { ref: held.ref(React), className: 'lk-section' }));
   E.registerRouteRenderer(name, { name, path, render: () => React.createElement(View) });
   const at = () => host().defaultView.location.hash.split('?')[0] === '#' + path;
-  return { at, open() { if (!at()) host().defaultView.location.hash = '#' + path; }, off() { offWatch(); for (const holder of [...drawn.keys()]) { clear(holder); holder.replaceChildren(); } } };
+  return { at, open() { if (!at()) host().defaultView.location.hash = '#' + path; }, off() { offWatch(); held.off(); } };
 }
 /* Logseq 2.0.2 draws a plugin's toolbar button only when it is in its list of pinned ones, otherwise set from the puzzle icon's
    menu. So the button pins itself: into Logseq's state (which redraws the toolbar) and its preferences file. One at a time. */
@@ -3205,8 +3191,7 @@ ${AREA} .ls-view-head .view-actions :is(button.as-ghost, .view-action-type .sele
 ${AREA} .ls-view-head .view-actions :is(.ui__icon, svg) { width: 15px; height: 15px; }
 ${AREA} .ls-view-head { flex-wrap: wrap !important; row-gap: 2px; }
 ${AREA} .ls-view-head .views { flex-wrap: wrap; row-gap: 2px; }
-${AREA} .ls-view-head .view-actions { flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
-${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `${AREA} .ls-table[data-lk-less="${n}"] :is(.ls-table-header, .ls-table-row) > .flex-row:not(.sticky-columns) > :nth-child(${n})`).join(', ')} { display: none !important; }`,
+${AREA} .ls-view-head .view-actions { flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }`,
   /* The left sidebar quiet (the owner, on "A Leaner Logseq", 26 November 2026): no word over the top rows, a gap between the
      groups instead; the graph’s name alone, its up-down mark under the pointer. Where Logseq drew a picture before a line, the
      line has its mark (look.kind): the top rows (touch.sideNav) and the lines of Favorites and Recent. Logseq's press that
@@ -3572,5 +3557,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, lessColumn, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

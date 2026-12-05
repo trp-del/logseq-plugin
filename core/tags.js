@@ -60,19 +60,20 @@ function under(id, tags) {
   for (let grew = true; grew; ) { grew = false; for (const tag of tags.values()) if (!out.has(tag.id) && tag.parents.some(parent => out.has(parent))) { out.add(tag.id); grew = true; } }
   return out;
 }
+// The nodes that hold each tag itself (pairs of a tag and a node), and the nodes under a tag: its own and those of every tag below it, each once.
+function ownNodes(tags, pairs) { const own = new Map(); for (const [tag, node] of pairs) { if (!tags.has(tag)) continue; if (!own.has(tag)) own.set(tag, new Set()); own.get(tag).add(node); } return own; }
+function nodesUnder(id, tags, own) { const all = new Set(); for (const one of under(id, tags)) for (const node of own.get(one) || []) all.add(node); return all; }
 // How many nodes stand under each tag: its own and those of every tag below it, a node counted once.
 function counts(tags, pairs) {
-  const own = new Map();
-  for (const [tag, node] of pairs) { if (!tags.has(tag)) continue; if (!own.has(tag)) own.set(tag, new Set()); own.get(tag).add(node); }
+  const own = ownNodes(tags, pairs);
   const out = new Map();
-  for (const id of tags.keys()) { const all = new Set(); for (const one of under(id, tags)) for (const node of own.get(one) || []) all.add(node); out.set(id, all.size); }
+  for (const id of tags.keys()) out.set(id, nodesUnder(id, tags, own).size);
   return out;
 }
 // How filled each property is on the tags that give it, as Ontology's table of properties says it ("2 of 6").
 function filled(tags, pairs, byTag, held) {
-  const own = new Map();
-  for (const [tag, node] of pairs) { if (!tags.has(tag)) continue; if (!own.has(tag)) own.set(tag, new Set()); own.get(tag).add(node); }
-  const nodesOf = new Map(), nodes = id => { if (!nodesOf.has(id)) { const all = new Set(); for (const one of under(id, tags)) for (const node of own.get(one) || []) all.add(node); nodesOf.set(id, all); } return nodesOf.get(id); };
+  const own = ownNodes(tags, pairs);
+  const nodesOf = new Map(), nodes = id => { if (!nodesOf.has(id)) nodesOf.set(id, nodesUnder(id, tags, own)); return nodesOf.get(id); };
   const out = new Map();
   for (const [ident, ids] of held) out.set(ident, { on: [], filled: new Set(ids).size, of: 0 });
   const given = new Map();

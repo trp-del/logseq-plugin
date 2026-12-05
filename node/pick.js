@@ -70,6 +70,8 @@ async function askNode(at, prop, take) {
 /* A day and a time typed: a day as G.days.typed reads one, then a time with a colon or am/pm ("Oct 7 14:30", "2026-10-07 09:00",
    "tomorrow 9am"). A day alone is that day's start, as Logseq's own date picker writes one. Answers the time in milliseconds; 0
    for what cannot be read. */
+// A day menu's field: a day typed is taken (a year left out is this year's), one that does not read is said.
+const typedDay = on => ({ find: 'A day: Oct 7, 2026-10-07', enter: words => { const day = G.days.typed(words); if (day) on(day); else G.say(`“${words}” is not a day I can read. Try Oct 7 or 2026-10-07.`, 'warning'); } });
 function dayTime(words) {
   const text = String(words || '').trim(), m = text.match(/^(.*?)[\s,]+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i), timed = !!m && (m[3] != null || !!m[4]);
   const day = G.days.typed(timed ? m[1] : text);
@@ -92,8 +94,7 @@ async function value(at, prop, take) {
   if (type === 'date') {
     // setDay answers its steps: 2 where the day's journal page had to be made first, so the Undo takes the page back as well.
     const today = G.days.number(new Date()), on = day => take(async uuid => { const made = await G.write.setDay(uuid, prop.ident, day); return typeof made === 'number' ? made : 1; }, 0);
-    return void G.menu(at, [{ word: 'Today', take: () => on(today) }, { word: 'Tomorrow', take: () => on(G.days.shift(today, 1)) }], { find: 'A day: Oct 7, 2026-10-07',
-      enter: words => { const day = G.days.typed(words); if (day) on(day); else G.say(`“${words}” is not a day I can read. Try Oct 7 or 2026-10-07.`, 'warning'); } });   // a year left out is this year's
+    return void G.menu(at, [{ word: 'Today', take: () => on(today) }, { word: 'Tomorrow', take: () => on(G.days.shift(today, 1)) }], typedDay(on));
   }
   if (type === 'datetime') return void G.menu(at, [], { find: 'A day and a time: Oct 7 14:30',
     enter: words => { const time = dayTime(words); if (time) one(uuid => G.write.setText(uuid, prop.ident, time)); else G.say(`“${words}” is not a day and a time I can read. Try Oct 7 14:30 or 2026-10-07 09:00.`, 'warning'); } });
@@ -112,8 +113,7 @@ async function builtin(at, prop, take) {
     return void G.menu(at, (choices.length ? choices : ['Low', 'Medium', 'High', 'Urgent']).map(word => ({ word, take: () => one(uuid => G.write.setPriority(uuid, word)) })), { find: 'A priority' });
   }
   const set = prop.builtin === 'scheduled' ? G.write.setScheduled : G.write.setDeadline, today = G.days.number(new Date()), on = day => one(uuid => set(uuid, day));
-  G.menu(at, [{ word: 'Today', take: () => on(today) }, { word: 'Tomorrow', take: () => on(G.days.shift(today, 1)) }, { word: 'Next week', take: () => on(G.todo.nextWeek(today)) }], { find: 'A day: Oct 7, 2026-10-07',
-    enter: words => { const day = G.days.typed(words); if (day) on(day); else G.say(`“${words}” is not a day I can read. Try Oct 7 or 2026-10-07.`, 'warning'); } });
+  G.menu(at, [{ word: 'Today', take: () => on(today) }, { word: 'Tomorrow', take: () => on(G.days.shift(today, 1)) }, { word: 'Next week', take: () => on(G.todo.nextWeek(today)) }], typedDay(on));
 }
 async function askProperty(at, title, take, only = null) {
   const { props } = await G.read.schema();

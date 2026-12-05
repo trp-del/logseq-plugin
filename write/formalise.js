@@ -27,7 +27,7 @@ async function proposals(uuid) {
      the time the bullet is read, and a node linked by hand says as much as one named. Only the nodes a property may take
      (facts.names) are read so; the words as the graph keeps them stay in facts.kept, for the check before a write. */
   facts.kept = facts.text;
-  const linked = [...new Set([...String(facts.text).matchAll(/\[\[([0-9a-f-]{36})\]\]/gi)].map(found => found[1].toLowerCase()))];
+  const linked = G.words.linked(facts.text);
   if (linked.length && facts.names.length) {
     const ids = new Map((await Promise.all(linked.map(async one => [one, (await G.read.node(one))?.id]))).filter(([, id]) => id)), byId = new Map(facts.names.map(n => [n.id, n.name]));
     facts.text = String(facts.text).replace(/\[\[([0-9a-f-]{36})\]\]/gi, (whole, one) => byId.get(ids.get(one.toLowerCase())) || whole);
@@ -58,7 +58,7 @@ async function guess(uuid) {
   if (!at || text == null || String(text).trim().length < 6) return null;
   const [tagIndex, known, pairs] = await Promise.all([G.read.tags(), G.read.schema(), G.read.tagPairs()]);
   if (pairs.some(([tag, node]) => node === at.id && tagIndex.has(tag))) return null;
-  const uuids = [...new Set([...String(text).matchAll(/\[\[([0-9a-f-]{36})\]\]/gi)].map(found => found[1].toLowerCase()))];
+  const uuids = G.words.linked(text);
   const ids = (await Promise.all(uuids.map(async one => (await G.read.node(one))?.id))).filter(Boolean);
   const linked = ids.map(id => ({ id, tags: pairs.filter(([, node]) => node === id).map(([tag]) => tag) }));
   // What the notes written before say too: the words of the bullets of each tag, and the tags of the bullets that link the same nodes.

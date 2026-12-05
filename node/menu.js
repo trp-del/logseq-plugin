@@ -71,8 +71,7 @@ G.folds = {
   shut: name => kept().has(name),
   set(name, on) { if (on) kept().add(name); else kept().delete(name); keep.set([...kept()]); },
 };
-const STEP = 29, NARROW = 24, ARROW_W = 16, MENU_ARROW = 8;   // MENU_ARROW: the arrow's room in a menu, half of it, the arrow reaching left into the glass's own 5 and never into the highlight (the owner, 3 December 2026: the left side at half its length)
-const ARROWS = `` + '';   // ARROW_W: the fold arrow's width; the outline's highlight starts after it, at the bullet, as Ontology's does
+const STEP = 29, NARROW = 24, ARROW_W = 16, MENU_ARROW = 8;   // ARROW_W: the fold arrow's width; the outline's highlight starts after it, at the bullet, as Ontology's does. MENU_ARROW: the arrow's room in a menu, half of it, the arrow reaching left into the glass's own 5 and never into the highlight (the owner, 3 December 2026: the left side at half its length)
 // The tags last taken from a list, newest first, by name, kept on this Mac: a list of tags shows them at its head.
 const recent = G.touch.kept('lk.tags-recent', []);
 G.recent = {
@@ -91,6 +90,13 @@ G.outline = {
   BULLET: '<span class="lk-item-bul" aria-hidden="true"></span>',
   get ARROW() { return `<span class="lk-outline-fold" aria-hidden="true">${G.touch.icon('chevron-right', 14)}</span>`; },
 };
+/* A menu's outline of tags narrowed to the words typed: each tag found stands under the tags it sits under (those only on its
+   path marked so), the letters that found it marked; with nothing typed the outline is whole again, no path and no mark. */
+const underPath = (outline, items, want) => {
+  const state = G.tags.found(outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: row })), row => !row.hidden);
+  outline.forEach((row, i) => { row.hidden = !state[i]; row.classList.toggle('lk-path', state[i] === 'path'); G.node.hit(row.querySelector('.lk-item-word'), state[i] === 'hit' ? want : []); });
+};
+const wholeAgain = outline => { for (const row of outline) { row.classList.remove('lk-path'); G.node.hit(row.querySelector('.lk-item-word'), []); } };
 G.menu = (at, items, opts = {}) => { close?.(); return make(at, items, opts, null); };
 function make(at, items, opts, parent) {
   const from = at.from || at, doc = from.ownerDocument, win = doc.defaultView;
@@ -238,11 +244,10 @@ function make(at, items, opts, parent) {
     const want = find.toLowerCase().split(/\s+/).filter(Boolean);
     menu.classList.toggle('lk-narrowed', want.length > 0);
     for (const el of menu.querySelectorAll('.lk-group, .lk-gap')) el.hidden = want.length > 0;
-    if (!want.length) { foldUp(); for (const row of outline) { row.classList.remove('lk-path'); G.node.hit(row.querySelector('.lk-item-word'), []); } }
+    if (!want.length) { foldUp(); wholeAgain(outline); }
     else {
       for (const row of outline) row.hidden = row.classList.contains('lk-recent') || !G.tags.holds(nameOf(row), want);   // the tags last taken stand at the head of the whole list only
-      const state = G.tags.found(outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: row })), row => !row.hidden);
-      outline.forEach((row, i) => { row.hidden = !state[i]; row.classList.toggle('lk-path', state[i] === 'path'); G.node.hit(row.querySelector('.lk-item-word'), state[i] === 'hit' ? want : []); });
+      underPath(outline, items, want);
     }
     if (quietExtra) {
       const first = outline.find(row => !row.hidden && !row.classList.contains('lk-path')) || null;
@@ -352,12 +357,11 @@ function make(at, items, opts, parent) {
       const want = typed.toLowerCase().split(/\s+/).filter(Boolean); let exact = false;
       for (const el of menu.querySelectorAll('.lk-group, .lk-gap')) el.hidden = want.length > 0;
       menu.classList.toggle('lk-narrowed', want.length > 0);   // a narrowed outline stands open: no fold arrows
-      if (!want.length) { foldUp(); for (const row of outline) { row.classList.remove('lk-path'); G.node.hit(row.querySelector('.lk-item-word'), []); } }
+      if (!want.length) { foldUp(); wholeAgain(outline); }
       if (want.length) for (const row of menu.querySelectorAll(OWN)) { const text = `${row.textContent} ${row.dataset.also || ''}`.toLowerCase(); row.hidden = tree ? !G.tags.holds(text, want) : !want.every(word => text.includes(word)); if (row.textContent.toLowerCase().trim() === typed.toLowerCase()) exact = true; }
       if (!tree) for (const row of menu.querySelectorAll(OWN)) G.node.hit(row.querySelector('.lk-item-word'), row.hidden ? [] : want);   // the letters that found it, marked as every list marks them
       if (want.length && tree) {   // each tag found under the tags it sits under, and the letters that found it
-        const state = G.tags.found(outline.map(row => ({ depth: items[Number(row.dataset.i)].depth, name: row })), row => !row.hidden);
-        outline.forEach((row, i) => { row.hidden = !state[i]; row.classList.toggle('lk-path', state[i] === 'path'); G.node.hit(row.querySelector('.lk-item-word'), state[i] === 'hit' ? want : []); });
+        underPath(outline, items, want);
       }
       if (opts.rank) {   // the closest first: the words as typed at a word's start, then anywhere, then apart; the shorter before the longer
         const phrase = want.join(' '), score = row => { const text = row.querySelector('span:not(.lk-item-icon)').textContent.toLowerCase(); return (text.startsWith(phrase) || text.includes(' ' + phrase) ? 0 : text.includes(phrase) ? 1 : 2) * 1000 + text.length; };

@@ -38,7 +38,7 @@
 (function (root) {
 const DAYS = 30, DAY = 86400000;
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const LINK = new RegExp(`\\[\\[(${UUID})\\]\\]`, 'gi'), ANY = new RegExp(`(?:\\[\\[|\\(\\()(${UUID})(?:\\]\\]|\\)\\))`, 'gi');
+const ANY = new RegExp(`(?:\\[\\[|\\(\\()(${UUID})(?:\\]\\]|\\)\\))`, 'gi');
 const HASHED = new RegExp(`(#?)\\[\\[(${UUID})\\]\\]`, 'gi');
 // bare: a #[[x]] loses its # too, so words written through Logseq's API make no tag of the name (core/copies.js plan)
 const unlinked = (words, names, bare = false) => String(words ?? '').replace(HASHED, (all, hash, u) => { const name = names[u.toLowerCase()]; return name == null ? all : (bare ? '' : hash) + name; });

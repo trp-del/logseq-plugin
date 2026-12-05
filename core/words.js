@@ -72,7 +72,9 @@ function shortAddress(value) {
   const two = names.length > 2 && names[names.length - 1].length === 2 && /^(com|co|org|net|gov|edu|ac)$/i.test(names[names.length - 2]);   // bbc.co.uk keeps three
   return (number ? names : names.slice(two ? -3 : -2)).join('.') + (m[2].replace(/^\/$/, '') ? '/…' : '');
 }
-const api = { parts, named, plain, firstLine, shortAddress };
+// The ids of the nodes linked in words ([[id]]), each once, in lower case.
+const linked = text => [...new Set([...String(text).matchAll(/\[\[([0-9a-f-]{36})\]\]/gi)].map(found => found[1].toLowerCase()))];
+const api = { parts, named, plain, firstLine, shortAddress, linked };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).words = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -38,11 +38,8 @@
                                 the id its bullet has here; never over a file that is there. Answers { copied, there, missing } */
 (function () {
 const G = window.PluginDoor, I = G.imports, E = G.edn;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, DAY = 86400000, KEPT_DAYS = 30;
+const { UUID, isId, among, amongUuids } = G.read, DAY = 86400000, KEPT_DAYS = 30;
 const q = async query => { const rows = await logseq.DB.datascriptQuery(query); return Array.isArray(rows) ? rows : []; };
-const isId = v => Number.isSafeInteger(v) && v > 0;
-const among = (v, ids) => `[(ground [${[...new Set(ids)].filter(isId).join(' ')}]) [${v} ...]]`;
-const amongUuids = (v, uuids) => `[(ground [${[...new Set(uuids)].filter(u => UUID.test(u)).map(u => `#uuid "${u}"`).join(' ')}]) [${v} ...]]`;
 const plain = (words, then = '') => Object.assign(new Error(words), { plain: true, then });
 const low = u => String(u).toLowerCase(), bare = v => String(v ?? '').replace(/^:/, '');
 const pause = ms => new Promise(done => setTimeout(done, ms));

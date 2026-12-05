@@ -12,7 +12,7 @@
                                 after a change, in milliseconds */
 (function () {
 const G = window.PluginDoor;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const { UUID } = G.read;
 const LIVE = '(not [?b :logseq.property/built-in? true]) (not [?b :logseq.property/deleted-at]) (not-join [?b] [?b :block/page ?pg] [?pg :logseq.property/deleted-at])';
 const ROW = `[?b :block/title ?t] [?b :block/uuid ?u] [(get-else $ ?b :block/page 0) ?pg] [(get-else $ ?b :block/name "") ?n] ${LIVE}`;
 const amongUuids = (v, uuids) => `[(ground [${[...new Set(uuids)].filter(u => UUID.test(u)).map(u => `#uuid "${u}"`).join(' ')}]) [${v} ...]]`;

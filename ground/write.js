@@ -82,7 +82,7 @@
    Undo takes the page away again (logseq/outliner/op/construct.cljc and frontend/worker/sync/apply_txs.cljs). */
 (function () {
 const G = window.PluginDoor;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const { UUID } = G.read;
 // The endings Logseq draws as a picture or a film, and writes the width and height of (addFile).
 const SIZED = new Set('bmp png gif webp avif svg jpeg jpg ico jxl cr2 webm mp4 flv mkv mov avi'.split(' ')), SIZE_WAIT = 4000;
 /* A write that adds a bullet. The bullet being written is left for the moment of it and opened again after: when a new bullet
@@ -96,6 +96,8 @@ const sure = uuid => { if (!UUID.test(String(uuid || ''))) throw new Error('a no
 const MINE = /^user\.property\/[\w.-]+$/, pause = ms => new Promise(done => setTimeout(done, ms));
 // A refusal of the plugin's own: its words are for the person (then: what to do), and are said as they are.
 const no = (words, then = '') => Object.assign(new Error(words), { plain: true, then });
+// Today's journal page, made where the day has none yet.
+const todayPage = async () => { const page = await G.read.journal(G.days.number(new Date())) || String((await logseq.Editor.createJournalPage(new Date()))?.uuid || ''); if (!UUID.test(page)) throw no('today’s journal could not be found'); return page; };
 /* Logseq's own refusals the plugin can meet, said plainly. Anything else is "Logseq refused the change". */
 const WHY = [
   [/own property value/i, 'a node cannot be a value of its own'],
@@ -173,17 +175,14 @@ G.write = {
   async addTask(words, day = 0) {
     const text = String(words || '').trim();
     if (!text) throw no('a task needs words');
-    const today = G.days.number(new Date());
-    const page = await G.read.journal(today) || String((await logseq.Editor.createJournalPage(new Date()))?.uuid || '');
-    if (!UUID.test(page)) throw no('today’s journal could not be found');
+    const page = await todayPage();
     const made = await adding(() => logseq.Editor.appendBlockInPage(page, text, { properties: { 'logseq.property/status': 'Todo', ...(G.days.valid(day) ? { 'logseq.property/deadline': new Date(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100).getTime() } : {}) } }));
     return String(made?.uuid || '');
   },
   async addToday(words) {
     const text = String(words || '').trim();
     if (!text) throw no('a bullet needs words');
-    const page = await G.read.journal(G.days.number(new Date())) || String((await logseq.Editor.createJournalPage(new Date()))?.uuid || '');
-    if (!UUID.test(page)) throw no('today’s journal could not be found');
+    const page = await todayPage();
     const made = await adding(() => logseq.Editor.appendBlockInPage(page, text));
     return String(made?.uuid || '');
   },
@@ -314,7 +313,7 @@ G.write = {
   async addNode(tag, ident, id, { words = '', page = '' } = {}) {
     if (!MINE.test(String(ident)) || !Number.isSafeInteger(id) || id <= 0) throw new Error('a new node points at a node of the graph through one of your properties');
     const tagged = tag ? sure(tag) : '';
-    const to = page ? sure(page) : await G.read.journal(G.days.number(new Date())) || String((await logseq.Editor.createJournalPage(new Date()))?.uuid || '');
+    const to = page ? sure(page) : await todayPage();
     if (!UUID.test(to)) throw no('today’s journal could not be found');
     let made = '';
     // Refused at its tag or its value, the bullet is taken away again (Undo; then deleted, should it still stand): it was made
