@@ -431,7 +431,7 @@ const CHECKS = [
     const ok = chip.length === 1 && chip[0].startsWith(`Tag: ${tagName}`) && /zreturned/.test(chip[0]) && after.tags.join() === tagName && (after.held[propName] || []).join() === ups;
     return ok || JSON.stringify({ chip, after });
   }],
-  ['a tagged bullet left has its properties filled from its words, a linked name and a hidden property too; each value filled has an arrow after it that takes it back, the hidden one shown as a property for that while', async (page, frame, shots) => {
+  ['a tagged bullet left has its properties filled from its words, a linked name and a hidden property too; each value filled has an arrow after it that takes it back, the hidden one shown as a property for that while, on a line right under the others', async (page, frame, shots) => {
     const stamp = Date.now().toString(36), words = 'Fill check ' + stamp;
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
@@ -443,7 +443,7 @@ const CHECKS = [
       return { hidden: !!now?.hidden, bill: bill.uuid, before, memo: memo.uuid }; }, [made, memo]); await sleep(1500);
     await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(` paid $45.10 to Streamly, ${memo}: call them back`, { delay: 10 }); await page.keyboard.press('Escape'); await sleep(6000);
     const held = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid); return (await G.read.held([n.id])).get(n.id) || {}; }, made);
-    const seen = uuid => { const b = document.querySelector(`.ls-block[blockid="${uuid}"]`); return { marks: [...b.querySelectorAll('.bottom-property-pill > .lk-fill-undo')].map(el => el.parentElement.querySelector('.property-k')?.textContent.trim()).sort(), shown: [...b.querySelectorAll('.lk-filled .lk-fill')].map(el => el.innerText.replace(/\s+/g, ' ').trim()), old: b.querySelectorAll('.lk-filled [data-x]').length }; };
+    const seen = uuid => { const b = document.querySelector(`.ls-block[blockid="${uuid}"]`); return { marks: [...b.querySelectorAll('.bottom-property-pill > .lk-fill-undo')].map(el => el.parentElement.querySelector('.property-k')?.textContent.trim()).sort(), shown: [...b.querySelectorAll('.lk-filled .lk-fill')].map(el => el.innerText.replace(/\s+/g, ' ').trim()), old: b.querySelectorAll('.lk-filled [data-x]').length, gap: (() => { const note = b.querySelector('.lk-filled'), line = b.querySelector('.bottom-properties-pills-strip'); return note && line ? Math.round(note.getBoundingClientRect().top - line.getBoundingClientRect().bottom) : null; })() }; };
     const told = await page.evaluate(seen, made);
     if (shots) await page.screenshot({ path: path.join(shots, 'filled.png') });
     await page.click(`.ls-block[blockid="${made}"] .bottom-property-pill:has-text("Dollar Amount") > .lk-fill-undo`); await sleep(2500);
@@ -453,7 +453,7 @@ const CHECKS = [
     await frame().evaluate(async facts => { const G = PluginDoor; await G.write.tagProperties(facts.bill, facts.before); G.read.forget(); }, facts); await sleep(800);
     // The hidden property is deleted from the plugin, as Ontology deletes one: Logseq leaves a hidden property standing, so it is shown again first.
     const dropped = await frame().evaluate(async uuid => { const G = PluginDoor; let said = ''; try { await G.write.dropProperty(uuid); } catch (error) { said = String(error?.message || error); } G.read.forget(); return said || ([...(await G.read.schema()).props.values()].some(p => String(p.uuid).toLowerCase() === String(uuid).toLowerCase() && !p.gone) && (await G.read.q(`[:find ?p :where [?p :block/uuid #uuid "${uuid}"] (not [?p :logseq.property/deleted-at])]`)).length ? 'it still stands' : 'gone'); }, facts.memo);
-    const ok = dropped === 'gone' && String(held['Dollar Amount']) === '45.1' && String(held['Charged by']) === 'Streamly' && facts.hidden && String(held[memo]) === 'call them back' && told.marks.join() === 'Charged by,Dollar Amount' && told.shown.length === 1 && told.shown[0].startsWith(`${memo}: call them back`) && !told.old
+    const ok = dropped === 'gone' && String(held['Dollar Amount']) === '45.1' && String(held['Charged by']) === 'Streamly' && facts.hidden && String(held[memo]) === 'call them back' && told.marks.join() === 'Charged by,Dollar Amount' && told.shown.length === 1 && told.shown[0].startsWith(`${memo}: call them back`) && told.gap === 0 && !told.old
       && !after['Dollar Amount'] && String(after['Charged by']) === 'Streamly' && toldAfter.marks.join() === 'Charged by' && toldAfter.shown.length === 1;
     return ok || JSON.stringify({ facts, held, told, after, toldAfter, dropped });
   }],

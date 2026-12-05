@@ -110,7 +110,8 @@ const CSS = `
 .lk-fill-undo:is(:hover, :focus-visible) { opacity: 1; background: var(--lk-wash); outline: none; transition: none; }
 .lk-fill-undo.lk-gone { opacity: 0; }
 .lk-filled { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin-left: 12px; user-select: none; transition: opacity 1.6s ease; }
-.lk-filled.lk-filled-row { display: flex; margin-left: 0; }
+.lk-filled.lk-filled-row { display: flex; margin-left: 0; overflow: hidden; interpolate-size: allow-keywords; transition: opacity 1.6s ease, height .3s ease 1.3s, margin-bottom .3s ease 1.3s; }
+.lk-filled.lk-filled-row.lk-gone { height: 0; margin-bottom: var(--lk-foot-end, 0px) !important; }   /* as it fades its line closes, so the bullets under it glide up instead of jumping when it is taken away */
 .lk-fill { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; white-space: nowrap; }
 .lk-fill-value { font-size: var(--lk-line-size); color: var(--lk-text); }
 .lk-fill .lk-fill-undo { margin-left: -2px; }

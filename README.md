@@ -535,7 +535,7 @@ Undo arrow takes back all that one press wrote. Values show on the screen and ne
 plainly (an amount with $, a day, a labelled number, a node's exact name, a clear yes or no, a choice named) is written into its
 empty properties and simply stands there as a property; for a quarter of a minute a small arrow after each value just written
 (in the line, or after the words of one that stands as a row under it) takes that one value back, and a value written into a property Logseq hides on the bullet is shown for that while as a
-property is, with the same arrow. Nothing while you type in it. What is less sure (a name read with
+property is, with the same arrow, on a line right under the others (or under the words, where no other shows); as it fades its line closes, so what stands under the bullet glides up. Nothing while you type in it. What is less sure (a name read with
 a slip, a value from last time, an amount without $) waits after its words as a temporary suggestion: its name and its value,
 a shade quieter than what is written, the value underlined with dashes. A press fills it, its × (under the pointer) leaves it for good. Suggestions are kept on this Mac, not in the graph, for 30 days. A value it wrote
 and you took away is not written again (`lk.formalise-written`). The keys reach a suggestion too, and Tab stays Logseq's: where

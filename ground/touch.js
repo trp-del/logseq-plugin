@@ -2247,7 +2247,17 @@ function bulletSpots(uuids) {
       values.push({ name, el: row, left: end ? Math.round(end - row.getBoundingClientRect().left) : null });
     }
     return { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-pending'), note: own(block, '.lk-filled'), put: el => words.append(el), values,
-      marks: [...block.querySelectorAll('.bottom-property-pill > .lk-fill-undo, .property-pair > .lk-fill-undo')].filter(mine), under: el => { (holder || words).append(el); return !!holder; } };
+      marks: [...block.querySelectorAll('.bottom-property-pill > .lk-fill-undo, .property-pair > .lk-fill-undo')].filter(mine), under: el => {
+        (holder || words).append(el);
+        /* Under the properties it is one more line of them: at the pitch of the line's own, not lower by the line's foot and
+           the holder's gap (measured, so it holds with the calm look on or off), and the foot comes after it instead. */
+        const line = holder?.querySelector('.bottom-properties-pills-strip'), row = line?.closest('.bottom-properties-row');
+        if (line?.getClientRects().length && row) {
+          const strip = line.getBoundingClientRect(), box = row.getBoundingClientRect(), top = el.getBoundingClientRect().top, up = Math.round(top - strip.bottom), foot = Math.max(0, Math.round(box.bottom - strip.bottom));
+          if (up > 0 && up < 24) { el.style.margin = `${-up}px 0 ${foot}px`; el.style.setProperty('--lk-foot-end', `${strip.height < 1 ? -Math.round(box.height + (top - box.bottom) - up) : foot}px`); }   // --lk-foot-end: its foot once it has closed, so the bullet ends where it will stand without it (no line of properties: no height at all)
+        }
+        return !!holder;
+      } };
   }).filter(Boolean);
 }
 // The bullets marked bare that are no longer folded (all of them, when the plugin stops) lose the mark.
@@ -2859,7 +2869,7 @@ const PLAIN_SIDE = '#right-sidebar:not([data-lk-split]) .sidebar-item.item-type-
 const BULLET = `${AREA} .ls-block[blockid]${OUT}`, ROWS_OF = '> .ls-block-content-indent > .ls-block-properties';
 const PRESSED = ':has(> .block-main-container [data-lk-hidden-toggle="shown"])';
 const AT_REST = `body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all]):not(${PRESSED})`;
-const LINE_SHOWS = ':has(> .block-main-container .positioned-properties.block-below :is(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, .bottom-property-pill:focus-within, [data-lk-fill]))';
+const LINE_SHOWS = ':has(> .block-main-container .positioned-properties.block-below :is(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, .bottom-property-pill:focus-within, [data-lk-fill], .lk-filled))';
 const ROW_SHOWS = `${ROWS_OF} > .properties-panel:first-child .property-pair:not(.property-panel-row-empty), ${ROWS_OF} .property-pair:focus-within, ${ROWS_OF} [data-lk-fill]`;
 const ROWS = `
 ${BULLET} ${ROWS_OF} { font-size: 14px !important; margin: 4px 0 0 -3px !important; padding-bottom: 4px !important; }
@@ -3072,8 +3082,8 @@ ${PILLS}${OUT} .bottom-property-pill:has(.empty-value):not(:focus-within) { disp
    29 November 2026: "Unfolding, even when no children, add space"). It keeps a box of no height, so the + of empty properties
    (node/empty.js) still finds its rows, and one being filled shows. With nothing under it and nothing to show, the bullet
    offers no fold arrow: folding it would hide nothing. */
-${PILLS}${OUT}:not(:has(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, .bottom-property-pill:focus-within, [data-lk-fill])) { height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
-${AREA} .ls-block[haschild="false"]:not([data-collapsed="true"]):has(> .block-main-container .positioned-properties.block-below):not(:has(> .ls-block-content-indent .ls-properties-area)):not(:has(> .block-main-container .positioned-properties.block-below :is(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, [data-lk-fill])))${OUT} > .block-main-container > .block-control-wrap > .block-control { visibility: hidden !important; pointer-events: none !important; }
+${PILLS}${OUT}:not(:has(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, .bottom-property-pill:focus-within, [data-lk-fill], .lk-filled)) { height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
+${AREA} .ls-block[haschild="false"]:not([data-collapsed="true"]):has(> .block-main-container .positioned-properties.block-below):not(:has(> .ls-block-content-indent .ls-properties-area)):not(:has(> .block-main-container .positioned-properties.block-below :is(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, [data-lk-fill], .lk-filled)))${OUT} > .block-main-container > .block-control-wrap > .block-control { visibility: hidden !important; pointer-events: none !important; }
 ${PILLS}${OUT} .bottom-property-pill input.ui__input { field-sizing: content; width: auto !important; min-width: 3ch; max-width: 40ch; height: 24px !important; padding: 0 2px !important; border: 0 !important; box-shadow: none !important; outline: none !important; background: transparent !important; }
 /* A value that is a link (a day, a node, an address) goes to its page when pressed, and a property's line has no room beside it to
    press for changing it, as a page's rows have (the owner, 30 November 2026: "I cannot edit the completed date once it is
