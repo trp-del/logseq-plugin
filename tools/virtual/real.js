@@ -660,7 +660,7 @@ const CHECKS = [
     const ok = /^\d+$/.test(before) && as === before && none === 0 && heads.indexOf('Task') > 0 && ['Priority', 'Scheduled', 'Deadline'].every(word => heads.indexOf(word) > heads.indexOf('Task')) && list.length === +before + 3 && choices.length >= 3 && after === '[["High"]]';
     return ok || JSON.stringify({ before, as, none, heads, list, choices, after });
   }],
-  ['a bullet’s properties in each state: at rest nothing empty shows, in the line or as a row; Logseq’s P mark pressed (zoomed in), the empty and the hidden ones come and the mark keeps its place; back on its page the bullet is at rest; every property asked for (p a), each stands once as a row; the count says one number throughout', async (page, frame) => {
+  ['a bullet’s properties in each state: at rest nothing empty shows, in the line or as a row; Logseq’s P mark pressed (zoomed in), the empty and the hidden ones come and the mark keeps its place, across and down; back on its page the bullet is at rest; every property asked for (p a), each stands once as a row; the count says one number throughout', async (page, frame) => {
     const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
     const [[u]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]');
     const [[i]] = await q('[:find ?i :where [?p :block/title "Dollar Amount"] [?p :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.property")]]');
@@ -671,7 +671,7 @@ const CHECKS = [
       const shown = el => el.getClientRects().length > 0 && el.getBoundingClientRect().height > 0, mine = el => el.parentElement.closest('.ls-block[blockid]') === b;
       const rows = [...b.querySelectorAll('.bottom-property-pill:not(button), .property-pair.property-panel-row')].filter(r => mine(r) && shown(r)).map(r => ({ name: (r.querySelector('.property-k')?.textContent || '').trim(), empty: r.matches(':has(.empty-value), .property-panel-row-empty'), line: r.matches('.bottom-property-pill'), x: Math.round(r.getBoundingClientRect().x), size: getComputedStyle(r.querySelector('.property-k')).fontSize }));
       const mark = b.querySelector(':scope > .block-main-container [data-lk-hidden-toggle]');
-      return { rows, count: b.querySelector(':scope > .block-main-container .lk-empty-count')?.textContent || '', mark: mark && shown(mark) ? Math.round(mark.getBoundingClientRect().x) + ' ' + mark.dataset.lkHiddenToggle : '' };
+      return { rows, count: b.querySelector(':scope > .block-main-container .lk-empty-count')?.textContent || '', mark: mark && shown(mark) ? Math.round(mark.getBoundingClientRect().x) + ' ' + mark.dataset.lkHiddenToggle : '', markY: mark && shown(mark) ? Math.round((mark.getBoundingClientRect().top + mark.getBoundingClientRect().height / 2 - b.querySelector(':scope > .block-main-container .block-title-wrap').getBoundingClientRect().top) * 2) / 2 : null };   // how far under the words the mark's middle stands
     }, B);
     const home = async () => { await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2500); await page.mouse.move(5, 5); await sleep(600); };
     const pa = async () => { await page.click(`${B} > .block-main-container .block-title-wrap`, { position: { x: 30, y: 8 } }); await sleep(400); await page.keyboard.press('Escape'); await sleep(300); await page.keyboard.press('p'); await page.keyboard.press('a'); await sleep(1500); await page.keyboard.press('Escape'); await page.mouse.move(5, 5); await sleep(400); };
@@ -699,7 +699,7 @@ const CHECKS = [
       && rest.rows.length > 0 && rest.rows.every(r => !r.empty) && /^\d+$/.test(rest.count)
       && new Set(rest.rows.map(r => r.x)).size >= 1 && new Set(rest.rows.filter(r => r.x === rest.rows[0].x).map(r => r.size)).size === 1   // the rows start on the line's edge, their names as large as the line's
       && /hidden$/.test(zoomed.mark) && JSON.stringify(names(zoomed)) === JSON.stringify(names(rest))
-      && /shown$/.test(pressed.mark) && parseInt(pressed.mark, 10) === parseInt(zoomed.mark, 10) && pressed.rows.some(r => r.empty && r.line) && pressed.rows.some(r => r.empty && !r.line) && pressed.rows.length > zoomed.rows.length && once(pressed)
+      && /shown$/.test(pressed.mark) && parseInt(pressed.mark, 10) === parseInt(zoomed.mark, 10) && zoomed.markY !== null && pressed.markY === zoomed.markY && pressed.rows.some(r => r.empty && r.line) && pressed.rows.some(r => r.empty && !r.line) && pressed.rows.length > zoomed.rows.length && once(pressed)
       && JSON.stringify(names(carried)) === JSON.stringify(names(rest)) && !carried.mark
       && every.rows.length > pressed.rows.length - 1 && every.rows.every(r => !r.line) && every.rows.some(r => r.empty) && once(every) && names(rest).every(n => names(every).includes(n))
       && [zoomed, pressed, carried, every, after].every(one => one.count === rest.count)
@@ -900,6 +900,29 @@ const CHECKS = [
     await page.evaluate(name => window.logseq.api.push_state('page', { name }), 'Plugin test: folded'); await sleep(1500);
     const ok = landed !== null && landed < at.top - 100 && !empty(into) && !astray(into).length && !empty(back) && !astray(back).length && home !== null && Math.abs(home - at.top) <= 3;
     return ok || JSON.stringify({ pressedAt: at.top, landed, home, emptyIn: empty(into), astrayIn: astray(into).slice(0, 6), emptyBack: empty(back), astrayBack: astray(back).slice(0, 6) });
+  }],
+  /* The owner's pictures of 5 December 2026 ("the property toggle is not even"): on a task with nothing filled, zoomed into, the
+     P mark stood alone on its line as tall as its drawing, and 5.6 points lower once pressed, beside the empty properties. */
+  ['the P mark of a task with nothing filled stands one line under the words, hidden or shown, and the rows it brings stand a line apart', async (page, frame) => {
+    const made = await frame().evaluate(async name => { const q = x => logseq.DB.datascriptQuery(x);   // on the test page, and taken off it again: a page deleted cannot be made again under its name
+      const [[tag]] = await q('[:find ?t :where [?b :block/title "Tagged bill test"] [?b :block/tags ?c] [?c :block/title ?t] [?c :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.class")]]');
+      const b = await logseq.Editor.appendBlockInPage(name, 'Bare task test'); await logseq.Editor.addBlockTag(b.uuid, tag); await logseq.Editor.upsertBlockProperty(b.uuid, 'logseq.property/status', 'Todo');
+      await logseq.Editor.insertBlock(b.uuid, 'A bullet under the bare task', { sibling: false }); return b.uuid; }, PAGE);
+    const B = `#main-content-container .ls-block[blockid="${made}"] > .block-main-container`;
+    const see = () => page.evaluate(sel => { const main = document.querySelector(sel), mark = main?.querySelector('[data-lk-hidden-toggle]'), words = main?.querySelector('.block-title-wrap'); if (!mark || !words) return null;
+      const at = mark.getBoundingClientRect(), line = parseFloat(getComputedStyle(words).lineHeight), tops = [...main.parentElement.querySelectorAll('.bottom-property-pill:not(button), .property-pair.property-panel-row')].filter(r => r.getClientRects().length && r.closest('.ls-block[blockid]') === main.parentElement).map(r => Math.round(r.getBoundingClientRect().top * 2) / 2);
+      return { state: mark.dataset.lkHiddenToggle, under: Math.round((at.top + at.height / 2 - words.getBoundingClientRect().top - words.getBoundingClientRect().height / 2) * 2) / 2, line, steps: [...new Set(tops)].sort((a, b) => a - b).map((y, i, all) => i ? y - all[i - 1] : 0).slice(1) }; }, B);
+    let hidden = null, shown = null;
+    try {
+      await page.evaluate(u => window.logseq.api.push_state('page', { name: u }), made); await sleep(3000); await page.mouse.move(5, 5); await sleep(600);
+      hidden = await see();
+      if (hidden) { await page.click(`${B} [data-lk-hidden-toggle]`); await sleep(1200); await page.mouse.move(5, 5); await sleep(500); shown = await see(); await page.click(`${B} [data-lk-hidden-toggle]`); await sleep(800); }
+    } finally {
+      await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
+      await frame().evaluate(u => logseq.Editor.removeBlock(u), made); await sleep(800);
+    }
+    const ok = hidden && shown && hidden.state === 'hidden' && shown.state === 'shown' && hidden.under === hidden.line && shown.under === hidden.under && shown.steps.length > 1 && shown.steps.every(step => step === hidden.line);
+    return ok || JSON.stringify({ hidden, shown });
   }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;

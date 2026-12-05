@@ -2330,12 +2330,12 @@ function hiddenToggles(base) {
         // a name's own line (its key), not its row: in a narrow place the value stands under the name, and the row is two lines tall
         const row = near?.closest('.bottom-property-pill, .property-key-panel') || near?.closest('.property-pair'), tall = row && !row.contains(to) ? Math.round(row.getBoundingClientRect().height) + 'px' : '';
         if (tall && tall !== '0px' && to.style.getPropertyValue('--lk-toggle-row') !== tall) to.style.setProperty('--lk-toggle-row', tall);
-        /* On its own line under a bullet (no property beside it on that line: a task, its properties hidden or shown), the mark
+        /* First on its line under a bullet (no property before it on that line: a task, its properties hidden or shown), the mark
            keeps one place whether the properties are hidden or shown (the owner, 3 December 2026: "it jumps"): a line's height,
            the size it had beside the names, and no room of the box's own above it. Its bullets start one line on while all is
            hidden. Beside other properties (a line of pills) it keeps the spacing above. */
         const blk = to.closest('.ls-block'), mine = blk && !to.closest('.ls-page-title') ? [...blk.querySelectorAll(':scope > .block-main-container :is(.bottom-property-pill, .property-pair), :scope > .ls-block-content-indent :is(.bottom-property-pill, .property-pair)')].filter(one => !one.contains(to)) : null;
-        const at = to.getBoundingClientRect(), alone = mine && at.height > 0 && !mine.some(one => { const r = one.getBoundingClientRect(); return r.height > 0 && Math.abs(r.top - at.top) < 4; });
+        const at = to.getBoundingClientRect(), alone = mine && at.height > 0 && !mine.some(one => { const r = one.getBoundingClientRect(); return r.height > 0 && r.left < at.left && r.bottom > at.top + 2 && r.top < at.bottom - 2; });   // nothing before it on its line: the empty properties it brings come after it, and it leads them as it leads the line alone (0.42.4)
         const box = to.closest('.ls-properties-area, .block-properties, .bottom-properties-row, .positioned-properties.block-below');
         if (size) keptSize = size;
         if (alone) {
@@ -3079,6 +3079,7 @@ ${PILLS}${OUT}, ${PILLS}${OUT} .bottom-properties-row { height: auto !important;
 ${PILLS}${OUT} .bottom-properties-row > :not(.bottom-properties-pills-strip) { display: none !important; }
 ${PILLS}${OUT} .bottom-properties-pills-strip { flex-wrap: wrap !important; gap: 0 24px !important; max-width: none !important; overflow: visible !important; }
 ${PILLS}${OUT} .bottom-property-pill { background: transparent !important; padding-inline: 0 !important; overflow: visible !important; flex-wrap: wrap; max-width: 100%; height: auto !important; min-height: 24px; padding-block: 0 !important; }   /* never past the edge (a narrow sidebar): a value that does not fit beside its name goes under it, the line growing to hold it; a line of one row stays Logseq's 24, its words where they stood */
+${PILLS}${OUT} .bottom-property-pill[data-lk-hidden-toggle] { height: var(--lk-toggle-row, var(--lk-toggle-box)) !important; min-height: 0 !important; }   /* the P mark is such a capsule too: it keeps the height hiddenToggles gives it, a line's, hidden or shown. The rule above had taken it (height: auto), so alone on its line the mark stood as tall as its drawing and 5.6 points higher than beside the empty properties it brings (the owner's pictures, 5 December 2026: "the property toggle is not even") */
 ${PILLS}${OUT} .bottom-property-pill:not(:focus-within)::after { box-shadow: none !important; border: 0 !important; }
 ${PILLS}${OUT} .bottom-property-pill:focus-within::after { inset: 1px -6px !important; border-radius: var(--lk-corner-round) !important; box-shadow: inset 0 0 0 1px var(--lk-line) !important; }
 ${PILLS}${OUT} .bottom-property-pill > div:first-child { color: var(--lk-quiet) !important; }
