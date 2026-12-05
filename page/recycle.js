@@ -11,6 +11,9 @@
 const G = window.PluginDoor;
 G.part({
   key: 'recycle', title: 'Recycle list', about: 'Logseq’s Recycle as a plain list: bring a deleted page back, or delete it for good.',
+  /* A row's Restore and Delete stand on every row at rest, never only under the pointer (the owner, 5 December 2026, of a
+     proposal to hide them: "there is only two actions why you would be here. it is important that you know red is there
+     because it is unrevisable. what is the point of hiding"). The same holds for Deleted-page backups and Untagged pages. */
   start(base) {
     base.style('recycle', `
 .lk-recycle { max-width: var(--lk-list-page); padding: 24px 0 64px 10px; }
