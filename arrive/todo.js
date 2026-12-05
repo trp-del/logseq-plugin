@@ -34,7 +34,7 @@ G.part({
     const refused = what => error => G.write.refused(what, error, 'The task was not changed.');
     // What is listed (the statuses left out), how it is grouped and sorted and where a task's day stands are kept for the next
     // time, on this Mac, by the one keeper of what the window remembers.
-    const kept = { by: G.touch.kept('lk.todo-by', 'day'), sort: G.touch.kept('lk.todo-sort', 'day'), out: G.touch.kept('lk.todo-out', []), dayAt: G.touch.kept('lk.todo-date-at', 'end') };
+    const kept = { by: G.touch.kept('lk.todo-by', 'day'), sort: G.touch.kept('lk.todo-sort', 'day'), out: G.touch.kept('lk.todo-out', []), dayAt: G.touch.kept('lk.todo-date-at', 'end'), shows: G.touch.kept('lk.todo-shows', 'All open') };   // shows: the words of the first choice as last drawn, so they stand from the first moment
     // The one list, drawn the same in the sidebar's section and on the page of its own.
     const draw = holder => {
       const doc = holder.ownerDocument;
@@ -63,6 +63,10 @@ G.part({
       let by = BY[kept.by.get()] ? kept.by.get() : 'day', sort = kept.sort.get() === 'name' ? 'name' : 'day', out = new Set([].concat(kept.out.get() || []));
       let dayAt = kept.dayAt.get() === 'start' ? 'start' : 'end';   // where a task's day stands: 'start' or 'end' of its line
       let held = new Set();   // every open task, listed or not
+      /* The two choices say their words from the first moment, as last drawn: they came only with the first reading, and the
+         field beside them gave them 90 points of its width a third of a second after the page opened. */
+      { const [showEl, byEl] = viewEl.firstElementChild.children, shows = out.size ? String(kept.shows.get() || 'All open') : 'All open';
+        showEl.textContent = shows; showEl.classList.toggle('on', shows !== 'All open'); byEl.textContent = BY[by]; byEl.classList.toggle('on', by !== 'day' || sort !== 'day'); }
       /* What the graph holds is asked for when it may have changed (the list reads again by itself at a change), when what is
          listed or how it is grouped is chosen, and when the day turns over. Narrowing the list to the words typed asks nothing:
          it shapes the last reading again (narrow says so in fresh, which the list's next reading takes; the list reads at once). */
@@ -89,7 +93,7 @@ G.part({
         if (dots.length >= 5) G.timeline.strip(timeEl, dots, today, dot => { const line = holder.querySelector(`.lk-row[data-uuid="${dot.uuid}"] > .lk-line`); if (line) { line.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); line.focus({ preventScroll: true }); } });
         const left = open.filter(status => out.has(status.title)), shown = open.filter(status => !out.has(status.title));
         const [showEl, byEl] = viewEl.firstElementChild.children;
-        showEl.textContent = left.length ? (shown.length <= 2 ? shown.map(status => status.title).join(', ') : `${shown.length} statuses`) : 'All open'; showEl.classList.toggle('on', !!left.length);
+        showEl.textContent = left.length ? (shown.length <= 2 ? shown.map(status => status.title).join(', ') : `${shown.length} statuses`) : 'All open'; showEl.classList.toggle('on', !!left.length); if (kept.shows.get() !== showEl.textContent) kept.shows.set(showEl.textContent);
         byEl.textContent = BY[by]; byEl.classList.toggle('on', by !== 'day' || sort !== 'day');
         showEl.lkOpen = open;
         const tasks = typedIn.map(task => { const at = sits.get(task.id) || []; return { ...task, at, where: by === 'page' ? at.slice(1) : by === 'parent' ? [] : at.slice(0, 1).filter(step => !step.day) }; });   // a journal is only a day, and a task says one day: its own

@@ -1630,3 +1630,16 @@ A bullet's properties, the same in every view (the owner's recording of 4 Decemb
 - **Fix:** in a node opened in a list the P stood over its dot, on two lines; the two are one mark on one line, the dot right after the P.
 - **Fix:** a property that holds something no longer goes from the line where Logseq counts it as past the line's end (the line wraps here): with the empty ones brought by the P mark, the last one went and the mark moved into its place.
 - Checks: a new one in the real Logseq walks one bullet through rest, the P mark, back to its page, and p a, and holds the count to one number throughout.
+
+### Fixed in 0.42.1
+
+The polish plan, continued (the owner, 5 December 2026: "fix the spacing flaw and continue the polish plan"). Every screen of the plugin was looked at in the real Logseq three ways: as it stands (light, dark, and in a narrow window: overlaps, words cut off, things past the edge, ink too faint to read), under the pointer (each thing that can be pressed, pointed at in turn: does anything move, does it answer), and in motion (where things stand each frame while a page, a list, a row, a menu, Search and Preferences open). As it stands nothing was found; under the pointer nothing moves; what was found is below.
+
+- **Fix: the line of a value filled into a hidden property stands right under the other properties.** Auto-fill shows a value written into a property set to "Hide by default" for a quarter of a minute on a line of the plugin's own; that line stood 8 points lower than a line of properties does (under the line's foot and the holder's gap). It is measured against the line now, so it holds with the Calm look on or off.
+- **Fix: that line shows where it is the only thing filled.** On a bullet whose line of properties shows nothing, the holder is kept at no height, and the line was cut off with it: the value was written and never said. It shows under the words now.
+- **That line closes as it fades**, over the last third of a second, so the bullets under it glide up; they jumped a line (or a line and 8 points) when it was taken away.
+- **Fix: the Todo page's field keeps its width.** The two choices at its right (**All open**, **By day**) had no words until the tasks were first read, a third of a second after the page opened, and the field then gave them 90 points. They say their words from the first moment, as last drawn (`lk.todo-shows` keeps the first one's).
+- **A task's status circle answers the pointer** (the words' ink, as a fold arrow), and so does the tab not chosen on the Untagged pages page, as every other tab does.
+- Checks: the real check of auto-fill's hidden value holds its line to the line's pitch.
+
+Seen and left: with scroll bars that take room (a mouse on a Mac, or "Always" in System Settings) Logseq's page moves about 7 points sideways the moment it grows past the window, on Logseq's own pages as on the plugin's; reserving that room would move Logseq's pages where the plugin is on.

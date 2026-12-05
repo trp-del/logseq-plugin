@@ -204,6 +204,7 @@ G.line.CSS = `
 .lk-status-icon > .ti { font-size: 18px; line-height: 1; }   /* an icon picked in Logseq comes from its icon font, sized as text: the circles' 18 (27 November 2026: "Errorrs with size") */
 /* A task carries one mark before its words, its status circle, standing where the bullet stands; its words keep the edge of every other line. */
 .lk-status { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 24px; padding: 0; border: 0; background: none; color: var(--lk-quiet); cursor: pointer; }
+.lk-status:hover { color: var(--lk-text); }   /* a circle that can be pressed says so under the pointer, as a fold arrow does */
 .lk-words { min-width: 0; overflow-wrap: anywhere; }
 .lk-words a.lk-node, .lk-words a.lk-url { color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--lk-link); text-decoration-thickness: var(--lk-link-width); text-underline-offset: 3px; }
 .lk-words a:is(.lk-node, .lk-url):hover { text-decoration-color: currentColor; }

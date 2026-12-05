@@ -126,6 +126,7 @@ G.part({
 .lk-untagged-keys kbd { font: inherit; color: var(--lk-quiet); }   /* the keys as plain letters, a shade over their words, with no box and no sentence over them (the owner, 4 December 2026) */
 .lk-untagged-tabs { display: flex; gap: 18px; margin: 0 0 14px; border-bottom: 1px solid var(--lk-hair); }
 .lk-untagged-tabs .lk-tab { padding: 6px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--lk-off); font: inherit; cursor: pointer; }
+.lk-untagged-tabs .lk-tab:is(:hover, :focus-visible) { color: var(--lk-text); outline: none; }   /* as the other tabs answer the pointer */
 .lk-untagged-tabs .lk-tab.on { color: inherit; border-bottom-color: currentColor; }
 .lk-untagged-n { margin-left: 4px; font-size: var(--lk-small); color: var(--lk-off); font-variant-numeric: tabular-nums; }
 .lk-untagged-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
