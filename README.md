@@ -626,7 +626,7 @@ keeps the same narrow place for it (14 points; 21 where ten or more are empty), 
 bullet has a number or not, and the number stands as near its tags as one tag stands to the next; a bullet
 with nothing empty shows nothing there. The number counts what the bullet's tags give it and it holds nothing in, those
 Logseq hides while empty too, and is the same number under the pointer, only stronger, and the same whatever Logseq draws of
-the bullet just then (its hidden properties shown, or every property with `p a`): each empty property once, by its name. A task's own Priority, Scheduled and
+the bullet just then (its hidden properties shown, or every property with `p a`): each empty property once, by its name. A property hidden in Logseq is never counted, shown or not; while Logseq shows the hidden ones, the list names it apart under **Hidden**. A task's own Priority, Scheduled and
 Deadline are not in it (every task would say 2 for ever): they come in the list, under their own heading **Task**, and a task
 with nothing else empty has no number. A press lists the empty
 ones under "Empty here"; the one chosen appears in its place with Logseq's own list, calendar or box open. Left empty, it
@@ -1786,3 +1786,12 @@ The owner, 5 December 2026: "cmd-return -> tasks and cmd-0 thru cmd-5 don't work
 - **Private as the rest of the report:** fixed words, Logseq's own names for its lists and commands, a status or a heading level. Nothing typed is kept.
 - Inside: `G.touch.keyPresses` tells each press; what a bullet held before a press is read as Cmd goes down, since a read asked at the press itself is answered after Logseq has written, and it is trusted only where it was answered before the press.
 - Checks: 197 of the deciding pieces (2 new: the words of a press, and that nothing from outside reaches the report), the virtual ones, and the whole run in the real Logseq (62, with a new check that presses the keys and reads the report). One check there, the Ontology page's properties at the right of the outline, failed in the run because the test window had been left 980 wide by the day's experiments, and passed at its usual 1280.
+
+### Fixed in 0.44.2
+
+The owner's two pictures of 4 December 2026 showed the small number after a bullet's tags reading 2, and 3 once the hidden properties were shown.
+
+- **The number of empty properties no longer changes when hidden properties are shown.** A hidden property was left out of the number at rest, but counted as soon as Logseq drew its empty row (the P mark pressed, or `p a`). It is now never counted.
+- **The list the number opens** keeps "Empty here" for the ones counted. While hidden properties are shown, an empty hidden one is listed apart, under "Hidden", and can still be filled from there.
+- Inside: `G.read.emptiesOf` also answers the names of the hidden properties; `node/empty.js` leaves their rows out of the count.
+- Checks: 197 of the deciding pieces, the virtual ones, and in the real Logseq a new check that hides a property and reads the number at rest and with hidden ones shown, beside the three other checks of the number. The whole run in the real Logseq was not repeated for this small change.
