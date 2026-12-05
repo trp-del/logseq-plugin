@@ -707,7 +707,7 @@ and over the band above the areas when they are further apart.
 
 ### Ontology as a page of its own (`tend/ontology.js`)
 
-Ontology opens as a page (Logseq's ··· menu, the command palette, g then o). It is the one page that is always wide: as wide as Logseq's wide mode (t w) makes a page, whether that mode is on or off, while every other page keeps the width Logseq gives it (the owner, 5 December 2026). Under its title stand three tabs, as before the rebuild, each an icon and a word, the one
+Ontology opens as a page (Logseq's ··· menu, the command palette, g then o). It is the one page that is always wide: as wide as Logseq's wide mode (t w) makes a page, whether that mode is on or off, while every other page keeps the width Logseq gives it (the owner, 5 December 2026). The room left over beside the areas and a tag's properties is shared evenly: the gap between two areas, where a tag's lines run, is the gap before the properties (44 at least, 240 at most). Under its title stand three tabs, as before the rebuild, each an icon and a word, the one
 in force in the ink with a line under it: **Tags**, **Properties** and **History**. Tags shows every top tag as an area with the
 tags under it as an outline, as many areas side by side as fit. The lines of the selected tag run between the edges of the
 areas, in the gaps and over the band above the areas, never over a name or a tick box. Properties shows your properties as the table they
@@ -1820,3 +1820,11 @@ The owner, 5 December 2026: "Can we make ontology the only view that is in wide 
 
 - **The Ontology page is always wide.** It takes the width Logseq's wide mode (t w) gives a page, whether that mode is on or off, so its outline and a tag's properties have the room. Every other page, the plugin's and Logseq's, keeps the width Logseq gives it. Ontology in the sidebar is unchanged.
 - Checks: 197 of the deciding pieces, the virtual ones, and in the real Logseq a new check of the width (Ontology wide with wide mode off; Todo and a page of notes narrow) beside the other Ontology checks. The whole run in the real Logseq was not repeated for this one rule.
+
+### Changed in 0.45.1
+
+The owner's picture of the wide Ontology page, 5 December 2026: all the spare room stood between the two areas and the properties stood hard against the second one. "Give them enough space for lines but fix the imbalance."
+
+- **Ontology's columns are evenly spaced.** The room left over is shared: the gap between two areas, where a tag's lines run, is now the same as the gap before the tag's properties (about 210 points in a window 1600 wide, 100 in one 1280 wide, never under 44, never over 240). The properties still end at the page's right edge.
+- The layout follows the window: it is worked out again when the window or the sidebar changes the page's width.
+- Checks: 197 of the deciding pieces, the virtual ones, and in the real Logseq a new check that measures the gaps, beside the four other Ontology checks. The whole run in the real Logseq was not repeated.

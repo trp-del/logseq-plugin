@@ -271,6 +271,13 @@ const CHECKS = [
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000); const notes = await read();
     return (!onto.mode && onto.wide && onto.max === onto.wide && todo.max === todo.narrow && notes.max === notes.narrow && onto.wide !== onto.narrow) || JSON.stringify({ onto, todo, notes });
   }],
+  ['on the Ontology page the room left over is shared evenly: the gap between the areas is the gap before a tag’s properties, 44 at least, and the properties end at the page’s right edge', async (page, frame) => {
+    await frame().evaluate(() => window.PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4000);
+    const got = await page.evaluate(() => { const rel = document.querySelector('.lk-ontology > .lk-rel'), box = e => e.getBoundingClientRect(), lists = [...rel.querySelectorAll(':scope > .lk-list[data-face="tag"]')].map(box), props = box(document.querySelector('.lk-ontology > .lk-onto-props')), top = Math.min(...lists.map(l => l.top)), row = lists.filter(l => Math.abs(l.top - top) < 4);
+      return { gaps: [...row.slice(1).map((l, i) => Math.round(l.left - row[i].right)), Math.round(props.left - row[row.length - 1].right)], end: Math.round(box(document.querySelector('.lk-ontology')).right - props.right), wide: innerWidth }; });
+    const even = got.gaps.length > 1 && Math.max(...got.gaps) - Math.min(...got.gaps) <= 2 && Math.min(...got.gaps) >= 44;
+    return (got.wide < 1100 || (even && Math.abs(got.end) <= 8)) || JSON.stringify(got);   // a narrow window keeps the least gap, and has nothing to share
+  }],
   ['on the Ontology page a tag whose name is pressed has its properties at the right of the outline, which keeps its place; a property goes only at a second press', async (page, frame, shots) => {
     await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
     const before = await page.evaluate(() => { const el = document.querySelector('.lk-ontology > .lk-onto-props'); return !(el && el.querySelector('.lk-op-hint') && el.getBoundingClientRect().width > 200); });   // the list's place is kept, with a line that says what it is for

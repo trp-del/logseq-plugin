@@ -373,11 +373,31 @@ G.part({
          cross words. Only the lines of the tag under the pointer or the keys, and of the tags under it, are drawn. */
       let ids = new Map(), lit = '', joins = [], tagIndex = new Map();
       const NS = 'http://www.w3.org/2000/svg', R = 6, NARROW = 232, WIDE = 340, TICKS = 24;
-      // As many areas beside each other as fit at their narrowest, none wider than 340, the room left over in the gaps.
+      /* As many areas beside each other as fit at their narrowest, none wider than 340, the room left over in the gaps. Where a
+         tag's properties stand at the right, they are one more column of the same row: the room left over is shared evenly by
+         the gaps between the areas and the gap before the properties, so the lines between areas have their room and the
+         properties do not stand hard against the last area with all the room on the other side (the owner, 5 December 2026,
+         of the wide page: "give them enough space for lines but fix the imbalance"). No gap is wider than 240: with fewer
+         areas than the page could hold, the row stays together at the left. */
+      const GAP = 44, FAR = 240;
       const columns = () => {
         if (!wide) return;
-        const view = doc.defaultView, css = view.getComputedStyle(rel), gap = parseFloat(css.columnGap) || 0, inner = rel.clientWidth - (parseFloat(css.paddingLeft) || 0) - (parseFloat(css.paddingRight) || 0);
-        const n = Math.max(1, Math.min(rel.querySelectorAll(':scope > .lk-list[data-face="tag"]').length || 1, Math.floor((inner + gap) / (NARROW + gap)))), want = `repeat(${n}, minmax(${NARROW}px, ${WIDE}px))`;
+        const view = doc.defaultView, px = value => parseFloat(value) || 0, css = view.getComputedStyle(rel), padL = px(css.paddingLeft), padR = px(css.paddingRight);
+        const lists = rel.querySelectorAll(':scope > .lk-list[data-face="tag"]').length || 1, panel = holder.querySelector(':scope > .lk-onto-props'), beside = !!panel && view.getComputedStyle(panel).display !== 'none';
+        const own = { flex: '', columnGap: '', justifyContent: '' };
+        let n;
+        if (beside) {
+          const all = view.getComputedStyle(holder), between = px(all.columnGap), row = holder.clientWidth - px(all.paddingLeft) - px(all.paddingRight);
+          const span = row - panel.offsetWidth - padL, inner = span - padR - between;   // span: from the first area's left edge to the properties' rule
+          n = Math.max(1, Math.min(lists, Math.floor((inner + GAP) / (NARROW + GAP))));
+          const each = Math.max(NARROW, Math.min(WIDE, (inner - (n - 1) * GAP) / n)), gap = Math.floor(Math.min(FAR, (span - n * each) / n));
+          if (gap >= GAP) { const width = padL + n * each + (n - 1) * gap + gap - between; own.columnGap = `${gap}px`; own.justifyContent = 'start'; own.flex = `0 0 ${Math.round(css.boxSizing === 'border-box' ? width : width - padL - padR)}px`; }
+        } else {
+          const inner = rel.clientWidth - padL - padR;
+          n = Math.max(1, Math.min(lists, Math.floor((inner + GAP) / (NARROW + GAP))));
+        }
+        for (const [name, value] of Object.entries(own)) if (rel.style[name] !== value) rel.style[name] = value;
+        const want = `repeat(${n}, minmax(${NARROW}px, ${WIDE}px))`;
         if (rel.style.gridTemplateColumns !== want) rel.style.gridTemplateColumns = want;
       };
       const lines = () => {
@@ -413,9 +433,9 @@ G.part({
         rel.appendChild(svg);
       };
       // The lines follow the rows: a question opening under one, a tag rolling shut, the sidebar opened, the window narrowed.
-      const shape = () => [rel.clientWidth, ...[...rel.querySelectorAll(':scope > .lk-list')].map(list => list.offsetHeight)].join();
+      const shape = () => [holder.clientWidth, rel.clientWidth, ...[...rel.querySelectorAll(':scope > .lk-list')].map(list => list.offsetHeight)].join();   // the page's own width too: on the page the outline's width is set from it
       const RO = doc.defaultView.ResizeObserver, sized = RO ? new RO(() => { if (!rel.isConnected) return; const now = shape(); if (now !== sized.was) { sized.was = now; lines(); } }) : null;
-      sized?.observe(rel);
+      sized?.observe(rel); if (wide) sized?.observe(holder);
       /* On the page, the properties of the tag selected stand at the right of the whole outline (the owner, 4 December 2026):
          its own first, then those each tag over it gives it, each with what it holds. A press on one goes to its page, Shift
          in the sidebar; the cross puts the list away until another tag is selected. */
