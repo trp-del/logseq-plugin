@@ -28,6 +28,8 @@
      touch.seat(editor, uuid) where a node dug into stands under its value's row: { top, left, row, mark } or null
      touch.emptySlots(), touch.fillEmpty(row)   a node's empty properties kept out of sight: where their count stands on each
                               bullet's line, and one opened to be filled
+     touch.ownLineCss(names, text), touch.ownLines(base, names)   the properties that take a line of their own under a bullet: the
+                              sheet for those named and for those of words, and the pass that marks the named ones in the line
      touch.pages()            Logseq's own pages on screen, each { el, uuid, feed }: the main page, a page in the sidebar,
                               a day in the journals feed (feed: true)
      touch.hold(el, uuid, what) a page on the main view held still as it opens: the whole page unseen until each piece above
@@ -2939,6 +2941,25 @@ body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all])${PRESSED} > .block-ma
 body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all])${PRESSED} > .block-main-container .bottom-property-pill:has(.empty-value) { order: 1; height: 24px !important; }   /* after the mark that brought them, so the mark stays under the pointer that pressed it (the owner, 3 December 2026, of that mark: "it jumps") */
 ${AREA} ${EVERY}${OUT}:has(${ROWS_OF} .property-pair) > .block-main-container .positioned-properties.block-below { display: none !important; }`;
 const PILLS = `${AREA} .ls-block .positioned-properties.block-below`, PILLS_AREA = `:is(#main-content-container, #right-sidebar) .ls-block .positioned-properties.block-below`;
+/* Properties that take a line of their own, where the rest run across the page (the owner, 5 December 2026, asked how some
+   could stand vertical, then of a list of names and a rule for text: "add both"). A row says its property's name itself
+   (Logseq's data-property-title), so the named rows need only a rule; a property of the line says none, so a pass marks it by
+   the name it shows. Names are met whatever their capitals. A property of words is always a row: one with words is Logseq's
+   bullet in a row (.property-block-container), one with none its empty text place (.ls-empty-text-property). */
+const OWN_LINE = 'data-lk-own-line';
+const ownLineNames = names => [...new Set((names || []).map(name => String(name).trim().toLowerCase()).filter(Boolean))];
+function ownLineCss(names, text) {
+  const HOLDER = `${BULLET} ${ROWS_OF} > .properties-panel > div`, named = ownLineNames(names).map(name => `[data-property-title="${name.replace(/["\\]/g, '\\$&')}" i]`).join(', ');
+  return [named && `${HOLDER}:has(> .property-pair:is(${named})) { flex-basis: 100%; }`, named && `${PILLS}${OUT} .bottom-property-pill[${OWN_LINE}] { flex-basis: 100%; }`,
+    text && `${HOLDER}:has(> .property-pair :is(.property-block-container, .ls-empty-text-property)) { flex-basis: 100%; }`].filter(Boolean).join('\n');
+}
+function ownLines(base, names) {
+  const doc = host(), wanted = new Set(ownLineNames(names));
+  if (!wanted.size) return;
+  const draw = () => { for (const pill of doc.querySelectorAll(`${PILLS_AREA} .bottom-property-pill`)) { const own = wanted.has((pill.querySelector('a.property-k')?.textContent || '').trim().toLowerCase()); if (own !== pill.hasAttribute(OWN_LINE)) pill.toggleAttribute(OWN_LINE, own); } };
+  base.onStop(watch(draw));
+  base.onStop(() => { for (const pill of doc.querySelectorAll(`[${OWN_LINE}]`)) pill.removeAttribute(OWN_LINE); });
+}
 const TOASTS = '.ui__toaster-viewport', TOAST = `${TOASTS} .ui__toast`;
 const CALM = {
 
@@ -3627,5 +3648,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

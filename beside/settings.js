@@ -66,6 +66,7 @@ const SKETCH = {
   'calm-add': () => r(q('Amount'), t('2410')) + r(q('+ Add property'), gap, q('not'), btn('+ Add property')),
   'calm-actions': () => r(out('Add icon'), out('Set property'), gap, q('left out')) + r('<span class="lk-pv-t" style="font-size:16px;font-weight:600">Mortgage</span>'),
   'calm-pills': () => r(dot, t('Electricity, November')) + r(in1, q('Amount:'), t('97.10'), q('&nbsp; Due:'), t('Dec 20'), q('&nbsp; Payee:'), t('Bright Utilities')),
+  ownLineText: () => r(dot, t('Electricity, November')) + r(in1, q('Amount:'), t('97.10'), q('&nbsp; Due:'), t('Dec 20')) + r(in1, q('Notes:'), t('paid late, call them about the fee')),
   'calm-empties': () => r(dot, t('Electricity, November'), gap, q('Bill payment'), faint('3')) + r(dot, t('Call the plumber about the leak')) + r(dot, t('Gas, November'), gap, q('Bill payment'), faint('1')),
   'calm-side': () => `<div class="lk-pv-two"><div>${r(t('<b>December</b>'))}${r(dot, t('Paid the mortgage'))}</div><div>${r(t('<b>Mortgage</b>'))}${r(q('Amount'), gap, t('2410'))}${r(q('Due'), gap, t('Dec 1'))}</div></div>`,
   'calm-table': () => `<div class="lk-pv-r" style="border-bottom:1px solid var(--lk-hair)">${q('Name')}${gap}${col(q('Amount'))}${col(q('Due'))}</div>` + r(t('Electricity, November'), gap, col(t('97.10')), col(t('Dec 20'))) + r(t('Gas, November'), gap, col(t('45.20')), col(t('Dec 22'))),
@@ -191,7 +192,7 @@ label.lk-set-row { cursor: pointer; }
       };
       el.onchange = async event => {
         const data = event.target.dataset || {};
-        if (data.text) { await G.touch.keep({ [data.text]: event.target.value.trim() }); return; }   // words are kept as typed; the row is not drawn anew under the keys
+        if (data.text) { await G.touch.keep({ [data.text]: event.target.value.trim() }); if (G.parts.some(part => (part.liveText || []).includes(data.text))) again(); return; }   // words are kept as typed; the row is not drawn anew under the keys
         if (!data.key) return;
         await G.touch.keep({ [data.key]: event.target.checked }); again(); draw(el);   // an option's switch too: most are read once, as the plugin starts (a Calm look switch waited for the next start)
         el.querySelector(`[data-key="${data.key}"]`)?.focus();

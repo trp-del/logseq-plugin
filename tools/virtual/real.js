@@ -429,6 +429,36 @@ const CHECKS = [
     const bare = rows.filter(([, has]) => !has).map(([key]) => key);
     return (rows.length >= 19 && !bare.length && pane === 'Appearance' && off === '0' && on === '0.5') || JSON.stringify({ rows: rows.length, bare, pane, off, on });
   }],
+  ['properties that take a line of their own, set in Preferences under the Calm look: one named there (whatever its capitals) has its line to itself in the line of properties and as a row, and with the switch for text properties on each property of words has too; the rest still share lines; emptied and switched off, they stand across the page again', async (page, frame) => {
+    const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
+    const up = async () => { await sleep(4500); for (let i = 0; i < 40 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length > 5).catch(() => false)); i++) await sleep(250); await sleep(1200); };
+    const prefs = async () => { await run('lk-settings'); await sleep(1500); await page.getByText('Appearance', { exact: true }).first().click(); await sleep(600); };
+    const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
+    const [[u]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'), [[notesId]] = await q('[:find ?i :where [?p :block/title "Notes"] [?p :logseq.property/type _] [?p :db/ident ?i]]');
+    await frame().evaluate(async ([u, ni]) => { await logseq.Editor.upsertBlockProperty(u, String(ni).replace(/^:/, ''), 'hidden words'); }, [u, notesId]);
+    const B = `#main-content-container .ls-block[blockid="${u}"]`;
+    // each property shown under the bullet, with how many stand on its line
+    const lines = async () => { await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2500); await page.mouse.move(5, 5); await sleep(600); return see(); };
+    const see = () => page.evaluate(sel => { const b = document.querySelector(sel), all = [...b.querySelectorAll('.bottom-property-pill:not([data-lk-hidden-toggle]), .property-panel-row')].filter(r => r.parentElement.closest('.ls-block[blockid]') === b && r.getClientRects().length && r.querySelector('a.property-k')).map(r => [r.querySelector('a.property-k').textContent.trim(), Math.round(r.getBoundingClientRect().top)]); return Object.fromEntries(all.map(([name, top]) => [name, all.filter(one => one[1] === top).length])); }, B);
+    const pa = async () => { await page.click(`${B} > .block-main-container .block-title-wrap`, { position: { x: 30, y: 8 } }); await sleep(400); await page.keyboard.press('Escape'); await sleep(300); await page.keyboard.press('p'); await sleep(150); await page.keyboard.press('a'); await sleep(1500); await page.keyboard.press('Escape'); await page.mouse.move(5, 5); await sleep(400); };
+    const shown = async () => (await page.evaluate(() => window.logseq.api.get_state_from_store('ui/show-empty-and-hidden-properties?')))?.['show?'];
+    let pane = null, rest = null, every = null, back = null;
+    try {
+      await prefs();
+      pane = await page.evaluate(() => { const sw = document.querySelector('.lk-set-own .lk-switch[data-key="ownLineText"]'), pv = sw?.closest('label').nextElementSibling; return { sw: !!sw && !sw.checked, sketch: !!pv?.matches('.lk-pv.lk-pv-own') && pv.scrollWidth <= pv.clientWidth + 1, names: document.querySelector('.lk-set-own input[data-text="ownLineNames"]')?.value }; });
+      await page.fill('.lk-set-own input[data-text="ownLineNames"]', 'charged by'); await page.keyboard.press('Tab'); await up();   // left: kept, and in force at once
+      await prefs(); await page.click('.lk-switch[data-key="ownLineText"]'); await up();
+      rest = await lines();
+      await pa(); every = await see(); if (await shown()) await pa();
+    } finally {
+      if (await shown()) await pa();
+      await frame().evaluate(() => logseq.updateSettings({ ownLineNames: '', ownLineText: false })); await sleep(500);
+      await page.evaluate(async () => { await window.LSPluginCore.reload('logseq-plugin'); }); await up();
+    }
+    back = await lines();
+    const ok = pane && pane.sw && pane.sketch && pane.names === '' && rest && rest['Charged by'] === 1 && rest.Notes === 1 && every && every['Charged by'] === 1 && every.Notes === 1 && every.ID === 1 && every.Installment === 1 && Object.values(every).some(n => n > 1) && back['Charged by'] > 1;
+    return ok || JSON.stringify({ pane, rest, every, back });
+  }],
   ['a feature switched off in Preferences stops at once, and switched on starts again, the page still on its group', async (page, frame) => {
     const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
     const started = async () => { for (let i = 0; i < 40; i++) { const got = await frame()?.evaluate(() => window.PluginDoor?.started?.length > 5 ? window.PluginDoor.started.some(p => p.key === 'dollar') : null).catch(() => null); if (got != null) return got; await sleep(250); } return null; };

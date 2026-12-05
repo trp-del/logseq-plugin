@@ -6,10 +6,17 @@ const G = window.PluginDoor;
 const SAID = { search: 'Logseq’s own search in the sidebar, in the plugin’s look', colors: 'A bullet’s right-click menu without the colours and heading sizes', pictures: 'A picture’s words as large as the page’s, in grey, and a hairline round it', floats: 'Logseq’s menus, pop-ups and windows on the plugin’s glass', bar: 'The top bar: fewer buttons', title: 'A page’s title: a step smaller', add: '“Add property” as quiet words', actions: 'A page’s title without “Add icon” and “Set property” under the pointer', pills: 'A bullet’s properties as one quiet line', empties: 'How many of a bullet’s properties are empty: a faint number after its tags (off: only under the pointer)', side: 'The right sidebar flat on the page’s ground, a page in it with its properties open', table: 'Logseq’s tables, quieter' , left: 'The left sidebar quiet: a mark before each line, Ontology and Todo at the top, Recent in its groups', chrome: 'Logseq’s search button and its ? left out (the plugin’s Search stands in)', today: 'A journal day without Logseq’s DOING and Scheduled and Deadline lists', files: 'A file link (a PDF) in the words’ colour and underlined, not blue', quotes: 'A quote from a PDF with a quotation mark for its bullet and its page quietly after it', times: 'A task without the time spent at the end of its line', notices: 'A notice as a small capsule at the bottom, gone after four seconds' };
 G.part({
   key: 'calm', title: 'Calm look', about: 'Logseq’s own top bar, titles, properties and tables drawn more quietly.',
-  settings: Object.entries(SAID).map(([key, title]) => ({ key: 'calm-' + key, type: 'boolean', default: true, title, description: '' })),
+  /* After the switches, which properties take a line of their own under a bullet, where the rest run across the page (the
+     owner, 5 December 2026: "add both"): those of words, and those named. The names take effect as they are left (liveText). */
+  settings: [...Object.entries(SAID).map(([key, title]) => ({ key: 'calm-' + key, type: 'boolean', default: true, title, description: '' })),
+    { key: 'ownLineText', type: 'boolean', default: false, title: 'Text properties on a line of their own', description: 'Off unless switched on. A property that holds words (a note, a remark) starts a new line under its bullet and has that line to itself; the others stand across the page.' },
+    { key: 'ownLineNames', type: 'string', default: '', title: 'Properties on a line of their own', description: 'Names of properties, with commas between them, for example: Notes, Address. Each has a line to itself under a bullet; the others stand across the page. Empty: none.' }],
+  liveText: ['ownLineNames'],
   start(base) {
     for (const key of Object.keys(SAID)) if (G.setting('calm-' + key) !== false) base.style('calm-' + key, G.touch.CALM[key]);
     // A page in the sidebar shows its properties open, and its name in the section's head opens it.
+    const ownNames = String(G.setting('ownLineNames') || '').split(',').map(name => name.trim()).filter(Boolean), ownText = G.setting('ownLineText') === true;
+    if (G.setting('calm-pills') !== false && (ownNames.length || ownText)) { base.style('own-lines', G.touch.ownLineCss(ownNames, ownText)); G.touch.ownLines(base, ownNames); }   // only where the properties run across the page: without the quiet line Logseq gives each row a line anyway
     if (G.setting('calm-pills') !== false) G.touch.valueButtons(base);   // a button after a node, a day or a choice, in the quiet line of properties
     if (G.setting('calm-side') !== false) base.onStop(G.touch.sidePages());
     if (G.setting('calm-quotes') !== false) base.onStop(G.touch.quotePages());

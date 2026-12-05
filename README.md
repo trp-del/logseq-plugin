@@ -255,7 +255,12 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   the values', the line's left edge, a line's height each), and an empty one stays out of sight like the empty ones of the
   line. The rows run across the page as the line does, "Name: value" one after another with the line's own step between
   them, going on to the next line only where the width is used up; Logseq gives each a line of its own, names in one
-  column. A value in words is as wide as its words, and a long one takes the page's width and runs on under itself. A bullet's properties have three states. **At rest:** what holds a value. **Logseq's P mark pressed** (it stands where
+  column. A value in words is as wide as its words, and a long one takes the page's width and runs on under itself.
+  Some properties can be given a line of their own, the rest still running across the page (Preferences, Appearance, under
+  the Calm look): **Text properties on a line of their own** (a switch, off unless switched on) gives one to each property
+  that holds words, and **Properties on a line of their own** to each property named there, names with commas between them
+  and met whatever their capitals; a named one has its line in the line of properties too, not only as a row. The names
+  take effect when the box is left. A bullet's properties have three states. **At rest:** what holds a value. **Logseq's P mark pressed** (it stands where
   Logseq offers it: zoomed in, in the sidebar, in a node opened in a list): the empty ones show too, those of the line after
   the mark so that it keeps its place, and the hidden ones under them; on the bullet's page, where Logseq keeps that state but
   offers no mark to close it, the bullet stays at rest. **Every property asked for** (Toggle display hidden properties, `p a`;
@@ -1838,3 +1843,11 @@ The owner's picture of the wide Ontology page, 5 December 2026: all the spare ro
 - A value in words is as wide as its words and is typed where it stands; a long one takes the page's width and runs on under itself. An empty value keeps room to be pressed (16).
 - Not changed: a node opened inside one of the plugin's lists keeps its names in one column (decided 25 November 2026).
 - Checks: the real-Logseq check of the rows now measures that several share a line, 32 apart, each with its colon, none wider than the page, and that a value in words stands on one line as wide as its words. The list of empty properties still finds every row (it asks whether Logseq's holder of a row is drawn, so the holder stays a box).
+
+### Added in 0.47.0
+
+- **Properties that take a line of their own.** Since 0.46.0 a bullet's properties run across the page; some read better alone on a line (the owner, 5 December 2026, of a list of names and a rule for text: "add both"). Two settings, in Preferences, Appearance, under the Calm look:
+  - **Text properties on a line of their own**, a switch (off unless switched on): each property that holds words starts a new line under its bullet and has that line to itself, filled or empty.
+  - **Properties on a line of their own**, a box for names with commas between them (for example: Notes, Address): each property named has its line to itself, in the line of properties at rest as well as among the rows. Capitals do not matter. The names take effect when the box is left; nothing has to be reloaded.
+- The rest still share lines. Both need the Calm look's "A bullet's properties as one quiet line", which is what lays the properties across the page.
+- Checks: a new one in the real Logseq types a name into the box and flips the switch in Preferences, and measures that the named property and every text property stand alone on their lines, at rest and with every property shown, that the others still share lines, and that all is across the page again once both are cleared.
