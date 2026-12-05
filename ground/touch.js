@@ -801,6 +801,7 @@ async function fileInto(uuid, given, { show = '', taken, patience = 30000 } = {}
    drawn) and the motion is played once the new view stands. Nothing is written to the graph. */
 const glide = (() => {
   const MOST = 600;   // a view with more blocks than this is not copied for the fade: only the bullet glides
+  const AROUND = 120;   // how far past the screen's edges the copy still holds its bullets whole
   const ROW = ':scope > .block-main-container', STEPS = '.breadcrumb--block-page', STEP = ':scope > a:not(.lk-out)';
   const ASIDE = `.references, ${OURS}`;   // a bullet there is not the view's own
   const win = () => host().defaultView;
@@ -839,6 +840,18 @@ const glide = (() => {
          given the height it had, or every day below the first stood higher in the copy than in the view (0.42.2). */
       const days = body.querySelectorAll('.journal-item'), kept = copy.querySelectorAll('.journal-item');
       days.forEach((day, at) => { if (kept[at]) Object.assign(kept[at].style, { boxSizing: 'border-box', height: day.getBoundingClientRect().height + 'px' }); });
+      /* Only what is on screen is kept whole: a bullet wholly above or below it is emptied in the copy and given the height it
+         had. Laying the copy then costs what the screen holds, not what the page has drawn (0.42.3: a tenth of a second on a
+         page with 180 bullets drawn, measured in the cloud's Logseq, before Logseq could start on the next view). */
+      const drawn = body.querySelectorAll('.ls-block[blockid]'), twins = copy.querySelectorAll('.ls-block[blockid]');
+      let out = null;
+      for (let at = 0; at < drawn.length && drawn.length === twins.length; at++) {
+        if (out?.contains(drawn[at])) continue;
+        const rect = drawn[at].getBoundingClientRect();
+        if (!rect.height || (rect.bottom > box.top - AROUND && rect.top < box.bottom + AROUND)) continue;
+        out = drawn[at]; twins[at].replaceChildren();
+        Object.assign(twins[at].style, { boxSizing: 'border-box', height: rect.height + 'px' });
+      }
       const at = body.getBoundingClientRect();   // the copy stands exactly where the view stood
       Object.assign(copy.style, { top: (at.top - box.top) + 'px', left: (at.left - box.left) + 'px', width: at.width + 'px', right: 'auto', margin: '0' });
     }

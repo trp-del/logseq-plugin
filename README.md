@@ -310,7 +310,8 @@ between tags follow the rows as they move, a question open under one included.
 A node of an embed, focused into from the outline it is shown in, steps out (the arrow, Cmd-,) back to that outline, not to
 the page it was written on; inside the embed each step goes up one embedded node until then. With the Mac's Reduce motion
 on, nothing moves: the old view only fades. Only the main view moves, not the right sidebar. A view with more than 600
-bullets is not faded, only the bullet glides; a bullet so far down that Logseq has not drawn it gets no glide. Nothing is
+bullets is not faded, only the bullet glides; of the old view's copy only what is on screen is kept whole (the rest is
+emptied, at the height it had), so the copy costs what the screen holds; a bullet so far down that Logseq has not drawn it gets no glide. Nothing is
 written to the graph. The part has its own switch in the plugin's settings (**Smooth focus**).
 
 ### Tag path (`page/place.js`)
