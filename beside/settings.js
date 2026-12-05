@@ -13,7 +13,7 @@ const GROUPS = [
   ['Tags and properties', ['ontology', 'moving'], 'tag'],
   ['Deleting and graphs', ['recycle', 'backups', 'imports', 'export'], 'trash'],
   ['Appearance', ['calm', 'hidden'], 'eye'],
-  ['Upkeep and other apps', ['update', 'diagnose', 'outside'], 'settings'],
+  ['Upkeep and other apps', ['update', 'diagnose', 'filltest', 'outside'], 'settings'],
 ];
 /* A small sketch of each feature, under its name (the owner, 3 December 2026: "add previews of the visual section for each"):
    drawn here in the page's own inks, so it follows the theme and no picture is shipped. Made-up words, never the graph's. */
@@ -53,6 +53,7 @@ const SKETCH = {
   hidden: () => pop(r(t('Open in sidebar')), r('<s class="lk-pv-q">Copy block embed</s>', gap, q('hidden')), r(t('Delete'))),
   update: () => r(k('u'), k('p'), q('→'), t('Logseq Plugin 0.21.0'), q('updated')),
   diagnose: () => r(q('✓'), t('settings are readable')) + r(q('✓'), t('28 parts started')) + r(btn('Copy report')),
+  filltest: () => r(q('✓'), t('212 would be written right')) + r(q('×'), t('9 wrong')) + r(btn('Copy counts')),
   outside: () => pop(r(t('lq bank')), '<hr>', lit(t('Northwind Bank'), gap, q('Bank')), r(t('Everyday Checking'), gap, q('Bank Account'))),
   /* The switches of the Calm look, each with its own sketch under it (the owner, 4 December 2026, of the Appearance group: "add
      visual just like for the rest of settings"). What is left out is struck through; "not" stands before Logseq's own way. */

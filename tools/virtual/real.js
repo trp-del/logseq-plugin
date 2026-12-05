@@ -431,6 +431,45 @@ const CHECKS = [
     const ok = chip.length === 1 && chip[0].startsWith(`Tag: ${tagName}`) && /zreturned/.test(chip[0]) && after.tags.join() === tagName && (after.held[propName] || []).join() === ups;
     return ok || JSON.stringify({ chip, after });
   }],
+  ['the Auto-fill test on my own notes reads each filled bullet as if empty and counts what it would have written: right, wrong, missed, a value under a property left empty, and leaves out a value the plugin wrote itself; counts only, nothing written', async (page, frame) => {
+    const stamp = Date.now().toString(36), tagName = 'Zfill ' + stamp, words = ['paid $37 to Alex Rivera', 'paid $12 to Sam Chen', 'nothing to read here', 'paid $8 to Sam Chen', 'paid $55 to Alex Rivera'].map((w, i) => `Fill test ${'ABCDE'[i]} ${stamp}: ${w}`);
+    const run = () => frame().evaluate(async () => { const G = PluginDoor, copy = G.touch.copy, say = G.say; let text = ''; G.touch.copy = async t => { text = t; return true; }; G.say = () => {};
+      try { await G.touch.commands().find(c => c.name === 'lk-filltest').run(); } finally { G.touch.copy = copy; G.say = say; } return text; });
+    const row = (text, label) => { const m = text.match(new RegExp('\\| ' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\| (\\d+) \\| (\\d+) \\|')); return m ? [Number(m[1]), Number(m[2])] : [0, 0]; };
+    const one = (text, label) => Number((text.match(new RegExp(label + ': (\\d+)')) || [0, 0])[1]);
+    const before = await run();
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
+    const uuids = []; for (const w of words) uuids.push(await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, w])); await sleep(800);
+    const set = await frame().evaluate(async ([tagName, stamp, uuids]) => { const G = PluginDoor; G.read.forget(); const person = [...(await G.read.tags()).values()].find(t => t.title === 'Person').id;
+      const tag = await G.write.newTag(tagName), made = [];
+      for (const [title, type, range] of [[`Paid to ${stamp}`, 'node', [person]], [`Sum ${stamp}`, 'number', []], [`Due ${stamp}`, 'date', []]]) made.push({ title, ...(await G.write.newProperty(title, type, false, range)) });
+      G.read.forget(); const ids = []; for (const prop of made) ids.push((await G.read.node(prop.uuid)).id);
+      await G.write.tagProperties(tag, ids); for (const uuid of uuids) await G.write.tag(uuid, tag);
+      G.read.forget(); const props = [...(await G.read.schema()).props.values()], ident = name => props.find(p => p.title === `${name} ${stamp}`).ident, [to, sum, due] = ['Paid to', 'Sum', 'Due'].map(ident);
+      const who = async name => (await G.read.q(`[:find ?b :where [?b :block/title "${name}"] [?b :block/name _]]`))[0][0], alex = await who('Alex Rivera');
+      // By hand: A both as its words say; B another person than its words say; C a sum and a day its words do not hold; D the sum only; E both, the sum remembered as written by the plugin.
+      await G.write.setNode(uuids[0], to, alex); await G.write.setText(uuids[0], sum, 37);
+      await G.write.setNode(uuids[1], to, alex); await G.write.setText(uuids[1], sum, 12);
+      await G.write.setText(uuids[2], sum, 5); await G.write.setDay(uuids[2], due, 20261224);
+      await G.write.setText(uuids[3], sum, 8);
+      await G.write.setNode(uuids[4], to, alex); await G.write.setText(uuids[4], sum, 55);
+      G.touch.keptParts('lk.formalise-written', 2000).set(`${uuids[4]}|${sum}`, true);
+      G.read.forget(); return { tag, props: made.map(prop => prop.uuid), key: `${uuids[4]}|${sum}` }; }, [tagName, stamp, uuids]); await sleep(1500);
+    const after = await run();
+    const heldAfter = await frame().evaluate(async uuids => { const G = PluginDoor; G.read.forget(); const out = []; for (const uuid of uuids) { const n = await G.read.node(uuid); out.push(Object.values((await G.read.held([n.id])).get(n.id) || {}).flat().map(String).sort().join()); } return out; }, uuids);
+    await frame().evaluate(key => PluginDoor.touch.keptParts('lk.formalise-written', 2000).drop(key), set.key);
+    for (const u of uuids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), tagName);
+    for (const uuid of set.props) await frame().evaluate(async uuid => { try { await PluginDoor.write.remove?.(uuid); } catch (error) { /* left in the test graph */ } }, uuid);
+    const gain = label => row(after, label).map((n, i) => n - row(before, label)[i]);
+    const got = { right: gain('Written unasked, right'), wrong: gain('Written unasked, wrong'), unsaid: gain('Nothing offered: not in the words'), empty: gain('Would have been written unasked'), said: gain('Nothing offered, though the value is in the words'),
+      skipped: one(after, 'remembers writing them itself') - one(before, 'remembers writing them itself'), tested: one(after, 'tested') - one(before, 'tested'), filled: one(after, 'Properties I filled, in the tested bullets') - one(before, 'Properties I filled, in the tested bullets') };
+    const want = { right: [5, 5], wrong: [1, 1], unsaid: [2, 2], empty: [1, 1], said: [0, 0], skipped: 1, tested: 5, filled: 8 };
+    const untouched = heldAfter.join(' | ') === '37,Alex Rivera | 12,Alex Rivera | 5,Dec 24 | 8 | 55,Alex Rivera';
+    const private_ = !new RegExp(`${stamp}|Alex Rivera|Sam Chen|Fill test`).test(after) && /Counts only/.test(after);
+    return (JSON.stringify(got) === JSON.stringify(want) && untouched && private_) || JSON.stringify({ got, heldAfter, private_ });
+  }],
   ['the sentence reader: a bullet left gives each page the property its words give it ("from", "into"), leaves out a page they set aside ("not …"), and puts two names into a property that holds several', async (page, frame, shots) => {
     const stamp = Date.now().toString(36), tagName = 'Zmove ' + stamp, first = 'Move check ' + stamp, second = 'Meet check ' + stamp;
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);

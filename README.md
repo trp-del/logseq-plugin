@@ -1034,6 +1034,33 @@ kept as its kind (`TypeError`…), the JavaScript engine's own fixed phrase when
 the name inside left out), and where in the plugin it was thrown and said; any other words it carried are withheld. Other plugins
 are a count. `test/diagnose.test.js` plants private words in every place the report reads from and fails if any reaches it.
 
+### Auto-fill test (`beside/filltest.js`, judged and counted in `core/filltest.js`)
+
+One command in the command palette, **Auto-fill: Test on my own notes and copy the counts**. It answers how good Auto-fill is
+on the owner's own notes, which the checks cannot: their sentences were written for the reader they check (the owner, 5
+December 2026: "are you just basing these numbers off a test made for it?").
+
+- **What it takes:** the bullets that carry a tag of the owner's and hold a value under at least one of their properties, the
+  newest 500 (`G.read.filledBullets`). Never a page, never a value's own bullet.
+- **How it reads:** each bullet as if its properties were still empty (`G.read.formalising(uuid, true)`: nothing held, and
+  itself left out of what earlier notes teach, as always), once as Auto-fill reads today, with the sentence reader, and once by
+  the plainer rules alone, as up to 0.42.4 (`G.formalise.gather` once, `G.formalise.decide` twice).
+- **How it judges** (`core/filltest.js`), property by property, against what the bullet holds (`G.read.heldAs`): *right* where
+  every value Auto-fill offers is one the owner put there, *wrong* where one is not; apart for what would have been written
+  unasked and what would have waited as a suggestion. Where nothing is offered, whether the value was in the bullet's words at
+  all (linked, named, the number, the day or the choice standing there), was the journal day, was the page the bullet is on,
+  or was not in the words. A value offered for a property the owner left empty cannot be judged (it may be one never got to)
+  and is counted apart, unless the owner put that very value under another property: then it is wrong.
+- **Left out:** a value the plugin remembers writing itself (`lk.formalise-written`, `lk.sure-written`, kept on this Mac, the
+  last 2000 each), which would only be the plugin agreeing with itself; and properties of a type Auto-fill never fills.
+- **The report** is counts only: by outcome, by kind of value (page, number, day, yes or no, choice, words) and by what a
+  value was read from. No words, no values, no names of properties, tags or pages; a rule's name not known to the report is
+  cut to letters. It goes to the clipboard, or to a file where the clipboard cannot be reached, and a short line of it shows
+  on screen. Nothing is written to the graph, no suggestion is made or kept, nothing of a bullet goes to the console.
+- **What it cannot see** (said at the report's end): a value an earlier version wrote and the owner never corrected counts
+  as theirs; notes written after a bullet teach its reading here, which they could not when it was written; Certain values
+  is not part of it.
+
 ### Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`)
 
 The Alfred workflow in `alfred/` (its own README says what its panels do) asks the plugin through Logseq's HTTP APIs server,
@@ -1172,6 +1199,7 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 
 ### Added in 0.9.0
 
+- **Auto-fill test** (command palette): **Auto-fill: Test on my own notes and copy the counts** reads the bullets you filled yourself as if their properties were empty, and counts how often Auto-fill would have been right, wrong, or silent. Counts only, copied to paste to a language model; nothing is written.
 - **Diagnostics** (command palette): **Diagnostics: Run health check and copy to clipboard** makes one Markdown report of the plugin's health to paste to a language model: what looks wrong, a health score out of 100 over five areas, the start timeline, every read, write, command and query timed since the start, a short benchmark, responsiveness, memory and the plugin's footprint, the ontology's shape, parts, self-tests and errors by `file:line`. Private by construction: no words from the graph, the console or a notice reach it (`test/diagnose.test.js` checks this).
 - The same command then times the same ordinary work with the plugin on and off (about a minute in all), and the report shows the plugin's cost to Logseq row by row.
 - **Ontology: Add child tag…** in a tag's right-click menu: type a name, and the new tag is made under it; the Undo arrow takes it back.

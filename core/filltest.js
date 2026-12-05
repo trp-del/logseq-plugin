@@ -1,0 +1,132 @@
+/* The test of Auto-fill on the person's own notes (the owner, 5 December 2026, of the figures given for the sentence reader:
+   "are you just basing these numbers off a test made for it?" They were: sentences written for each reader). This one takes
+   the bullets the person filled: each is read as if its properties were still empty, and what Auto-fill would have written
+   or suggested is held against what the person put there. This file judges and counts; beside/filltest.js gathers and asks.
+   No Logseq here, and nothing of the graph goes into the report: counts only, by kind of value and by rule, no words, no
+   values, no names of properties, tags or pages.
+     kindOf(prop, choices)  'page' | 'number' | 'day' | 'yes or no' | 'choice' | 'words', or null for a type Auto-fill never fills
+     judge(bullet, got)     one bullet read one way -> [{ ident, kind, outcome, how, why?, elsewhere? }], one for each property
+                            judged. bullet: { props, choices, truth: ident -> [{ value, name? }], skip: Set(ident) (values the
+                            plugin wrote itself: never judged), text, linked: Set(node id), page, day, daysSaid: [day] };
+                            got: what core/extract.js answered, [{ ident, value, how, auto }]
+       outcome  'right' | 'wrong'   a property the person filled, and Auto-fill offers a value for it; right: every value
+                                    offered is one the person put there. With written: true where it would have been written
+                                    unasked, false where it would have waited as a suggestion.
+                'missed'            the person filled it, Auto-fill offers nothing. why: 'said' (the value is in the bullet's
+                                    words: linked, named, or the number, the day or the choice stands there), 'journal' (a day
+                                    that is the journal day the bullet is on), 'place' (the page the bullet is on), 'unsaid'
+                                    (not in the words, as far as this test can tell)
+                'extra'             the person left it empty and Auto-fill offers a value: cannot be judged (a property left
+                                    empty may be one never got to), unless the person put that very value under another
+                                    property: then it is wrong, elsewhere: true.
+     Tally()                add(judged), and counts(): what was counted
+     differ(a, b)           the properties two readings of one bullet judge differently: { onlyA, onlyB } (right in one, not the other)
+     report(data)           the report, as words to paste */
+(function (root) {
+const node = typeof module !== 'undefined' && module.exports;
+const KINDS = ['page', 'number', 'day', 'yes or no', 'choice', 'words'];
+const kindOf = (prop, choices) => choices && choices.has(prop.ident) ? 'choice' : ({ node: 'page', number: 'number', date: 'day', checkbox: 'yes or no', default: 'words' })[prop.type] || null;
+const flat = v => String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+const same = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-9 : typeof a === 'boolean' || typeof b === 'boolean' ? a === b : flat(a) === flat(b);
+const numbersIn = text => (String(text).match(/(?<![\p{L}\p{N}])\d[\d,]*(?:\.\d+)?/gu) || [])   // never the digits inside a word ("a5x")
+ .map(n => Number(n.replace(/,/g, ''))).filter(Number.isFinite);
+const holdsWords = (text, words) => { const w = flat(words); return w.length > 1 && flat(text).includes(w); };
+
+// Why nothing was offered for a value the person filled: whether the bullet's own words held it at all.
+function why(kind, values, b) {
+  if (kind === 'page') return values.some(v => b.linked.has(v.value) || holdsWords(b.text, v.name)) ? 'said' : values.some(v => v.value === b.page) ? 'place' : 'unsaid';
+  if (kind === 'number') { const said = numbersIn(b.text); return values.some(v => said.some(n => same(n, v.value))) ? 'said' : 'unsaid'; }
+  if (kind === 'day') return values.some(v => (b.daysSaid || []).includes(v.value)) ? 'said' : values.some(v => b.day && v.value === b.day) ? 'journal' : 'unsaid';
+  if (kind === 'choice') return values.some(v => holdsWords(b.text, v.name)) ? 'said' : 'unsaid';
+  if (kind === 'words') return values.some(v => holdsWords(b.text, v.value)) ? 'said' : 'unsaid';
+  return 'unsaid';
+}
+function judge(b, got) {
+  const out = [], truth = b.truth || new Map(), skip = b.skip || new Set();
+  for (const prop of b.props || []) {
+    const kind = kindOf(prop, b.choices);
+    if (!kind || skip.has(prop.ident)) continue;
+    const mine = truth.get(prop.ident) || [], offered = (got || []).filter(v => v.ident === prop.ident);
+    // What would be written unasked is what counts where anything would be; else what would wait as a suggestion.
+    const written = offered.some(v => v.auto), read = written ? offered.filter(v => v.auto) : offered, how = read[0] ? String(read[0].how) : '';
+    if (mine.length && !read.length) { out.push({ ident: prop.ident, kind, outcome: 'missed', why: why(kind, mine, b) }); continue; }
+    if (!read.length) continue;
+    const others = [...truth].filter(([ident]) => ident !== prop.ident && !skip.has(ident)).flatMap(([, values]) => values);
+    const elsewhere = read.some(v => !mine.some(m => same(m.value, v.value)) && others.some(m => same(m.value, v.value)));
+    if (mine.length) out.push({ ident: prop.ident, kind, outcome: read.every(v => mine.some(m => same(m.value, v.value))) ? 'right' : 'wrong', written, how, ...(elsewhere ? { elsewhere: true } : {}) });
+    else out.push({ ident: prop.ident, kind, outcome: elsewhere ? 'wrong' : 'extra', written, how, ...(elsewhere ? { elsewhere: true } : {}) });
+  }
+  return out;
+}
+const ROWS = ['writtenRight', 'writtenWrong', 'suggestedRight', 'suggestedWrong', 'missedSaid', 'missedJournal', 'missedPlace', 'missedUnsaid', 'extraWritten', 'extraSuggested'];
+const rowOf = one => one.outcome === 'missed' ? 'missed' + one.why[0].toUpperCase() + one.why.slice(1) : one.outcome === 'extra' ? (one.written ? 'extraWritten' : 'extraSuggested') : (one.written ? 'written' : 'suggested') + (one.outcome === 'right' ? 'Right' : 'Wrong');
+const empty = () => Object.fromEntries(ROWS.map(row => [row, 0]));
+function Tally() {
+  const all = empty(), byKind = Object.fromEntries(KINDS.map(kind => [kind, empty()])), byHow = {};
+  let elsewhere = 0;
+  return {
+    add(judged) {
+      for (const one of judged) {
+        const row = rowOf(one);
+        all[row]++; byKind[one.kind][row]++;
+        if (one.elsewhere) elsewhere++;
+        if (one.how) { const by = byHow[one.how] ||= empty(); by[row]++; }
+      }
+    },
+    counts: () => ({ all: { ...all }, byKind: Object.fromEntries(KINDS.map(kind => [kind, { ...byKind[kind] }])), byHow: Object.fromEntries(Object.entries(byHow).map(([how, by]) => [how, { ...by }])), elsewhere }),
+  };
+}
+function differ(a, b) {
+  const right = list => new Set(list.filter(one => one.outcome === 'right').map(one => one.ident)), A = right(a), B = right(b);
+  return { onlyA: [...A].filter(ident => !B.has(ident)).length, onlyB: [...B].filter(ident => !A.has(ident)).length };
+}
+
+// The rules by a name a person can read; one not listed is shown by its own short name (never anything of the graph).
+const HOW = { name: 'a page named or linked', money: 'a sum with its currency', number: 'a number without a currency', date: 'a day in the words', label: 'the property’s name and a colon', cue: 'a yes or no said',
+  choice: 'a set choice named', id: 'an identifier', email: 'a mail address', habit: 'where earlier notes held that page', meaning: 'by meaning', last: 'what the last such note held' };
+const pct = (n, of) => of ? `${Math.round(100 * n / of)}%` : 'none';
+const table = (heads, rows) => [`| ${heads.join(' | ')} |`, `|${heads.map((h, i) => i ? ' ---: ' : ' --- ').join('|')}|`, ...rows.map(row => `| ${row.join(' | ')} |`)].join('\n');
+function report(data) {
+  const { version = '', when = '', found = 0, checked = 0, unread = 0, values = 0, skipped = 0, other = 0, grammar = true, seconds = 0, modes = [], only = null } = data || {};
+  const out = [];
+  out.push('# Auto-fill, tested on my own notes', '');
+  out.push(`Logseq Plugin ${version}, ${when}. Counts only: no words, no values and no names from the graph are in this report.`, '');
+  out.push('How it was made: each bullet below has a tag of mine and at least one property I filled. It was read as if its properties were still empty (itself left out of what earlier notes teach), and what Auto-fill would have written or suggested was held against what I put there. Nothing was written to the graph.', '');
+  out.push(`- Bullets with a tag and a filled property: ${found}; tested: ${checked}${checked < found ? ' (the newest)' : ''}${unread ? `; could not be read: ${unread}` : ''}`);
+  out.push(`- Properties I filled, in the tested bullets: ${values}`);
+  if (skipped) out.push(`- Left out, because the plugin remembers writing them itself: ${skipped}`);
+  if (other) out.push(`- Left out, of a type Auto-fill never fills (an address, a time, a file): ${other}`);
+  out.push(`- The grammar library: ${grammar ? 'loaded' : 'NOT loaded, so the sentence reader did not read; both columns are the plain rules'}`);
+  out.push(`- Time taken: ${seconds} seconds`, '');
+  const heads = ['', ...modes.map(mode => mode.title)], col = row => modes.map(mode => String(mode.counts.all[row]));
+  const judged = mode => ROWS.slice(0, 8).reduce((n, row) => n + mode.counts.all[row], 0);
+  out.push('## The properties I filled', '');
+  out.push(table(heads, [
+    ['Written unasked, right', ...col('writtenRight')], ['Written unasked, wrong', ...col('writtenWrong')],
+    ['Suggested, right', ...col('suggestedRight')], ['Suggested, wrong', ...col('suggestedWrong')],
+    ['Nothing offered, though the value is in the words', ...col('missedSaid')], ['Nothing offered: the day is the journal day', ...col('missedJournal')],
+    ['Nothing offered: the page is the one the bullet is on', ...col('missedPlace')], ['Nothing offered: not in the words', ...col('missedUnsaid')],
+    ['Of what was written unasked, right', ...modes.map(mode => pct(mode.counts.all.writtenRight, mode.counts.all.writtenRight + mode.counts.all.writtenWrong))],
+    ['Of what I filled, written unasked and right', ...modes.map(mode => pct(mode.counts.all.writtenRight, judged(mode)))],
+    ['Of what I filled, offered right (written or suggested)', ...modes.map(mode => pct(mode.counts.all.writtenRight + mode.counts.all.suggestedRight, judged(mode)))],
+  ]), '');
+  out.push('"Wrong" counts a value put under a property I left empty only where I put that very value under another property.', '');
+  out.push(table(heads, [['Wrong because the value belongs to another property', ...modes.map(mode => String(mode.counts.elsewhere))]]), '');
+  out.push('## The properties I left empty', '', 'A value offered there cannot be judged: I may never have got to that property.', '');
+  out.push(table(heads, [['Would have been written unasked', ...col('extraWritten')], ['Would have been suggested', ...col('extraSuggested')]]), '');
+  if (only) out.push('## Where the two differ', '', table(['', 'Properties'], [[`Right with ${modes[0].title} only`, String(only.onlyA)], [`Right with ${modes[1].title} only`, String(only.onlyB)]]), '');
+  for (const mode of modes) {
+    out.push(`## ${mode.title}, by kind of value`, '');
+    out.push(table(['Kind', 'Written right', 'Written wrong', 'Suggested right', 'Suggested wrong', 'Not offered, in the words', 'Not offered, not in the words'],
+      KINDS.map(kind => { const c = mode.counts.byKind[kind]; return [kind, c.writtenRight, c.writtenWrong, c.suggestedRight, c.suggestedWrong, c.missedSaid, c.missedJournal + c.missedPlace + c.missedUnsaid].map(String); })), '');
+    const hows = Object.keys(mode.counts.byHow).sort();
+    if (hows.length) out.push(`## ${mode.title}, by what it was read from`, '', table(['Read from', 'Written right', 'Written wrong', 'Suggested right', 'Suggested wrong', 'Where I left it empty'],
+      hows.map(how => { const c = mode.counts.byHow[how]; return [HOW[how] || `(${how.replace(/[^a-z-]/g, '').slice(0, 20)})`, c.writtenRight, c.writtenWrong, c.suggestedRight, c.suggestedWrong, c.extraWritten + c.extraSuggested].map(String); })), '');
+  }
+  out.push('What this test cannot see: a value an earlier version of the plugin wrote and I never corrected counts as mine; notes written after a bullet teach its reading here, which they could not when it was written; and “Certain values”, which writes linked pages by itself, is not part of it.');
+  return out.join('\n');
+}
+const api = { KINDS, kindOf, judge, Tally, differ, report };
+if (node) module.exports = api;
+else (root.PluginDoor ||= {}).fillTest = api;
+})(typeof window !== 'undefined' ? window : globalThis);

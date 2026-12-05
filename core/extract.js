@@ -17,6 +17,7 @@
                        in the words answers
        facts.described { props: ident -> words, values: value -> words }: descriptions, for reading by meaning
        facts.seen      ident -> { value: [words] }: the words of earlier bullets holding each value (newest first), for meaning
+       facts.rulesOnly read by the plainer rules alone, without the sentence reader (as up to 0.42.4)
      how: 'label' | 'money' | 'date' | 'name' | 'cue' | 'choice' | 'id' | 'email' | 'meaning' | 'last'; level: 'likely', or 'last' for history.
      meaning (core/meaning.js): a page a narrowed range holds, or a set choice, read from words that do not name it ("electric
      bill" for Electricity), with rests: the words it rests on. Read after names and before history; never filled unasked.
@@ -168,7 +169,7 @@ function extract(facts) {
      Starbucks" fills nothing, "$5 tip" is the tip and not the price, "due Friday" is the deadline). Where its grammar library
      is not there, the plainer rules under it read them as before. */
   let read = null;
-  try { read = Reader ? Reader.read({ ...facts, text: raw, used, taken }) : null; }
+  try { read = Reader && !facts.rulesOnly ? Reader.read({ ...facts, text: raw, used, taken }) : null; }
   catch (error) { console.error('Logseq Plugin: the sentence reader could not read a bullet; the plainer rules read it', error?.message); }
   if (read) {
     /* What the notes written before taught comes first, as it did in the old reader: the word before the price says which of

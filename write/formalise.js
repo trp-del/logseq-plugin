@@ -21,8 +21,11 @@
 const G = window.PluginDoor;
 const HISTORY = ['checkbox', 'node'];   // history never offers an amount
 const DAYS30 = 30 * 86400000;
-async function proposals(uuid) {
-  const facts = await G.read.formalising(uuid);
+/* Reading a bullet is two steps: gather (what the graph says of it) and decide (what its words say for its properties), so
+   that the test on the person's own notes (beside/filltest.js) can gather once and decide twice. as.blank: gathered as if
+   no property held a value yet. as.plain: decided by the plainer rules alone, as before the sentence reader (0.42.4). */
+async function gather(uuid, as = {}) {
+  const facts = await G.read.formalising(uuid, !!as.blank);
   if (!facts) return null;
   /* A name the words link is read as that name (since 0.34.0): with "Names become links" a name written plainly is a link by
      the time the bullet is read, and a node linked by hand says as much as one named. Only the nodes a property may take
@@ -30,12 +33,19 @@ async function proposals(uuid) {
   facts.kept = facts.text;
   const linked = G.words.linked(facts.text);
   const ids = linked.length ? new Map((await Promise.all(linked.map(async one => [String(one).toLowerCase(), (await G.read.node(one))?.id]))).filter(([, id]) => id)) : new Map();
+  return { facts, ids };
+}
+async function decide(gathered, as = {}) {
+  const facts = { ...gathered.facts }, ids = gathered.ids;
   /* The sentence reader (core/reader.js) reads a link as the page it is, and the part the words give it. Its grammar library
      is loaded here, the first time a bullet is read. Without it a linked name is read as that name written plainly, as before. */
-  if ((await G.grammar().catch(() => false)) && G.reader.ready()) facts.links = ids;
-  else if (ids.size && facts.names.length) {
-    const byId = new Map(facts.names.map(n => [n.id, n.name]));
-    facts.text = String(facts.text).replace(/\[\[([0-9a-f-]{36})\]\]/gi, (whole, one) => byId.get(ids.get(one.toLowerCase())) || whole);
+  if (!as.plain && (await G.grammar().catch(() => false)) && G.reader.ready()) facts.links = ids;
+  else {
+    facts.rulesOnly = true;
+    if (ids.size && facts.names.length) {
+      const byId = new Map(facts.names.map(n => [n.id, n.name]));
+      facts.text = String(facts.text).replace(/\[\[([0-9a-f-]{36})\]\]/gi, (whole, one) => byId.get(ids.get(one.toLowerCase())) || whole);
+    }
   }
   const today = G.days.number(new Date());
   let got = G.extract.extract({ ...facts, today });
@@ -52,6 +62,7 @@ async function proposals(uuid) {
   got = got.map(v => { const p = prop(facts, v.ident); return { ...v, title: p.title, kind: p.type === 'date' ? 'day' : p.type === 'node' || facts.choices.has(v.ident) ? 'ref' : p.type === 'number' ? 'number' : 'text' }; });
   return { facts, got };
 }
+async function proposals(uuid) { const gathered = await gather(uuid); return gathered && decide(gathered); }
 const prop = (facts, ident) => facts.props.find(p => p.ident === ident) || { ident, title: ident, type: 'default' };
 const shown = v => v.how === 'money' ? (Number.isInteger(v.value) ? String(v.value) : v.value.toFixed(2)) : v.label;
 /* A bullet with none of the person's tags has no properties to fill. Where its words read like one tag's nodes (core/extract.js
@@ -301,5 +312,5 @@ G.part({
     G.formalise.pending = () => Object.fromEntries(pending);
   },
 });
-G.formalise = { proposals, said, fill };
+G.formalise = { proposals, gather, decide, said, fill };
 })();

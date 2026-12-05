@@ -557,15 +557,17 @@ async function writing(uuid) {
 
 /* What core/extract.js takes to formalise a bullet: its words, the properties its tags give it, which already hold a value,
    the set choices, and the nodes a plain name may mean (those of a tag at or under the range of an empty node property).
-   Asked afresh. null for a node with no tag of the person's, or no words of its own. Reads only. */
-async function formalising(uuid) {
+   Asked afresh. null for a node with no tag of the person's, or no words of its own. Reads only.
+   blank: as if none of its properties held a value yet (what it holds is then asked with heldAs). */
+async function formalising(uuid, blank = false) {
   const at = await node(uuid);
   if (!at) return null;
   const [tagIndex, known, mine, picks, text] = await Promise.all([tags(), schema(), tagsOf(at.id), choices(), typed(uuid)]);
   const own = mine.filter(id => tagIndex.has(id));
   if (!own.length || text == null) return null;
   const props = givenBy(own, tagIndex, known);
-  const held = new Set((await q(`[:find ?a :where [${at.id} ?a _] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)).map(([a]) => bare(a)));
+  // blank (the test on the person's own notes, beside/filltest.js): read as if no property held a value yet.
+  const held = blank ? new Set() : new Set((await q(`[:find ?a :where [${at.id} ?a _] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)).map(([a]) => bare(a)));
   const ranges = new Set(props.filter(p => p.type === 'node' && !held.has(p.ident)).flatMap(p => p.range || []));
   const within = [...tagIndex.keys()].filter(t => [...G.tags.above(t, tagIndex)].some(up => ranges.has(up)));
   const rows = within.length ? await q(`[:find ?n ?t ?w ?pn :where ${among('?t', within)} [?n :block/tags ?t] [?n :block/title ?w] [(get-else $ ?n :block/name "") ?pn] ${live('?n')}]`) : [];
@@ -573,8 +575,44 @@ async function formalising(uuid) {
   for (const [n, t, w, pn] of rows) { if (n === at.id) continue; if (!names.has(n)) names.set(n, { id: n, name: String(w), tags: [], isPage: !!pn }); names.get(n).tags.push(t); }
   const [[day] = []] = await q(`[:find ?d :where [${at.id} :block/page ?p] [?p :block/journal-day ?d]]`);
   const { described, seen } = await meaningFacts(at.id, props.filter(p => !held.has(p.ident) && ((p.type === 'node' && (p.range || []).length) || picks.has(p.ident))), [...names.values()].filter(n => n.isPage).map(n => n.id), picks);
-  const learned = await habits(at.id, text, props.filter(p => !held.has(p.ident))).catch(() => ({}));
+  const learned = await habits(at.id, text, props.filter(p => !held.has(p.ident)), blank).catch(() => ({}));
   return { id: at.id, uuid: at.uuid, text, tags: own, tagIndex, props, held, choices: picks, names: [...names.values()], day: Number(day) || 0, described, seen, ...learned };
+}
+/* For the test of Auto-fill on the person's own notes (beside/filltest.js, core/filltest.js). Reads only.
+   filledBullets()  the bullets (never a page, never a value's own bullet) that carry a tag of the person's and hold a value
+                    under at least one of the person's properties, newest first: [{ id, uuid, at }]
+   heldAs(id, props, picks)  what a node holds under those properties, each value in the form core/extract.js answers one in
+                    (a node's or a set choice's id, a number, a day as Logseq keeps it, true or false, words), with the name
+                    of a node or a choice: { held: ident -> [{ value, name? }], page: the id of the page it is on, or 0, other: how
+                    many of those properties hold a value of a type Auto-fill never fills (an address, a time, a file) } */
+async function filledBullets() {
+  const mine = [...(await tags()).keys()];
+  if (!mine.length) return [];
+  const rows = await q(`[:find ?b ?u ?c :where ${among('?t', mine)} [?b :block/tags ?t] [?b :block/uuid ?u] [?b :block/page _] (not [?b :block/name _]) (not [?b :logseq.property/created-from-property _]) [(get-else $ ?b :block/created-at 0) ?c] ${LIVE}]`);
+  const all = [...new Map(rows.map(([b, u, c]) => [b, { id: b, uuid: String(u).toLowerCase(), at: Number(c) || 0 }])).values()], holding = new Set();
+  for (let i = 0; i < all.length; i += 400) for (const [b] of await q(`[:find ?b :where ${among('?b', all.slice(i, i + 400).map(one => one.id))} [?b ?a _] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)) holding.add(b);
+  return all.filter(one => holding.has(one.id)).sort((x, y) => y.at - x.at);
+}
+async function heldAs(id, props, picks) {
+  const out = new Map();
+  if (!isId(id)) return { held: out, page: 0, other: 0 };
+  const [raw, [[page] = []]] = await Promise.all([q(`[:find ?a ?v :where [${id} ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`), q(`[:find ?p :where [${id} :block/page ?p]]`)]);
+  const refs = [...new Set(raw.map(([, v]) => v).filter(v => isId(v) && v < STAMP))];
+  const [titles, kept, days] = refs.length ? await Promise.all([q(`[:find ?v ?t :where ${among('?v', refs)} [?v :block/title ?t]]`), q(`[:find ?v ?n :where ${among('?v', refs)} [?v :logseq.property/value ?n]]`), q(`[:find ?v ?d :where ${among('?v', refs)} [?v :block/journal-day ?d]]`)]) : [[], [], []];
+  const title = new Map(titles), value = new Map(kept), day = new Map(days), unfit = new Set();
+  for (const [a, v] of raw) {
+    const ident = bare(a), prop = props.find(p => p.ident === ident), ref = isId(v) && v < STAMP;
+    if (!prop) continue;
+    const one = picks.has(ident) ? (ref ? { value: v, name: String(title.get(v) || value.get(v) || '') } : null)
+      : prop.type === 'checkbox' ? (typeof v === 'boolean' ? { value: v } : null)
+      : prop.type === 'date' ? (day.has(v) ? { value: Number(day.get(v)) } : null)
+      : prop.type === 'number' ? (typeof value.get(v) === 'number' ? { value: value.get(v) } : null)
+      : prop.type === 'node' ? (ref ? { value: v, name: W.firstLine(String(title.get(v) ?? '')).line } : null)
+      : prop.type === 'default' ? (ref && title.has(v) ? { value: String(title.get(v)) } : typeof v === 'string' ? { value: v } : null) : null;
+    if (one) (out.get(ident) || out.set(ident, []).get(ident)).push(one);
+    else unfit.add(ident);
+  }
+  return { held: out, page: isId(page) ? page : 0, other: [...unfit].filter(ident => !out.has(ident)).length };
 }
 /* What Auto-fill learns from the notes written before (the owner, 5 December 2026: "is there a way the app can learn for
    filling in properties too from notes?"), for one bullet:
@@ -584,7 +622,7 @@ async function formalising(uuid) {
      cueRows  where two or more empty properties are numbers, or days: the words of earlier nodes with what each held under
               them, [{ ident, type, text, value, day }], the newest 150 a property (core/extract.js learns from these which
               word stands before which property's value: "for $100", "fee $5") */
-async function habits(id, text, open) {
+async function habits(id, text, open, blank = false) {
   const uuids = G.words.linked(text);
   const found = (await Promise.all(uuids.map(node))).filter(Boolean), ids = found.map(one => one.id), out = { linked: [], holds: new Set(), went: new Map(), cueRows: [] };
   if (ids.length) {
@@ -594,7 +632,7 @@ async function habits(id, text, open) {
       q(`[:find ?v :where ${among('?v', ids)} [${id} ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)]);
     const name = new Map(titles.map(([n, t]) => [n, String(t)]));
     out.linked = ids.map(n => ({ id: n, name: name.get(n) || '', tags: tagRows.filter(([one]) => one === n).map(([, t]) => t) }));
-    out.holds = new Set(mine.map(([v]) => v));
+    out.holds = blank ? new Set() : new Set(mine.map(([v]) => v));
     for (const [v, a] of wentRows) { const by = out.went.get(v) || out.went.set(v, new Map()).get(v), key = bare(a); by.set(key, (by.get(key) || 0) + 1); }
   }
   for (const type of ['number', 'date']) {
@@ -1102,5 +1140,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { filledBullets, heldAs, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();
