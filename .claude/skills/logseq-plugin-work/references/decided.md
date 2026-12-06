@@ -21,8 +21,11 @@ Keep each entry to what was decided and why. No names or words from the owner's 
 - **A short message is a small capsule at the bottom centre**, not Logseq's card at the top right (3, 6 and 27
   November 2026). **A long one is a narrow card at the bottom right** that stays longer; a failure stays until closed
   (6 December 2026, in 0.52.0).
-- **Finished tasks fade** (Done faint, Canceled faint and struck through), everywhere, the plugin's own lists and
-  Relations included (6 December 2026: "make sure finished tasks fade is everywhere include in relations").
+- **Finished tasks fade, and only fade**: Done and Canceled faint, nothing crossed out (6 December 2026, in 0.53.0: "i
+  didn't say cross them out, just fade them"), everywhere, the plugin's own lists and Relations included ("make sure
+  finished tasks fade is everywhere include in relations").
+- **Todo's Show menu lists every status**, the finished ones apart and off until ticked; ticked, they are listed faint
+  (6 December 2026, in 0.53.0: "let us see more statuses"). **Tasks in Todo stand 10 apart** (they marked the gaps in red).
 - **A small dot at the top left says the keys are free** for two-key shortcuts (6 December 2026, in 0.52.0).
 - **Untagged pages has no count line over its rows**; the tab says the number (5 December 2026).
 - **A page mentioned nowhere has no second line** on Untagged pages (5 December 2026).
