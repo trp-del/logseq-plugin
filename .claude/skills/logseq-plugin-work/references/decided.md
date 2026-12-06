@@ -12,12 +12,18 @@ Keep each entry to what was decided and why. No names or words from the owner's 
 - **The buttons on a row stay on show at rest** on the Recycle list, Deleted-page backups and Untagged pages. They are
   not hidden until hover. (5 December 2026: "there is only two actions why you would be here. it is important that
   you know red is there because it is unreversible. what is the point of hiding")
-- **Ontology's tick boxes are on show at rest.**
+- **Ontology's tick boxes come when wanted**: none at rest; the pointer on their column shows the column, and the row
+  of actions comes only once something is ticked. Only Ontology: tick boxes elsewhere stay as they were. (6 December
+  2026, in 0.52.0. Before that they were on show at rest; the owner changed it.)
 - **An overdue date is red.**
 - **Key hints have no boxes around them**, except on the key sheet (4 December 2026).
 - **Work on icons was dropped.** Do not propose icon changes.
-- **Messages appear as a small capsule at the bottom centre**, not Logseq's card at the top right (3, 6 and 27
-  November 2026).
+- **A short message is a small capsule at the bottom centre**, not Logseq's card at the top right (3, 6 and 27
+  November 2026). **A long one is a narrow card at the bottom right** that stays longer; a failure stays until closed
+  (6 December 2026, in 0.52.0).
+- **Finished tasks fade** (Done faint, Canceled faint and struck through), everywhere, the plugin's own lists and
+  Relations included (6 December 2026: "make sure finished tasks fade is everywhere include in relations").
+- **A small dot at the top left says the keys are free** for two-key shortcuts (6 December 2026, in 0.52.0).
 - **Untagged pages has no count line over its rows**; the tab says the number (5 December 2026).
 - **A page mentioned nowhere has no second line** on Untagged pages (5 December 2026).
 
@@ -32,6 +38,11 @@ Keep each entry to what was decided and why. No names or words from the owner's 
   and after choosing from Auto-fill's menu (6 December 2026). The message stays where something was left as it was.
 - **A page of the plugin's own, opened while it is already on screen, is drawn afresh** (6 December 2026).
 - **"Update itself" is off unless the owner switches it on** (2 December 2026).
+- **A property seldom filled on a tag is left out of a bullet's count of empty ones** (under 1 in 10 of the tag's
+  notes, once it has 10), is said to be seldom filled on the tag, and is listed in Ontology's "To tidy" (6 December
+  2026, "ok agree", in 0.51.0).
+- **Auto-fill learns how sure to be from the owner's own notes and presses**, and a new way of reading is used only
+  where the Auto-fill test shows it did better on their notes (6 December 2026, 0.48.0 to 0.50.1).
 - **The ontology review by a language model is not in the releases.** It lives on the branch `ontology-review`.
 
 ## Called "not important" (6 December 2026): do not raise again unasked
@@ -55,21 +66,19 @@ Keep each entry to what was decided and why. No names or words from the owner's 
 
 ## What the owner is after now
 
-See `HANDOFF.md` at the root. In short (6 December 2026): properties, tags and managing the ontology are still what
-gets in the way, at four moments (choosing a bullet's tag, filling its properties, deciding a tag's properties,
-tidying the tag tree), and they want novel ways to fill things in through grammar, statistics and embeddings.
+See `HANDOFF.md` at the root: it is kept up to date release by release and says what comes next. In short
+(6 December 2026): properties, tags and managing the ontology are what gets in the way, at four moments (choosing a
+bullet's tag, filling its properties, deciding a tag's properties, tidying the tag tree), and they want novel ways to
+fill things in through grammar, statistics and embeddings. The four findings from that look were agreed and built
+(0.51.0), and the first of the new ways of reading are in (0.48.0 to 0.50.1).
 
-Four findings are open, waiting for their answer:
+Waiting on the owner (ask at most one of these at a time, and only where it fits what they are talking about):
 
-1. The count of empty properties includes ones they almost never fill, so it never reaches zero.
-2. The plugin does not say which of a tag's properties are hardly ever used.
-3. The Ontology page does not say what needs tidying.
-4. Nobody has measured how often the suggested tag is right.
-
-Also waiting on the owner (ask at most one of these at a time, and only where it fits what they are talking about):
-
-- The counts from the command "Auto-fill test", run on their own notes. Without them, how often filling is right
-  there is a guess.
+- The counts from the command "Auto-fill test", run again on their own notes after an update: they say what each way
+  of reading adds, and how often the suggested tag is right.
 - Whether the key for a task (Cmd-Return) still fails on their Mac. They reported it on 5 December 2026; it could not
   be made to fail in the test Logseq, and nothing has been heard since (the README's notes for 0.44.1 say what was
   tried).
+
+This file can fall behind: other sessions work here too. Before trusting it, look at the newest notes at the end of
+the README and the end of `HANDOFF.md`, and bring this file up to date if they say more.

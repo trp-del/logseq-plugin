@@ -13,6 +13,10 @@ Most of what went wrong in past sessions was not wrong code. It was a report the
 could not read, an answer to a question they had not asked, or a list where they wanted thinking. This skill is the
 record of that, so it does not happen again.
 
+**First, see where things stand.** Other sessions work on this plugin too, and `main` moves without you. Fetch `main`
+before you start and again before you push, and read the newest release notes at the end of the README and the end of
+`HANDOFF.md`. A session that skipped this found seven releases it knew nothing about on the day it went to save.
+
 Three things to read alongside it:
 
 - `CLAUDE.md` at the root: where work goes and when to release.
@@ -97,6 +101,9 @@ A picture is for the owner's eye, on whatever screen they have. Make it impossib
   same unless something points at it. `scripts/compare.py` finds where they differ and outlines it.
 - **Look at the picture yourself before you send it.** Twice a picture went out wrong: once with a label drawn over
   the words, once with the "now" picture already showing the proposal.
+- **Several ideas at once go on a page of their own.** Drawn on one page (an artifact), built up from the basics and
+  numbered, the owner read them and answered in comments on the page itself ("ok agree"). Read those comments before
+  building: they hold the decision and its limits.
 
 ```bash
 export NODE_PATH=$(npm root -g):tools/virtual/node_modules
