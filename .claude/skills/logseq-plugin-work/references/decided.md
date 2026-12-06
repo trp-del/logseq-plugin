@@ -15,7 +15,7 @@ Keep each entry to what was decided and why. No names or words from the owner's 
 - **Ontology's tick boxes come when wanted**: none at rest; the pointer on their column shows the column, and the row
   of actions comes only once something is ticked. Only Ontology: tick boxes elsewhere stay as they were. (6 December
   2026, in 0.52.0. Before that they were on show at rest; the owner changed it.)
-- **An overdue date is red.**
+- **An overdue date is red**: in Todo the library's red, on pages a softer red, and never on a finished task (6 December 2026, in 0.54.0: "yes go ahead, softer red").
 - **Key hints have no boxes around them**, except on the key sheet (4 December 2026).
 - **Work on icons was dropped.** Do not propose icon changes.
 - **A short message is a small capsule at the bottom centre**, not Logseq's card at the top right (3, 6 and 27

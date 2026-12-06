@@ -627,6 +627,19 @@ const CHECKS = [
       && ticked.on && ticked.seen === 'visible' && ticked.others === '1' && !after && card?.long && card.right <= 30 && card.width <= 300 && capsule === false;
     return ok || JSON.stringify({ dotFree, dotWriting, dotBack, looks, related, custom, rest, column, away, ticked, after, card, capsule });
   }],
+  ['a Deadline already past is a soft red on a task not finished, and plain on a Done one', async (page, frame) => {
+    const stamp = Date.now().toString(36), words = ['Zlate open', 'Zlate done'].map(w => `${w} ${stamp}`);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
+    const uuids = []; for (const w of words) uuids.push(await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, w])); await sleep(800);
+    await frame().evaluate(async ([a, b]) => { const G = PluginDoor; await G.write.setStatus(a, 'Todo'); await G.write.setStatus(b, 'Done'); await G.write.setDeadline(a, 20261120); await G.write.setDeadline(b, 20261120); }, uuids); await sleep(2500);
+    const looks = await page.evaluate(uuids => uuids.map(u => { const d = document.querySelector(`.ls-block[blockid="${u}"] .overdue`), w = d?.querySelector('.block-title-wrap'); return d ? [d.hasAttribute('data-lk-late'), getComputedStyle(w).color] : null; }), uuids);
+    for (const u of uuids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    const rgb = c => { const n = (c.match(/[\d.]+/g) || []).map(Number); return c.startsWith('color(') ? n.map(v => v * 255) : n; };
+    const red = c => { const [r, g, b] = rgb(c); return r > 180 && r - g > 50 && r - b > 50 && g > 70; };   // red, and lighter than Todo's (206, 44, 49)
+    const ok = looks[0]?.[0] === true && red(looks[0][1]) && looks[1]?.[0] === false && !red(looks[1][1]);
+    return ok || JSON.stringify({ looks });
+  }],
   ['Todo: its Show menu lists every status, the finished ones apart and off; ticking Done lists the done tasks, faint; a gap between one task and the next', async (page, frame) => {
     const stamp = Date.now().toString(36), words = ['Zopen', 'Zfinished'].map(w => `${w} todo ${stamp}`);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);

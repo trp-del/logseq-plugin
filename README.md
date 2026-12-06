@@ -283,6 +283,8 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   instead a narrow card at the bottom right, its words from the left. Each stays long enough to read: four seconds, or a third
   of a second a word, up to fifteen; a failure stays until closed. It stays while the pointer or the keys are on it; its ×
   closes it at once.
+- A Deadline or Scheduled day already past, on a task not finished, is a soft red on your pages and in Logseq's tables (Logseq
+  says it is overdue; a finished task's day stays plain). Todo keeps its stronger red.
 - A small dot at the top left of the main area, beside the menu, while no bullet or field is being written: then Logseq's
   two-key shortcuts (g o, u p, t p) work. It fades while one is.
 - A finished task is faint, in the outline, in Logseq's tables and in the plugin's own lists (Relations, Todo, a tag's list), its own line only, a canceled one as a done one (only faint, nothing crossed out).
@@ -1965,6 +1967,11 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 
 - **The Auto-fill test says what each way of reading adds.** It learns again with the meaning model left out, then the grammar, then the notes around a bullet, each on the same ten halvings of your bullets, and shows a table "What each way of reading adds": the right and wrong values for each, and in how many halvings reading with everything did better or worse. Ten halvings, not one, so a difference of a value or two by chance shows as such. This tells whether the meaning model earns its 20 MB (the owner, 6 December 2026: "ok go").
 - Checks: 2 new checks of the deciding pieces (`test/meaning.test.js`); the real-Logseq check of the Auto-fill test now finds the table.
+
+### Added in 0.54.0
+
+- **Past days stand out on your pages.** A task's Deadline or Scheduled day that has already passed is now a soft red under the bullet, as it is red in Todo; once the task is done or canceled the day goes back to plain (the owner, 6 December 2026: "yes go ahead, softer red"). It can be switched off under Calm look.
+- Checks: a new real-Logseq check gives an open task and a done one the same past Deadline and finds the first soft red and the second plain.
 
 ### Changed in 0.53.0
 

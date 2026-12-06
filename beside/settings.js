@@ -78,6 +78,7 @@ const SKETCH = {
   'calm-times': () => r(dot, ring, t('Renew the car insurance'), gap, out('16d1h')),
   'calm-ready': () => r('<span style="width:6px;height:6px;border-radius:50%;background:#9b9a97;display:inline-block"></span>', q('keys free: g o, u p work'), gap) + r(q('no dot while a bullet is being written'), gap),
   'calm-finished': () => r(dot, '<span style="opacity:.45">Paid the mortgage</span>', gap, q('done')) + r(dot, '<span style="opacity:.45">Call the bank</span>', gap, q('canceled')),
+  'calm-overdue': () => r(dot, ring, t('Renew the car insurance')) + r(in1, q('Deadline:'), '<span style="color:#e07a7d;text-decoration:underline;text-decoration-color:#f0bcbe;text-underline-offset:3px">Nov 30th, 2026</span>'),
   'calm-notices': () => r(gap, '<span class="lk-pv-cap">Moved 3 tags</span>', gap) + r(gap, q('a short one: gone after four seconds; a long one: a card at the bottom right, up to fifteen'), gap),
 };
 G.part({
