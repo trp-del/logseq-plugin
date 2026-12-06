@@ -3111,9 +3111,9 @@ html[data-lk-ready][data-lk-ready-at="left"] #head > .r::before, html[data-lk-re
   overdue: `
 .overdue[data-lk-late] :is(.page-ref, .block-title-wrap) { color: color-mix(in srgb, var(--lk-going, #ce2c31) 70%, var(--lk-paper, #fff)) !important; text-decoration-color: color-mix(in srgb, var(--lk-going, #ce2c31) 35%, var(--lk-paper, #fff)) !important; }`,
   finished: `
-.ls-block[data-lk-done] > .block-main-container, .ls-table-row[data-lk-done] { opacity: .45; transition: opacity var(--lk-fade-hover, .15s ease-out); }
+.ls-block[data-lk-done]:not([data-lk-opened]) > .block-main-container, .ls-table-row[data-lk-done] { opacity: .45; transition: opacity var(--lk-fade-hover, .15s ease-out); }
 .ls-block[data-lk-done] > .block-main-container:is(:hover, :focus-within), .ls-table-row[data-lk-done]:is(:hover, :focus-within) { opacity: 1; }
-.lk-row[data-lk-done] > :not(.lk-tick), .lk-trow[data-lk-done] > .lk-td { opacity: .45; transition: opacity var(--lk-fade-hover, .15s ease-out); }
+.lk-row[data-lk-done]:not([data-open]) > :not(.lk-tick, .lk-open), .lk-trow[data-lk-done] > .lk-td { opacity: .45; transition: opacity var(--lk-fade-hover, .15s ease-out); }
 .lk-row[data-lk-done]:is(:hover, :focus-within) > *, .lk-trow[data-lk-done]:is(:hover, :focus-within) > .lk-td { opacity: 1; }`,
   notices: `
 ${TOASTS} { inset: auto auto 48px 50% !important; transform: translateX(-50%); width: min(30rem, calc(100vw - 2rem)) !important; display: flex; flex-direction: column; align-items: center; }
@@ -3457,9 +3457,17 @@ function ready(at = 'left') {
 function finished(read) {
   const doc = host(); let now = new Map(), stopped = false;
   const mark = () => {
+    const route = (/#\/page\/([0-9a-f-]{36})/i.exec(doc.defaultView.location.hash) || [])[1]?.toLowerCase() || '';
     for (const el of doc.querySelectorAll('.ls-block[blockid], .lk-row[data-uuid], .lk-trow[data-uuid]')) {
-      const want = now.get(String(el.getAttribute('blockid') || el.dataset.uuid).toLowerCase()) || null;
+      const id = String(el.getAttribute('blockid') || el.dataset.uuid).toLowerCase(), want = now.get(id) || null;
       if (el.getAttribute('data-lk-done') !== want) { if (want) el.setAttribute('data-lk-done', want); else el.removeAttribute('data-lk-done'); }
+      // The task opened itself, whole, is not faint (the owner, 6 December 2026: "if I open a finished todo, the properties should
+      // not be faded"): the bullet the main view is zoomed into, the one a sidebar item shows, the one opened in a row of a list.
+      const opened = !!want && el.classList.contains('ls-block') && (
+        (id === route && !!el.closest('#main-content-container')) ||
+        String(el.closest('.lk-open')?.closest('.lk-row')?.dataset.uuid || '').toLowerCase() === id ||
+        el.closest('.sidebar-item.item-type-block')?.querySelector('.ls-block[blockid]') === el);
+      if (el.hasAttribute('data-lk-opened') !== opened) el.toggleAttribute('data-lk-opened', opened);
     }
     // A day Logseq calls overdue (its .overdue) is marked late unless its own bullet is finished: Logseq marks it on a done task too.
     for (const el of doc.querySelectorAll('.overdue')) { const late = !el.closest('.ls-block[blockid]')?.hasAttribute('data-lk-done'); if (el.hasAttribute('data-lk-late') !== late) el.toggleAttribute('data-lk-late', late); }
@@ -3467,7 +3475,7 @@ function finished(read) {
   const fetch = () => read().then(map => { if (stopped) return; now = map; mark(); }).catch(error => console.error('Logseq Plugin: the finished tasks could not be read', error));
   const off = watch(mark), offChanged = changed(fetch);
   fetch();
-  return () => { stopped = true; off(); offChanged(); for (const el of doc.querySelectorAll('[data-lk-done], [data-lk-late]')) { el.removeAttribute('data-lk-done'); el.removeAttribute('data-lk-late'); } };
+  return () => { stopped = true; off(); offChanged(); for (const el of doc.querySelectorAll('[data-lk-done], [data-lk-late], [data-lk-opened]')) { el.removeAttribute('data-lk-done'); el.removeAttribute('data-lk-late'); el.removeAttribute('data-lk-opened'); } };
 }
 /* A notice of more than a short line (over LONG letters, or more than two lines as drawn) is a card instead of a capsule: its
    words from the left, in a narrow box with a 10-point corner at the bottom right (data-lk-long). Each notice stays long enough to be read: a fifth of a
