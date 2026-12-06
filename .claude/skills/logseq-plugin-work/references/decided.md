@@ -26,7 +26,7 @@ Keep each entry to what was decided and why. No names or words from the owner's 
   finished tasks fade is everywhere include in relations").
 - **Todo's Show menu lists every status**, the finished ones apart and off until ticked; ticked, they are listed faint
   (6 December 2026, in 0.53.0: "let us see more statuses"). **Tasks in Todo stand 10 apart** (they marked the gaps in red).
-- **A small dot in the top bar says the keys are free** for two-key shortcuts (6 December 2026, in 0.52.0); its place is a choice in Preferences: left after the menu button (the default), middle, or right before the search (in 0.55.0).
+- **A small dot in the top bar says the keys are free** for two-key shortcuts (6 December 2026, in 0.52.0); its place is a choice in Preferences: left after the menu button (the default), middle, or right before the search (in 0.56.0).
 - **Untagged pages has no count line over its rows**; the tab says the number (5 December 2026).
 - **A page mentioned nowhere has no second line** on Untagged pages (5 December 2026).
 
@@ -66,6 +66,14 @@ Keep each entry to what was decided and why. No names or words from the owner's 
   (6 December 2026), without a reason given, in the same message that called the note uninventive. Do not put it back
   as a hard rule in notes or plans. (My reading, not their words: do not let caution shrink the ideas; measure how
   often a method is right and show them the numbers.)
+
+- **Tags suggested by meaning** (6 December 2026, built in 0.55.0): "go ahead and build the embedding tag suggestions".
+  A bigger model may be downloaded when they pick it ("you can add download based on the model in the research":
+  EmbeddingGemma, a setting; the built-in model stays the default). Every bullet of a tag is read, not the newest few
+  ("read all since things can be very different": a tag like #Company can hold one subject one week and another the
+  next). Where one tag is not sure enough, two may be offered side by side ("could it propose 2 tags", "yes build it").
+- **Releases wait for work in progress elsewhere when they say so** (6 December 2026: "merge and release it but wait
+  till the work on todos and color are done").
 
 ## What the owner is after now
 

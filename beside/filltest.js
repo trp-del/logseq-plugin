@@ -31,7 +31,8 @@ G.part({
         const wrote = [G.touch.keptParts('lk.formalise-written', 2000), G.touch.keptParts('lk.sure-written', 2000)];
         const reader = T.Tally(), plain = T.Tally(), only = { onlyA: 0, onlyB: 0 }, today = G.days.number(new Date());
         let checked = 0, unread = 0, values = 0, skipped = 0, other = 0;
-        const tagged = { read: 0, right: 0, near: 0, wrong: 0, none: 0 }, tagIndex = await G.read.tags();
+        const blankTally = () => ({ right: 0, near: 0, wrong: 0, none: 0, twoRight: 0, twoWrong: 0 }), tagIndex = await G.read.tags();
+        const tagged = { read: 0, ...blankTally(), ways: { words: blankTally(), meaning: blankTally() }, model: G.on('formaliseTags') ? G.sense.forTags().name : null };
         const learning = [];   // each bullet's proposals and whether each is a value the person put there: in memory only, for this run
         for (const [i, one] of list.entries()) {
           if (i % 10 === 0) G.say(`Auto-fill test: reading bullet ${i + 1} of ${list.length}… Nothing is written.`, 'info', true, KEY);
@@ -52,10 +53,11 @@ G.part({
             if (guessed?.own.length) {
               tagged.read++;
               const up = id => G.tags.above(id, tagIndex);
-              if (guessed.tag == null) tagged.none++;
-              else if (guessed.own.includes(guessed.tag)) tagged.right++;
-              else if (guessed.own.some(own => up(own).has(guessed.tag) || up(guessed.tag).has(own))) tagged.near++;
-              else tagged.wrong++;
+              const count = (into, tag) => { if (tag == null) into.none++; else if (guessed.own.includes(tag)) into.right++; else if (guessed.own.some(own => up(own).has(tag) || up(tag).has(own))) into.near++; else into.wrong++; };
+              count(tagged, guessed.tag); count(tagged.ways.words, guessed.words); count(tagged.ways.meaning, guessed.meaning);   // as offered, and each way alone
+              // two offered side by side (by meaning, where no one tag was sure enough): its own among them, or not
+              const pair = (into, two) => { if (!two) return; into.none--; if (two.some(tag => guessed.own.includes(tag))) into.twoRight++; else into.twoWrong++; };
+              pair(tagged, guessed.two); pair(tagged.ways.meaning, guessed.meaningTwo);
             }
             checked++; skipped += skip.size; other += real.other; values += real.held.size - skip.size;
           } catch (error) { unread++; console.error('Logseq Plugin: the Auto-fill test could not read a bullet; it is counted as not read', error?.name); }

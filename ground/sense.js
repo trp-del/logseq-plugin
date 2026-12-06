@@ -3,7 +3,16 @@
    model (vendor/minilm.onnx, 23 MB) from the plugin's own folder. Nothing is fetched from the network.
      sense.ready()          whether it could be loaded (false where this window cannot run it: Auto-fill reads without it)
      sense.vectors(texts)   one vector of length 1 for each text, or null where it is not there; each text read once, kept
-                            for the session (the last 4000) */
+                            for the session (the last 4000)
+   The better model, for suggesting a tag (the owner, 6 December 2026: "you can add download based on the model in the
+   research"): EmbeddingGemma 300M, 4-bit, picked in Auto-fill's settings. Downloaded once from Hugging Face (about 215 MB, a
+   fixed revision, each file checked against its SHA-256), kept in this Mac's storage for the plugin (IndexedDB), and run in a
+   worker of its own, which is ended after five minutes unused so its memory goes back. Only the model's files are fetched:
+   nothing of a note leaves this computer. What it makes of a note is kept on this Mac under a hash of the words, so a note is
+   read once, not each session. On the owner's kind of notes it was not measured; on 25 kinds of short requests (banking77,
+   5 notes a kind) it put 95 in 100 under their own kind where the built-in model put 80 (6 December 2026).
+     sense.forTags()        { name, ready(), vectors(texts) }: the model picked for tags (falls back to the built-in one where the
+                            better one cannot be had this session) */
 (function () {
 const G = window.PluginDoor, E = G.embed, here = document.currentScript?.src || '';
 const at = file => new URL('../vendor/' + file, here).href;
@@ -44,5 +53,122 @@ async function vectors(texts) {
     return kept.get(key);
   }));
 }
-G.sense = { ready, vectors };
+
+// ——— The better model, downloaded and run in a worker ———
+const REV = '5090578d9565bb06545b4552f76e6bc2c93e4a66', HUB = `https://huggingface.co/onnx-community/embeddinggemma-300m-ONNX/resolve/${REV}/`;
+const GEMMA = {
+  name: 'gemma', prefix: 'task: classification | query: ', most: 256,
+  files: [
+    { name: 'model_q4.onnx', url: HUB + 'onnx/model_q4.onnx', size: 519322, sha256: 'ad1dfee81a70f7944b9b9d1cc6e48075b832881cf33fab2f2b248be78f3f0043' },
+    { name: 'model_q4.onnx_data', url: HUB + 'onnx/model_q4.onnx_data', size: 196725760, sha256: '599962c3143b040de2dd05e5975be3e9091dd067cacc6a8f7186e3203bab9e02' },
+    { name: 'tokenizer.json', url: HUB + 'tokenizer.json', size: 20323312, sha256: '4dda02faaf32bc91031dc8c88457ac272b00c1016cc679757d1c441b248b9c47', tokenizer: true }],
+};
+const BETTER = 'EmbeddingGemma: better, downloaded once (about 215 MB)', BUILT_IN = 'Built in: small and quick (23 MB)';
+/* The worker's own code (made into a file of its own when it starts). It keeps the downloaded files and the vectors in the
+   plugin's IndexedDB (logseq-plugin-sense), loads the model only when a text is not read yet, and answers one message at a time:
+   { id, texts } -> { id, vectors } (or { id, error }); while downloading it sends { progress: { file, got, size } }. */
+function worker() {
+  let spec = null, session = null, cut = null;
+  const open = () => new Promise((ok, no) => { const r = indexedDB.open('logseq-plugin-sense', 1); r.onupgradeneeded = () => { r.result.createObjectStore('files'); r.result.createObjectStore('vectors'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  async function inStore(store, mode, fn) {
+    const db = await open();
+    try { return await new Promise((ok, no) => { const t = db.transaction(store, mode), got = fn(t.objectStore(store)); t.oncomplete = () => ok(Array.isArray(got) ? got.map(r => r.result) : got?.result); t.onerror = t.onabort = () => no(t.error); }); }
+    finally { db.close(); }
+  }
+  const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  async function file(f) {
+    const key = `${spec.name} ${f.name} ${f.sha256}`, had = await inStore('files', 'readonly', s => s.get(key));
+    if (had) return had;
+    const r = await fetch(f.url);
+    if (!r.ok) throw new Error(`${f.name}: ${r.status}`);
+    const all = new Uint8Array(f.size), reader = r.body.getReader();
+    let got = 0, told = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (got + value.length > f.size) throw new Error(`${f.name}: larger than it should be`);
+      all.set(value, got); got += value.length;
+      if (got - told > f.size / 10) { told = got; postMessage({ progress: { file: f.name, got, size: f.size } }); }
+    }
+    if (got !== f.size) throw new Error(`${f.name}: ${got} bytes of ${f.size}`);
+    if (hex(await crypto.subtle.digest('SHA-256', all)) !== f.sha256) throw new Error(`${f.name}: not the file it should be`);
+    const keep = f.tokenizer ? self.PluginDoor.embed.compact(JSON.parse(new TextDecoder().decode(all))) : all.buffer;
+    await inStore('files', 'readwrite', s => s.put(keep, key));
+    return keep;
+  }
+  async function load() {
+    if (session) return;
+    const [model, data, tok] = await Promise.all(spec.files.map(file));   // each fetched once, ever
+    session = await ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ['wasm'], externalData: [{ path: spec.files[1].name, data: new Uint8Array(data) }] });
+    cut = self.PluginDoor.embed.merger(tok);
+  }
+  async function read(texts) {
+    const keys = await Promise.all(texts.map(async t => `${spec.name} ${hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))}`));
+    const had = await inStore('vectors', 'readonly', s => keys.map(k => s.get(k)));
+    const missing = texts.map((t, i) => had[i] ? -1 : i).filter(i => i >= 0);
+    if (missing.length) {
+      await load();
+      const made = [];
+      for (const i of missing) {
+        const ids = self.PluginDoor.embed.bpe(spec.prefix + texts[i], cut, spec.most), n = ids.length, big = a => new ort.Tensor('int64', BigInt64Array.from(a, BigInt), [1, n]);
+        const out = await session.run({ input_ids: big(ids), attention_mask: big(ids.map(() => 1)) });
+        had[i] = Float32Array.from(out.sentence_embedding.data); made.push(i);
+      }
+      await inStore('vectors', 'readwrite', s => { for (const i of made) s.put(had[i], keys[i]); });
+    }
+    return had;
+  }
+  let turn = Promise.resolve();
+  onmessage = ({ data }) => {
+    if (data.start) { spec = data.start; importScripts(spec.ort, spec.embed); ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = spec.wasm; return; }
+    turn = turn.then(() => read(data.texts)).then(vectors => postMessage({ id: data.id, vectors }), error => postMessage({ id: data.id, error: String(error?.message || error) }));
+  };
+}
+let work = null, idle = null, failed = false, next = 0;
+const waiting = new Map(), IDLE = 5 * 60000;
+function started() {
+  if (work) return work;
+  work = new Worker(URL.createObjectURL(new Blob([`(${worker.toString()})()`], { type: 'text/javascript' })));
+  work.postMessage({ start: { ...GEMMA, ort: at('ort.wasm.min.js'), wasm: at(''), embed: new URL('../core/embed.js', here).href } });
+  let said = false;
+  work.onmessage = ({ data }) => {
+    if (data.progress) {
+      if (!said) { said = true; G.say('Downloading EmbeddingGemma, the better model for suggesting tags (about 215 MB, once). It is kept on this Mac.', 'info', false, 'sense'); }
+      return;
+    }
+    const one = waiting.get(data.id); if (!one) return;
+    waiting.delete(data.id);
+    if (data.error) one.no(new Error(data.error)); else one.ok(data.vectors);
+    if (said && !waiting.size) { said = false; G.say('EmbeddingGemma is downloaded and ready: tags are now suggested with it.', 'success', false, 'sense'); }
+  };
+  work.onerror = event => { for (const one of waiting.values()) one.no(new Error(event.message || 'the worker stopped')); waiting.clear(); stop(); };
+  return work;
+}
+function stop() { if (work) work.terminate(); work = null; clearTimeout(idle); }
+function better(texts) {
+  clearTimeout(idle);
+  const id = ++next;
+  return new Promise((ok, no) => { waiting.set(id, { ok, no }); started().postMessage({ id, texts }); })
+    .finally(() => { clearTimeout(idle); idle = setTimeout(() => { if (!waiting.size) stop(); }, IDLE); });
+}
+const keptBetter = new Map();
+async function betterVectors(texts) {
+  const keys = texts.map(t => String(t ?? '').slice(0, 2000)), want = [...new Set(keys.filter(k => k.trim() && !keptBetter.has(k)))];
+  if (want.length) {
+    const got = await better(want);
+    want.forEach((k, i) => { if (keptBetter.size >= MOST) keptBetter.delete(keptBetter.keys().next().value); keptBetter.set(k, got[i]); });
+  }
+  return keys.map(k => keptBetter.get(k) || null);
+}
+const builtIn = { name: 'minilm', ready, vectors };
+const gemma = { name: 'gemma', ready: async () => !failed, vectors: async texts => {
+  try { return await betterVectors(texts); }
+  catch (error) {
+    failed = true; stop();
+    console.error('Logseq Plugin: EmbeddingGemma could not be used', error?.message);
+    G.say('EmbeddingGemma could not be downloaded or run, so tags are suggested with the built-in model this session. The console says why.', 'warning', false, 'sense');
+    return builtIn.vectors(texts);
+  } } };
+const forTags = () => G.setting('meaningModel') === BETTER && !failed ? gemma : builtIn;
+G.sense = { ready, vectors, forTags, stop, CHOICES: [BUILT_IN, BETTER], BUILT_IN, BETTER };
 })();

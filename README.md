@@ -1141,6 +1141,37 @@ proposals were right 98 times in 100, offered from 70 in 100; what is read by me
     from). From the person's own filled notes the plugin counts which part and role held which property, so a value is
     weighed by whether its words stand where, in the person's notes, that property's values stood; a pronoun where a value
     would stand ("paid him") is counted too.
+- **The tag a note means** (since 0.55.0; the owner, 6 December 2026: "go ahead and build the embedding tag suggestions",
+  then "you can add download based on the model in the research"). A bullet left with no tag is offered the tag whose
+  notes it reads most like, as the tag by its words is (`write/formalise.js` `guess`, `ground/kinds.js`, decided in
+  `core/regions.js`). Every note of each tag is read (`ground/read.js` `tagNotes`; the owner: "read all since things can be
+  very different"), and a tag is as near a bullet as its three nearest notes, so a tag used for one subject one week and
+  another the next is near both; a tag needs 3 notes to take part. How far the nearest tag must lead the next one (a tag
+  above or under it is not counted as the next) is not set by hand: notes are read as if they had no tag (400 at most,
+  spread over all), and the least lead at which nine offers in ten were their own tag is kept; with fewer than 8 such
+  offers, nothing is offered. On the notes left where one tag is not offered, the least lead of the nearest two over the
+  third at which nine pairs in ten held the note's own tag is learned the same way, and there the two are offered side by
+  side (`pick` `also`; `how: 'meant-two'`); taking one drops the other. It is learned again once the notes grow or shrink
+  by a fiftieth, or after ten minutes. Where the tag by its words
+  and the tag by meaning differ, nothing is offered. Switched by **Suggest tags by meaning** (on).
+  - **Model for suggesting tags**: *Built in* is the model above (all-MiniLM-L6-v2). *EmbeddingGemma* (300M, 4-bit,
+    Gemma Terms of Use; `onnx-community/embeddinggemma-300m-ONNX` at a fixed revision) is downloaded once from Hugging Face
+    when picked: 197 MB of weights and a 20 MB tokenizer, each checked against its SHA-256, kept in the plugin's IndexedDB
+    (`logseq-plugin-sense`; the tokenizer kept made small, `core/embed.js` `compact`). Its words are cut by `core/embed.js`
+    `bpe` (the same pieces as Hugging Face's tokenizer on 300 texts). It runs in a worker of its own (`ground/sense.js`),
+    started when a note not yet read needs it and ended after five minutes unused, which gives its memory back (about 490 MB
+    while loaded, in real Logseq on Linux). What it makes of a note is kept in the same IndexedDB under a SHA-256 of the
+    words, so a note is read once, ever. Nothing of a note is sent anywhere.
+  - Measured (6 December 2026, banking77, 25 kinds of short request, a note left out in turn): its own kind nearest for
+    80 in 100 with the built-in model and 95 in 100 with EmbeddingGemma at 5 notes a kind; 92 and 95 at 20. With 77 kinds
+    and 5 notes a kind, the built-in model was nearest right for 69 in 100 and, holding nine in ten right, offered a tag to
+    half the notes. A note took about 10 ms with the built-in model and 250 to 350 ms with EmbeddingGemma (one thread, the
+    cloud container's processor; not measured on a Mac). The same test with 40 kinds made into 20 tags of two unrelated
+    kinds each (the built-in model, 10 notes a kind): one middle a tag offered a tag to 12 in 100 notes, the three nearest
+    notes to 83 in 100, both nine in ten right; on plain tags the two were alike (86 and 84). The notes are read in the
+    background, pausing as long as each handful took: a first reading of a few thousand notes takes about a minute with the
+    built-in model and can take most of an hour with EmbeddingGemma (once: it keeps them). A bullet left before the first
+    reading is done waits for nothing and gets no tag by meaning.
 
 ### Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`)
 
@@ -1969,7 +2000,7 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 - **The Auto-fill test says what each way of reading adds.** It learns again with the meaning model left out, then the grammar, then the notes around a bullet, each on the same ten halvings of your bullets, and shows a table "What each way of reading adds": the right and wrong values for each, and in how many halvings reading with everything did better or worse. Ten halvings, not one, so a difference of a value or two by chance shows as such. This tells whether the meaning model earns its 20 MB (the owner, 6 December 2026: "ok go").
 - Checks: 2 new checks of the deciding pieces (`test/meaning.test.js`); the real-Logseq check of the Auto-fill test now finds the table.
 
-### Added in 0.55.0
+### Added in 0.56.0
 
 - **The dot that says the keys are free can stand left, in the middle or right** of the top bar (the owner, 6 December 2026, drew the three places). Choose under Calm look, **Where the dot stands**: Left (after the menu button, as before), Center, or Right (just before the search). It always sits on the bar's middle line.
 - Checks: a new real-Logseq check sets each of the three, loads the plugin again, and finds the dot in that place only.
@@ -1985,6 +2016,14 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 - **Todo's Show menu lists every status** (the owner: "let us see more statuses"): Backlog, Todo, Doing, In Review and any of your own, and apart under them Done and Canceled, off until you tick them. Ticking Done lists your done tasks in Todo too, faint. **All open** at the foot of the menu brings back the usual list.
 - **Room between tasks in Todo**: 10 more between one task and the next (where you marked in red).
 - Checks: a new real-Logseq check opens Todo's menu and finds every status, the finished ones apart and off, ticks Done and finds a done task listed faint, and measures the gap between tasks; the check of the subtle changes finds a Canceled task faint and not crossed out.
+
+### Added in 0.55.0
+
+- **A tag suggested by what a note means** (the owner, 6 December 2026: "go ahead and build the embedding tag suggestions"). Leave a bullet with no tag and, where your own notes make it clear, the tag whose notes it is most like is offered after its words, dashed, as the tag by its words already was: "Went for a swim at the lake" gets *Exercise* from your earlier Exercise notes, even with no word in common. Every bullet of every tag of yours is read, and a bullet is compared with the few bullets of a tag nearest it, so a tag you use for one subject one week and a very different one the next is suggested for both. A tag needs three bullets at least. Press it to put it on (its properties are then filled from the same words), × to leave it. It is offered only as far as your own notes show such a suggestion is right nine times in ten; with too few notes, nothing is offered. Where the tag by its words and the tag by meaning disagree, nothing is offered. Switch it off under Auto-fill, **Suggest tags by meaning**.
+- **Two tags where one is not sure enough** (the owner: "could it propose 2 tags if it has a lower score than 9 out of 10?", "yes build it"). Where no one tag stands out enough, but your notes show the nearest two together hold the right one nine times in ten, both are offered side by side ("Bought snacks at the corner store": *Groceries* and *Shopping*). Press the one that fits: it goes on and the other goes. On a test with 5 notes a kind, bullets offered nothing fell from about 63 in 100 to 33 in 100; with 20 notes a kind, one tag was nearly always clear enough and two were never needed.
+- **A better model, if you want it** (the owner: "you can add download based on the model in the research"). Under Auto-fill, **Model for suggesting tags**: *Built in* (quick, comes with the plugin) or *EmbeddingGemma* (Google's small embedding model, the research's pick). EmbeddingGemma is downloaded once from Hugging Face, about 215 MB, checked and kept on your Mac; nothing of your notes is sent. On a test of short requests it put 95 in 100 under their own kind where the built-in model put 80, but each note takes about thirty times as long. It runs only when a note it has not read yet needs it, and lets go of its memory (about 490 MB) after five minutes unused. A note it has read is kept, so it is never read twice. Reload the plugin after changing it.
+- **The Auto-fill test compares the two ways.** Its section "The tag it would suggest" now also has a table of what the tag by its words alone and by meaning alone would have suggested, and which model was used, with rows for two tags offered (its own among them, or not).
+- Checks: 8 new checks of the deciding pieces (`test/regions.test.js`: the nearest tag, a note left out, the lead learned from the notes and nothing where they overlap, a tag above or under the nearest, a tag of two different kinds near both, two tags too alike offered together, the better model's word cutting). Tried in real Logseq (2.0.4, in the cloud container) with both models, the download included: made-up notes of Call, Exercise and Food were offered their own tag with themselves left out, a new bullet was offered Exercise on screen, a sentence about nothing in particular was offered nothing, and a bullet between two made-up tags that overlap (Groceries, Shopping) was offered both, the press on one putting it on and taking the other away.
 
 ### Changed in 0.52.1
 
