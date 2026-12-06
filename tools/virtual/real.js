@@ -627,6 +627,29 @@ const CHECKS = [
       && ticked.on && ticked.seen === 'visible' && ticked.others === '1' && !after && card?.long && card.right <= 30 && card.width <= 300 && capsule === false;
     return ok || JSON.stringify({ dotFree, dotWriting, dotBack, looks, related, custom, rest, column, away, ticked, after, card, capsule });
   }],
+  ['a finished task opened is not faint, its properties included: zoomed into in the main view, opened in the sidebar and opened in a row of Relations, where the row’s line is faint while it is shut', async (page, frame) => {
+    const stamp = Date.now().toString(36), anchor = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const u = await page.evaluate(async ([a, w]) => (await window.logseq.api.insert_block(a, w, { sibling: true })).uuid, [anchor, `Zopen task ${stamp} [[Zopen ${stamp}]]`]); await sleep(800);
+    await frame().evaluate(async u => { await PluginDoor.write.setStatus(u, 'Done'); }, u); await sleep(2200);
+    const away = () => page.mouse.move(5, 650).then(() => sleep(500)).then(() => page.evaluate(() => document.activeElement?.blur()));
+    const look = sel => page.evaluate(sel => { const b = document.querySelector(sel), m = b?.querySelector(':scope > .block-main-container'); return m ? Number(getComputedStyle(m).opacity).toFixed(2) : null; }, sel);
+    await away(); const onPage = await look(`#main-content-container .ls-block[blockid="${u}"]`);
+    await page.evaluate(u => window.logseq.api.push_state('page', { name: u }), u); await sleep(2500); await away();
+    const zoomed = await look(`#main-content-container .ls-block[blockid="${u}"]`);
+    await page.evaluate(u => window.logseq.api.open_in_right_sidebar(u), u); await sleep(2500); await away();
+    const side = await look(`#right-sidebar .sidebar-item.item-type-block .ls-block[blockid="${u}"]`);
+    await page.evaluate(async () => { try { await window.logseq.api.clear_right_sidebar_blocks(); await window.logseq.api.set_right_sidebar_visible(false); } catch (e) { /* as it stands */ } });
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), `Zopen ${stamp}`); await sleep(3500); await away();
+    const lineShut = await page.evaluate(u => { const l = document.querySelector(`.lk-rel .lk-row[data-uuid="${u}"] > .lk-line`); return l ? Number(getComputedStyle(l).opacity).toFixed(2) : null; }, u);
+    const row = page.locator(`.lk-rel .lk-row[data-uuid="${u}"]`).first();
+    await row.locator('> .lk-line').hover(); await sleep(300); await row.locator('> .lk-fold').click(); await sleep(3000); await away();
+    const inRow = await look(`.lk-open .ls-block[blockid="${u}"]`), openPart = await page.evaluate(u => { const o = document.querySelector(`.lk-rel .lk-row[data-uuid="${u}"] > .lk-open`); return o ? Number(getComputedStyle(o).opacity).toFixed(2) : null; }, u);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
+    await page.evaluate(async u => { await window.logseq.api.remove_block(u); }, u); await page.evaluate(async n => { try { await window.logseq.api.delete_page(n); } catch (e) { /* none */ } }, `Zopen ${stamp}`); await sleep(800);
+    const got = { onPage, zoomed, side, lineShut, inRow, openPart };
+    return (onPage === '0.45' && zoomed === '1.00' && side === '1.00' && lineShut === '0.45' && inRow === '1.00' && openPart === '1.00') || JSON.stringify(got);
+  }],
   ['the dot that says the keys are free stands where Preferences puts it: at the left after the menu button, in the middle of the top bar, or at the right before the search', async (page, frame) => {
     const reload = async () => { await page.evaluate(async () => { await window.LSPluginCore.reload?.('logseq-plugin'); }); await sleep(500); for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500); await sleep(1500); };
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(1500);
