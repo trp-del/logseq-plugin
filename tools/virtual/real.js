@@ -644,6 +644,27 @@ const CHECKS = [
       && where.Center.at === 'center' && where.Center.seen[2] > .5 && where.Center.seen[0] == null && where.Right.at === 'right' && where.Right.seen[1] > .5 && where.Right.seen[0] == null;
     return ok || JSON.stringify(where);
   }],
+  ['in Ontology a tick with Shift held ticks every row between it and the one ticked last, and lets them go the same way; on Properties too', async (page, frame) => {
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(1200);
+    await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
+    const tryTab = async rows => {
+      const tick = i => page.locator(`.lk-ontology .lk-rel ${rows}`).nth(i).locator(':scope > input.lk-tick');
+      const picked = () => page.evaluate(rows => [...document.querySelectorAll(`.lk-ontology .lk-rel ${rows}`)].slice(0, 6).map(r => r.classList.contains('lk-picked') ? 1 : 0).join(''), rows);
+      const said = () => page.evaluate(() => document.querySelector('.lk-ontology > .lk-onto-acts .lk-said')?.innerText || '');
+      await tick(0).click(); await sleep(300);
+      await tick(3).click({ modifiers: ['Shift'] }); await sleep(500); const run = await picked(), runSaid = await said();
+      await tick(1).click({ modifiers: ['Shift'] }); await sleep(500); const back = await picked();
+      await page.keyboard.press('Escape'); await page.evaluate(() => document.querySelector('.lk-ontology .lk-pick-x')?.click()); await sleep(500);
+      return { run, runSaid, back, left: await picked() };
+    };
+    const tags = await tryTab('.lk-rows > .lk-row');
+    await page.click('.lk-ontology .lk-onto-tabs [data-tab="props"]'); await sleep(2500);
+    const props = await tryTab('.lk-trow');
+    await page.click('.lk-ontology .lk-onto-tabs [data-tab="tags"]'); await sleep(800);
+    const ok = tags.run === '111100' && /^4 tags picked/.test(tags.runSaid) && tags.back === '100000' && tags.left === '000000'
+      && props.run === '111100' && /^4 properties picked/.test(props.runSaid) && props.back === '100000' && props.left === '000000';
+    return ok || JSON.stringify({ tags, props });
+  }],
   ['a Deadline already past is a soft red on a task not finished, and plain on a Done one', async (page, frame) => {
     const stamp = Date.now().toString(36), words = ['Zlate open', 'Zlate done'].map(w => `${w} ${stamp}`);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
@@ -848,6 +869,14 @@ const CHECKS = [
     await page.keyboard.press('Escape'); await page.keyboard.press('Control+k'); await sleep(1500); const search = await page.evaluate(() => !!document.querySelector('.lk-search-pop[data-on="1"]')), menu = await page.evaluate(() => !!document.querySelector('.lk-menu'));
     await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await sleep(500);
     return (!info.button && !command && search && !menu) || JSON.stringify({ info, command, search, menu });
+  }],
+  ['the magnifier in the top bar opens Search in the right sidebar, not the quick one, and pressed again takes it away with the sidebar', async (page, frame) => {
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500); await page.keyboard.press('Escape');
+    await page.evaluate(async () => { try { await window.logseq.api.set_right_sidebar_visible(false); } catch (e) { /* as it stands */ } }); await sleep(800);
+    const look = () => page.evaluate(() => { const side = [...document.querySelectorAll('.lk-search:not(.lk-search-pop) .lk-field')].find(f => f.offsetParent); return { side: !!side, typing: !!side && document.activeElement === side, quick: !!document.querySelector('.lk-search-pop[data-on="1"]') }; }).then(async got => ({ ...got, open: await frame().evaluate(() => window.PluginDoor.touch.beside.isOpen()) }));
+    await page.click('#head a.button[title="Search"]'); await sleep(1500); const first = await look();
+    await page.click('#head a.button[title="Search"]'); await sleep(1500); const second = await look();
+    return (first.side && first.typing && !first.quick && !second.side && !second.quick && !second.open) || JSON.stringify({ first, second });
   }],
   ['the quick Search shows once drawn and keeps its height while words are typed, so its bottom does not jump', async page => {
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000); await page.keyboard.press('Escape');

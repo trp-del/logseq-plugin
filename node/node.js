@@ -645,7 +645,7 @@ function handle(state, event) {
   if (plus) { if (event.type === 'click') { event.preventDefault(); event.stopPropagation(); G.adding.start(state, plus.closest('.lk-list'), plus.closest('.lk-group-head')?.lkGroup || null); } return; }
   if (event.type === 'mousedown') { if (event.shiftKey && target.closest('.lk-line')) event.preventDefault(); return; }   // Shift-click opens beside: it selects no words on its way
   if (state.view && G.pick.act(state, event)) { event.stopPropagation(); return; }
-  if (state.ticks && row && event.type === 'click' && target.matches('.lk-row > .lk-tick')) { event.stopPropagation(); row.classList.toggle('lk-picked', target.checked); state.ticks.flip(row.dataset.uuid, row, target.checked); return; }
+  if (state.ticks && row && event.type === 'click' && target.matches('.lk-row > .lk-tick')) { event.stopPropagation(); row.classList.toggle('lk-picked', target.checked); state.ticks.flip(row.dataset.uuid, row, target.checked, event); return; }
   if (state.view && G.timeline.act(state, event)) { event.stopPropagation(); return; }
   if (row && event.type === 'click' && state.press && target.closest('.lk-line') && !target.closest('.lk-status, a[data-to], .lk-url') && state.press(row, event)) { event.stopPropagation(); return; }
   if (row && event.type === 'keydown' && state.key && target.matches('.lk-line') && state.key(row, event)) { event.preventDefault(); event.stopPropagation(); return; }

@@ -576,14 +576,19 @@ G.part({
       if (held && was && was.at === doc.defaultView.location.hash) was.keys();
     };
     G.touch.command('lk-search', 'Search', () => { if (pop.isOpen()) pop.close({ restore: true }); else focusQuick(); });
-    // A magnifier in Logseq's right toolbar opens the quick Search, since Logseq's own search button is taken away (the owner, 2 December 2026: "there is no search icon").
-    G.touch.toolbar('lk-search-button', 'Search', 'M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M21 21l-6 -6', () => { if (pop.isOpen()) pop.close({ restore: true }); else focusQuick(); });
     const sideSearch = () => {
       const quick = pop.isOpen() ? onScreen(true) : null, text = quick ? quick.field.value : '';
       if (quick) { pop.close({ opened: true }); focus({ text }); return; }   // words typed in the quick Search go on in the full one
       const box = onScreen(false); if (box && asked) hide(box); else focus();
     };
     G.touch.command('lk-search-side', 'Search in the sidebar', sideSearch, asked || undefined, 'global');
+    /* A magnifier in Logseq's right toolbar, since Logseq's own search button is taken away (the owner, 2 December 2026: "there is
+       no search icon"). It opens Search in the sidebar and, pressed again, takes it away (the owner, 6 December 2026: "the search
+       in the toolbar should open sidebar search, not the command-k search"); Cmd-K keeps the quick one. */
+    G.touch.toolbar('lk-search-button', 'Search', 'M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M21 21l-6 -6', () => {
+      if (pop.isOpen()) return sideSearch();
+      const box = onScreen(false); if (box) hide(box); else focus();
+    });
     // Logseq's own search beside the plugin's in the sidebar, to be tried side by side (the owner, 2 December 2026); no key of its own until one is given in Logseq's Keymap.
     G.touch.command('lk-search-native-side', 'Search in the sidebar (Logseq’s own)', async () => { if (!(await G.touch.nativeSideSearch(''))) G.say('Logseq’s own search could not be opened in the sidebar. Open it with Logseq’s search, then Cmd-Enter.', 'warning'); });
     // The key is taken before Logseq sees it: Logseq's own mod+shift+k is "search in the current page" and would open over this.

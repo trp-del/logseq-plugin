@@ -35,6 +35,8 @@ Keep each entry to what was decided and why. No names or words from the owner's 
 - **Nodes opened inside the plugin's lists and relations keep their names in one column.** Do not make them
   horizontal. (5 December 2026: "don't do that with the nodes in relations. it would mess up formatting")
 - **Escape in the quick Search empties the words first**, then closes.
+- **The magnifier in the top bar opens Search in the right sidebar**, not the quick one; Cmd-K keeps the quick one (6 December 2026, in 0.56.0: "the search in the toolbar should open sidebar search, not the command-k search").
+- **Shift-click ticks a range in Ontology** (6 December 2026, in 0.56.0: "yes do 7").
 - **Which properties show as rows and which along a line** can be set by name and by a text rule (the owner chose
   "add both").
 - **No message for what already shows on screen**: after putting a tag on several bullets or taking one off them,

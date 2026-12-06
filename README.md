@@ -2003,7 +2003,9 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 ### Added in 0.56.0
 
 - **The dot that says the keys are free can stand left, in the middle or right** of the top bar (the owner, 6 December 2026, drew the three places). Choose under Calm look, **Where the dot stands**: Left (after the menu button, as before), Center, or Right (just before the search). It always sits on the bar's middle line.
-- Checks: a new real-Logseq check sets each of the three, loads the plugin again, and finds the dot in that place only.
+- **Shift-click ticks a range in Ontology.** Tick one row, hold Shift and tick another: every row between them is ticked too; the same with ticks taken off. On Tags and on Properties, by mouse or by Space.
+- **The magnifier in the top bar opens Search in the right sidebar** (the owner, 6 December 2026: "the search in the toolbar should open sidebar search, not the command-k search"). Pressed again it takes Search away, and the sidebar with it if it was shut before. Cmd-K still opens the quick Search in the middle; words typed there go on into the sidebar's when the magnifier is pressed.
+- Checks: new real-Logseq checks set each of the dot's three places, load the plugin again and find the dot in that place only; tick a row in Ontology and Shift-tick the fourth, on Tags and on Properties, and find the four ticked and then let go; press the magnifier twice and find Search in the sidebar with the keys in it, then gone with the sidebar.
 
 ### Added in 0.54.0
 

@@ -643,7 +643,7 @@ G.part({
           ...((info.get(uuid)?.depth || 0) > 0 ? [{ word: 'Move to the top', take: () => move(uuid, '') }] : [])];
       };
       const opts = { few: 2000,
-        ticks: { on: () => holder.dataset.tab !== 'history', has: uuid => pickedNow().has(uuid), flip(uuid, row, on) { if (on) pickedNow().add(uuid); else pickedNow().delete(uuid); bar(); } },
+        ticks: { on: () => holder.dataset.tab !== 'history', has: uuid => pickedNow().has(uuid), flip(uuid, row, on, event) { if (on) pickedNow().add(uuid); else pickedNow().delete(uuid); run(uuid, on, event, '.lk-rows > .lk-row[data-uuid]'); bar(); } },
         press(row, event) {
           // On the page a press on a tag's name selects it, which shows its properties at the right (the owner, 4 December
           // 2026); its page is a press on its name over that list, Enter, or the press with Shift, Cmd or Ctrl held.
@@ -652,9 +652,9 @@ G.part({
           else row.querySelector(':scope > .lk-line')?.focus({ preventScroll: true });
           return true;
         },
-        // As in any outline: Tab puts a tag under the tag above it at its level, Shift-Tab takes it out one level. Space ticks.
+        // As in any outline: Tab puts a tag under the tag above it at its level, Shift-Tab takes it out one level. Space ticks; with Shift, the run from the row ticked last.
         key(row, event) {
-          if (event.key === ' ') { const set = pickedNow(), uuid = row.dataset.uuid; if (!set.delete(uuid)) set.add(uuid); const tick = row.querySelector(':scope > .lk-tick'); if (tick) tick.checked = set.has(uuid); row.classList.toggle('lk-picked', set.has(uuid)); bar(); return true; }
+          if (event.key === ' ') { const set = pickedNow(), uuid = row.dataset.uuid; if (!set.delete(uuid)) set.add(uuid); const tick = row.querySelector(':scope > .lk-tick'); if (tick) tick.checked = set.has(uuid); row.classList.toggle('lk-picked', set.has(uuid)); run(uuid, set.has(uuid), event, '.lk-rows > .lk-row[data-uuid]'); bar(); return true; }   // Shift-Space a run, as Shift with a press
           if ((event.metaKey || event.ctrlKey) && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && isTag(row) && row.dataset.kids === '1') { fold(row.dataset.uuid, event.key === 'ArrowUp'); return true; }   // Logseq's own keys for folding
           if (event.key === 'Escape' && pickedNow().size) { clear(); return true; }
           if (event.key === 'Enter') { G.touch.open(row.dataset.uuid, event.shiftKey); return true; }   // nothing opens under the row
@@ -712,7 +712,7 @@ G.part({
         { key: 'filled', word: 'Filled', width: 'minmax(84px, 100px)', min: 84, end: true, by: row => row.of ? row.filled / row.of : 0, cell: row => row.of ? `${row.filled} of ${row.of}` : plural(row.held, 'node') },
       ];
       const tableOpts = { columns: COLUMNS, read: readProps, face: 'prop', none: NONE.props, sort: sortOf[place], sorted: sort => { sortOf[place] = tableOpts.sort = sort; }, tie: row => row.title,   // none: what the table says with no rows, set at each reading
-        ticks: { has: uuid => picked.props.has(uuid), flip(uuid, row, on) { if (on) picked.props.add(uuid); else picked.props.delete(uuid); bar(); } },
+        ticks: { has: uuid => picked.props.has(uuid), flip(uuid, row, on, event) { if (on) picked.props.add(uuid); else picked.props.delete(uuid); run(uuid, on, event, '.lk-trow[data-uuid]'); bar(); } },
         key: (row, event) => { if (event.key === 'Tab' && groupsNow.list.length && !event.metaKey && !event.ctrlKey && !event.altKey) { step_({ ident: identOf(row.dataset.uuid), uuid: row.dataset.uuid }, event.shiftKey); return true; } return opts.key(row, event); },
         more: (row, at) => [...more(row, at), ...(groupsNow.list.length ? [{ gap: true }, { word: 'Move to group…', take: () => toGroup(at, row.dataset.uuid) }] : [])],
         press(row, event) { const cell = event.target.closest('.lk-change[data-cell]'); if (!cell) return false; (cell.dataset.cell === 'on' ? onTags : nodeTags)(cell, row.dataset.uuid); return true; } };
@@ -841,6 +841,19 @@ G.part({
       };
       tabsEl.addEventListener('click', event => { const tab = event.target.closest('[data-tab]'); if (tab) show(tab.dataset.tab); });
 
+      /* A tick with Shift held ticks every row between it and the row ticked last, or lets them all go, as Finder picks a run of
+         files (the owner, 6 December 2026: "yes do 7"). The rows as they stand on screen, across areas; a folded tag's rows are not among them. */
+      let lastTick = '';
+      const run = (uuid, on, event, rows) => {
+        if (event?.shiftKey && lastTick && lastTick !== uuid) {
+          const all = [...rel.querySelectorAll(rows)], a = all.findIndex(one => one.dataset.uuid === lastTick), b = all.findIndex(one => one.dataset.uuid === uuid), set = pickedNow();
+          if (a >= 0 && b >= 0) for (const one of all.slice(Math.min(a, b), Math.max(a, b) + 1)) {
+            if (on) set.add(one.dataset.uuid); else set.delete(one.dataset.uuid);
+            one.classList.toggle('lk-picked', on); const tick = one.querySelector(':scope > .lk-tick'); if (tick) tick.checked = on;
+          }
+        }
+        lastTick = uuid;
+      };
       // ---- the row of actions: what the ticked rows can take, faint until it can be pressed
       const ICON = { merge: 'arrow-merge', up: 'arrow-up', under: 'corner-down-right', rename: 'pencil', delete: 'trash' };
       const press = (act, word, can, title = '', cls = '') => `<button type="button" class="lk-btn lk-low${cls}" data-act="${act}"${can ? '' : ' disabled'}${title ? ` title="${G.esc(title)}"` : ''}>${G.touch.icon(ICON[act], 16)}${G.esc(word)}</button>`;

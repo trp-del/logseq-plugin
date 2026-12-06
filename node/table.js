@@ -111,7 +111,7 @@ G.table = (el, opts) => {
     }
     const row = rowOf(target);
     if (!row) return;
-    if (target.matches('.lk-tick')) { event.stopPropagation(); row.classList.toggle('lk-picked', target.checked); opts.ticks?.flip(row.dataset.uuid, row, target.checked); return; }
+    if (target.matches('.lk-tick')) { event.stopPropagation(); row.classList.toggle('lk-picked', target.checked); opts.ticks?.flip(row.dataset.uuid, row, target.checked, event); return; }
     if (opts.press?.(row, event)) return;
     const link = target.closest('a[data-to]');
     if (link) { event.preventDefault(); G.touch.open(link.dataset.to, event.shiftKey); return; }
