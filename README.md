@@ -1866,3 +1866,8 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 - **p a changes the bullet once.** Logseq draws every property shown in two steps a few frames apart: the bullet went a line shorter, the bullets under it up, and a half-drawn row came before the full ones. The bullet now keeps its height and shows its properties when Logseq has drawn them all, in one frame; on and off alike.
 - **Opening a node in a list no longer slides the page sideways.** Where scrollbars take room (a Mac set to show them always), the page growing past the window brought one and everything slid a few points left, and back as the node closed. The room is now always kept. Where scrollbars float over the page, nothing changes.
 - Checks: the real-Logseq checks now measure, every frame, that auto-fill's values come in one change and that p a changes the bullet's height once at most.
+
+### Changed in 0.47.3
+
+- **Untagged pages: no count over the rows.** "8 pages have no tag" said again what the tab above it says ("Pages 8"); it is gone, and the find box starts the line (the owner, 5 December 2026). With nothing left, the page says "Every page has a tag" (or "Every bullet with properties has a tag") where "Nothing to do here." stood.
+- Checks: the untagged checks read the tab's number; the check of the keys opens the page from another page, so the pages just made are always drawn.

@@ -348,6 +348,7 @@ const CHECKS = [
     const helper = await page.evaluate(async n => (await window.logseq.api.create_page(n, {}, { redirect: false }))?.uuid, `Tagged ${tag} ${stamp}`); await frame().evaluate(([u, t]) => window.PluginDoor.write.tag(u, t), [helper, tagUuid]);   // a page of that tag, so the name suggests it
     for (const n of names) await page.evaluate(n => window.logseq.api.create_page(n, {}, { redirect: false }), n); await sleep(1500);
     await frame().evaluate(() => window.PluginDoor.read.forget?.());
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1000);   // from another page, so the list is drawn afresh with the pages just made
     await run('lk-untagged'); await sleep(3500);
     await page.fill('.lk-untagged-find', stamp); await sleep(400);
     const on = () => page.evaluate(() => document.activeElement?.closest?.('.lk-untagged-row[data-uuid]')?.querySelector('a')?.innerText || document.activeElement?.className || '');
@@ -372,14 +373,14 @@ const CHECKS = [
     const set = await frame().evaluate(async uuid => { const G = window.PluginDoor; G.read.forget(); const prop = [...(await G.read.schema()).props.values()].find(one => one.title === 'Installment'); await logseq.Editor.upsertBlockProperty(uuid, prop.ident, 'third'); return prop.ident; }, made); await sleep(1500);
     await run('lk-untagged'); await sleep(3500);
     await page.click('.lk-untagged-tabs [data-tab="bullets"]'); await sleep(3000);
-    const line = () => page.evaluate(words => { const rows = [...document.querySelectorAll('.lk-untagged-row[data-uuid]')], row = rows.find(r => r.querySelector('a')?.innerText === words); return { count: document.querySelector('.lk-untagged-count')?.innerText || '', here: !!row, guess: row?.querySelector('[data-do="guess"]')?.innerText || '', where: row?.querySelector('.lk-untagged-in')?.innerText || '', del: !!row?.querySelector('[data-do="delete"]') }; }, words);
+    const line = () => page.evaluate(words => { const rows = [...document.querySelectorAll('.lk-untagged-row[data-uuid]')], row = rows.find(r => r.querySelector('a')?.innerText === words); return { count: document.querySelector('.lk-untagged-tabs .lk-tab.on .lk-untagged-n')?.innerText || '', over: !!document.querySelector('.lk-untagged-count'), rows: rows.length, here: !!row, guess: row?.querySelector('[data-do="guess"]')?.innerText || '', where: row?.querySelector('.lk-untagged-in')?.innerText || '', del: !!row?.querySelector('[data-do="delete"]') }; }, words);
     const list = await line();
     if (shots) await page.screenshot({ path: path.join(shots, 'untagged-bullets.png') });
     await page.fill('.lk-untagged-find', stamp); await sleep(400); await page.click('.lk-untagged-row[data-uuid]:not([hidden]) [data-do="guess"]'); await sleep(3500);
     const tagged = await q(`[:find ?t :where [?b :block/title "${words}"] [?b :block/tags ?c] [?c :block/title ?t]]`), back = await line();
-    await page.click('.lk-untagged-tabs [data-tab="pages"]'); await sleep(2500); const pagesTab = await page.evaluate(() => document.querySelector('.lk-untagged-count')?.innerText || '');
+    await page.click('.lk-untagged-tabs [data-tab="pages"]'); await sleep(2500); const pagesTab = await page.evaluate(() => document.querySelector('.lk-untagged-tabs .lk-tab.on')?.innerText || '');
     await page.evaluate(uuid => window.logseq.api.remove_block(uuid), made); await sleep(800);
-    const ok = !!set && list.here && /bullets? with properties ha(s|ve) no tag$/.test(list.count) && list.guess === 'Bill payment' && /holds Installment/.test(list.where) && /^On Plugin test: folded/.test(list.where) && !list.del && tagged.includes('Bill payment') && !back.here && /pages? ha(s|ve) no tag$|Every page/.test(pagesTab);
+    const ok = !!set && list.here && /^\d+$/.test(list.count) && +list.count === list.rows && !list.over && list.guess === 'Bill payment' && /holds Installment/.test(list.where) && /^On Plugin test: folded/.test(list.where) && !list.del && tagged.includes('Bill payment') && !back.here && /^Pages \d+$/.test(pagesTab);
     return ok || JSON.stringify({ set, list, tagged, back, pagesTab });
   }],
   ['the hyper key alone types [[ in a bullet and Logseq\'s list of pages opens; a page\'s name written plainly is a link once the bullet is left', async (page, frame) => {
@@ -659,7 +660,7 @@ const CHECKS = [
     const asked = await menu(); await page.keyboard.press('Escape'); await sleep(400); await page.keyboard.press('Escape'); await sleep(400);
     // untagged: a page of its own; the line of the page just made has its suggested tag as one press, and leaves once tagged
     await run('lk-untagged'); await sleep(3500);
-    const line = () => page.evaluate(name => { const rows = [...document.querySelectorAll('.lk-untagged-row[data-uuid]')], row = rows.find(r => r.querySelector('a')?.innerText === name); return { count: document.querySelector('.lk-untagged-count')?.innerText || '', rows: rows.length, here: !!row, guess: row?.querySelector('[data-do="guess"]')?.innerText || '', where: row?.querySelector('.lk-untagged-in')?.innerText || '' }; }, name);
+    const line = () => page.evaluate(name => { const rows = [...document.querySelectorAll('.lk-untagged-row[data-uuid]')], row = rows.find(r => r.querySelector('a')?.innerText === name); return { count: document.querySelector('.lk-untagged-tabs .lk-tab.on .lk-untagged-n')?.innerText || '', over: !!document.querySelector('.lk-untagged-count'), rows: rows.length, here: !!row, guess: row?.querySelector('[data-do="guess"]')?.innerText || '', where: row?.querySelector('.lk-untagged-in')?.innerText || '' }; }, name);
     const list = await line();
     await page.fill('.lk-untagged-find', name); await sleep(400); const found = await page.evaluate(() => [...document.querySelectorAll('.lk-untagged-row[data-uuid]')].filter(r => !r.hidden).length);
     await page.click('.lk-untagged-row[data-uuid]:not([hidden]) [data-do="guess"]'); await sleep(3500);
@@ -669,7 +670,7 @@ const CHECKS = [
     await page.evaluate(async names => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); await window.logseq.api.update_block(u, 'A bullet with nothing under it'); for (const n of names) await window.logseq.api.delete_page(n).catch(() => {}); }, [name, tag]);
     const ok = chosen >= 2 && many && many.find === `Set Tags of ${chosen} nodes` && put === `[[${chosen}]]` && ticked.on.includes(tag) && (off === '[]' || off === '[[0]]')
       && asked && asked.groups[1] === 'Suggested' && asked.first === tag && !asked.lit
-      && list.here && /no tag$/.test(list.count) && list.guess === tag && /^Mentioned in /.test(list.where) && found === 1 && tagged.includes(tag) && !back.here && back.rows === list.rows - 1;
+      && list.here && +list.count === list.rows && !list.over && list.guess === tag && /^Mentioned in /.test(list.where) && found === 1 && tagged.includes(tag) && !back.here && back.rows === list.rows - 1;
     return ok || JSON.stringify({ chosen, many: many && many.find, put, ticked: ticked && ticked.on, off, asked: asked && { groups: asked.groups, first: asked.first, lit: asked.lit }, list, found, tagged, back });
   }],
   ['a right-click on a page’s tag path lists the tags to change it to, and words no tag has make a tag that takes its place', async (page, frame) => {
