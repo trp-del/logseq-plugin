@@ -273,7 +273,9 @@ function byCue(text, at, open, cues) {
    under it, which only get it). A tag is answered only where it counts 3 at least (an amount alone never says a kind) and
    stands alone at the top: two tags that fit the same are no answer. Never written by itself: it is offered.
      facts.seen, facts.plain, facts.linkedBy   what the notes written before say (ground/read.js kindSeen, linkedBy), counted
-   in as said below; the answer's words are the words of the bullet that told the tag. */
+   in as said below; the answer's words are the words of the bullet that told the tag.
+     facts.leave     { text, tags }: a bullet that is among seen, under these tags, with these words (the Auto-fill test reads a
+                     tagged bullet as if it had none): what its own words taught is left out. */
 const INDEX = new WeakMap();   // the words of earlier notes, counted once for each reading of them
 function wordsBy(seen, plain) {
   if (INDEX.has(seen)) return INDEX.get(seen);
@@ -308,10 +310,12 @@ function kind(facts) {
      do: 2 each. */
   if (seen) {
     const { by, sizes } = wordsBy(seen, plain), told = new Map();
+    const leave = facts.leave ? { tags: new Set(facts.leave.tags || []), stems: new Set(M.terms(blank(facts.leave.text)).map(t => t.stem)) } : null;
+    const less = (tag, stem) => leave && leave.tags.has(tag) && (stem == null || leave.stems.has(stem)) ? 1 : 0;   // its own words, under its own tags
     for (const term of M.terms(blank(text))) {
       const at = by.get(term.stem); if (!at) continue;
-      const all = [...at.tags.values()].reduce((sum, n) => sum + n, 0) + at.plain;
-      for (const [tag, n] of at.tags) if (tagIndex.has(tag) && n >= 2 && n / all >= 0.6 && n / (sizes.get(tag) || 1) >= 0.2) { const had = told.get(tag) || told.set(tag, new Set()).get(tag); if (!had.has(term.stem) && had.size < 3) { had.add(term.stem); add(tag, 1.5, term.word); } }
+      const counts = [...at.tags].map(([tag, n]) => [tag, n - less(tag, term.stem)]), all = counts.reduce((sum, [, n]) => sum + n, 0) + at.plain;
+      for (const [tag, n] of counts) if (tagIndex.has(tag) && n >= 2 && n / all >= 0.6 && n / ((sizes.get(tag) || 1) - less(tag)) >= 0.2) { const had = told.get(tag) || told.set(tag, new Set()).get(tag); if (!had.has(term.stem) && had.size < 3) { had.add(term.stem); add(tag, 1.5, term.word); } }
     }
   }
   for (const node of linked) {

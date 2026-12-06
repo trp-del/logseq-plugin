@@ -190,17 +190,21 @@ const shown = v => v.how === 'money' ? (Number.isInteger(v.value) ? String(v.val
    kind: the nodes it links and the amount it names fit that tag's properties, and no other tag's as well), the tag is offered
    after its words as a suggestion, dashed and with a ?, as a less sure value is. Pressed, the bullet gets the tag and its
    properties are filled from the same words. Never put on by itself. */
-async function guess(uuid) {
+async function guess(uuid, as = {}) {
   const at = await G.read.node(uuid), text = at ? await G.read.typed(uuid) : null;
   if (!at || text == null || String(text).trim().length < 6) return null;
   const [tagIndex, known, pairs] = await Promise.all([G.read.tags(), G.read.schema(), G.read.tagPairs()]);
-  if (pairs.some(([tag, node]) => node === at.id && tagIndex.has(tag))) return null;
+  /* as.untagged (the Auto-fill test, beside/filltest.js): a bullet that has tags is read as if it had none, what its own words
+     taught its tags left out (core/extract.js kind, leave), and the tag found is answered as { tag id } or null. */
+  const own = pairs.filter(([tag, node]) => node === at.id && tagIndex.has(tag)).map(([tag]) => tag);
+  if (own.length && !as.untagged) return null;
   const uuids = G.words.linked(text);
   const ids = (await Promise.all(uuids.map(async one => (await G.read.node(one))?.id))).filter(Boolean);
   const linked = ids.map(id => ({ id, tags: pairs.filter(([, node]) => node === id).map(([tag]) => tag) }));
   // What the notes written before say too: the words of the bullets of each tag, and the tags of the bullets that link the same nodes.
   const [{ seen, plain }, linkedBy] = await Promise.all([G.read.kindSeen().catch(() => ({ seen: null, plain: [] })), G.read.linkedBy(ids, at.id).catch(() => new Map())]);
-  const found = G.extract.kind({ text, linked, tagIndex, props: known.props, byTag: known.byTag, seen, plain, linkedBy }), tag = found && tagIndex.get(found.tag);
+  const found = G.extract.kind({ text, linked, tagIndex, props: known.props, byTag: known.byTag, seen, plain, linkedBy, ...(as.untagged ? { leave: { text, tags: own } } : {}) }), tag = found && tagIndex.get(found.tag);
+  if (as.untagged) return { tag: tag ? tag.id : null, own };
   return tag ? { ident: '#tag', value: String(tag.uuid), label: tag.title, how: 'kind', title: 'Tag', kind: 'tag', ...(found.words.length ? { rests: found.words } : {}) } : null;
 }
 const NEAR = { parent: 'the note it is under', ancestor: 'a note above it', sibling: 'the notes beside it', page: 'other notes on this page', linked: 'the page it links', 'co-linked': 'other notes about the same page', journal: 'the journal day', 'on page': 'the page it is on' };
@@ -444,5 +448,5 @@ G.part({
     G.formalise.pending = () => Object.fromEntries(pending);
   },
 });
-G.formalise = { proposals, gather, decide, said, fill, relearn, LEARNED, SEEN, PRESSES, TESTED };
+G.formalise = { guess, proposals, gather, decide, said, fill, relearn, LEARNED, SEEN, PRESSES, TESTED };
 })();

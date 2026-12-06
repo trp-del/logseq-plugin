@@ -100,7 +100,7 @@ const HOW = { name: 'a page named or linked', money: 'a sum with its currency', 
 const pct = (n, of) => of ? `${Math.round(100 * n / of)}%` : 'none';
 const table = (heads, rows) => [`| ${heads.join(' | ')} |`, `|${heads.map((h, i) => i ? ' ---: ' : ' --- ').join('|')}|`, ...rows.map(row => `| ${row.join(' | ')} |`)].join('\n');
 function report(data) {
-  const { version = '', when = '', found = 0, checked = 0, unread = 0, values = 0, skipped = 0, other = 0, grammar = true, seconds = 0, modes = [], only = null, learned = null } = data || {};
+  const { version = '', when = '', found = 0, checked = 0, unread = 0, values = 0, skipped = 0, other = 0, grammar = true, seconds = 0, modes = [], only = null, learned = null, tagged = null } = data || {};
   const out = [];
   out.push('# Auto-fill, tested on my own notes', '');
   out.push(`Logseq Plugin ${version}, ${when}. Counts only: no words, no values and no names from the graph are in this report.`, '');
@@ -149,6 +149,13 @@ function report(data) {
     }
     if (learned.parts) out.push(...partsReport(learned.parts));
     out.push(`- Auto-fill ${learned.used ? 'now uses what it learned: it offered more right values than today\'s rules without writing more wrong ones' : 'keeps today\'s rules: what it learned did not do better on these bullets'}.`, '');
+  }
+  /* The tag it would suggest (the owner agreed, 6 December 2026, "ok agree"): each tested bullet read as if it had no tag, its
+     own words left out of what earlier notes teach; tagged { read, right, near, wrong, none }. */
+  if (tagged?.read) {
+    out.push('## The tag it would suggest', '', 'Each bullet above was read again as if it had no tag (what its own words taught left out), and the tag Auto-fill would suggest after its words was held against the tag I gave it. A tag is only ever suggested, never put on by itself.', '');
+    out.push(table(['', 'Bullets', 'Share'], [['Its own tag', tagged.right], ['A tag above or under its own', tagged.near], ['Another tag', tagged.wrong], ['No tag suggested', tagged.none]].map(([word, n]) => [word, String(n), pct(n, tagged.read)])), '');
+    out.push(`- Of the tags suggested, its own: ${pct(tagged.right, tagged.right + tagged.near + tagged.wrong)}`, '');
   }
   out.push('What this test cannot see: a value an earlier version of the plugin wrote and I never corrected counts as mine; notes written after a bullet teach its reading here, which they could not when it was written; and “Certain values”, which writes linked pages by itself, is not part of it.');
   return out.join('\n');

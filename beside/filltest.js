@@ -31,6 +31,7 @@ G.part({
         const wrote = [G.touch.keptParts('lk.formalise-written', 2000), G.touch.keptParts('lk.sure-written', 2000)];
         const reader = T.Tally(), plain = T.Tally(), only = { onlyA: 0, onlyB: 0 }, today = G.days.number(new Date());
         let checked = 0, unread = 0, values = 0, skipped = 0, other = 0;
+        const tagged = { read: 0, right: 0, near: 0, wrong: 0, none: 0 }, tagIndex = await G.read.tags();
         const learning = [];   // each bullet's proposals and whether each is a value the person put there: in memory only, for this run
         for (const [i, one] of list.entries()) {
           if (i % 10 === 0) G.say(`Auto-fill test: reading bullet ${i + 1} of ${list.length}… Nothing is written.`, 'info', true, KEY);
@@ -46,6 +47,16 @@ G.part({
             const a = T.judge(bullet, asToday.got), b = T.judge(bullet, (await G.formalise.decide(gathered, { plain: true })).got);
             reader.add(a); plain.add(b);
             const d = T.differ(a, b); only.onlyA += d.onlyA; only.onlyB += d.onlyB;
+            // The tag it would suggest, read as if it had none (write/formalise.js guess): its own, one above or under it, another, or none.
+            const guessed = await G.formalise.guess(one.uuid, { untagged: true }).catch(() => null);
+            if (guessed?.own.length) {
+              tagged.read++;
+              const up = id => G.tags.above(id, tagIndex);
+              if (guessed.tag == null) tagged.none++;
+              else if (guessed.own.includes(guessed.tag)) tagged.right++;
+              else if (guessed.own.some(own => up(own).has(guessed.tag) || up(guessed.tag).has(own))) tagged.near++;
+              else tagged.wrong++;
+            }
             checked++; skipped += skip.size; other += real.other; values += real.held.size - skip.size;
           } catch (error) { unread++; console.error('Logseq Plugin: the Auto-fill test could not read a bullet; it is counted as not read', error?.name); }
         }
@@ -68,7 +79,7 @@ G.part({
           learned = { title: 'Learned', used, rows: model.rows, write: model.write, offer: model.offer, bands: S.bands(scored), near, parts: partsOf(S, learning) };
         }
         const counts = reader.counts(), text = T.report({ version: (await G.touch.facts().catch(() => ({}))).version || '?', when: new Date().toISOString().slice(0, 10), found: all.length, checked, unread, values, skipped, other, grammar,
-          seconds: Math.round((Date.now() - began) / 1000), modes: [{ title: 'Sentence reader', counts }, { title: 'Plain rules alone', counts: plain.counts() }, ...(learned ? [{ title: 'Learned', counts: mode.counts() }] : [])], only, learned });
+          seconds: Math.round((Date.now() - began) / 1000), modes: [{ title: 'Sentence reader', counts }, { title: 'Plain rules alone', counts: plain.counts() }, ...(learned ? [{ title: 'Learned', counts: mode.counts() }] : [])], only, learned, tagged });
         const short = `${checked} bullets, ${values} properties you filled: ${counts.all.writtenRight} would have been written right, ${counts.all.writtenWrong} wrong; ${counts.all.suggestedRight} suggested right, ${counts.all.suggestedWrong} wrong.${learned ? learned.used ? ' Auto-fill now uses what it learned from them.' : ' What it learned did no better, so Auto-fill keeps its rules.' : ''}`;
         if (await G.touch.copy(text)) { G.say(`Auto-fill test: ${short} The counts are on the clipboard; paste them to a language model.`, 'success', false, KEY); return; }
         const saved = await G.touch.save(`logseq-plugin-autofill-test-${new Date().toISOString().slice(0, 10)}.md`, text, '');

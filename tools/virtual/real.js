@@ -543,6 +543,43 @@ const CHECKS = [
     const ok = chip.length === 1 && chip[0].startsWith(`Tag: ${tagName}`) && /zreturned/.test(chip[0]) && after.tags.join() === tagName && (after.held[propName] || []).join() === ups;
     return ok || JSON.stringify({ chip, after });
   }],
+  ['a property seldom filled on a tag (1 of 11) is left out of the count of empty properties and listed apart; the tag’s properties on the Ontology page say "seldom", and To tidy lists it with its count, and a property no note holds', async (page, frame) => {
+    const stamp = Date.now().toString(36), tagName = 'Zseld ' + stamp, [all, rare, none] = ['Zall', 'Zrare', 'Znone'].map(w => `${w} ${stamp}`), words = [...Array(11).keys()].map(i => `Seldom check ${i} ${stamp}`);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
+    const uuids = []; for (const w of words) uuids.push(await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, w])); await sleep(800);
+    const set = await frame().evaluate(async ([tagName, titles, uuids]) => { const G = PluginDoor; G.read.forget(); const tag = await G.write.newTag(tagName), made = [];
+      for (const title of titles) made.push(await G.write.newProperty(title, 'number', false));
+      G.read.forget(); const ids = []; for (const prop of made) ids.push((await G.read.node(prop.uuid)).id);
+      await G.write.tagProperties(tag, ids); for (const uuid of uuids) await G.write.tag(uuid, tag);
+      // Zall in ten of the eleven (not the last), Zrare in the first only, Znone in none
+      for (const uuid of uuids.slice(0, 10)) await G.write.setText(uuid, made[0].ident, 5);
+      await G.write.setText(uuids[0], made[1].ident, 7);
+      G.read.forget(); return { tag, props: made.map(prop => prop.uuid) }; }, [tagName, [all, rare, none], uuids]); await sleep(1500);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: 'streamly' }), ''); await sleep(1200);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(3500); await page.mouse.move(640, 700);
+    const counts = await page.evaluate(words => words.map(w => { const block = [...document.querySelectorAll('#main-content-container .ls-block[blockid]')].find(b => (b.querySelector('.block-title-wrap')?.innerText || '').trim() === w); return block ? block.querySelector(':scope > .block-main-container .lk-empty-count')?.innerText.trim() || '' : null; }), [words[1], words[10]]);
+    let listed = '';
+    const box = await page.evaluate(w => { const block = [...document.querySelectorAll('#main-content-container .ls-block[blockid]')].find(b => (b.querySelector('.block-title-wrap')?.innerText || '').trim() === w), e = block?.querySelector(':scope > .block-main-container .lk-empty-count'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, words[10]);
+    if (box) { await page.mouse.move(box[0], box[1]); await sleep(300); await page.mouse.click(box[0], box[1]); await sleep(800); listed = await page.evaluate(() => document.querySelector('.lk-menu')?.innerText.replace(/\n+/g, ' | ') || ''); await page.keyboard.press('Escape'); await sleep(300); }
+    // the Ontology page: the tag's properties, then To tidy
+    await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
+    await page.locator(`.lk-ontology .lk-list[data-face="tag"] .lk-row .lk-words:text-is("${tagName}")`).first().click(); await sleep(1800);
+    const props = await page.evaluate(() => [...document.querySelectorAll('.lk-onto-props .lk-op-line')].map(l => (l.classList.contains('lk-op-seldom') ? '~' : '') + l.innerText.replace(/\s+/g, ' ').trim()));
+    const note = await page.evaluate(() => document.querySelector('.lk-onto-props .lk-op-note')?.innerText || '');
+    await page.click('.lk-ontology .lk-onto-tabs [data-tab="tidy"]'); await sleep(2500);
+    const tidy = await page.evaluate(() => [...document.querySelectorAll('.lk-tidy .lk-tidy-group')].map(g => ({ head: g.querySelector('.lk-tidy-head').innerText.replace(/\s+/g, ' '), lines: [...g.querySelectorAll('.lk-tidy-line')].map(l => l.innerText.replace(/\s+/g, ' ').trim()) })));
+    const hidOthers = await page.evaluate(() => getComputedStyle(document.querySelector('.lk-ontology > .lk-rel')).display === 'none');
+    await page.click('.lk-ontology .lk-onto-tabs [data-tab="tags"]'); await sleep(800);
+    for (const u of uuids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), tagName);
+    for (const uuid of set.props) await frame().evaluate(async uuid => { try { await PluginDoor.write.remove?.(uuid); } catch (error) { /* left in the test graph */ } }, uuid);
+    const group = word => tidy.find(g => g.head.startsWith(word))?.lines || [];
+    const ok = counts[0] === '' && counts[1] === '1' && /Empty here \| Zall/.test(listed) && new RegExp(`Seldom filled \\| (Znone ${stamp} \\| Zrare|Zrare ${stamp} \\| Znone)`).test(listed)
+      && props.some(t => t.startsWith(`~${rare}`) && /1 of 11, seldom/.test(t)) && props.some(t => t.startsWith(`~${none}`) && /0 of 11, seldom/.test(t)) && props.some(t => t.startsWith(all) && /10 of 11/.test(t)) && /leaves them out/.test(note)
+      && group('Properties seldom filled').some(t => t === `${rare} on ${tagName}: filled in 1 of 11`) && group('Properties no note holds').includes(none) && !group('Tags one note holds').includes(tagName) && hidOthers;
+    return ok || JSON.stringify({ counts, listed, props, note, tidy: tidy.map(g => ({ head: g.head, lines: g.lines.filter(l => l.includes(stamp)) })), hidOthers });
+  }],
   ['the Auto-fill test on my own notes reads each filled bullet as if empty and counts what it would have written: right, wrong, missed, a value under a property left empty, and leaves out a value the plugin wrote itself; counts only, nothing written', async (page, frame) => {
     const stamp = Date.now().toString(36), tagName = 'Zfill ' + stamp, words = ['paid $37 to Alex Rivera', 'paid $12 to Sam Chen', 'nothing to read here', 'paid $8 to Sam Chen', 'paid $55 to Alex Rivera'].map((w, i) => `Fill test ${'ABCDE'[i]} ${stamp}: ${w}`);
     const run = () => frame().evaluate(async () => { const G = PluginDoor, copy = G.touch.copy, say = G.say; let text = ''; G.touch.copy = async t => { text = t; return true; }; G.say = () => {};
@@ -592,7 +629,8 @@ const CHECKS = [
     const private_ = !new RegExp(`${stamp}|Alex Rivera|Sam Chen|Fill test`).test(after) && /Counts only/.test(after);
     const learned = /## How sure, learned from my notes/.test(after) && /\| Learned \|/.test(after) && /\| everything but the meaning model \| [\d.]+ \| [\d.]+ \| [\d.]+ \| \d+ \| \d+ \|/.test(after) && /\| everything but the grammar \|/.test(after) && learnedKept?.keys === 'at,names,offer,rows,used,v,w,write' && learnedKept.numbers;
     if (process.env.SHOW) console.log(JSON.stringify(around), after.slice(after.indexOf('### What each')).slice(0, 900));
-    const nearOk = around?.alex && around.relearned === 'ran' && around.ready && around.alike === 1 && around.grammar === around.all && around.inPart >= 1 && /### The notes around it/.test(after) && /\| a note beside it \| \d+ \| \d+ \|/.test(after);
+    const tagsOk = /## The tag it would suggest/.test(after) && /\| Its own tag \| \d+ \| \d+% \|/.test(after);
+    const nearOk = tagsOk && around?.alex && around.relearned === 'ran' && around.ready && around.alike === 1 && around.grammar === around.all && around.inPart >= 1 && /### The notes around it/.test(after) && /\| a note beside it \| \d+ \| \d+ \|/.test(after);
     return (JSON.stringify(got) === JSON.stringify(want) && untouched && private_ && learned && nearOk) || JSON.stringify({ got, heldAfter, private_, learnedKept, around, learned: after.slice(after.indexOf('## How sure')).slice(0, 1400) });
   }],
   ['the sentence reader: a bullet left gives each page the property its words give it ("from", "into"), leaves out a page they set aside ("not …"), and puts two names into a property that holds several', async (page, frame, shots) => {

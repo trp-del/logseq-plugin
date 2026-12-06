@@ -635,7 +635,7 @@ keeps the same narrow place for it (14 points; 21 where ten or more are empty), 
 bullet has a number or not, and the number stands as near its tags as one tag stands to the next; a bullet
 with nothing empty shows nothing there. The number counts what the bullet's tags give it and it holds nothing in, those
 Logseq hides while empty too, and is the same number under the pointer, only stronger, and the same whatever Logseq draws of
-the bullet just then (its hidden properties shown, or every property with `p a`): each empty property once, by its name. A property hidden in Logseq is never counted, shown or not; while Logseq shows the hidden ones, the list names it apart under **Hidden**. A task's own Priority, Scheduled and
+the bullet just then (its hidden properties shown, or every property with `p a`): each empty property once, by its name. A property seldom filled on the bullet's tags is not counted either (since 0.51.0: filled in fewer than 1 in 10 of at least 10 of the tag's notes, the tags under it counted in; `core/tags.js` `seldom`), so the number can reach nothing; the list names those apart under **Seldom filled**. A property hidden in Logseq is never counted, shown or not; while Logseq shows the hidden ones, the list names it apart under **Hidden**. A task's own Priority, Scheduled and
 Deadline are not in it (every task would say 2 for ever): they come in the list, under their own heading **Task**, and a task
 with nothing else empty has no number. A press lists the empty
 ones under "Empty here"; the one chosen appears in its place with Logseq's own list, calendar or box open. Left empty, it
@@ -716,7 +716,7 @@ and over the band above the areas when they are further apart.
 
 ### Ontology as a page of its own (`tend/ontology.js`)
 
-Ontology opens as a page (Logseq's ··· menu, the command palette, g then o). It is the one page that is always wide: as wide as Logseq's wide mode (t w) makes a page, whether that mode is on or off, while every other page keeps the width Logseq gives it (the owner, 5 December 2026). The room left over beside the areas and a tag's properties is shared evenly: the gap between two areas, where a tag's lines run, is the gap before the properties (44 at least, 240 at most). Under its title stand three tabs, as before the rebuild, each an icon and a word, the one
+Ontology opens as a page (Logseq's ··· menu, the command palette, g then o). It is the one page that is always wide: as wide as Logseq's wide mode (t w) makes a page, whether that mode is on or off, while every other page keeps the width Logseq gives it (the owner, 5 December 2026). The room left over beside the areas and a tag's properties is shared evenly: the gap between two areas, where a tag's lines run, is the gap before the properties (44 at least, 240 at most). Under its title stand four tabs (three as before the rebuild, and To tidy since 0.51.0), each an icon and a word, the one
 in force in the ink with a line under it: **Tags**, **Properties** and **History**. Tags shows every top tag as an area with the
 tags under it as an outline, as many areas side by side as fit. The lines of the selected tag run between the edges of the
 areas, in the gaps and over the band above the areas, never over a name or a tick box. Properties shows your properties as the table they
@@ -850,7 +850,12 @@ and more), measured on one line and wrapped.
 ### Ontology (`tend/ontology.js`)
 
 **Ontology in the sidebar** in the command palette, or **In the sidebar** on Ontology's page, opens a section of the right sidebar
-with the same three tabs: your tags as an outline, each under the tag it sits under; your properties as a table; History.
+with the same four tabs: your tags as an outline, each under the tag it sits under; your properties as a table; To tidy; History.
+**To tidy** (since 0.51.0, `core/tags.js` `tidy`) lists what the graph says needs tidying, each kind under a heading that says
+why: tags no note holds (the topmost of such a branch), tags one note holds, properties seldom filled on a tag that gives them
+("on Payment: filled in 2 of 140"), properties no note holds. A press on a name opens its page, where it is merged, taken off or
+deleted as anywhere; nothing is changed from the list itself. A tag's properties at the right of the page say "seldom" after
+the count of one seldom filled there, its name faint.
 It works there as on the page; Logseq's own page
 for a tag or a property says what it keeps (the tag it extends, its properties, a property's kind and what it takes).
 
@@ -1951,3 +1956,13 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 
 - **The Auto-fill test says what each way of reading adds.** It learns again with the meaning model left out, then the grammar, then the notes around a bullet, each on the same ten halvings of your bullets, and shows a table "What each way of reading adds": the right and wrong values for each, and in how many halvings reading with everything did better or worse. Ten halvings, not one, so a difference of a value or two by chance shows as such. This tells whether the meaning model earns its 20 MB (the owner, 6 December 2026: "ok go").
 - Checks: 2 new checks of the deciding pieces (`test/meaning.test.js`); the real-Logseq check of the Auto-fill test now finds the table.
+
+### Added in 0.51.0
+
+The four things from the last look that you agreed to ("ok agree"):
+
+- **The count of empty properties leaves out what you seldom fill.** A property filled in fewer than 1 in 10 of a tag's notes (once the tag has 10 at least) no longer counts as empty on its bullets, so the number can reach nothing. Pressing the number still lists them, apart, under **Seldom filled**.
+- **A tag's properties say which are seldom filled.** On the Ontology page, the properties at the right of a selected tag say "2 of 140, seldom", the name faint, with a line saying the count leaves them out.
+- **To tidy, a new tab on the Ontology page.** Tags no note holds, tags one note holds, properties seldom filled on a tag (with the count), and properties no note holds, each with a line saying what to do about it. A press on a name opens its page; nothing is changed from the list.
+- **The Auto-fill test judges the tag it would suggest.** Each tested bullet is read again as if it had no tag, with what its own words taught left out, and the report gets a section "The tag it would suggest": its own tag, a tag above or under it, another tag, or none.
+- Checks: 4 new checks of the deciding pieces (`test/tidy.test.js`); a new real-Logseq check makes eleven notes of a tag with one property filled once and one never, and finds the count leave them out, the list name them under Seldom filled, the tag's properties say "seldom" and To tidy list both; the check of the Auto-fill test finds the new section.

@@ -70,7 +70,9 @@
      read.holdersOfMany(ids)  who holds any of those nodes under one of the person's properties, in one question: [[holder id,
                               property ident (bare), member id]]
      read.emptiesOf(uuids)    what stands empty on each of those nodes, in one go: uuid -> { given: [prop], own: [task's own],
-                              hidden: [the names of the hidden properties] }; a hidden property is never in given
+                              hidden: [the names of the hidden properties], seldom: [prop] }; a hidden property is never in
+                              given, nor one seldom filled on the node's tags (core/tags.js seldom), which is in seldom
+     read.usage()             (tag id, ident) -> { n, of }: how filled each property is on each tag (core/tags.js usage)
      read.schema()            { props: ident -> { ident, title, type, hidden, at, range: [tag id], many }, byTag: tag id -> [ident] }
                               hidden: the property is set to "Hide by default" in Logseq
                               at: where Logseq shows it, 'properties' | 'block-left' | 'block-right' | 'block-below'
@@ -160,6 +162,8 @@ const holding = () => once('holding', async () => {
   for (const [ident, b] of await q(`[:find ?i ?b :where [?p :block/tags :logseq.class/Property] [?p :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.property")] [?b ?i _] ${LIVE}]`)) { const key = bare(ident); if (!out.has(key)) out.set(key, []); out.get(key).push(b); }
   return out;
 });
+// How filled each property is on each tag (core/tags.js usage): (tag id, ident) -> { n, of }, kept until the graph changes.
+const usage = () => once('usage', async () => { const [tagIndex, pairs, held] = await Promise.all([tags(), tagPairs(), holding()]); return G.tags.usage(tagIndex, pairs, held); });
 // Which node holds which of the person's tags: [[tag id, node id]], kept until the graph changes.
 const tagPairs = () => once('tagPairs', async () => {
   const mine = await tagIds();
@@ -801,7 +805,7 @@ async function lastLike(id, tagIds, ident, value, idents) {
 async function emptiesOf(uuids) {
   const list = [...new Set((uuids || []).map(u => String(u).toLowerCase()))].filter(u => UUID.test(u)), out = new Map();
   if (!list.length) return out;
-  const [tagIndex, known, nodes] = await Promise.all([tags(), schema(), q(`[:find ?u ?b :where ${amongUuids('?u', list)} [?b :block/uuid ?u]]`)]);
+  const [tagIndex, known, nodes, rate] = await Promise.all([tags(), schema(), q(`[:find ?u ?b :where ${amongUuids('?u', list)} [?b :block/uuid ?u]]`), usage().catch(() => null)]);
   const ids = nodes.map(([, b]) => b).filter(isId);
   if (!ids.length) return out;
   const these = among('?b', ids), BUILT = ['priority', 'scheduled', 'deadline'];
@@ -815,12 +819,15 @@ async function emptiesOf(uuids) {
   const tagsBy = group(tagged), heldBy = group(held), builtBy = group(built), task = new Set([...status, ...tasks].map(([b]) => b));
   const hidden = [...known.props.values()].filter(prop => prop.hidden).map(prop => prop.title);   // by name: a row on the screen is known by its name
   for (const [u, b] of nodes) {
-    const has = new Set((heldBy.get(b) || []).map(bare)), idents = new Set();
-    for (const id of (tagsBy.get(b) || []).filter(one => tagIndex.has(one))) for (const up of G.tags.above(id, tagIndex)) for (const ident of known.byTag.get(up) || []) if (!has.has(ident)) idents.add(ident);
-    const given = [...idents].map(ident => known.props.get(ident)).filter(prop => prop && !prop.hidden).sort((x, y) => x.title.localeCompare(y.title));
+    const has = new Set((heldBy.get(b) || []).map(bare)), idents = new Map();   // ident -> the node's own tags that give it
+    for (const id of (tagsBy.get(b) || []).filter(one => tagIndex.has(one))) for (const up of G.tags.above(id, tagIndex)) for (const ident of known.byTag.get(up) || []) if (!has.has(ident)) (idents.get(ident) || idents.set(ident, new Set()).get(ident)).add(id);
+    // seldom filled on every tag of the node's that gives it: not counted, listed apart (core/tags.js seldom)
+    const rare = ident => !!rate && [...idents.get(ident)].every(id => G.tags.seldom(rate(id, ident)));
+    const all = [...idents.keys()].map(ident => known.props.get(ident)).filter(prop => prop && !prop.hidden).sort((x, y) => x.title.localeCompare(y.title));
+    const given = all.filter(prop => !rare(prop.ident)), seldom = all.filter(prop => rare(prop.ident));
     const set = new Set((builtBy.get(b) || []).map(a => bare(a).replace(/^logseq\.property\//, '')));
     const own = task.has(b) ? BUILT.filter(key => !set.has(key)).map(key => ({ builtin: key, title: key[0].toUpperCase() + key.slice(1) })) : [];
-    out.set(String(u).toLowerCase(), { given, own, hidden });
+    out.set(String(u).toLowerCase(), { given, own, hidden, seldom });
   }
   return out;
 }
@@ -1224,5 +1231,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { filledBullets, heldAs, heldMany, context, notesOf, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { usage, filledBullets, heldAs, heldMany, context, notesOf, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();
