@@ -650,6 +650,15 @@ const CHECKS = [
     const got = { onPage, zoomed, side, lineShut, inRow, openPart };
     return (onPage === '0.45' && zoomed === '1.00' && side === '1.00' && lineShut === '0.45' && inRow === '1.00' && openPart === '1.00') || JSON.stringify(got);
   }],
+  ['the dot at the left stands as far from the left sidebar’s edge, or from the menu button’s lines with the sidebar shut, as the dot at the right from the magnifier’s glass', async page => {
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500); await page.evaluate(() => document.activeElement?.blur()); await sleep(400);
+    const gap = () => page.evaluate(() => { const r = document.querySelector('#head > .r'), st = getComputedStyle(r, '::before'), dot = r.getBoundingClientRect().left + parseFloat(st.marginLeft); const side = document.querySelector('#left-sidebar')?.getBoundingClientRect().right || 0; const lines = Math.max(0, ...[...document.querySelectorAll('#head > .l button svg path')].map(p => p.getBoundingClientRect().right)); return Math.round((dot - (side > 60 ? side : lines)) * 2) / 2; });
+    const at = await page.evaluate(() => document.documentElement.dataset.lkReadyAt);
+    const one = await gap(); await page.evaluate(() => window.logseq.api.set_left_sidebar_visible('toggle')); await sleep(1200);
+    const two = await gap(); await page.evaluate(() => window.logseq.api.set_left_sidebar_visible('toggle')); await sleep(1200);
+    const glass = await page.evaluate(() => { const b = document.querySelector('#head a.button[title="Search"]'), p = b?.querySelector('svg path'); return p ? p.getBoundingClientRect().left - b.getBoundingClientRect().left + 10 : null; });   // the right dot: 10 before the button, then the button's room up to the glass
+    return (at === 'left' && Math.abs(one - glass) <= 1.5 && Math.abs(two - glass) <= 1.5) || JSON.stringify({ at, one, two, glass });
+  }],
   ['the dot that says the keys are free stands where Preferences puts it: at the left after the menu button, in the middle of the top bar, or at the right before the search', async (page, frame) => {
     const reload = async () => { await page.evaluate(async () => { await window.LSPluginCore.reload?.('logseq-plugin'); }); await sleep(500); for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500); await sleep(1500); };
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(1500);

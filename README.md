@@ -2052,6 +2052,11 @@ The four things from the last look that you agreed to ("ok agree"):
 - **The Auto-fill test judges the tag it would suggest.** Each tested bullet is read again as if it had no tag, with what its own words taught left out, and the report gets a section "The tag it would suggest": its own tag, a tag above or under it, another tag, or none.
 - Checks: 4 new checks of the deciding pieces (`test/tidy.test.js`); a new real-Logseq check makes eleven notes of a tag with one property filled once and one never, and finds the count leave them out, the list name them under Seldom filled, the tag's properties say "seldom" and To tidy list both; the check of the Auto-fill test finds the new section.
 
+### Changed in 0.56.3
+
+- **The dot at the left has the same room as the one at the right** (the owner, 6 December 2026: "make left dot have same spacing next to sidebar as right has next to symbol"): 18 from the left sidebar's edge, or from the menu button's lines with the sidebar shut, as the right one is 18 from the magnifier's glass.
+- Checks: a new real-Logseq check measures the room at the left, with the sidebar open and shut, against the room at the right.
+
 ### Changed in 0.56.2
 
 - **A finished task you open is not faint** (the owner, 6 December 2026: "if I open a finished todo, the properties should not be faded"). Zoomed into in the main view, opened in the right sidebar, or opened in a row of Todo, Relations or another of the plugin's lists, the task and its properties show at full strength. In the outline and in a list's shut rows it still fades.

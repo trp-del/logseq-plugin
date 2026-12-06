@@ -3102,7 +3102,11 @@ ${AREA} .block-title-wrap[data-lk-page] > .prefix-link { display: none !importan
      menu button, in the middle, or at the right before Logseq's own buttons; always on the bar's middle line. */
   ready: `
 html[data-lk-ready-at="left"] #head > .r::before, html[data-lk-ready-at="right"] #head > .r > :last-child::before, html[data-lk-ready-at="center"] #head::after { content: ''; flex: none; align-self: center; width: 6px; height: 6px; border-radius: 50%; background: var(--lk-quiet, #9b9a97); opacity: 0; transition: opacity var(--lk-fade-show, .28s ease); pointer-events: none; }
-html[data-lk-ready-at="left"] #head > .r::before { margin: 0 8px 0 4px; }
+/* As far from what stands left of it as the right one is from the magnifier's glass, about 18 (the owner, 6 December 2026: "make
+   left dot have same spacing next to sidebar as right has next to symbol"): from the left sidebar's edge 18, from the menu
+   button's lines 9 more than its box leaves. */
+html[data-lk-ready-at="left"] #head > .r::before { margin: 0 8px 0 9px; }
+html[data-lk-ready-at="left"]:has(.ls-left-sidebar-open) #head > .r::before { margin-left: 18px; }
 html[data-lk-ready-at="right"] #head > .r > :last-child::before { margin: 0 10px 0 0; }
 html[data-lk-ready-at="center"] #head::after { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 html[data-lk-ready][data-lk-ready-at="left"] #head > .r::before, html[data-lk-ready][data-lk-ready-at="right"] #head > .r > :last-child::before, html[data-lk-ready][data-lk-ready-at="center"] #head::after { opacity: .7; }`,
