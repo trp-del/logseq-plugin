@@ -279,8 +279,15 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   Logseq's own icons without words, on one line with the views (the owner's choice of 28 November 2026, in place of a word on
   each tool), and only where even the icons do not fit beside the views do they go under them.
 - A notice, Logseq's own or the plugin's, is a small capsule of words at the bottom centre of the window, where Logseq draws
-  a large card under the toolbar at the top right; more than one peek above it. Every notice goes after four seconds, a
-  failure too, and stays while the pointer or the keys are on it; its × closes it at once.
+  a large card under the toolbar at the top right; more than one peek above it. A long one (over 90 letters or two lines) is
+  instead a narrow card at the bottom right, its words from the left. Each stays long enough to read: four seconds, or a third
+  of a second a word, up to fifteen; a failure stays until closed. It stays while the pointer or the keys are on it; its ×
+  closes it at once.
+- A small dot at the top left of the main area, beside the menu, while no bullet or field is being written: then Logseq's
+  two-key shortcuts (g o, u p, t p) work. It fades while one is.
+- A finished task is faint, in the outline, in Logseq's tables and in the plugin's own lists (Relations, Todo, a tag's list), its own line only; a canceled one is struck through too.
+  The pointer on it brings it back to full. **Statuses that count as done** (Calm look) names statuses of your own that count
+  as Done (faint, and gone from Todo); Done and Canceled always do.
 
 ### Smooth focus (`beside/glide.js`, drawn in `ground/touch.js`, timed in `ground/look.js`)
 
@@ -635,7 +642,7 @@ keeps the same narrow place for it (14 points; 21 where ten or more are empty), 
 bullet has a number or not, and the number stands as near its tags as one tag stands to the next; a bullet
 with nothing empty shows nothing there. The number counts what the bullet's tags give it and it holds nothing in, those
 Logseq hides while empty too, and is the same number under the pointer, only stronger, and the same whatever Logseq draws of
-the bullet just then (its hidden properties shown, or every property with `p a`): each empty property once, by its name. A property hidden in Logseq is never counted, shown or not; while Logseq shows the hidden ones, the list names it apart under **Hidden**. A task's own Priority, Scheduled and
+the bullet just then (its hidden properties shown, or every property with `p a`): each empty property once, by its name. A property seldom filled on the bullet's tags is not counted either (since 0.51.0: filled in fewer than 1 in 10 of at least 10 of the tag's notes, the tags under it counted in; `core/tags.js` `seldom`), so the number can reach nothing; the list names those apart under **Seldom filled**. A property hidden in Logseq is never counted, shown or not; while Logseq shows the hidden ones, the list names it apart under **Hidden**. A task's own Priority, Scheduled and
 Deadline are not in it (every task would say 2 for ever): they come in the list, under their own heading **Task**, and a task
 with nothing else empty has no number. A press lists the empty
 ones under "Empty here"; the one chosen appears in its place with Logseq's own list, calendar or box open. Left empty, it
@@ -716,7 +723,7 @@ and over the band above the areas when they are further apart.
 
 ### Ontology as a page of its own (`tend/ontology.js`)
 
-Ontology opens as a page (Logseq's ··· menu, the command palette, g then o). It is the one page that is always wide: as wide as Logseq's wide mode (t w) makes a page, whether that mode is on or off, while every other page keeps the width Logseq gives it (the owner, 5 December 2026). The room left over beside the areas and a tag's properties is shared evenly: the gap between two areas, where a tag's lines run, is the gap before the properties (44 at least, 240 at most). Under its title stand three tabs, as before the rebuild, each an icon and a word, the one
+Ontology opens as a page (Logseq's ··· menu, the command palette, g then o). It is the one page that is always wide: as wide as Logseq's wide mode (t w) makes a page, whether that mode is on or off, while every other page keeps the width Logseq gives it (the owner, 5 December 2026). The room left over beside the areas and a tag's properties is shared evenly: the gap between two areas, where a tag's lines run, is the gap before the properties (44 at least, 240 at most). Under its title stand four tabs (three as before the rebuild, and To tidy since 0.51.0), each an icon and a word, the one
 in force in the ink with a line under it: **Tags**, **Properties** and **History**. Tags shows every top tag as an area with the
 tags under it as an outline, as many areas side by side as fit. The lines of the selected tag run between the edges of the
 areas, in the gaps and over the band above the areas, never over a name or a tick box. Properties shows your properties as the table they
@@ -771,9 +778,10 @@ name and count, which puts back what was kept; it goes at the next change to the
 property leaves out the groups that hold none of what is found. History does not list the groups' changes.
 
 **Tick boxes and the row of actions.** Every tag and every property has a tick box before it, in one column at the area's left
-edge whatever its depth, on show at rest (so the outline looks tickable); Space ticks the row the keys are on, Escape lets every tick
-go, and a ticked row is lit. Above the rows stands the row of actions, its presses waiting faintly until they can be pressed:
-"Tick tags, then" (with ticks, "2 tags picked"), **Merge…** (two or more), **Move up a level** (not at the top), **Move
+edge whatever its depth, hidden at rest (since 0.52.0): the pointer on that column shows the whole column, fading in, and once one is
+ticked they all stay; Space ticks the row the keys are on, Escape lets every tick go, and a ticked row is lit. Only once something is
+ticked does the row of actions open above the rows (it closes again when nothing is), its presses waiting faintly until they can be
+pressed: "2 tags picked", **Merge…** (two or more), **Move up a level** (not at the top), **Move
 under…**, **Rename** (one), **Delete** (in red) and a × that lets the ticks go. On
 Properties: "Tick properties, then", **Merge…** and **Rename**. Each is written at once and Logseq's own Undo takes it back,
 the faded arrow standing after the row it changed (at the bottom right where the row is gone). Where Logseq refuses one write
@@ -850,7 +858,12 @@ and more), measured on one line and wrapped.
 ### Ontology (`tend/ontology.js`)
 
 **Ontology in the sidebar** in the command palette, or **In the sidebar** on Ontology's page, opens a section of the right sidebar
-with the same three tabs: your tags as an outline, each under the tag it sits under; your properties as a table; History.
+with the same four tabs: your tags as an outline, each under the tag it sits under; your properties as a table; To tidy; History.
+**To tidy** (since 0.51.0, `core/tags.js` `tidy`) lists what the graph says needs tidying, each kind under a heading that says
+why: tags no note holds (the topmost of such a branch), tags one note holds, properties seldom filled on a tag that gives them
+("on Payment: filled in 2 of 140"), properties no note holds. A press on a name opens its page, where it is merged, taken off or
+deleted as anywhere; nothing is changed from the list itself. A tag's properties at the right of the page say "seldom" after
+the count of one seldom filled there, its name faint.
 It works there as on the page; Logseq's own page
 for a tag or a property says what it keeps (the tag it extends, its properties, a property's kind and what it takes).
 
@@ -1077,6 +1090,53 @@ December 2026: "are you just basing these numbers off a test made for it?").
 - **What it cannot see** (said at the report's end): a value an earlier version wrote and the owner never corrected counts
   as theirs; notes written after a bullet teach its reading here, which they could not when it was written; Certain values
   is not part of it.
+
+
+**How sure, learned** (`core/score.js`, since 0.48.0; the owner, 6 December 2026, said "ok" to it as the ground of every new way
+of filling): every rule of Auto-fill proposes what it would give (`core/extract.js` with `propose`), and none takes a property or a
+stretch of the words from the others. Proposals of one value by several rules are one. A scorer (logistic regression, about 30
+numbers: which rules proposed it, the kind of value, whether today's first rule would have taken it, how many rival values,
+how many times held before, the meaning score…) says how likely each is right. A resolver gives the likeliest first: one value
+a property (several where it holds several), one property a stretch of the words. Written unasked from the chance at which
+proposals were right 98 times in 100, offered from 70 in 100; what is read by meaning is never written unasked.
+- **Where it learns:** only in the Auto-fill test, on the owner's Mac. Each proposal is held against what the owner put there.
+  The test learns on each half of the bullets and judges the other half, so its column "Learned" never judges a bullet it
+  learned from, and a table shows how often proposals so sure were right.
+- **When it is used:** only where, in that test, it offered more right values than the rules alone without writing more wrong
+  ones (or as many right and fewer wrong). Then it is kept (`lk.autofill-learned`, on this Mac: the names of the features and a
+  number each, nothing of the graph) and Auto-fill uses it as bullets are left and in its menu. Otherwise what was kept is let
+  go, and Auto-fill reads as before. Until the test is run, nothing changes.
+- **The notes around a bullet** (`core/context.js`, read in `ground/read.js` `context`, since 0.49.0; the owner, 6 December 2026:
+  "understand the node within the context of other nodes"): what the bullet's neighbours hold under one of its empty properties
+  is proposed for it, with how each stands to it: the note it is under and those further up, the notes beside it, the other
+  notes of the person's tags on its page, the pages its words link, other notes linking those pages (the newest 12), the
+  journal day it is on (for a date) and the page it is on (for a property whose range its tags fit). For each property and
+  kind of neighbour the plugin also counts, over the person's other bullets, how often that kind of neighbour held the same
+  value (the bullet itself never counted). The scorer weighs these beside the other rules; the test's report says how often
+  each kind was right.
+- **The plainer rules too** (since 0.49.0): what the rules as up to 0.42.4 propose is weighed beside the sentence reader's, so a
+  value only they read right is not lost. The line for offering is never drawn under 50 in 100.
+- **What you do teaches it** (since 0.49.0): what Auto-fill proposed for each bullet left is kept on this Mac (its last 300
+  bullets, `lk.autofill-seen`), with every press: a suggestion taken counts as right, one left (its ×) as wrong, a value
+  written unasked and taken back (its arrow) as wrong twice over (`lk.autofill-presses`). A minute after start and after every
+  ten presses it learns again from all of it, with the test's own bullets (`lk.autofill-tested`): each value proposed then is
+  held against what the bullet holds now, so a value typed by hand that a neighbour held teaches that kind of neighbour. A
+  value the plugin wrote and nobody touched counts half. What it learns is used only where, on bullets it did not learn from,
+  it gives more right values without writing more wrong ones.
+- **What a note means** (since 0.50.0; the owner, 6 December 2026: "yes build 1 and 3"). Two readings, both on this Mac,
+  both only weighed by the scorer, neither written unasked unless the learned scorer is sure:
+  - *By meaning* (`core/embed.js`, `ground/sense.js`): a small sentence model (all-MiniLM-L6-v2, Apache-2.0, 22 MB, run by
+    onnxruntime-web, MIT, one thread) turns a note's words into 384 numbers; notes about the same thing come out close
+    whatever words they use. The five of the person's filled notes (of the bullet's tags, the newest 300) most like the
+    bullet vote for their values ("as the notes most like it"), and each neighbour's value carries how like the bullet that
+    neighbour is. Loaded half a minute after start; each note is read once a session.
+  - *By grammar* (`core/frames.js`): the sentence is read into its event (the verb, its tense, whether it is denied) and its
+    parts (who did it, to what or whom, each phrase "to", "for", "from", "into" brings in, each sum and day). VerbNet 3.4
+    (`vendor/verbnet-frames.json`, from `tools/verbnet-frames.py`; its licence and citation in `vendor/VERBNET-LICENSE.txt`)
+    says which role each part plays for that verb ("into" after deposit: where it went; "from" after borrow: where it came
+    from). From the person's own filled notes the plugin counts which part and role held which property, so a value is
+    weighed by whether its words stand where, in the person's notes, that property's values stood; a pronoun where a value
+    would stand ("paid him") is counted too.
 
 ### Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`)
 
@@ -1876,3 +1936,56 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 
 - **A page of the plugin's own, opened while it is on screen, is drawn afresh.** Untagged pages opened again showed the list as it was first drawn, without the pages made since; it now reads again, as do Recycle, Todo and the plugin's other pages (the owner, 6 December 2026).
 - Checks: the check of the untagged keys opens the page over itself and finds the pages just made.
+
+### Added in 0.48.0
+
+- **Auto-fill can learn how sure to be from your own notes.** Until now each rule of Auto-fill took a property as it came, in a fixed order, and whether it wrote a value or only offered it was set by hand for each rule. Now, when you run **Auto-fill: Test on my own notes and copy the counts**, every rule says what it would give, and the plugin learns from the bullets you filled which proposals turn out right. The report gets a third column, "Learned", judged on bullets it did not learn from, and a table of how often what it was so sure of was right.
+- It is used only where it did better than the rules alone on your notes (more right, no more written wrong). Then, as you leave a bullet, what it is sure of (right 98 times in 100 in the test) is written, what is likely (70 in 100) is offered, and the rest stays empty. If it did no better, Auto-fill keeps its rules, as before. What it keeps on your Mac is numbers only.
+- This is the ground the new ways of filling stand on (counting your old notes, reading the sentence, matching by meaning): each will add to what the scorer weighs.
+- Also in this version: no message after tagging several bullets from one list, or after choosing from Auto-fill's menu; the result already shows on the lines (the owner, 6 December 2026).
+- Checks: 7 new checks of the deciding pieces (`test/score.test.js`), among them that weights trusting the first rule give exactly what the rules give today; the real-Logseq check of the Auto-fill test now finds the Learned column and that what is kept holds numbers only.
+
+### Added in 0.49.0
+
+- **Auto-fill reads a note in the light of the notes around it.** What the note above holds, the notes beside it, other notes on the same page, the pages it links and other notes about those pages, the journal day it is on, and the page it is on: each is proposed for the note's empty properties, said by where it came from ("as the note it is under", "as the journal day"). How far to trust each kind is learned from your own notes: for every property the plugin counts how often, say, the note above held the same value.
+- **It learns from what you do.** Taking a suggestion, leaving it with ×, taking back a value it filled with the arrow, and typing a value by hand: each is remembered on this Mac and used to learn again, a minute after Logseq starts and after every ten presses. Nothing changes what Auto-fill does unless, on notes it did not learn from, it gets more right without filling in more wrong.
+- **The Auto-fill test** now also weighs what the older plain rules read (in "Pops" they read 4 values right that the sentence reader missed), never offers anything under 50 in 100, and reports how often each kind of neighbour held the value you put there ("The notes around it").
+- Checks: 7 new checks of the deciding pieces (`test/context.test.js`, `test/score.test.js`); the real-Logseq check of the Auto-fill test now finds a value proposed from the notes beside a bullet, and that learning again runs.
+
+### Added in 0.50.0
+
+- **Auto-fill understands what a note means, not only what it says.** A small sentence model now comes with the plugin and runs on your Mac (nothing goes over the network). It finds your filled notes most like the one you are writing, even in other words ("lunch with Sam" and "ate out with Sam"), and proposes what those held. It also tells how much each note around a bullet is about the same thing, so a like neighbour counts more.
+- **It reads a sentence's grammar.** Each note is read into what happened and the part each piece plays: who, to whom, from where, into what, for what, how much, when; whether it was denied ("did not pay"); and a "him" or "there" where a value would stand. A dictionary of 4,580 English verbs (VerbNet) says the parts each verb has. Which part fills which of your properties is learned from your own notes.
+- Both are weighed by the scorer that learns from your notes and presses, so they change nothing until, in **Auto-fill: Test on my own notes and copy the counts**, they do better than before. Run the test again on each graph: its learned column now uses them.
+- The zip grows from 1.3 MB to 20 MB (the model is 22 MB and its runner 11 MB before packing). Their licences come with them in `vendor/`.
+- Checks: 6 new checks of the deciding pieces (`test/meaning.test.js`: the model's word pieces, the sentence parts and their roles, learning which part holds which property, the vote of the notes most alike); the real-Logseq check of the Auto-fill test now finds the model loaded, the notes most alike proposing the right person, and every proposal read in the sentence.
+
+### Changed in 0.50.1
+
+- **The Auto-fill test says what each way of reading adds.** It learns again with the meaning model left out, then the grammar, then the notes around a bullet, each on the same ten halvings of your bullets, and shows a table "What each way of reading adds": the right and wrong values for each, and in how many halvings reading with everything did better or worse. Ten halvings, not one, so a difference of a value or two by chance shows as such. This tells whether the meaning model earns its 20 MB (the owner, 6 December 2026: "ok go").
+- Checks: 2 new checks of the deciding pieces (`test/meaning.test.js`); the real-Logseq check of the Auto-fill test now finds the table.
+
+### Changed in 0.52.1
+
+- **Finished tasks fade everywhere, Relations included** (the owner, 6 December 2026: "make sure finished tasks fade is everywhere include in relations"). The plugin's own lists and tables (Relations under a page, Todo, a tag's list) now fade a Done task and strike through a Canceled one, as your pages and Logseq's tables do. The page a task sits on, said under it, is not struck through.
+- Checks: the real-Logseq check of the subtle changes also opens the page the tasks mention and finds them faint in its Relations.
+
+### Added in 0.52.0
+
+The four small changes you asked for (the owner, 6 December 2026):
+
+- **A dot when the keys are free.** A small dot at the top left, beside the menu, while no bullet is being written: two-key shortcuts (g o, u p, t p) work then. Click into a bullet and it fades. It can be switched off under Calm look.
+- **Finished tasks fade.** A Done task is faint, a Canceled one faint and struck through, in your pages and in Logseq's tables; the pointer on one brings it back. Under Calm look, **Statuses that count as done** takes names of your own statuses (with commas) to be treated as Done: faint, and gone from Todo.
+- **Ontology's tick boxes come when wanted.** No tick boxes and no row of actions at rest. The pointer on the column where the boxes are shows the whole column, fading in; the row of actions slides in only once something is ticked, and goes when nothing is. Only Ontology changes: tick boxes elsewhere stay as they were.
+- **Long notices are a narrow card at the bottom right**, words from the left, and stay longer: about a third of a second a word, 4 to 15 seconds. A short one stays the capsule at the bottom. A failure stays until you close it.
+- Checks: a new real-Logseq check finds the dot come and go, a Done task faint and a Canceled one struck through, a status named in the setting counted as done, Ontology's boxes hidden until the pointer is on their column and the row of actions only once one is ticked, and a long notice as a card at the bottom right.
+
+### Added in 0.51.0
+
+The four things from the last look that you agreed to ("ok agree"):
+
+- **The count of empty properties leaves out what you seldom fill.** A property filled in fewer than 1 in 10 of a tag's notes (once the tag has 10 at least) no longer counts as empty on its bullets, so the number can reach nothing. Pressing the number still lists them, apart, under **Seldom filled**.
+- **A tag's properties say which are seldom filled.** On the Ontology page, the properties at the right of a selected tag say "2 of 140, seldom", the name faint, with a line saying the count leaves them out.
+- **To tidy, a new tab on the Ontology page.** Tags no note holds, tags one note holds, properties seldom filled on a tag (with the count), and properties no note holds, each with a line saying what to do about it. A press on a name opens its page; nothing is changed from the list.
+- **The Auto-fill test judges the tag it would suggest.** Each tested bullet is read again as if it had no tag, with what its own words taught left out, and the report gets a section "The tag it would suggest": its own tag, a tag above or under it, another tag, or none.
+- Checks: 4 new checks of the deciding pieces (`test/tidy.test.js`); a new real-Logseq check makes eleven notes of a tag with one property filled once and one never, and finds the count leave them out, the list name them under Seldom filled, the tag's properties say "seldom" and To tidy list both; the check of the Auto-fill test finds the new section.

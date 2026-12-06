@@ -20,6 +20,7 @@
                                     empty may be one never got to), unless the person put that very value under another
                                     property: then it is wrong, elsewhere: true.
      Tally()                add(judged), and counts(): what was counted
+     labelOf(bullet, v)     1, 0 or null: whether one proposal is a value the person put there (core/score.js learns from it)
      differ(a, b)           the properties two readings of one bullet judge differently: { onlyA, onlyB } (right in one, not the other)
      report(data)           the report, as words to paste */
 (function (root) {
@@ -76,6 +77,16 @@ function Tally() {
     counts: () => ({ all: { ...all }, byKind: Object.fromEntries(KINDS.map(kind => [kind, { ...byKind[kind] }])), byHow: Object.fromEntries(Object.entries(byHow).map(([how, by]) => [how, { ...by }])), elsewhere }),
   };
 }
+/* What one proposal would have been, held against what the person put there, for core/score.js to learn from: 1 where it is a
+   value they put under that property, 0 where they put other values there or put this one under another property, null where
+   it cannot be told (a property left empty, or one the plugin wrote itself). */
+function labelOf(b, v) {
+  const truth = b.truth || new Map(), skip = b.skip || new Set();
+  if (skip.has(v.ident) || !kindOf((b.props || []).find(p => p.ident === v.ident) || {}, b.choices)) return null;
+  const mine = truth.get(v.ident);
+  if (mine && mine.length) return mine.some(m => same(m.value, v.value)) ? 1 : 0;
+  return [...truth].some(([ident, values]) => ident !== v.ident && !skip.has(ident) && values.some(m => same(m.value, v.value))) ? 0 : null;
+}
 function differ(a, b) {
   const right = list => new Set(list.filter(one => one.outcome === 'right').map(one => one.ident)), A = right(a), B = right(b);
   return { onlyA: [...A].filter(ident => !B.has(ident)).length, onlyB: [...B].filter(ident => !A.has(ident)).length };
@@ -83,11 +94,13 @@ function differ(a, b) {
 
 // The rules by a name a person can read; one not listed is shown by its own short name (never anything of the graph).
 const HOW = { name: 'a page named or linked', money: 'a sum with its currency', number: 'a number without a currency', date: 'a day in the words', label: 'the property’s name and a colon', cue: 'a yes or no said',
-  choice: 'a set choice named', id: 'an identifier', email: 'a mail address', habit: 'where earlier notes held that page', meaning: 'by meaning', last: 'what the last such note held' };
+  choice: 'a set choice named', id: 'an identifier', email: 'a mail address', habit: 'where earlier notes held that page', meaning: 'by meaning', last: 'what the last such note held',
+  'near-parent': 'the note it is under', 'near-ancestor': 'a note further up', 'near-sibling': 'a note beside it', 'near-page': 'another note on the same page', 'near-linked': 'a page its words link',
+  'near-co-linked': 'another note linking the same page', 'near-journal': 'the journal day it is on', 'near-on page': 'the page it is on', alike: 'the notes most alike in meaning' };
 const pct = (n, of) => of ? `${Math.round(100 * n / of)}%` : 'none';
 const table = (heads, rows) => [`| ${heads.join(' | ')} |`, `|${heads.map((h, i) => i ? ' ---: ' : ' --- ').join('|')}|`, ...rows.map(row => `| ${row.join(' | ')} |`)].join('\n');
 function report(data) {
-  const { version = '', when = '', found = 0, checked = 0, unread = 0, values = 0, skipped = 0, other = 0, grammar = true, seconds = 0, modes = [], only = null } = data || {};
+  const { version = '', when = '', found = 0, checked = 0, unread = 0, values = 0, skipped = 0, other = 0, grammar = true, seconds = 0, modes = [], only = null, learned = null, tagged = null } = data || {};
   const out = [];
   out.push('# Auto-fill, tested on my own notes', '');
   out.push(`Logseq Plugin ${version}, ${when}. Counts only: no words, no values and no names from the graph are in this report.`, '');
@@ -123,10 +136,45 @@ function report(data) {
     if (hows.length) out.push(`## ${mode.title}, by what it was read from`, '', table(['Read from', 'Written right', 'Written wrong', 'Suggested right', 'Suggested wrong', 'Where I left it empty'],
       hows.map(how => { const c = mode.counts.byHow[how]; return [HOW[how] || `(${how.replace(/[^a-z-]/g, '').slice(0, 20)})`, c.writtenRight, c.writtenWrong, c.suggestedRight, c.suggestedWrong, c.extraWritten + c.extraSuggested].map(String); })), '');
   }
+  if (learned) {
+    out.push('## How sure, learned from my notes', '');
+    out.push(`Every rule proposed what it would give, and a scorer learned from these bullets how likely each proposal is right. The column "${learned.title}" above was judged on each half of the bullets by what the other half taught, so it never judges a bullet it learned from. Proposals it learned from: ${learned.rows}.`, '');
+    out.push(table(['How sure it was', 'Proposals', 'Right', 'Share right'], learned.bands.map(b => [`${Math.round(b.from * 100)} to ${Math.round(b.to * 100)} in 100`, String(b.n), String(b.right), pct(b.right, b.n)])), '');
+    out.push(`- Written unasked from: ${learned.write == null ? 'too few proposals were sure enough to tell, so where today\'s rules write' : `${Math.round(learned.write * 100)} in 100 (what was that sure was right 98 times in 100)`}`);
+    out.push(`- Offered from: ${Math.round(learned.offer * 100)} in 100`);
+    if (learned.near) {
+      const NEAR = { parent: 'the note it is under', ancestor: 'a note further up', sibling: 'a note beside it', page: 'another note on the same page', linked: 'a page its words link', 'co-linked': 'another note linking the same page', journal: 'the journal day it is on', 'on page': 'the page it is on' };
+      out.push('', '### The notes around it', '', 'What the notes around a bullet held under one of its properties, proposed for it, and how often that was the value I put there.', '');
+      out.push(table(['Held by', 'Proposals', 'Right', 'Share right'], Object.entries(learned.near).map(([r, c]) => [NEAR[r] || r, String(c.n), String(c.right), pct(c.right, c.n)])), '');
+    }
+    if (learned.parts) out.push(...partsReport(learned.parts));
+    out.push(`- Auto-fill ${learned.used ? 'now uses what it learned: it offered more right values than today\'s rules without writing more wrong ones' : 'keeps today\'s rules: what it learned did not do better on these bullets'}.`, '');
+  }
+  /* The tag it would suggest (the owner agreed, 6 December 2026, "ok agree"): each tested bullet read as if it had no tag, its
+     own words left out of what earlier notes teach; tagged { read, right, near, wrong, none }. */
+  if (tagged?.read) {
+    out.push('## The tag it would suggest', '', 'Each bullet above was read again as if it had no tag (what its own words taught left out), and the tag Auto-fill would suggest after its words was held against the tag I gave it. A tag is only ever suggested, never put on by itself.', '');
+    out.push(table(['', 'Bullets', 'Share'], [['Its own tag', tagged.right], ['A tag above or under its own', tagged.near], ['Another tag', tagged.wrong], ['No tag suggested', tagged.none]].map(([word, n]) => [word, String(n), pct(n, tagged.read)])), '');
+    out.push(`- Of the tags suggested, its own: ${pct(tagged.right, tagged.right + tagged.near + tagged.wrong)}`, '');
+  }
   out.push('What this test cannot see: a value an earlier version of the plugin wrote and I never corrected counts as mine; notes written after a bullet teach its reading here, which they could not when it was written; and “Certain values”, which writes linked pages by itself, is not part of it.');
   return out.join('\n');
 }
-const api = { KINDS, kindOf, judge, Tally, differ, report };
+/* What each way of reading adds: { halvings, all: [{ right, writtenWrong, suggestedWrong }] one a halving, without: part -> the
+   same with that part left out }. Averages, and in how many halvings all of it did better or worse than without the part
+   (better: more right and no more written wrong, or as many right and fewer wrong). */
+const PART_TITLES = { meaning: 'the meaning model', grammar: 'the grammar', near: 'the notes around it' };
+function partsReport(parts) {
+  const mean = (list, key) => (list.reduce((n, one) => n + one[key], 0) / (list.length || 1)).toFixed(1);
+  const beats = (a, b) => a.right > b.right && a.writtenWrong <= b.writtenWrong || a.right === b.right && (a.writtenWrong < b.writtenWrong || a.writtenWrong === b.writtenWrong && a.suggestedWrong < b.suggestedWrong);
+  const row = (title, list, against) => [title, mean(list, 'right'), mean(list, 'writtenWrong'), mean(list, 'suggestedWrong'),
+    against ? String(against.filter((a, i) => beats(a, list[i])).length) : '', against ? String(against.filter((a, i) => beats(list[i], a)).length) : ''];
+  return ['', '### What each way of reading adds', '',
+    `The scorer learned again with one way of reading left out, on ${parts.halvings} different halvings of the bullets (the same for each row), each half judged by what the other half taught. The numbers are averages for one halving; the last two columns count the halvings where reading with everything did better, or worse, than without it.`, '',
+    table(['Read with', 'Right, written or suggested', 'Written wrong', 'Suggested wrong', 'Better with it', 'Worse with it'],
+      [row('everything', parts.all), ...Object.entries(parts.without).map(([part, list]) => row(`everything but ${PART_TITLES[part] || part}`, list, parts.all))]), ''];
+}
+const api = { KINDS, kindOf, judge, labelOf, Tally, differ, report };
 if (node) module.exports = api;
 else (root.PluginDoor ||= {}).fillTest = api;
 })(typeof window !== 'undefined' ? window : globalThis);

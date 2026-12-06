@@ -18,6 +18,17 @@
                        [ident]), the one with the most nodes first; of: the nodes of those tags (and of the tags below them), summed
                        over the tags; filled: how many of them hold something under it (held: ident -> [node id]). A property
                        no tag gives: on [], of 0, filled the nodes that hold it.
+   usage(tags, pairs, held)  (tag id, ident) -> { n, of }: of the nodes of a tag and of the tags below it, how many (of), and
+                       how many hold something under the property (n); worked out when first asked, then kept
+   seldom({ n, of })   whether a property is seldom filled on a tag: in fewer than 1 in 10 of at least 10 of its nodes (the
+                       owner agreed, 6 December 2026, "ok agree": the count of empty properties leaves those out, and the
+                       Ontology page says which they are)
+   tidy({ tags, pairs, byTag, props, held })   what the Ontology page's To tidy lists (the owner agreed, 6 December 2026, "ok
+                       agree"): [{ kind, items: [{ what: 'tag' | 'prop', id, title, uuid, on?: tag, n, of }] }], each kind
+                       only where it has items: 'empty' tags no note holds, nor one of the tags under them (only the topmost
+                       of such a branch); 'once' tags one note holds; 'seldom' a property seldom filled on a tag that gives it
+                       (n of of); 'never' a property no node holds a value under. props: ident -> { ident, title, uuid,
+                       hidden }
    step(id, tags, out) one step in or out for a tag, as Tab and Shift-Tab do in any outline, worked out from the tags and never
                        from what is drawn: in, under the tag just above it at its own level; out, under the tag its own
                        sits under. Answers the id of the tag it goes under, 0 for the top, null where there is nowhere to go
@@ -85,6 +96,38 @@ function filled(tags, pairs, byTag, held) {
     for (const tag of on) { const all = nodes(tag); of += all.size; for (const node of all) if (holding.has(node)) n++; }
     out.set(ident, { on, filled: n, of });
   }
+  return out;
+}
+function usage(tags, pairs, held) {
+  const own = ownNodes(tags, pairs), nodes = new Map(), holding = new Map(), kept = new Map();
+  return (tag, ident) => {
+    const key = tag + ' ' + ident;
+    if (kept.has(key)) return kept.get(key);
+    if (!nodes.has(tag)) nodes.set(tag, nodesUnder(tag, tags, own));
+    if (!holding.has(ident)) holding.set(ident, new Set(held.get(ident) || []));
+    const all = nodes.get(tag), has = holding.get(ident);
+    let n = 0;
+    for (const node of all) if (has.has(node)) n++;
+    const out = { n, of: all.size };
+    kept.set(key, out);
+    return out;
+  };
+}
+const SELDOM_LEAST = 10, SELDOM_SHARE = .1;
+const seldom = one => !!one && one.of >= SELDOM_LEAST && one.n / one.of < SELDOM_SHARE, seldom_ = seldom;
+function tidy({ tags, pairs, byTag, props, held }) {
+  const own = ownNodes(tags, pairs), total = id => nodesUnder(id, tags, own).size, rate = usage(tags, pairs, held), byName = (a, b) => a.title.localeCompare(b.title);
+  const out = [], add = (kind, items) => { if (items.length) out.push({ kind, items: items.sort(byName) }); };
+  const all = [...tags.values()], size = new Map(all.map(tag => [tag.id, total(tag.id)]));
+  add('empty', all.filter(tag => !size.get(tag.id) && !(tag.parents || []).some(up => tags.has(up) && !size.get(up))).map(tag => ({ what: 'tag', id: tag.id, title: tag.title, uuid: tag.uuid })));
+  add('once', all.filter(tag => size.get(tag.id) === 1).map(tag => ({ what: 'tag', id: tag.id, title: tag.title, uuid: tag.uuid })));
+  const seldom = [], never = [...props.values()].filter(prop => !prop.hidden && !new Set(held.get(prop.ident) || []).size), none = new Set(never.map(prop => prop.ident));
+  for (const [tag, idents] of byTag) if (tags.has(tag)) for (const ident of idents) {
+    const prop = props.get(ident), r = rate(tag, ident);
+    if (prop && !prop.hidden && !none.has(ident) && seldom_(r)) seldom.push({ what: 'prop', title: prop.title, uuid: prop.uuid, ident, on: tags.get(tag), n: r.n, of: r.of });
+  }
+  add('seldom', seldom);
+  add('never', never.map(prop => ({ what: 'prop', title: prop.title, uuid: prop.uuid, ident: prop.ident })));
   return out;
 }
 function folds(list, shut) {
@@ -169,7 +212,7 @@ function suggester(tags, named) {   // read once for many names: word -> { all: 
   };
 }
 const suggest = (title, tags, named) => suggester(tags, named)(title);
-const api = { path, parent: parentOf, above, tree, under, folds, found, counts, filled, step, going, holds, suggest, suggester };
+const api = { path, parent: parentOf, above, tree, under, folds, found, counts, filled, usage, seldom, tidy, step, going, holds, suggest, suggester };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).tags = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -232,7 +232,7 @@ Sources for E0: [model2vec](https://github.com/MinishLab/model2vec), [its JavaSc
 
 ## Open with the owner
 
-Four findings from the last look, not yet answered (they asked for them in plain English, then asked for this note):
+Four findings from the last look; the owner agreed to all four ("ok agree", an artifact comment, 6 December 2026), built in 0.51.0:
 
 1. The count of empty properties on a bullet includes ones the owner almost never fills, so it never reaches zero.
 2. The plugin does not say which of a tag's properties are hardly ever used.
@@ -244,8 +244,17 @@ merging "Auto-fill" with "Certain values", and showing money with two decimals. 
 
 ## State of the code
 
-- Latest release: **0.47.4**.
-- One change is on `main` but **not released**: two messages no longer appear (after tagging several bullets from one
-  list, and after choosing from Auto-fill's menu), because the result already shows on the lines. All 69 real-Logseq checks
-  passed with it. It has no README notes yet: add them with the next version bump.
+- **0.52.1**: the fade reaches the plugin's own rows too (`touch.finished` marks `.lk-row[data-uuid]` and `.lk-trow[data-uuid]`; the owner: "everywhere include in relations"). A canceled row's `.lk-sits` floats so the strike-through stops at the words.
+- **0.52.0** (6 December 2026, the owner's four subtle changes, pictured in a canvas first; their comments there: only Ontology's tick boxes change, a long notice is narrower than a capsule and at the right corner): the dot while the keys are free (`ground/touch.js` `ready`, CALM.ready: `#head > .r::before`, `data-lk-ready` on html); finished tasks faint (`ground/read.js` `finished`, `touch.finished`, CALM.finished on `.ls-block[data-lk-done]`, the setting `finishedNames`); Ontology's tick boxes on the pointer over their column and the row of actions only once ticked (`tend/ontology.js` `onTickMove`, `data-ticks`, `data-on`, `data-ticking`); long notices (`touch.notices`: `data-lk-long`, timed by words, a failure untimed). Ideas 5–8 in the canvas wait for the owner's numbers. A status named there also leaves Todo (`read.tasks(done)`).
+- **0.51.0**: the four findings. Seldom filled (`core/tags.js` `usage`, `seldom`: under 1 in 10 of at least 10 of a tag's notes) is left out of a bullet's count (`ground/read.js` `emptiesOf` seldom, `node/empty.js`), said on a tag's properties and listed in Ontology's new To tidy tab (`core/tags.js` `tidy`); the Auto-fill test reads each bullet as if untagged (`write/formalise.js` `guess` with `untagged`, `core/extract.js` `kind` with `leave`) and reports the tag it would suggest. Next: the owner's counts (the table of what each reading adds, and the tags).
+- **0.50.1**: the Auto-fill test measures each reading by leaving it out (`core/score.js` `without`, `halvings`; `beside/filltest.js` `partsOf`; `core/filltest.js` `partsReport`). The owner's counts from 0.50.0, Learned column: Pops 96 of 151 right (0.49.0: 90), Main 38 of 122 (0.49.0: 41 of 119), nothing written wrong in either. Next: the owner's table, then the four findings (they said "ok go" to measuring first, then the findings).
+- **0.50.0** (6 December 2026, "yes build 1 and 3"): a note is read by meaning and by grammar. Meaning: all-MiniLM-L6-v2 run by onnxruntime-web on one thread (`core/embed.js` cuts the words and pools, `ground/sense.js` loads and runs it, `vendor/minilm.onnx`); the owner's filled notes most alike vote (`core/context.js` `alike`, the pool from `ground/read.js` `notesOf`) and each neighbour carries its likeness (`like`). Grammar: `core/frames.js` reads the verb and its parts with compromise, VerbNet 3.4 gives each part's roles (`vendor/verbnet-frames.json`, built by `tools/verbnet-frames.py` from a clone of cu-clear/verbnet), and the owner's notes teach which part and role hold which property (`learn`, `weigh`: six features). Both only feed the scorer (`core/score.js`, model v 3: a model learned before is let go). In the test graph one bullet takes about 0.3 s. Not yet used: which verbs tell which tag (`learn` counts it as `told`). Next: the owner's counts from the test on Pops and Main, then the four findings.
+- **0.49.0** (6 December 2026, "yes build both"): the notes around a bullet propose values (`core/context.js`, `ground/read.js` `context`), the plain rules' proposals are weighed too, and what the owner does (takes, leaves, takes back, types) is learned from (`write/formalise.js` `relearn`). The owner's counts from 0.48.0: Pops 80 bullets, 151 values, 61 of them the journal day; Main 62 bullets, 119 values, 73 not in the words. Next: the four findings the owner agreed to (empty-count without rarely used boxes, hardly used boxes shown, a tidy-up list, tags judged in the test).
+- **0.48.0**: the ground under every idea above (the owner said "ok" on 6 December 2026). Rules propose
+  (`core/extract.js`, `propose`), a scorer learned in the Auto-fill test weighs them, a resolver chooses (`core/score.js`); used
+  only where it beat the rules alone on the owner's notes. Each new idea now adds a candidate maker or a feature to
+  `core/score.js` (`NAMES`, `features`) and is measured by the test's Learned column. Still to add: tags in the test and in
+  the scorer (step 4), and the owner's counts from a run of the test.
+- The owner wants plain words and pictures: the ideas are drawn at https://claude.ai/artifact/XaPcn9hxvhL4EU3sTowPqL, built
+  up from the basics (step 0 measure, 1 counting, 2 reading the sentence, 3 meaning, 4 all together), numbered 1 to 16.
 - Releasing and numbering are described in `CLAUDE.md`.

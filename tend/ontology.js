@@ -4,8 +4,8 @@
    tag nor property page"): a press on a name goes to its page (on the page a tag's name selects it instead, since 0.27.0, and shows its properties at the right), Shift in the sidebar, Enter too, where a property's kind and
    what it takes are set with Logseq's own controls; a press beside the name, or the arrow keys, selects the row, which shows
    a tag's lines.
-   Three tabs, as before the rebuild (the owner, 26 November 2026, "As before" and then "yes" to the old row of actions, tick
-   boxes and tabs): Tags, Properties and History. Every row has a tick box; the row of actions under the tabs says what can be
+   Four tabs: three as before the rebuild (the owner, 26 November 2026, "As before" and then "yes" to the old row of actions, tick
+   boxes and tabs): Tags, Properties and History; and To tidy (since 0.51.0, below). Every row has a tick box; the row of actions under the tabs says what can be
    done with the ticked rows and waits faintly until it can be: for tags Merge…, Move up a level, Move under…, Rename and
    Delete, for properties Merge… and Rename. Each is written at once, through ground/write.js, and Logseq's own Undo takes it
    back (the faded arrow), counted in the steps the writes answer; where Logseq refuses one write of several, what was written
@@ -30,7 +30,7 @@
 const G = window.PluginDoor;
 const TREE = 'M3 12h2c3 0 3 -6 6 -6h1M3 12h2c3 0 3 6 6 6h1M12 6c2 0 2 -3 4 -3h4M12 6c2 0 2 3 4 3h4M12 18c2 0 2 -3 4 -3h4M12 18c2 0 2 3 4 3h4';   // one into two into four, on its side
 const HISTORY = 'lk.ontology.history', DAYS30 = 30 * 864e5, GROUPS = 'lk.ontology.groups';
-const TABS = [['tags', 'Tags', 'tag'], ['props', 'Properties', 'list'], ['history', 'History', 'history']];
+const TABS = [['tags', 'Tags', 'tag'], ['props', 'Properties', 'list'], ['tidy', 'To tidy', 'checklist'], ['history', 'History', 'history']];
 const tabOf = { page: 'tags', side: 'tags' };   // the tab each place was left on, while Logseq runs
 const sortOf = { page: { key: 'filled', dir: 1 }, side: { key: 'filled', dir: 1 } };   // how each place's table of properties was last sorted
 // What a property holds, in words, as the table of 0.5.17 said it.
@@ -149,6 +149,8 @@ G.part({
 .lk-op-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .lk-op-holds { flex: none; max-width: 40%; font-size: var(--lk-small); color: var(--lk-off); text-align: right; }
 .lk-op-fill { flex: none; min-width: 44px; font-size: var(--lk-small); color: var(--lk-off); text-align: right; font-variant-numeric: tabular-nums; }
+.lk-op-seldom .lk-op-name { color: var(--lk-off); }   /* seldom filled on this tag (core/tags.js seldom): its name as faint as what it holds */
+.lk-op-note { margin-top: 10px; font-size: var(--lk-small); color: var(--lk-off); }
 .lk-op-line { display: flex; align-items: center; }
 .lk-op-line > .lk-op-row { flex: 1 1 auto; min-width: 0; width: auto; }
 .lk-op-off { flex: none; width: 20px; height: 22px; margin-left: 2px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-off); font-size: 15px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity var(--lk-fade); }
@@ -172,18 +174,36 @@ G.part({
 .lk-onto-tabs > .lk-tab { display: inline-flex; align-items: center; gap: 6px; padding: 3px 0 7px; line-height: 1.35; }
 .lk-onto-tabs > .lk-tab svg, .lk-onto-acts .lk-btn svg { width: var(--lk-mark-box); height: var(--lk-mark-box); flex: none; }   /* a mark before a word: the library's box for one */
 .lk-map > .lk-onto-tabs { order: 0; flex: 0 0 100%; }
-.lk-ontology[data-tab="history"] > .lk-add { display: none; }   /* the one line to type in: New tag on Tags, Find a property on Properties */
+.lk-ontology:is([data-tab="history"], [data-tab="tidy"]) > .lk-add { display: none; }   /* the one line to type in: New tag on Tags, Find a property on Properties */
 .lk-ontology .lk-trow > .lk-ask-gone { grid-column: 1 / -1; box-sizing: border-box; max-width: min(420px, 100cqi); position: sticky; left: 0; }
 .lk-ontology .lk-table { container-type: inline-size; }   /* what the question measures itself by: the room the table's box shows, past its tick boxes */   /* the question before a delete, under the whole of a table's row, and never wider than the room the table's box shows, nor carried out of it when the table scrolls sideways (F242 of the rundown) */
-.lk-ontology[data-tab="history"] > :is(.lk-values, .lk-side, .lk-rel, .lk-onto-acts, .lk-ask) { display: none; }
+.lk-ontology:is([data-tab="history"], [data-tab="tidy"]) > :is(.lk-values, .lk-side, .lk-rel, .lk-onto-acts, .lk-ask) { display: none; }
 .lk-ontology:not([data-tab="history"]) > .lk-history { display: none; }
+.lk-ontology:not([data-tab="tidy"]) > .lk-tidy { display: none; }
+/* To tidy: what the tags and properties say needs tidying, each kind under its own heading with why, each line a name to open. */
+.lk-tidy { display: flex; flex-direction: column; gap: 18px; max-width: 860px; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
+.lk-map > .lk-tidy { order: 7; flex: 0 0 100%; }
+.lk-tidy-head { font-weight: 600; }
+.lk-tidy-head > span { margin-left: 6px; color: var(--lk-quiet); font-weight: 400; font-variant-numeric: tabular-nums; }
+.lk-tidy-why { margin-bottom: 4px; color: var(--lk-quiet); font-size: var(--lk-small); }
+.lk-tidy-line { display: flex; gap: 10px; align-items: baseline; width: 100%; padding: 2px 6px; margin-left: -6px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-text); font: inherit; text-align: left; cursor: pointer; }
+.lk-tidy-line:hover, .lk-tidy-line:focus-visible { background: var(--lk-wash); outline: none; }
+.lk-tidy-on { color: var(--lk-quiet); font-size: var(--lk-small); }
+.lk-tidy .lk-tag { font-family: var(--lk-tag-face); --lk-kind: var(--lk-kind-tag); }
+.lk-tidy .lk-prop { --lk-kind: var(--lk-kind-property); }
+.lk-tidy :is(.lk-tag, .lk-prop)::before { content: ""; display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; background: var(--lk-quiet); -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; }
 /* The row of actions: what the ticked rows can take, each press waiting faintly until it can be pressed (disabled). */
-.lk-onto-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 2px 0 10px; font-size: var(--lk-line-size); }
+.lk-onto-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; max-height: 120px; margin: 2px 0 10px; font-size: var(--lk-line-size); transition: opacity var(--lk-fade-show), max-height var(--lk-fade-show), margin var(--lk-fade-show), visibility 0s; }
+.lk-onto-acts:not([data-on]) { max-height: 0; margin-top: 0; margin-bottom: 0; overflow: hidden; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--lk-fade-show), max-height var(--lk-fade-show), margin var(--lk-fade-show), visibility 0s .28s; }   /* no row of actions until something is ticked: it opens and fades in, and closes the same way */
 .lk-map > .lk-onto-acts { order: 4; flex: 0 0 100%; margin-left: -8px; }
 .lk-onto-acts > .lk-said { margin: 0 8px; white-space: nowrap; font-weight: 400; }   /* no heavier than the tags it is about */
 .lk-onto-acts > .lk-btn { gap: 8px; }
-/* A tick box on every row, in one column at the area's left edge whatever the row's depth, on show at rest (the owner, 17 November
-   2026, found nothing on the map looked tickable when the boxes were hidden); drawn as the library's tick box (lk-tick). */
+/* A tick box on every row, in one column at the area's left edge whatever the row's depth; drawn as the library's tick box
+   (lk-tick). Hidden at rest: the pointer over that column shows the whole column, fading in (the owner, 6 December 2026: "Have
+   checkboxes appear on hover but make sure it is only right above them. do whole column"), and once one is ticked every box
+   stays. The keys show it too: Space ticks the row the keys are on. */
+.lk-ontology .lk-rel :is(.lk-rows > .lk-row, .lk-trow) > input.lk-tick { opacity: 0; transition: opacity var(--lk-fade-show); }
+.lk-ontology .lk-rel :is([data-ticks], .lk-table[data-ticks]) :is(.lk-rows > .lk-row, .lk-trow) > input.lk-tick, .lk-ontology[data-ticking] .lk-rel :is(.lk-rows > .lk-row, .lk-trow) > input.lk-tick, .lk-ontology .lk-rel input.lk-tick:is(:focus-visible, :checked) { opacity: 1; }
 .lk-ontology .lk-rows > .lk-row { position: relative; }
 .lk-ontology .lk-rows > .lk-row > input.lk-tick[type=checkbox] { position: absolute; grid-area: auto; left: -20px; top: ${G.outline.PAD + G.outline.LEAD / 2}px; margin: 0; transform: translateY(-50%); }   /* grid-area auto: placed against the row's own edge, not its indented column; its middle on the middle of the row's first line, whatever the tick box's size */
 .lk-ontology .lk-rel { padding-left: 20px; }
@@ -302,7 +322,7 @@ G.part({
       holder.classList.add('lk-ontology'); holder.classList.toggle('lk-map', wide);
       const place = wide ? 'page' : 'side';
       holder.dataset.tab = tabOf[place];
-      holder.innerHTML = `<div class="lk-onto-tabs" role="tablist"></div><div class="lk-onto-acts"></div><div class="lk-rel"></div><aside class="lk-onto-props" aria-label="The tag’s properties"></aside><div class="lk-history"></div>`;
+      holder.innerHTML = `<div class="lk-onto-tabs" role="tablist"></div><div class="lk-onto-acts"></div><div class="lk-rel"></div><aside class="lk-onto-props" aria-label="The tag’s properties"></aside><div class="lk-tidy"></div><div class="lk-history"></div>`;
       const tabsEl = holder.firstElementChild, acts = tabsEl.nextElementSibling, history_ = holder.lastElementChild;
       /* A new tag is made at the top. A name that exists is shown instead of made twice: nothing was written, so the line that
          adds is answered no steps and sets no Undo arrow (an arrow there would take back the last change made anywhere). */
@@ -459,14 +479,18 @@ G.part({
         if (want !== lit) return;
         // How filled each is on this tag: of the nodes that have the tag or one under it, how many hold something under it.
         const below = G.tags.under(id, tagIndex), nodes = new Set(pairs.filter(([one]) => below.has(one)).map(([, node]) => node));
-        const fill = prop => { const has = new Set(holding.get(prop.ident) || []); let n = 0; for (const node of nodes) if (has.has(node)) n++; return nodes.size ? `${n} of ${nodes.size}` : ''; };
-        const seen = new Set(), line = own => prop => `<div class="lk-op-line"><button type="button" class="lk-op-row" data-to="${G.esc(prop.uuid)}"><span class="lk-op-name">${G.esc(prop.title)}</span><span class="lk-op-holds">${G.esc(holdsWords({ type: prop.type, range: prop.range.filter(one => tagIndex.has(one)), choice: (choices.get(prop.ident) || []).length > 0 }))}</span><span class="lk-op-fill" title="How many of the tag’s nodes hold it">${fill(prop)}</span></button>${own ? `<button type="button" class="lk-op-off" data-off="${G.esc(prop.uuid)}" data-title="${G.esc(prop.title)}" aria-label="Take ${G.esc(prop.title)} off ${G.esc(tag.title)}" title="Take off ${G.esc(tag.title)}">×</button>` : ''}</div>`;
+        /* A property seldom filled on the tag (fewer than 1 in 10 of at least 10 of its nodes: core/tags.js seldom) says so, its
+           name faint; the count of empty properties on a bullet leaves it out (the owner agreed, 6 December 2026, "ok agree"). */
+        const rate = prop => { const has = new Set(holding.get(prop.ident) || []); let n = 0; for (const node of nodes) if (has.has(node)) n++; return { n, of: nodes.size }; };
+        const fill = prop => { const r = rate(prop); return r.of ? `${r.n} of ${r.of}${G.tags.seldom(r) ? ', seldom' : ''}` : ''; };
+        let rare = 0;
+        const seen = new Set(), line = own => prop => `<div class="lk-op-line${G.tags.seldom(rate(prop)) && ++rare ? ' lk-op-seldom' : ''}"><button type="button" class="lk-op-row" data-to="${G.esc(prop.uuid)}"><span class="lk-op-name">${G.esc(prop.title)}</span><span class="lk-op-holds">${G.esc(holdsWords({ type: prop.type, range: prop.range.filter(one => tagIndex.has(one)), choice: (choices.get(prop.ident) || []).length > 0 }))}</span><span class="lk-op-fill" title="How many of the tag’s nodes hold it">${fill(prop)}</span></button>${own ? `<button type="button" class="lk-op-off" data-off="${G.esc(prop.uuid)}" data-title="${G.esc(prop.title)}" aria-label="Take ${G.esc(prop.title)} off ${G.esc(tag.title)}" title="Take off ${G.esc(tag.title)}">×</button>` : ''}</div>`;
         const parts = G.tags.path(id, tagIndex).map((one, i) => {
           const list = (byTag.get(one.id) || []).map(ident => props.get(ident)).filter(prop => prop && !prop.hidden && !seen.has(prop.ident) && seen.add(prop.ident));
           return i ? (list.length ? `<div class="lk-op-group">From ${G.esc(one.title)}</div>${list.map(line(false)).join('')}` : '')
             : `<div class="lk-op-group">Properties</div>${list.length ? list.map(line(true)).join('') : '<div class="lk-op-none">None of its own</div>'}<button type="button" class="lk-op-add">${G.touch.icon('plus', 14)}<span>Add property…</span></button>`;
         });
-        propsEl.innerHTML = `<div class="lk-op-head"><button type="button" class="lk-op-title lk-op-row" data-to="${G.esc(tag.uuid)}" title="Open the tag’s page">${G.esc(tag.title)}</button></div>${parts.join('')}`;
+        propsEl.innerHTML = `<div class="lk-op-head"><button type="button" class="lk-op-title lk-op-row" data-to="${G.esc(tag.uuid)}" title="Open the tag’s page">${G.esc(tag.title)}</button></div>${parts.join('')}${rare ? `<div class="lk-op-note">Seldom: filled in fewer than 1 in 10 of the tag’s notes. A bullet’s count of empty properties leaves ${rare === 1 ? 'it' : 'them'} out.</div>` : ''}`;
         if (propsEl.dataset.tag !== tag.uuid) soft();
         propsEl.dataset.tag = tag.uuid;
       };
@@ -509,6 +533,22 @@ G.part({
       };
       const onFocus = event => { const row = event.target.closest?.('.lk-rows > .lk-row'); if (row && row.closest('.lk-rel') === rel) select(row); };
       rel.addEventListener('focusin', onFocus);
+      /* The pointer over a list's column of tick boxes, within a box's width either side of them, shows that whole column; away
+         from it, the column fades again. */
+      let ticksAt = null;
+      const tickShow = at => { if (at === ticksAt) return; ticksAt?.removeAttribute('data-ticks'); ticksAt = at; at?.setAttribute('data-ticks', ''); };
+      const onTickMove = event => {
+        const x = event.clientX, y = event.clientY;   // the boxes stand left of the rows, outside a list's own box: found by where they are
+        for (const list of rel.querySelectorAll('.lk-list, .lk-table')) {
+          const tick = list.querySelector('input.lk-tick:not(.lk-tick-all)'); if (!tick) continue;
+          const box = tick.getBoundingClientRect(), all = list.getBoundingClientRect();
+          if (y >= all.top && y <= all.bottom && Math.abs(x - (box.left + box.width / 2)) <= box.width) return tickShow(list);
+        }
+        tickShow(null);
+      };
+      const onTickLeave = () => tickShow(null);
+      holder.addEventListener('pointermove', onTickMove);
+      holder.addEventListener('pointerleave', onTickLeave);
       rel.addEventListener('lk-drawn', () => { const row = lit && rel.querySelector(`.lk-row[data-uuid="${lit}"]`); if (row) row.classList.add('lk-chosen'); for (const list of rel.querySelectorAll(':scope > .lk-list')) sized?.observe(list); lines(); propsLater(); });
       /* A tag dragged onto another is put under it, the same write as Move under… (the owner, 29 November 2026: "drag items in the
          ontology outline"), with its Undo arrow and its line in History; dragged onto the empty ground of the outline it goes to
@@ -797,7 +837,7 @@ G.part({
         tabOf[place] = holder.dataset.tab = tab;
         lineFor(tab);
         holder.querySelector(':scope > .lk-merge')?.remove();
-        tabs(); list.off(); list = mount(tab); lit = ''; lines(); bar(); past();
+        tabs(); list.off(); list = mount(tab); lit = ''; lines(); bar(); past(); tidyNow();
       };
       tabsEl.addEventListener('click', event => { const tab = event.target.closest('[data-tab]'); if (tab) show(tab.dataset.tab); });
 
@@ -816,7 +856,12 @@ G.part({
           html = `<b class="lk-said">${n ? `${plural(n, 'property', 'properties')} picked` : 'Tick properties, then'}</b>` + press('merge', 'Merge…', n > 1, n > 1 ? '' : 'Tick two or more to merge them') + press('rename', 'Rename', n === 1);
         }
         if (html && n) html += `<button type="button" class="lk-btn lk-low lk-pick-x" data-act="clear" aria-label="Let them go" title="Let them go">${G.touch.icon('x', 14)}</button>`;
-        if (acts.lkHtml !== html) { acts.innerHTML = html; acts.lkHtml = html; }
+        /* The row comes only once something is ticked, and goes when nothing is (the owner, 6 December 2026: "action bar of
+           selected tags to only appear upon selection"); going, it keeps its words while it fades. */
+        const on = !!(html && n);
+        if (on && acts.lkHtml !== html) { acts.innerHTML = html; acts.lkHtml = html; }
+        acts.toggleAttribute('data-on', on);
+        holder.toggleAttribute('data-ticking', on);
       };
       const clear = () => { pickedNow().clear(); for (const row of rel.querySelectorAll('.lk-picked')) { row.classList.remove('lk-picked'); const tick = row.querySelector(':scope > .lk-tick'); if (tick) tick.checked = false; } bar(); };
       /* One change at a time, made of one write or of many. work(made) counts as it goes: made.steps, the steps of Logseq's
@@ -1114,6 +1159,26 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       };
 
       // ---- History: what was changed here, newest first
+      /* To tidy (core/tags.js tidy; the owner agreed, 6 December 2026, "ok agree"): tags no note holds, tags one note holds,
+         properties seldom filled on a tag, properties no note holds. Each says why it is there; a press on a name opens its
+         page (with Shift, in the sidebar), where it is merged, taken off or deleted as anywhere. Read again as the graph changes. */
+      const tidy_ = holder.querySelector(':scope > .lk-tidy');
+      const TIDY = { empty: ['Tags no note holds', 'Nor any tag under them. Delete one, or keep it for later.'],
+        once: ['Tags one note holds', 'Merge one into a tag it is like, or keep it.'],
+        seldom: ['Properties seldom filled', 'Filled in fewer than 1 in 10 of the tag’s notes. A bullet’s count of empty properties leaves them out; take one off the tag if it is not needed.'],
+        never: ['Properties no note holds', 'Delete one, or keep it for later.'] };
+      const tidyLine = one => `<button type="button" class="lk-tidy-line" data-to="${G.esc(String(one.uuid).toLowerCase())}"><span class="lk-${one.what === 'tag' ? 'tag' : 'prop'}">${G.esc(one.title)}</span>${one.on ? `<span class="lk-tidy-on">on <span class="lk-tag">${G.esc(one.on.title)}</span>: filled in ${one.n} of ${one.of}</span>` : ''}</button>`;
+      const tidyNow = async () => {
+        if (holder.dataset.tab !== 'tidy') return;
+        const turn = (tidy_.lkTurn || 0) + 1; tidy_.lkTurn = turn;
+        const [tags, pairs, { props, byTag }, held] = await Promise.all([G.read.tags(), G.read.tagPairs(), G.read.schema(), G.read.holding()]);
+        if (tidy_.lkTurn !== turn) return;
+        const groups = G.tags.tidy({ tags, pairs, byTag, props, held });
+        tidy_.innerHTML = groups.length ? groups.map(g => `<div class="lk-tidy-group"><div class="lk-tidy-head">${TIDY[g.kind][0]}<span>${g.items.length}</span></div><div class="lk-tidy-why">${TIDY[g.kind][1]}</div>${g.items.map(tidyLine).join('')}</div>`).join('') : '<div class="lk-none">Nothing to tidy.</div>';
+      };
+      tidy_.addEventListener('click', event => { const to = event.target.closest('[data-to]')?.dataset.to; if (to) G.touch.open(to, event.shiftKey); });
+      let tidyWait = 0;
+      const offTidy = G.touch.changed(() => { if (holder.dataset.tab !== 'tidy' || !holder.isConnected) return; clearTimeout(tidyWait); tidyWait = setTimeout(() => tidyNow().catch(() => {}), 600); });
       const past = async () => {
         if (holder.dataset.tab !== 'history') return;
         const lines = history.read(await graph()), today = G.days.number(new Date());
@@ -1146,7 +1211,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         }
       };
       listeners.add(past);
-      tabs(); bar(); past();
+      tabs(); bar(); past(); tidyNow();
       rel.addEventListener('lk-drawn', bar);
       let offSide = null;
       if (wide) {   // the outline beside a page you are reading: one press away
@@ -1157,7 +1222,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         side.addEventListener('click', open); values?.addEventListener('click', ask_); (holder.querySelector(':scope > .lk-add') || holder.firstElementChild).after(...(values ? [values, side] : [side]));
         offSide = () => { side.removeEventListener('click', open); values?.removeEventListener('click', ask_); side.remove(); values?.remove(); };
       }
-      return () => { for (const kind of ['mouseup', 'dragend']) doc.removeEventListener(kind, onLetGo, true); footOff(); sized?.disconnect(); offSide?.(); offRemoved(); field?.removeEventListener('input', onFind); field?.parentElement.removeEventListener('keydown', onFindKey, true); offAdd(); list.off(); listeners.delete(past); };
+      return () => { holder.removeEventListener('pointermove', onTickMove); holder.removeEventListener('pointerleave', onTickLeave); holder.removeAttribute('data-ticking'); for (const kind of ['mouseup', 'dragend']) doc.removeEventListener(kind, onLetGo, true); footOff(); sized?.disconnect(); offSide?.(); offRemoved(); field?.removeEventListener('input', onFind); field?.parentElement.removeEventListener('keydown', onFindKey, true); offAdd(); list.off(); listeners.delete(past); offTidy(); clearTimeout(tidyWait); };
     };
     const section = G.touch.section('lk-ontology', 'Ontology', holder => draw(holder, false), TREE);
     const page = G.touch.page('lk-ontology', 'Ontology', holder => draw(holder, true));

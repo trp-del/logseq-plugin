@@ -3,6 +3,7 @@
    circle sets a status, a press opens the task in place, and a task that is done leaves the list. */
 (function () {
 const G = window.PluginDoor;
+const doneNames = () => String(G.setting('finishedNames') || '').split(',').map(name => name.trim()).filter(Boolean);   // statuses that count as done (Calm look's setting)
 const CHECK = 'M5 12l5 5l10 -10';   // a checkmark, as Logseq's own line icons are drawn
 G.part({
   key: 'todo', title: 'Todo', about: 'Your open tasks, in the right sidebar and on a page of their own. Todo in Logseq’s ··· menu opens the sidebar’s; g then d opens the page.',
@@ -72,7 +73,7 @@ G.part({
          it shapes the last reading again (narrow says so in fresh, which the list's next reading takes; the list reads at once). */
       let got = null, fresh = true;
       const gather = async () => {
-        const [all, statuses] = await Promise.all([G.read.tasks(), G.read.statuses()]);
+        const [all, statuses] = await Promise.all([G.read.tasks(doneNames()), G.read.statuses()]);
         const titleOf = new Map(statuses.map(status => [status.id, status.title])), listed = all.filter(task => !out.has(titleOf.get(task.status) || ''));
         // Where each task sits: its page, then the bullet it is under. Said under a task's words, except what the group's own heading says.
         const sits = await G.read.where(listed.map(task => task.id));
@@ -107,7 +108,7 @@ G.part({
       // A task's right-click: its priority and its deadline, each from a short list, with the way back at the task's line.
       const more = (row, at) => {
         const uuid = row.dataset.uuid, change = write => G.undo.after(uuid, write);
-        const task = async () => (await G.read.tasks()).find(one => one.uuid === uuid) || {};
+        const task = async () => (await G.read.tasks(doneNames())).find(one => one.uuid === uuid) || {};
         const today = G.days.number(new Date());
         return [{ gap: true },
           { word: 'Priority…', take: async () => { const now = (await task()).priority; G.menu(at, [...PRIORITIES.map(word => ({ word, on: word === now, take: () => change(G.write.setPriority(uuid, word)).catch(refused('The priority could not be set')) })),

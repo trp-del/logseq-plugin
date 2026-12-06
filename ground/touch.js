@@ -80,7 +80,9 @@
                               Answers { open(), close(), off() }; close() takes the section out of the sidebar
      touch.page(key, title, draw)  a page of the plugin's own in Logseq's main view; draw(el) fills it. Answers { open(), at() }
      touch.toolbar(key, title, path, run)   a button in Logseq's toolbar, drawn as Logseq draws its own (path: the icon's line)
-     touch.notices({ stay }) -> off()   each of Logseq's notices closed after stay ms, held while pointed at
+     touch.notices({ stay }) -> off()   each of Logseq's notices closed after stay ms (longer for a long one), held while pointed at
+     touch.ready() -> off()    the dot at the top left while the keys are free for two-key shortcuts
+     touch.finished(read) -> off()   finished tasks faint, canceled ones struck through; read() answers G.read.finished
      touch.icon(id), touch.statusIcon(icon)   one of Logseq's own icons as markup
      touch.nativeSideSearch(words)  Logseq's own search as a section of the right sidebar; answers whether it came
      touch.hyperLink(base)     the hyper key pressed alone in a bullet types [[
@@ -3095,6 +3097,17 @@ ${AREA} .block-title-wrap[data-lk-page] > .prefix-link { display: none !importan
      wide as its words at the bottom centre of the window, 48 up, the next ones peeking above it, fading in and out where it
      stands (the owner, 3 November 2026: it "gets in the way a lot"; 6 November: "make it capsule size", "do it at bottom";
      27 November: "add the capsule notification ... back"). */
+  ready: `
+#head > .r::before { content: ''; flex: none; align-self: center; width: 6px; height: 6px; margin: 0 8px 0 4px; border-radius: 50%; background: var(--lk-quiet, #9b9a97); opacity: 0; transition: opacity var(--lk-fade-show, .28s ease); }
+html[data-lk-ready] #head > .r::before { opacity: .7; }`,
+  finished: `
+.ls-block[data-lk-done] > .block-main-container, .ls-table-row[data-lk-done] { opacity: .45; transition: opacity var(--lk-fade-hover, .15s ease-out); }
+.ls-block[data-lk-done] > .block-main-container:is(:hover, :focus-within), .ls-table-row[data-lk-done]:is(:hover, :focus-within) { opacity: 1; }
+.ls-block[data-lk-done="canceled"] > .block-main-container .block-content-inner, .ls-table-row[data-lk-done="canceled"] .table-block-title { text-decoration: line-through; text-decoration-thickness: 1px; }
+.lk-row[data-lk-done] > :not(.lk-tick), .lk-trow[data-lk-done] > .lk-td { opacity: .45; transition: opacity var(--lk-fade-hover, .15s ease-out); }
+.lk-row[data-lk-done]:is(:hover, :focus-within) > *, .lk-trow[data-lk-done]:is(:hover, :focus-within) > .lk-td { opacity: 1; }
+.lk-row[data-lk-done="canceled"] > .lk-line .lk-words, .lk-trow[data-lk-done="canceled"] .lk-words { text-decoration: line-through; text-decoration-thickness: 1px; }
+.lk-row[data-lk-done="canceled"] > .lk-line .lk-words > .lk-sits { float: left; width: 100%; }   /* the page it sits on is not struck through: a line drawn across words does not reach a float */`,
   notices: `
 ${TOASTS} { inset: auto auto 48px 50% !important; transform: translateX(-50%); width: min(30rem, calc(100vw - 2rem)) !important; display: flex; flex-direction: column; align-items: center; }
 ${TOAST} { top: auto !important; bottom: 0 !important; left: auto !important; right: auto !important; width: max-content !important; max-width: 100%; transform-origin: center bottom !important;
@@ -3109,7 +3122,13 @@ ${TOAST} .ui__toast-description { font-size: var(--lk-line-size) !important; lin
 ${TOAST} :is(.ui__toast-status-icon, .ui__toast-status-icon svg) { width: 16px !important; height: 16px !important; }
 ${TOAST} .ui__toast-content.untitled .ui__toast-header { top: 50% !important; right: 6px !important; transform: translateY(-50%); }
 ${TOAST} .ui__toast-close { width: 24px !important; height: 24px !important; }
-${TOAST} .ui__toast-close svg { width: 14px; height: 14px; }`,
+${TOAST} .ui__toast-close svg { width: 14px; height: 14px; }
+${TOASTS}:has(.ui__toast[data-lk-long]) { inset: auto 20px 20px auto !important; transform: none; width: 18rem !important; align-items: flex-end; }   /* a long one at the bottom right, narrower than a capsule (the owner, 6 December 2026: "it should be made narrower than a capsule and in the right corner"); a short one shown with it goes along */
+${TOAST}[data-lk-long] { width: 100% !important; border-radius: 10px !important; }
+${TOAST}[data-lk-long] .ui__toast-content { padding: 10px 38px 10px 14px !important; }
+${TOAST}[data-lk-long] .ui__toast-text { align-items: flex-start !important; text-align: left; }
+${TOAST}[data-lk-long] .ui__toast-status-icon { margin-top: 2px; }
+${TOAST}[data-lk-long] .ui__toast-content.untitled .ui__toast-header { top: 8px !important; transform: none; }`,
   /* What floats over Logseq's own screens (its menus, pop-ups, lists to choose from, the question before a delete, its windows
      and settings) on the plugin's own surface, as before the rebuild (the owner chose the old floating surface and window back,
      26 November 2026): the Mac's glass with a 10-point corner, a hair-thin edge and one shadow; lines of the menu's size; keys
@@ -3410,19 +3429,61 @@ function destroying() {
   const doc = host();
   return watch(() => { for (const box of doc.querySelectorAll('.ui__alert-dialog-content')) box.classList.toggle('lk-destroys', /\b(delete|remove|erase|discard)/i.test(box.querySelector('.ui__alert-dialog-title')?.textContent || '')); });
 }
+/* A dot at the top left of the main area while the keys are free: no bullet, field or box is being written in, so Logseq's
+   two-key shortcuts (g o, u p, t p) work; it fades while one is (the owner, 6 December 2026: "add a small dot in top left
+   corner when the cursor is not active and one can press double character shortcuts"). Drawn as Logseq's header's own
+   ::before (CALM.ready), so nothing is put among Logseq's own elements; the html element carries data-lk-ready. */
+function ready() {
+  const doc = host(), root = doc.documentElement;
+  const show = () => root.toggleAttribute('data-lk-ready', !doc.activeElement?.matches('textarea, input, select, [contenteditable="true"], [contenteditable=""]'));
+  const later = () => doc.defaultView.requestAnimationFrame(show);   // after the focus has moved
+  doc.addEventListener('focusin', later, true); doc.addEventListener('focusout', later, true);
+  show();
+  return () => { doc.removeEventListener('focusin', later, true); doc.removeEventListener('focusout', later, true); root.removeAttribute('data-lk-ready'); };
+}
+/* A finished task faint, in the outline, in Logseq's tables and in the plugin's own lists and tables (Relations, Todo, a
+   tag's list), its own line only; a canceled one struck through too (the owner,
+   6 December 2026: "Fade completed or cancelled tasks"). read() answers the finished tasks (G.read.finished), asked again when
+   the graph changes; each block of one carries data-lk-done (CALM.finished). */
+function finished(read) {
+  const doc = host(); let now = new Map(), stopped = false;
+  const mark = () => {
+    for (const el of doc.querySelectorAll('.ls-block[blockid], .lk-row[data-uuid], .lk-trow[data-uuid]')) {
+      const want = now.get(String(el.getAttribute('blockid') || el.dataset.uuid).toLowerCase()) || null;
+      if (el.getAttribute('data-lk-done') !== want) { if (want) el.setAttribute('data-lk-done', want); else el.removeAttribute('data-lk-done'); }
+    }
+  };
+  const fetch = () => read().then(map => { if (stopped) return; now = map; mark(); }).catch(error => console.error('Logseq Plugin: the finished tasks could not be read', error));
+  const off = watch(mark), offChanged = changed(fetch);
+  fetch();
+  return () => { stopped = true; off(); offChanged(); for (const el of doc.querySelectorAll('[data-lk-done]')) el.removeAttribute('data-lk-done'); };
+}
+/* A notice of more than a short line (over LONG letters, or more than two lines as drawn) is a card instead of a capsule: its
+   words from the left, in a narrow box with a 10-point corner at the bottom right (data-lk-long). Each notice stays long enough to be read: a fifth of a
+   second and more for each word (READ a word), at least `stay`, at most UPTO (the owner, 6 December 2026: "the notification
+   capsule can get too big with multiple line and often appears way too fast"). A notice that says something failed (Logseq's
+   error notice) waits to be closed. */
+const LONG = 90, READ = 300, UPTO = 15000;
 function notices({ stay }) {
   const doc = host(), win = doc.defaultView, timed = new WeakSet(), timers = new Set();
-  const time = toast => {
+  const time = (toast, wait) => {
     const id = win.setTimeout(() => {
       timers.delete(id);
       if (!toast.isConnected) return;
-      if (toast.matches('[data-limited]') || toast.closest(TOASTS)?.matches(':hover, :focus-within')) return time(toast);
+      if (toast.matches('[data-limited]') || toast.closest(TOASTS)?.matches(':hover, :focus-within')) return time(toast, stay);
       toast.querySelector('.ui__toast-close')?.click();
-    }, stay);
+    }, wait);
     timers.add(id);
   };
   const kept = toast => { const words = toast.textContent; return [...G.say.kept].some(one => words.includes(one)); };
-  const off = watch(() => { for (const toast of doc.querySelectorAll(TOAST)) if (!timed.has(toast)) { timed.add(toast); if (!kept(toast)) time(toast); } });
+  const long = toast => { const text = toast.querySelector('.ui__toast-description') || toast; return (text.textContent || '').trim().length > LONG || text.getBoundingClientRect().height > 44; };   // two lines of 20
+  const first = toast => {
+    const words = (toast.textContent || '').trim().split(/\s+/).filter(Boolean).length;
+    if (long(toast)) toast.setAttribute('data-lk-long', '');
+    if (toast.matches('[data-type="error"], .error') || kept(toast)) return;
+    time(toast, Math.min(UPTO, Math.max(stay, words * READ)));
+  };
+  const off = watch(() => { for (const toast of doc.querySelectorAll(TOAST)) if (!timed.has(toast)) { timed.add(toast); first(toast); } });
   return () => { off(); for (const id of timers) win.clearTimeout(id); timers.clear(); };
 }
 /* A page in the sidebar: its properties stand open, and its name in the section's head opens the page. Logseq draws the
@@ -3712,5 +3773,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { ready, finished, keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
