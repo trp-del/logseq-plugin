@@ -46,6 +46,15 @@ test('a tag that holds notes of two different kinds is near each of them (the ow
   assert.equal(R.nearest(unit([0, 0.05, 0, 1]), regions)[0].tag, 'company', 'near its first kind');
   assert.equal(R.nearest(unit([0.7, 0, 0.72, 0.05]), regions)[0].tag, 'company', 'and near its second, between bill and trip');
 });
+test('where two tags are too alike for one to be offered, the two are offered together, nine in ten holding the note’s own', () => {
+  const twins = [...notes(0.3), ...Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, tags: ['payment'], vec: near([1, 0, 0, 0], 0.3) }))];
+  const regions = R.regions(twins), bar = R.calibrate(regions);
+  assert.ok(bar?.pair && bar.pair.right / bar.pair.offered >= 0.9, 'a lead for two is learned');
+  const got = R.pick(unit([1, 0.02, 0.01, 0]), regions, bar);
+  assert.deepEqual([got.tag, got.also?.tag].sort(), ['bill', 'payment']);
+  const alone = R.pick(unit([0, 0, 1, 0.02]), regions, bar);
+  assert.ok(alone.tag === 'trip' && !alone.also, 'a tag that stands alone is offered alone');
+});
 test('the better model’s words are cut by merging the pair learned first, unknown characters as their bytes', () => {
   const pieces = ['<pad>', '<eos>', '<bos>', '<unk>', 'a', 'b', 'c', '▁', 'ab', 'abc', '▁ab', '<0xC3>', '<0xA9>'];
   const json = { model: { vocab: Object.fromEntries(pieces.map((p, i) => [p, i])), merges: [['a', 'b'], ['ab', 'c'], ['▁', 'ab']] } };

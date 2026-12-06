@@ -192,16 +192,19 @@ const shown = v => v.how === 'money' ? (Number.isInteger(v.value) ? String(v.val
    properties are filled from the same words. Never put on by itself.
    By meaning too (the owner, 6 December 2026: "go ahead and build the embedding tag suggestions"; ground/kinds.js, switched
    by "Suggest tags by meaning"): where the words fit no tag's properties, the tag whose notes the bullet is nearest in meaning
-   (the few nearest of each tag's notes) is offered, where it leads the next as far as nine offers in ten were right on the person's own notes. Where the two ways
-   name different tags, nothing is offered: a gap is better than a wrong answer. */
+   (the few nearest of each tag's notes) is offered, where it leads the next as far as nine offers in ten were right on the
+   person's own notes; where no one tag does, two are offered side by side, where nine pairs in ten held the right one (the
+   owner: "could it propose 2 tags", "yes build it"); taking one puts that tag on, and the other goes with the bullet's new
+   suggestions. Where the two ways name different tags, nothing is offered: a gap is better than a wrong answer. Answers the
+   tags to offer, none to two. */
 async function guess(uuid, as = {}) {
   const at = await G.read.node(uuid), text = at ? await G.read.typed(uuid) : null;
-  if (!at || text == null || String(text).trim().length < 6) return null;
+  if (!at || text == null || String(text).trim().length < 6) return as.untagged ? null : [];
   const [tagIndex, known, pairs] = await Promise.all([G.read.tags(), G.read.schema(), G.read.tagPairs()]);
   /* as.untagged (the Auto-fill test, beside/filltest.js): a bullet that has tags is read as if it had none, what its own words
      taught its tags left out (core/extract.js kind, leave), and the tag found is answered as { tag id } or null. */
   const own = pairs.filter(([tag, node]) => node === at.id && tagIndex.has(tag)).map(([tag]) => tag);
-  if (own.length && !as.untagged) return null;
+  if (own.length && !as.untagged) return [];
   const uuids = G.words.linked(text);
   const ids = (await Promise.all(uuids.map(async one => (await G.read.node(one))?.id))).filter(Boolean);
   const linked = ids.map(id => ({ id, tags: pairs.filter(([, node]) => node === id).map(([tag]) => tag) }));
@@ -209,11 +212,14 @@ async function guess(uuid, as = {}) {
   const [{ seen, plain }, linkedBy] = await Promise.all([G.read.kindSeen().catch(() => ({ seen: null, plain: [] })), G.read.linkedBy(ids, at.id).catch(() => new Map())]);
   const found = G.extract.kind({ text, linked, tagIndex, props: known.props, byTag: known.byTag, seen, plain, linkedBy, ...(as.untagged ? { leave: { text, tags: own } } : {}) });
   const meant = G.on('formaliseTags') ? await G.kinds.tagOf(at.id, (await G.read.wordsOf([at.id])).get(at.id) || text, { wait: !!as.untagged }).catch(error => { console.error('Logseq Plugin: the tag by meaning could not be read', error?.message); return null; }) : null;
-  const both = found && meant && found.tag !== meant.tag ? null : found || meant, tag = both && tagIndex.get(both.tag);
-  if (as.untagged) return { tag: tag ? tag.id : null, own, words: found?.tag ?? null, meaning: meant?.tag ?? null };
-  if (!tag) return null;
-  return found ? { ident: '#tag', value: String(tag.uuid), label: tag.title, how: 'kind', title: 'Tag', kind: 'tag', ...(found.words.length ? { rests: found.words } : {}) }
-    : { ident: '#tag', value: String(tag.uuid), label: tag.title, how: 'meant', title: 'Tag', kind: 'tag', times: meant.n };
+  /* By meaning, one tag or two (core/regions.js pick, also). With the tag by its words: that one, where meaning names it too
+     (alone or as one of its two) or names nothing; where meaning names other tags, nothing. */
+  const meantTags = meant ? [meant, ...(meant.also ? [meant.also] : [])] : [];
+  const chosen = found ? (!meantTags.length || meantTags.some(m => m.tag === found.tag) ? [found] : []) : meantTags;
+  const tags = chosen.map(one => tagIndex.get(one.tag)).filter(Boolean);
+  if (as.untagged) return { tag: tags.length === 1 ? tags[0].id : null, two: tags.length === 2 ? tags.map(t => t.id) : null, own, words: found?.tag ?? null, meaning: meant && !meant.also ? meant.tag : null, meaningTwo: meant?.also ? meantTags.map(m => m.tag) : null };
+  return tags.map((tag, i) => found ? { ident: '#tag', value: String(tag.uuid), label: tag.title, how: 'kind', title: 'Tag', kind: 'tag', ...(found.words.length ? { rests: found.words } : {}) }
+    : { ident: '#tag', value: String(tag.uuid), label: tag.title, how: tags.length > 1 ? 'meant-two' : 'meant', title: 'Tag', kind: 'tag', times: chosen[i].n, ...(tags.length > 1 ? { other: tags[1 - i].title } : {}) });
 }
 const NEAR = { parent: 'the note it is under', ancestor: 'a note above it', sibling: 'the notes beside it', page: 'other notes on this page', linked: 'the page it links', 'co-linked': 'other notes about the same page', journal: 'the journal day', 'on page': 'the page it is on' };
 const from = (facts, v) => v.said ? v.said : String(v.how).startsWith('near-') ? `as ${NEAR[v.how.slice(5)] || 'the notes around it'}` : v.how === 'alike' ? 'as the notes most like it' : v.how === 'habit' ? `held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? 'last time' : v.how === 'meaning' ? `by meaning: “${(v.rests || []).join(' ')}”` : v.spelled ? `spelled “${v.spelled}”` : `“${facts.text.slice(v.at, v.end)}”`;
@@ -287,7 +293,7 @@ G.part({
     async function accept(uuid, i) {
       const items = [...(pending.get(uuid)?.items || [])], v = items[i];
       if (!v) return;
-      items.splice(i, 1); save(uuid, items);
+      items.splice(i, 1); save(uuid, v.kind === 'tag' ? items.filter(other => other.kind !== 'tag') : items);   // one of two tags taken: the other goes
       taking.add(`${uuid}|${v.ident}`);   // a bullet left meanwhile does not offer it again while it is written
       try {
         const made = await G.undo.after(uuid, one(uuid, v));
@@ -308,7 +314,7 @@ G.part({
     function chips(uuid, items) {
       const doc = G.host(), el = doc.createElement('span');
       el.className = 'lk-pending'; el.dataset.key = JSON.stringify(items);
-      const why = v => `Not written yet${v.how === 'kind' ? (v.rests?.length ? `: your earlier ${v.label} notes say “${v.rests.join('”, “')}” too` : ': its words fit this tag’s properties') : v.how === 'meant' ? `: it reads most like your ${v.label} notes${v.times ? ` (of ${v.times})` : ''}` : v.how === 'habit' ? `: held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : v.said ? `: read from ${v.said}, and not plainly enough to write unasked` : ''}`;
+      const why = v => `Not written yet${v.how === 'kind' ? (v.rests?.length ? `: your earlier ${v.label} notes say “${v.rests.join('”, “')}” too` : ': its words fit this tag’s properties') : v.how === 'meant' ? `: it reads most like your ${v.label} notes${v.times ? ` (of ${v.times})` : ''}` : v.how === 'meant-two' ? `: it reads like your ${v.label} notes and your ${v.other} notes, about as much; take the one that fits` : v.how === 'habit' ? `: held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : v.said ? `: read from ${v.said}, and not plainly enough to write unasked` : ''}`;
       el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" tabindex="0" role="button" aria-label="${G.esc(`${v.title}: ${shown(v)}. ${why(v)}. Enter fills it, Delete leaves it.`)}" title="${G.esc(why(v))}. Click or Enter to fill it; × or Delete to leave it."><span class="lk-pend-name">${G.esc(v.title)}:</span><span class="lk-pend-value">${G.esc(shown(v))}</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('');
       const stop = event => { event.preventDefault(); event.stopPropagation(); };
       for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // Logseq's own press would open the bullet (and a press gives no focus, so no wash stays)
@@ -406,9 +412,9 @@ G.part({
         for (let tries = 0; tries < 3; tries++) {
           found = await proposals(uuid);
           if (!found) {   // no tag of the person's: the tag its words read like is offered, where one stands alone
-            let tag = await guess(uuid).catch(() => null);
-            if (!tag) { await new Promise(r => setTimeout(r, 900)); if ((await G.touch.writingIn()) === uuid) return; tag = await guess(uuid).catch(() => null); }   // a name made a link meanwhile (write/link.js)
-            save(uuid, tag && !left.get(`${uuid}|${tag.ident}|${tag.value}`) && !taking.has(`${uuid}|${tag.ident}`) ? [tag] : []); return;
+            let tags = await guess(uuid).catch(() => []) || [];
+            if (!tags.length) { await new Promise(r => setTimeout(r, 900)); if ((await G.touch.writingIn()) === uuid) return; tags = await guess(uuid).catch(() => []) || []; }   // a name made a link meanwhile (write/link.js)
+            save(uuid, taking.has(`${uuid}|#tag`) ? [] : tags.filter(tag => !left.get(`${uuid}|${tag.ident}|${tag.value}`))); return;
           }
           if ((await G.touch.writingIn()) === uuid) return;
           if ((await G.read.typed(uuid)) === found.facts.kept) break;
@@ -426,7 +432,7 @@ G.part({
         } finally { await reveal?.(); }
         const done = new Set(got.filter(v => v.auto).map(v => v.ident));
         const wait = got.filter(v => !v.auto && !done.has(v.ident) && !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`))
-          .map(({ ident, value, label, how, spelled, rests, title, kind, times, said, with: beside }) => ({ ident, value, label, how, title, kind, ...(spelled ? { spelled } : {}), ...(rests ? { rests } : {}), ...(times ? { times } : {}), ...(said ? { said } : {}), ...(beside ? { with: beside } : {}) }));
+          .map(({ ident, value, label, how, spelled, rests, title, kind, times, said, with: beside, other }) => ({ ident, value, label, how, title, kind, ...(spelled ? { spelled } : {}), ...(rests ? { rests } : {}), ...(times ? { times } : {}), ...(said ? { said } : {}), ...(beside ? { with: beside } : {}), ...(other ? { other } : {}) }));
         const still = [];   // a property filled meanwhile (by a press, or by hand) waits no more
         for (const v of wait) if (!taking.has(`${uuid}|${v.ident}`) && !(await G.read.under(uuid, v.ident)).held.length) still.push(v);
         if (n) tell(uuid, put);
