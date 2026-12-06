@@ -156,6 +156,14 @@ function report(data) {
     out.push('## The tag it would suggest', '', 'Each bullet above was read again as if it had no tag (what its own words taught left out), and the tag Auto-fill would suggest after its words was held against the tag I gave it. A tag is only ever suggested, never put on by itself.', '');
     out.push(table(['', 'Bullets', 'Share'], [['Its own tag', tagged.right], ['A tag above or under its own', tagged.near], ['Another tag', tagged.wrong], ['No tag suggested', tagged.none]].map(([word, n]) => [word, String(n), pct(n, tagged.read)])), '');
     out.push(`- Of the tags suggested, its own: ${pct(tagged.right, tagged.right + tagged.near + tagged.wrong)}`, '');
+    /* Each way alone (the owner, 6 December 2026: tags by meaning): by its words (what they fill, what earlier notes say) and by
+       meaning (ground/kinds.js); where the two name different tags, nothing is offered. */
+    const ways = tagged.ways;
+    if (ways) {
+      const rows = [['Its own tag', 'right'], ['A tag above or under its own', 'near'], ['Another tag', 'wrong'], ['No tag suggested', 'none']], said = w => w.right + w.near + w.wrong;
+      out.push(`Each way alone${tagged.model ? ` (by meaning: ${tagged.model === 'gemma' ? 'EmbeddingGemma' : 'the built-in model'})` : ' (by meaning: switched off)'}:`, '');
+      out.push(table(['', 'By its words', 'By meaning'], [...rows.map(([word, key]) => [word, String(ways.words[key]), String(ways.meaning[key])]), ['Of those suggested, its own', pct(ways.words.right, said(ways.words)), pct(ways.meaning.right, said(ways.meaning))]]), '');
+    }
   }
   out.push('What this test cannot see: a value an earlier version of the plugin wrote and I never corrected counts as mine; notes written after a bullet teach its reading here, which they could not when it was written; and “Certain values”, which writes linked pages by itself, is not part of it.');
   return out.join('\n');

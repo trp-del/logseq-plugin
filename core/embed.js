@@ -6,7 +6,13 @@
      vocab(text)              the word pieces the model knows, one a line (vendor/minilm-vocab.txt) -> Map(piece -> id)
      encode(words, vocab, most)  -> { ids, mask } with [CLS] first and [SEP] last, at most `most` pieces in all (128)
      pool(hidden, mask, dims) the vectors of the pieces (a flat array, piece after piece) -> one vector of length 1
-     cosine(a, b)             how alike two such vectors are: 1 the same, 0 nothing in common */
+     cosine(a, b)             how alike two such vectors are: 1 the same, 0 nothing in common
+   The better model, downloaded when the person picks it (EmbeddingGemma 300M, Gemma Terms of Use, ground/sense.js): its words
+   are cut by byte-pair merging (Gemma's tokenizer.json, checked to give the same pieces as Hugging Face's own tokenizer on 300
+   texts), made small once as it is downloaded.
+     compact(json)            tokenizer.json -> { pieces: [piece by id], merges: Int32Array of (left, right, merged) by rank }
+     merger(small)            that -> what bpe cuts with
+     bpe(text, merger, most)  -> ids, <bos> first and <eos> last, at most `most` in all (256) */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
 function vocab(text) { const out = new Map(); String(text).split('\n').forEach((piece, i) => { if (piece) out.set(piece, i); }); return out; }
@@ -48,7 +54,36 @@ function pool(hidden, mask, dims) {
   return out;
 }
 function cosine(a, b) { if (!a || !b || a.length !== b.length) return 0; let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
-const api = { vocab, basic, pieces, encode, pool, cosine };
+function compact(json) {
+  const m = json.model, pieces = [];
+  for (const [piece, id] of Object.entries(m.vocab)) pieces[id] = piece;
+  const at = new Map(pieces.map((p, i) => [p, i])), merges = new Int32Array(m.merges.length * 3);
+  m.merges.forEach((pair, i) => { const [a, b] = Array.isArray(pair) ? pair : String(pair).split(' '), z = at.get(a + b); merges.set([at.get(a) ?? -1, at.get(b) ?? -1, z ?? -1], i * 3); });
+  return { pieces, merges };
+}
+const PAIR = 1 << 20, utf8 = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+function merger({ pieces, merges }) {
+  const ids = new Map(pieces.map((p, i) => [p, i])), ranks = new Map();
+  for (let r = 0; r < merges.length / 3; r++) { const [x, y, z] = merges.subarray(r * 3, r * 3 + 3); if (x >= 0 && y >= 0 && z >= 0 && !ranks.has(x * PAIR + y)) ranks.set(x * PAIR + y, r * PAIR + z); }
+  return { ids, ranks, bos: ids.get('<bos>'), eos: ids.get('<eos>'), unk: ids.get('<unk>') };
+}
+// Each character a piece (one the model does not know: its bytes, <0xE2>), then the pair merged first in training, again and again.
+function bpe(text, t, most = 256) {
+  const out = [];
+  for (const c of String(text ?? '').replace(/ /g, '\u2581')) {
+    const id = t.ids.get(c);
+    if (id != null) out.push(id);
+    else for (const b of utf8.encode(c)) out.push(t.ids.get('<0x' + b.toString(16).toUpperCase().padStart(2, '0') + '>') ?? t.unk);
+  }
+  for (;;) {
+    let best = -1, rank = Infinity;
+    for (let i = 0; i < out.length - 1; i++) { const r = t.ranks.get(out[i] * PAIR + out[i + 1]); if (r !== undefined && r < rank) { rank = r; best = i; } }
+    if (best < 0) break;
+    out.splice(best, 2, rank % PAIR);
+  }
+  return [t.bos, ...out.slice(0, most - 2), t.eos];
+}
+const api = { vocab, basic, pieces, encode, pool, cosine, compact, merger, bpe };
 if (node) module.exports = api;
 else (root.PluginDoor ||= {}).embed = api;
 })(typeof window !== 'undefined' ? window : globalThis);

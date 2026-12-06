@@ -701,6 +701,21 @@ function notesOf(tagIds, props, picks) {
     return newest.filter(b => held.get(b)?.held.size && words.get(b)).slice(0, 300).map(b => ({ id: b, text: words.get(b), held: held.get(b).held, tags: tagsBy.get(b) || [] }));
   });
 }
+/* The person's notes that say what each of their tags means (core/regions.js, the tag a bullet reads like by meaning): the
+   newest 20 bullets of each tag, their words with each link written as the name it links: [{ id, text, tags }]. Kept until
+   the graph changes. */
+function tagNotes() {
+  return once('tag notes', async () => {
+    const mine = [...(await tags()).keys()];
+    if (!mine.length) return [];
+    const rows = await q(`[:find ?b ?t ?c :where ${among('?t', mine)} [?b :block/tags ?t] [(get-else $ ?b :block/created-at 0) ?c] (not [?b :block/name _]) ${LIVE}]`);
+    const tagsBy = new Map(), byTag = new Map();
+    for (const [b, t, c] of rows) { (tagsBy.get(b) || tagsBy.set(b, []).get(b)).push(t); (byTag.get(t) || byTag.set(t, []).get(t)).push([b, c]); }
+    const ids = [...new Set([...byTag.values()].flatMap(list => list.sort((x, y) => y[1] - x[1]).slice(0, 20).map(([b]) => b)))];
+    const words = await wordsOf(ids);
+    return ids.filter(b => String(words.get(b) || '').trim()).map(b => ({ id: b, text: words.get(b), tags: tagsBy.get(b) || [] }));
+  });
+}
 // How often each kind of neighbour held the same value as the bullet, over the person's bullets holding this property.
 function agreement(prop, self) {
   return once(`agree ${prop.ident}`, async () => {
@@ -1245,5 +1260,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { finished, usage, filledBullets, heldAs, heldMany, context, notesOf, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { finished, usage, filledBullets, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

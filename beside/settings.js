@@ -116,6 +116,8 @@ label.lk-set-row { cursor: pointer; }
 .lk-set-row.lk-set-off b { color: var(--lk-quiet); }
 .lk-set-row input[type=text] { flex: none; width: 11rem; max-width: 45%; padding: 3px 8px; border: 1px solid var(--lk-hair); border-radius: 6px; outline: 0; background: color-mix(in srgb, var(--lk-text) 4%, transparent); color: inherit; font: inherit; text-align: right; }
 .lk-set-row input[type=text]:focus { border-color: var(--lk-line); }
+.lk-set-row select { flex: none; max-width: 45%; padding: 3px 6px; border: 1px solid var(--lk-hair); border-radius: 6px; outline: 0; background: color-mix(in srgb, var(--lk-text) 4%, transparent); color: inherit; font: inherit; }
+.lk-set-row select:focus { border-color: var(--lk-line); }
 .lk-set-row > small { flex: none; margin: 0; }
 /* The switch: a pill with a knob, as the Mac's. */
 .lk-switch { flex: none; appearance: none; -webkit-appearance: none; position: relative; width: 36px; height: 21px; margin: 0; border: 0; border-radius: 11px; background: color-mix(in srgb, var(--lk-text) 22%, transparent); cursor: pointer; transition: background .15s; }
@@ -168,6 +170,7 @@ label.lk-set-row { cursor: pointer; }
     const words = (title, about) => `<span><b>${G.esc(title)}</b><small>${G.esc(short(about))}</small></span>`;
     const own = (part, live) => (part.settings || []).map(one => {
       if (one.type === 'boolean') { const lit = on(one.key, one.default === true); return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="checkbox" role="switch" class="lk-switch" data-key="${G.esc(one.key)}"${lit ? ' checked' : ''}></label>${SKETCH[one.key] ? `<div class="lk-pv lk-pv-own${live && lit ? '' : ' lk-pv-dim'}" aria-hidden="true">${SKETCH[one.key]()}</div>` : ''}`; }
+      if (one.type === 'enum') { const now = G.setting(one.key) ?? one.default; return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<select data-text="${G.esc(one.key)}">${(one.enumChoices || []).map(c => `<option${c === now ? ' selected' : ''}>${G.esc(c)}</option>`).join('')}</select></label>`; }
       if (one.type === 'string') return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="text" data-text="${G.esc(one.key)}" value="${G.esc(G.setting(one.key) ?? one.default ?? '')}" spellcheck="false" autocomplete="off"></label>`;
       return '';
     }).join('');

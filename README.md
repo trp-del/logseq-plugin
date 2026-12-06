@@ -1137,6 +1137,28 @@ proposals were right 98 times in 100, offered from 70 in 100; what is read by me
     from). From the person's own filled notes the plugin counts which part and role held which property, so a value is
     weighed by whether its words stand where, in the person's notes, that property's values stood; a pronoun where a value
     would stand ("paid him") is counted too.
+- **The tag a note means** (since 0.53.0; the owner, 6 December 2026: "go ahead and build the embedding tag suggestions",
+  then "you can add download based on the model in the research"). A bullet left with no tag is offered the tag whose
+  notes it reads most like, as the tag by its words is (`write/formalise.js` `guess`, `ground/kinds.js`, decided in
+  `core/regions.js`). Each tag is the middle of its newest 20 notes' vectors (`ground/read.js` `tagNotes`); a tag needs 3
+  notes to take part. How far the nearest tag must lead the next one (a tag above or under it is not counted as the next)
+  is not set by hand: each note is read as if it had no tag, itself left out of its tag's middle, and the least lead at which
+  nine offers in ten were its own tag is kept; with fewer than 8 such offers, nothing is offered. Where the tag by its words
+  and the tag by meaning differ, nothing is offered. Switched by **Suggest tags by meaning** (on).
+  - **Model for suggesting tags**: *Built in* is the model above (all-MiniLM-L6-v2). *EmbeddingGemma* (300M, 4-bit,
+    Gemma Terms of Use; `onnx-community/embeddinggemma-300m-ONNX` at a fixed revision) is downloaded once from Hugging Face
+    when picked: 197 MB of weights and a 20 MB tokenizer, each checked against its SHA-256, kept in the plugin's IndexedDB
+    (`logseq-plugin-sense`; the tokenizer kept made small, `core/embed.js` `compact`). Its words are cut by `core/embed.js`
+    `bpe` (the same pieces as Hugging Face's tokenizer on 300 texts). It runs in a worker of its own (`ground/sense.js`),
+    started when a note not yet read needs it and ended after five minutes unused, which gives its memory back (about 490 MB
+    while loaded, in real Logseq on Linux). What it makes of a note is kept in the same IndexedDB under a SHA-256 of the
+    words, so a note is read once, ever. Nothing of a note is sent anywhere.
+  - Measured (6 December 2026, banking77, 25 kinds of short request, a note left out in turn): its own kind nearest for
+    80 in 100 with the built-in model and 95 in 100 with EmbeddingGemma at 5 notes a kind; 92 and 95 at 20. With 77 kinds
+    and 5 notes a kind, the built-in model was nearest right for 69 in 100 and, holding nine in ten right, offered a tag to
+    half the notes. A note took about 10 ms with the built-in model and 250 to 350 ms with EmbeddingGemma (one thread, the
+    cloud container's processor; not measured on a Mac). The tags are made in the background, pausing as long as each
+    handful of notes took; a bullet left before they are first made waits for nothing and gets no tag by meaning.
 
 ### Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`)
 
@@ -1964,6 +1986,13 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 
 - **The Auto-fill test says what each way of reading adds.** It learns again with the meaning model left out, then the grammar, then the notes around a bullet, each on the same ten halvings of your bullets, and shows a table "What each way of reading adds": the right and wrong values for each, and in how many halvings reading with everything did better or worse. Ten halvings, not one, so a difference of a value or two by chance shows as such. This tells whether the meaning model earns its 20 MB (the owner, 6 December 2026: "ok go").
 - Checks: 2 new checks of the deciding pieces (`test/meaning.test.js`); the real-Logseq check of the Auto-fill test now finds the table.
+
+### Added in 0.53.0
+
+- **A tag suggested by what a note means** (the owner, 6 December 2026: "go ahead and build the embedding tag suggestions"). Leave a bullet with no tag and, where your own notes make it clear, the tag whose notes it is most like is offered after its words, dashed, as the tag by its words already was: "Went for a swim at the lake" gets *Exercise* from your earlier Exercise notes, even with no word in common. Press it to put it on (its properties are then filled from the same words), × to leave it. It is offered only as far as your own notes show such a suggestion is right nine times in ten; with too few notes, nothing is offered. Where the tag by its words and the tag by meaning disagree, nothing is offered. Switch it off under Auto-fill, **Suggest tags by meaning**.
+- **A better model, if you want it** (the owner: "you can add download based on the model in the research"). Under Auto-fill, **Model for suggesting tags**: *Built in* (quick, comes with the plugin) or *EmbeddingGemma* (Google's small embedding model, the research's pick). EmbeddingGemma is downloaded once from Hugging Face, about 215 MB, checked and kept on your Mac; nothing of your notes is sent. On a test of short requests it put 95 in 100 under their own kind where the built-in model put 80, but each note takes about thirty times as long. It runs only when a note it has not read yet needs it, and lets go of its memory (about 490 MB) after five minutes unused. A note it has read is kept, so it is never read twice. Reload the plugin after changing it.
+- **The Auto-fill test compares the two ways.** Its section "The tag it would suggest" now also has a table of what the tag by its words alone and by meaning alone would have suggested, and which model was used.
+- Checks: 6 new checks of the deciding pieces (`test/regions.test.js`: each tag's middle, a note left out, the lead learned from the notes and nothing where they overlap, a tag above or under the nearest, the better model's word cutting). Tried in real Logseq (2.0.4, in the cloud container) with both models, the download included: made-up notes of Call, Exercise and Food were offered their own tag with themselves left out, a new bullet was offered Exercise on screen, and a sentence about nothing in particular was offered nothing.
 
 ### Changed in 0.52.1
 
