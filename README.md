@@ -1871,3 +1871,8 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 
 - **Untagged pages: no count over the rows.** "8 pages have no tag" said again what the tab above it says ("Pages 8"); it is gone, and the find box starts the line (the owner, 5 December 2026). With nothing left, the page says "Every page has a tag" (or "Every bullet with properties has a tag") where "Nothing to do here." stood.
 - Checks: the untagged checks read the tab's number; the check of the keys opens the page from another page, so the pages just made are always drawn.
+
+### Fixed in 0.47.4
+
+- **A page of the plugin's own, opened while it is on screen, is drawn afresh.** Untagged pages opened again showed the list as it was first drawn, without the pages made since; it now reads again, as do Recycle, Todo and the plugin's other pages (the owner, 6 December 2026).
+- Checks: the check of the untagged keys opens the page over itself and finds the pages just made.
