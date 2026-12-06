@@ -285,7 +285,7 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   closes it at once.
 - A small dot at the top left of the main area, beside the menu, while no bullet or field is being written: then Logseq's
   two-key shortcuts (g o, u p, t p) work. It fades while one is.
-- A finished task is faint, in the outline and in Logseq's tables, its own line only; a canceled one is struck through too.
+- A finished task is faint, in the outline, in Logseq's tables and in the plugin's own lists (Relations, Todo, a tag's list), its own line only; a canceled one is struck through too.
   The pointer on it brings it back to full. **Statuses that count as done** (Calm look) names statuses of your own that count
   as Done (faint, and gone from Todo); Done and Canceled always do.
 
@@ -1964,6 +1964,11 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 
 - **The Auto-fill test says what each way of reading adds.** It learns again with the meaning model left out, then the grammar, then the notes around a bullet, each on the same ten halvings of your bullets, and shows a table "What each way of reading adds": the right and wrong values for each, and in how many halvings reading with everything did better or worse. Ten halvings, not one, so a difference of a value or two by chance shows as such. This tells whether the meaning model earns its 20 MB (the owner, 6 December 2026: "ok go").
 - Checks: 2 new checks of the deciding pieces (`test/meaning.test.js`); the real-Logseq check of the Auto-fill test now finds the table.
+
+### Changed in 0.52.1
+
+- **Finished tasks fade everywhere, Relations included** (the owner, 6 December 2026: "make sure finished tasks fade is everywhere include in relations"). The plugin's own lists and tables (Relations under a page, Todo, a tag's list) now fade a Done task and strike through a Canceled one, as your pages and Logseq's tables do. The page a task sits on, said under it, is not struck through.
+- Checks: the real-Logseq check of the subtle changes also opens the page the tasks mention and finds them faint in its Relations.
 
 ### Added in 0.52.0
 

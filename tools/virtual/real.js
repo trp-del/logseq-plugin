@@ -580,8 +580,8 @@ const CHECKS = [
       && group('Properties seldom filled').some(t => t === `${rare} on ${tagName}: filled in 1 of 11`) && group('Properties no note holds').includes(none) && !group('Tags one note holds').includes(tagName) && hidOthers;
     return ok || JSON.stringify({ counts, listed, props, note, tidy: tidy.map(g => ({ head: g.head, lines: g.lines.filter(l => l.includes(stamp)) })), hidOthers });
   }],
-  ['the subtle changes: the dot while the keys are free and none while a bullet is written; a Done task faint and a Canceled one struck through, a status named in the setting counted as done; Ontology’s tick boxes hidden until the pointer is on their column and its row of actions only once one is ticked; a long notice a narrow card at the bottom right', async (page, frame) => {
-    const stamp = Date.now().toString(36), words = ['Zdone', 'Zcanceled', 'Zdoing'].map(w => `${w} task ${stamp}`);
+  ['the subtle changes: the dot while the keys are free and none while a bullet is written; a Done task faint and a Canceled one struck through, on the page and in the Relations of a page it mentions, a status named in the setting counted as done; Ontology’s tick boxes hidden until the pointer is on their column and its row of actions only once one is ticked; a long notice a narrow card at the bottom right', async (page, frame) => {
+    const stamp = Date.now().toString(36), words = ['Zdone', 'Zcanceled', 'Zdoing'].map(w => `${w} task ${stamp} [[Zfade ${stamp}]]`);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
     await page.evaluate(() => document.activeElement?.blur()); await sleep(200);
     const dotFree = await page.evaluate(() => document.documentElement.hasAttribute('data-lk-ready') && getComputedStyle(document.querySelector('#head > .r'), '::before').width === '6px');
@@ -591,12 +591,17 @@ const CHECKS = [
     await page.mouse.move(5, 650); await sleep(400);
     const looks = await page.evaluate(uuids => uuids.map(u => { const b = document.querySelector(`.ls-block[blockid="${u}"]`), m = b?.querySelector(':scope > .block-main-container'), w = m?.querySelector('.block-content-inner'); return b ? [b.getAttribute('data-lk-done') || '', Number(getComputedStyle(m).opacity).toFixed(2), getComputedStyle(w).textDecorationLine] : null; }), uuids);
     const custom = await frame().evaluate(async ([c, d]) => { const plain = await PluginDoor.read.finished([]), named = await PluginDoor.read.finished(['doing']); return [plain.get(c) || '', named.get(c) || '', named.get(d) || '']; }, [uuids[2], uuids[0]]);
+    // the plugin's own lists: the page they mention, its Relations
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), `Zfade ${stamp}`); await sleep(3500);
+    const related = await page.evaluate(uuids => uuids.map(u => { const r = document.querySelector(`.lk-rel .lk-row[data-uuid="${u}"]`); return r ? [r.getAttribute('data-lk-done') || '', Number(getComputedStyle(r.querySelector(':scope > .lk-line')).opacity).toFixed(2)] : null; }), uuids);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
     // writing in a bullet: no dot
     await page.evaluate(u => window.logseq.api.edit_block(u), uuids[2]); await sleep(700);
     const dotWriting = await page.evaluate(() => document.documentElement.hasAttribute('data-lk-ready'));
     await page.keyboard.press('Escape'); await sleep(300); await page.evaluate(() => document.activeElement?.blur()); await sleep(300);
     const dotBack = await page.evaluate(() => document.documentElement.hasAttribute('data-lk-ready'));
     for (const u of uuids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), `Zfade ${stamp}`);
     // Ontology
     await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
     await page.mouse.move(700, 650); await sleep(500);
@@ -618,9 +623,9 @@ const CHECKS = [
     const capsule = await page.evaluate(() => { const t = [...document.querySelectorAll('.ui__toast')].find(one => /Moved 3 tags/.test(one.textContent)); return t ? t.hasAttribute('data-lk-long') : null; });
     await page.evaluate(() => document.querySelectorAll('.ui__toast .ui__toast-close').forEach(b => b.click())); await sleep(400);
     const ok = dotFree && !dotWriting && dotBack && looks[0]?.[0] === 'done' && Number(looks[0][1]) < .6 && looks[1]?.[0] === 'canceled' && looks[1][2] === 'line-through' && looks[2]?.[0] === '' && looks[2][1] === '1.00'
-      && custom.join() === ',done,done' && rest.tick === '0' && rest.acts === 'hidden' && !rest.on && column.length > 1 && column.every(o => o === '1') && away === '0'
+      && related.map(r => r && r.join(' ')).join() === 'done 0.45,canceled 0.45, 1.00' && custom.join() === ',done,done' && rest.tick === '0' && rest.acts === 'hidden' && !rest.on && column.length > 1 && column.every(o => o === '1') && away === '0'
       && ticked.on && ticked.seen === 'visible' && ticked.others === '1' && !after && card?.long && card.right <= 30 && card.width <= 300 && capsule === false;
-    return ok || JSON.stringify({ dotFree, dotWriting, dotBack, looks, custom, rest, column, away, ticked, after, card, capsule });
+    return ok || JSON.stringify({ dotFree, dotWriting, dotBack, looks, related, custom, rest, column, away, ticked, after, card, capsule });
   }],
   ['the Auto-fill test on my own notes reads each filled bullet as if empty and counts what it would have written: right, wrong, missed, a value under a property left empty, and leaves out a value the plugin wrote itself; counts only, nothing written', async (page, frame) => {
     const stamp = Date.now().toString(36), tagName = 'Zfill ' + stamp, words = ['paid $37 to Alex Rivera', 'paid $12 to Sam Chen', 'nothing to read here', 'paid $8 to Sam Chen', 'paid $55 to Alex Rivera'].map((w, i) => `Fill test ${'ABCDE'[i]} ${stamp}: ${w}`);

@@ -3103,7 +3103,11 @@ html[data-lk-ready] #head > .r::before { opacity: .7; }`,
   finished: `
 .ls-block[data-lk-done] > .block-main-container, .ls-table-row[data-lk-done] { opacity: .45; transition: opacity var(--lk-fade-hover, .15s ease-out); }
 .ls-block[data-lk-done] > .block-main-container:is(:hover, :focus-within), .ls-table-row[data-lk-done]:is(:hover, :focus-within) { opacity: 1; }
-.ls-block[data-lk-done="canceled"] > .block-main-container .block-content-inner, .ls-table-row[data-lk-done="canceled"] .table-block-title { text-decoration: line-through; text-decoration-thickness: 1px; }`,
+.ls-block[data-lk-done="canceled"] > .block-main-container .block-content-inner, .ls-table-row[data-lk-done="canceled"] .table-block-title { text-decoration: line-through; text-decoration-thickness: 1px; }
+.lk-row[data-lk-done] > :not(.lk-tick), .lk-trow[data-lk-done] > .lk-td { opacity: .45; transition: opacity var(--lk-fade-hover, .15s ease-out); }
+.lk-row[data-lk-done]:is(:hover, :focus-within) > *, .lk-trow[data-lk-done]:is(:hover, :focus-within) > .lk-td { opacity: 1; }
+.lk-row[data-lk-done="canceled"] > .lk-line .lk-words, .lk-trow[data-lk-done="canceled"] .lk-words { text-decoration: line-through; text-decoration-thickness: 1px; }
+.lk-row[data-lk-done="canceled"] > .lk-line .lk-words > .lk-sits { float: left; width: 100%; }   /* the page it sits on is not struck through: a line drawn across words does not reach a float */`,
   notices: `
 ${TOASTS} { inset: auto auto 48px 50% !important; transform: translateX(-50%); width: min(30rem, calc(100vw - 2rem)) !important; display: flex; flex-direction: column; align-items: center; }
 ${TOAST} { top: auto !important; bottom: 0 !important; left: auto !important; right: auto !important; width: max-content !important; max-width: 100%; transform-origin: center bottom !important;
@@ -3437,14 +3441,15 @@ function ready() {
   show();
   return () => { doc.removeEventListener('focusin', later, true); doc.removeEventListener('focusout', later, true); root.removeAttribute('data-lk-ready'); };
 }
-/* A finished task faint, in the outline and in Logseq's tables, its own line only; a canceled one struck through too (the owner,
+/* A finished task faint, in the outline, in Logseq's tables and in the plugin's own lists and tables (Relations, Todo, a
+   tag's list), its own line only; a canceled one struck through too (the owner,
    6 December 2026: "Fade completed or cancelled tasks"). read() answers the finished tasks (G.read.finished), asked again when
    the graph changes; each block of one carries data-lk-done (CALM.finished). */
 function finished(read) {
   const doc = host(); let now = new Map(), stopped = false;
   const mark = () => {
-    for (const el of doc.querySelectorAll('.ls-block[blockid]')) {
-      const want = now.get(String(el.getAttribute('blockid')).toLowerCase()) || null;
+    for (const el of doc.querySelectorAll('.ls-block[blockid], .lk-row[data-uuid], .lk-trow[data-uuid]')) {
+      const want = now.get(String(el.getAttribute('blockid') || el.dataset.uuid).toLowerCase()) || null;
       if (el.getAttribute('data-lk-done') !== want) { if (want) el.setAttribute('data-lk-done', want); else el.removeAttribute('data-lk-done'); }
     }
   };
