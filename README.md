@@ -2051,3 +2051,8 @@ The four things from the last look that you agreed to ("ok agree"):
 - **To tidy, a new tab on the Ontology page.** Tags no note holds, tags one note holds, properties seldom filled on a tag (with the count), and properties no note holds, each with a line saying what to do about it. A press on a name opens its page; nothing is changed from the list.
 - **The Auto-fill test judges the tag it would suggest.** Each tested bullet is read again as if it had no tag, with what its own words taught left out, and the report gets a section "The tag it would suggest": its own tag, a tag above or under it, another tag, or none.
 - Checks: 4 new checks of the deciding pieces (`test/tidy.test.js`); a new real-Logseq check makes eleven notes of a tag with one property filled once and one never, and finds the count leave them out, the list name them under Seldom filled, the tag's properties say "seldom" and To tidy list both; the check of the Auto-fill test finds the new section.
+
+### Changed in 0.56.1
+
+- **A bar shows the download of EmbeddingGemma** (the owner, 6 December 2026: "add a progress bar for the download"). Picking EmbeddingGemma under Auto-fill, **Model for suggesting tags**, downloads it by itself the first time it is needed (about half a minute after the plugin starts). While it downloads, the message at the bottom stays, with a bar that fills and how many MB are in ("136 of 218 MB"); when all is in it says it is getting it ready, then that it is ready. Where the download fails, the message says so, and tags are suggested with the built-in model until the plugin next starts.
+- Tried in the real Logseq: the download made again from the start, the bar filling to the end and the message saying it is ready.

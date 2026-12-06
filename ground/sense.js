@@ -63,6 +63,7 @@ const GEMMA = {
     { name: 'model_q4.onnx_data', url: HUB + 'onnx/model_q4.onnx_data', size: 196725760, sha256: '599962c3143b040de2dd05e5975be3e9091dd067cacc6a8f7186e3203bab9e02' },
     { name: 'tokenizer.json', url: HUB + 'tokenizer.json', size: 20323312, sha256: '4dda02faaf32bc91031dc8c88457ac272b00c1016cc679757d1c441b248b9c47', tokenizer: true }],
 };
+const DOWNLOADING = 'Downloading EmbeddingGemma, the better model for suggesting tags. Once only; it is kept on this Mac.';
 const BETTER = 'EmbeddingGemma: better, downloaded once (about 215 MB)', BUILT_IN = 'Built in: small and quick (23 MB)';
 /* The worker's own code (made into a file of its own when it starts). It keeps the downloaded files and the vectors in the
    plugin's IndexedDB (logseq-plugin-sense), loads the model only when a text is not read yet, and answers one message at a time:
@@ -79,6 +80,7 @@ function worker() {
   async function file(f) {
     const key = `${spec.name} ${f.name} ${f.sha256}`, had = await inStore('files', 'readonly', s => s.get(key));
     if (had) return had;
+    postMessage({ progress: { file: f.name, got: 0, size: f.size } });
     const r = await fetch(f.url);
     if (!r.ok) throw new Error(`${f.name}: ${r.status}`);
     const all = new Uint8Array(f.size), reader = r.body.getReader();
@@ -88,7 +90,7 @@ function worker() {
       if (done) break;
       if (got + value.length > f.size) throw new Error(`${f.name}: larger than it should be`);
       all.set(value, got); got += value.length;
-      if (got - told > f.size / 10) { told = got; postMessage({ progress: { file: f.name, got, size: f.size } }); }
+      if (got - told > 2e6 || got === f.size) { told = got; postMessage({ progress: { file: f.name, got, size: f.size } }); }   // every 2 MB: the bar moves smoothly
     }
     if (got !== f.size) throw new Error(`${f.name}: ${got} bytes of ${f.size}`);
     if (hex(await crypto.subtle.digest('SHA-256', all)) !== f.sha256) throw new Error(`${f.name}: not the file it should be`);
@@ -130,16 +132,22 @@ function started() {
   if (work) return work;
   work = new Worker(URL.createObjectURL(new Blob([`(${worker.toString()})()`], { type: 'text/javascript' })));
   work.postMessage({ start: { ...GEMMA, ort: at('ort.wasm.min.js'), wasm: at(''), embed: new URL('../core/embed.js', here).href } });
+  /* While it downloads, the message at the bottom stays, with a bar that fills and how many MB are in (the owner, 6 December
+     2026: "add a progress bar for the download"); once all is in, the message says it is ready. */
   let said = false;
+  const got = new Map(), ALL = GEMMA.files.reduce((sum, f) => sum + f.size, 0), mb = n => Math.round(n / 1e6);
   work.onmessage = ({ data }) => {
     if (data.progress) {
-      if (!said) { said = true; G.say('Downloading EmbeddingGemma, the better model for suggesting tags (about 215 MB, once). It is kept on this Mac.', 'info', false, 'sense'); }
+      if (!said) { said = true; G.say(DOWNLOADING, 'info', true, 'sense'); }
+      got.set(data.progress.file, data.progress.got);
+      const done = [...got.values()].reduce((sum, n) => sum + n, 0);
+      G.touch.progress(DOWNLOADING, done / ALL, done >= ALL ? `All ${mb(ALL)} MB in; getting it ready…` : `${mb(done)} of ${mb(ALL)} MB`);
       return;
     }
     const one = waiting.get(data.id); if (!one) return;
     waiting.delete(data.id);
     if (data.error) one.no(new Error(data.error)); else one.ok(data.vectors);
-    if (said && !waiting.size) { said = false; G.say('EmbeddingGemma is downloaded and ready: tags are now suggested with it.', 'success', false, 'sense'); }
+    if (said && !waiting.size) { said = false; G.touch.progress(DOWNLOADING, null); G.say.kept.delete(DOWNLOADING); G.say(data.error ? 'EmbeddingGemma could not be downloaded.' : 'EmbeddingGemma is downloaded and ready: tags are now suggested with it.', data.error ? 'warning' : 'success', false, 'sense'); }
   };
   work.onerror = event => { for (const one of waiting.values()) one.no(new Error(event.message || 'the worker stopped')); waiting.clear(); stop(); };
   return work;
@@ -164,7 +172,7 @@ const builtIn = { name: 'minilm', ready, vectors };
 const gemma = { name: 'gemma', ready: async () => !failed, vectors: async texts => {
   try { return await betterVectors(texts); }
   catch (error) {
-    failed = true; stop();
+    failed = true; stop(); G.touch.progress(DOWNLOADING, null); G.say.kept.delete(DOWNLOADING);
     console.error('Logseq Plugin: EmbeddingGemma could not be used', error?.message);
     G.say('EmbeddingGemma could not be downloaded or run, so tags are suggested with the built-in model this session. The console says why.', 'warning', false, 'sense');
     return builtIn.vectors(texts);

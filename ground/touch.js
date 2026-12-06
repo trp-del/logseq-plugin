@@ -80,6 +80,7 @@
                               Answers { open(), close(), off() }; close() takes the section out of the sidebar
      touch.page(key, title, draw)  a page of the plugin's own in Logseq's main view; draw(el) fills it. Answers { open(), at() }
      touch.toolbar(key, title, path, run)   a button in Logseq's toolbar, drawn as Logseq draws its own (path: the icon's line)
+     touch.progress(words, share, under)   a bar filling under the words of the notice that says them, words under it
      touch.notices({ stay }) -> off()   each of Logseq's notices closed after stay ms (longer for a long one), held while pointed at
      touch.ready(at) -> off()  the dot in the top bar ('left', 'center' or 'right') while the keys are free for two-key shortcuts
      touch.finished(read) -> off()   finished tasks faint, done or canceled; read() answers G.read.finished
@@ -3496,6 +3497,29 @@ function notices({ stay }) {
   const off = watch(() => { for (const toast of doc.querySelectorAll(TOAST)) if (!timed.has(toast)) { timed.add(toast); first(toast); } });
   return () => { off(); for (const id of timers) win.clearTimeout(id); timers.clear(); };
 }
+/* A bar under the words of one of Logseq's notices, filled to share (0 to 1), with a line of words under it (the owner, 6
+   December 2026: "add a progress bar for the download"). The notice is found by its words (said with G.say, asked to stay);
+   the bar is drawn in it and changed in place, so the notice does not blink; where the notice is gone (closed), nothing is
+   drawn. share null takes the bar away (before the notice is said anew). Answers whether it was found. */
+function progress(words, share, under = '') {
+  const toast = [...host().querySelectorAll('.ui__toast')].find(one => (one.textContent || '').includes(words));
+  if (!toast) return false;
+  if (share == null) { toast.querySelector('.lk-progress')?.remove(); return true; }   // taken out before Logseq puts other words in the notice: it would trip over a piece it did not draw
+  const text = toast.querySelector('.ui__toast-body') || toast;   // under the words and their icon, not inside the words' own line
+  let bar = toast.querySelector('.lk-progress');
+  if (!bar) {
+    bar = host().createElement('div'); bar.className = 'lk-progress';
+    bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
+    bar.style.cssText = 'margin: 6px 0 2px 28px; box-sizing: border-box;';   // in line with the words, past the icon
+    bar.innerHTML = '<div style="height: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 15%, transparent);"><div class="lk-progress-fill" style="height: 100%; width: 0; border-radius: 2px; background: currentColor; opacity: .7; transition: width .15s linear;"></div></div><div class="lk-progress-words" style="margin-top: 4px; font-size: .85em; opacity: .7; font-variant-numeric: tabular-nums;"></div>';
+    text.appendChild(bar);
+  }
+  const pct = Math.max(0, Math.min(100, Math.round(share * 100)));
+  bar.setAttribute('aria-valuenow', String(pct));
+  bar.querySelector('.lk-progress-fill').style.width = pct + '%';
+  bar.querySelector('.lk-progress-words').textContent = under;
+  return true;
+}
 /* A page in the sidebar: its properties stand open, and its name in the section's head opens the page. Logseq draws the
    properties shut behind "Open properties", and shut again after the section is folded, opened or redrawn, so the press is
    made for the person whenever they are shut: never while one of Logseq's own lists or menus is open (a press would close the
@@ -3783,5 +3807,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { ready, finished, keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { progress, ready, finished, keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
