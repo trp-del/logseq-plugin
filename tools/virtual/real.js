@@ -580,7 +580,7 @@ const CHECKS = [
       && group('Properties seldom filled').some(t => t === `${rare} on ${tagName}: filled in 1 of 11`) && group('Properties no note holds').includes(none) && !group('Tags one note holds').includes(tagName) && hidOthers;
     return ok || JSON.stringify({ counts, listed, props, note, tidy: tidy.map(g => ({ head: g.head, lines: g.lines.filter(l => l.includes(stamp)) })), hidOthers });
   }],
-  ['the subtle changes: the dot while the keys are free and none while a bullet is written; a Done task faint and a Canceled one struck through, on the page and in the Relations of a page it mentions, a status named in the setting counted as done; Ontology’s tick boxes hidden until the pointer is on their column and its row of actions only once one is ticked; a long notice a narrow card at the bottom right', async (page, frame) => {
+  ['the subtle changes: the dot while the keys are free and none while a bullet is written; a Done and a Canceled task faint and not crossed out, on the page and in the Relations of a page it mentions, a status named in the setting counted as done; Ontology’s tick boxes hidden until the pointer is on their column and its row of actions only once one is ticked; a long notice a narrow card at the bottom right', async (page, frame) => {
     const stamp = Date.now().toString(36), words = ['Zdone', 'Zcanceled', 'Zdoing'].map(w => `${w} task ${stamp} [[Zfade ${stamp}]]`);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
     await page.evaluate(() => document.activeElement?.blur()); await sleep(200);
@@ -622,10 +622,32 @@ const CHECKS = [
     await frame().evaluate(() => logseq.UI.showMsg('Moved 3 tags', 'success')); await sleep(900);
     const capsule = await page.evaluate(() => { const t = [...document.querySelectorAll('.ui__toast')].find(one => /Moved 3 tags/.test(one.textContent)); return t ? t.hasAttribute('data-lk-long') : null; });
     await page.evaluate(() => document.querySelectorAll('.ui__toast .ui__toast-close').forEach(b => b.click())); await sleep(400);
-    const ok = dotFree && !dotWriting && dotBack && looks[0]?.[0] === 'done' && Number(looks[0][1]) < .6 && looks[1]?.[0] === 'canceled' && looks[1][2] === 'line-through' && looks[2]?.[0] === '' && looks[2][1] === '1.00'
+    const ok = dotFree && !dotWriting && dotBack && looks[0]?.[0] === 'done' && Number(looks[0][1]) < .6 && looks[1]?.[0] === 'canceled' && Number(looks[1][1]) < .6 && looks[1][2] === 'none' && looks[2]?.[0] === '' && looks[2][1] === '1.00'
       && related.map(r => r && r.join(' ')).join() === 'done 0.45,canceled 0.45, 1.00' && custom.join() === ',done,done' && rest.tick === '0' && rest.acts === 'hidden' && !rest.on && column.length > 1 && column.every(o => o === '1') && away === '0'
       && ticked.on && ticked.seen === 'visible' && ticked.others === '1' && !after && card?.long && card.right <= 30 && card.width <= 300 && capsule === false;
     return ok || JSON.stringify({ dotFree, dotWriting, dotBack, looks, related, custom, rest, column, away, ticked, after, card, capsule });
+  }],
+  ['Todo: its Show menu lists every status, the finished ones apart and off; ticking Done lists the done tasks, faint; a gap between one task and the next', async (page, frame) => {
+    const stamp = Date.now().toString(36), words = ['Zopen', 'Zfinished'].map(w => `${w} todo ${stamp}`);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
+    const uuids = []; for (const w of words) uuids.push(await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, w])); await sleep(800);
+    await frame().evaluate(async ([a, b]) => { await PluginDoor.write.setStatus(a, 'Todo'); await PluginDoor.write.setStatus(b, 'Done'); }, uuids); await sleep(1500);
+    await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-todo').run()); await sleep(3000);
+    const shown = () => page.evaluate(uuids => uuids.map(u => { const r = document.querySelector(`.lk-todo .lk-row[data-uuid="${u}"]`); return r ? (r.getAttribute('data-lk-done') || 'open') + ' ' + Number(getComputedStyle(r.querySelector(':scope > .lk-line')).opacity).toFixed(2) : ''; }), uuids);
+    const before = await shown();
+    const gap = await page.evaluate(() => { const rows = [...document.querySelectorAll('.lk-todo .lk-rows > .lk-row + .lk-row')]; return rows.length ? getComputedStyle(rows[0]).marginTop : 'none'; });
+    const menu = async () => { await page.click('.lk-todo-view .lk-change:first-child'); await sleep(500); return page.evaluate(() => [...document.querySelectorAll('.lk-menu .lk-item, .lk-menu hr, .lk-menu .lk-gap, .lk-menu [role=separator]')].map(e => e.matches('.lk-item') ? (e.classList.contains('on') ? '+' : '-') + e.innerText.trim() : '|')); };
+    const lines = await menu();
+    await page.locator('.lk-menu .lk-item', { hasText: 'Done' }).first().click(); await sleep(2000);
+    const after = await shown(), label = await page.evaluate(() => document.querySelector('.lk-todo-view .lk-change')?.innerText.trim());
+    const again = await menu(); await page.locator('.lk-menu .lk-item', { hasText: 'All open' }).first().click(); await sleep(1500);
+    const reset = await shown();
+    for (const u of uuids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    const at = word => lines.findIndex(l => l.slice(1) === word);
+    const ok = before[0] === 'open 1.00' && before[1] === '' && gap === '10px' && ['Backlog', 'Todo', 'Doing', 'In Review', 'Done', 'Canceled'].every(w => at(w) >= 0) && lines[at('Done')][0] === '-' && lines[at('Todo')][0] === '+' && lines[at('Done') - 1] === '|'
+      && after[1] === 'done 0.45' && after[0] === 'open 1.00' && label === 'All open, Done' && again.includes('+Done') && again.includes('-All open') && reset[1] === '';
+    return ok || JSON.stringify({ before, gap, lines, after, label, again, reset });
   }],
   ['the Auto-fill test on my own notes reads each filled bullet as if empty and counts what it would have written: right, wrong, missed, a value under a property left empty, and leaves out a value the plugin wrote itself; counts only, nothing written', async (page, frame) => {
     const stamp = Date.now().toString(36), tagName = 'Zfill ' + stamp, words = ['paid $37 to Alex Rivera', 'paid $12 to Sam Chen', 'nothing to read here', 'paid $8 to Sam Chen', 'paid $55 to Alex Rivera'].map((w, i) => `Fill test ${'ABCDE'[i]} ${stamp}: ${w}`);

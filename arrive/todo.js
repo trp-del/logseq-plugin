@@ -3,6 +3,7 @@
    circle sets a status, a press opens the task in place, and a task that is done leaves the list. */
 (function () {
 const G = window.PluginDoor;
+const ENDED = /^(done|canceled|cancelled)$/;
 const doneNames = () => String(G.setting('finishedNames') || '').split(',').map(name => name.trim()).filter(Boolean);   // statuses that count as done (Calm look's setting)
 const CHECK = 'M5 12l5 5l10 -10';   // a checkmark, as Logseq's own line icons are drawn
 G.part({
@@ -14,6 +15,7 @@ G.part({
     base.style('todo', `
 .lk-todo { padding: 4px 4px 16px 10px; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
 .lk-todo .lk-list { margin-top: 14px; }
+.lk-todo .lk-rows > .lk-row + .lk-row { margin-top: 10px; }   /* room between one task and the next (the owner, 6 December 2026, marked in red between the tasks) */
 .lk-todo > .lk-time { margin: 0 0 2px; }
 .lk-todo .lk-add { align-items: baseline; flex-wrap: wrap; }
 /* The line's words are never cut: the line is at least as wide as they are, and where the two choices find no room beside it
@@ -35,7 +37,7 @@ G.part({
     const refused = what => error => G.write.refused(what, error, 'The task was not changed.');
     // What is listed (the statuses left out), how it is grouped and sorted and where a task's day stands are kept for the next
     // time, on this Mac, by the one keeper of what the window remembers.
-    const kept = { by: G.touch.kept('lk.todo-by', 'day'), sort: G.touch.kept('lk.todo-sort', 'day'), out: G.touch.kept('lk.todo-out', []), dayAt: G.touch.kept('lk.todo-date-at', 'end'), shows: G.touch.kept('lk.todo-shows', 'All open') };   // shows: the words of the first choice as last drawn, so they stand from the first moment
+    const kept = { by: G.touch.kept('lk.todo-by', 'day'), sort: G.touch.kept('lk.todo-sort', 'day'), out: G.touch.kept('lk.todo-out', []), ended: G.touch.kept('lk.todo-ended', []), dayAt: G.touch.kept('lk.todo-date-at', 'end'), shows: G.touch.kept('lk.todo-shows', 'All open') };   // shows: the words of the first choice as last drawn, so they stand from the first moment
     // The one list, drawn the same in the sidebar's section and on the page of its own.
     const draw = holder => {
       const doc = holder.ownerDocument;
@@ -61,19 +63,19 @@ G.part({
       // name of its node, so a task is found by a name it links); Return still adds it as a new task.
       let typed = '';
       const BY = { day: 'By day', page: 'By page', parent: 'By parent', tag: 'By tag', priority: 'By priority', status: 'By status' };
-      let by = BY[kept.by.get()] ? kept.by.get() : 'day', sort = kept.sort.get() === 'name' ? 'name' : 'day', out = new Set([].concat(kept.out.get() || []));
+      let by = BY[kept.by.get()] ? kept.by.get() : 'day', sort = kept.sort.get() === 'name' ? 'name' : 'day', out = new Set([].concat(kept.out.get() || [])), ended = new Set([].concat(kept.ended.get() || []));   // ended: the finished statuses listed all the same
       let dayAt = kept.dayAt.get() === 'start' ? 'start' : 'end';   // where a task's day stands: 'start' or 'end' of its line
       let held = new Set();   // every open task, listed or not
       /* The two choices say their words from the first moment, as last drawn: they came only with the first reading, and the
          field beside them gave them 90 points of its width a third of a second after the page opened. */
-      { const [showEl, byEl] = viewEl.firstElementChild.children, shows = out.size ? String(kept.shows.get() || 'All open') : 'All open';
+      { const [showEl, byEl] = viewEl.firstElementChild.children, shows = out.size || ended.size ? String(kept.shows.get() || 'All open') : 'All open';
         showEl.textContent = shows; showEl.classList.toggle('on', shows !== 'All open'); byEl.textContent = BY[by]; byEl.classList.toggle('on', by !== 'day' || sort !== 'day'); }
       /* What the graph holds is asked for when it may have changed (the list reads again by itself at a change), when what is
          listed or how it is grouped is chosen, and when the day turns over. Narrowing the list to the words typed asks nothing:
          it shapes the last reading again (narrow says so in fresh, which the list's next reading takes; the list reads at once). */
       let got = null, fresh = true;
       const gather = async () => {
-        const [all, statuses] = await Promise.all([G.read.tasks(doneNames()), G.read.statuses()]);
+        const [all, statuses] = await Promise.all([G.read.tasks(doneNames(), [...ended]), G.read.statuses()]);
         const titleOf = new Map(statuses.map(status => [status.id, status.title])), listed = all.filter(task => !out.has(titleOf.get(task.status) || ''));
         // Where each task sits: its page, then the bullet it is under. Said under a task's words, except what the group's own heading says.
         const sits = await G.read.where(listed.map(task => task.id));
@@ -86,15 +88,19 @@ G.part({
         fresh = true;
         const { all, statuses, titleOf, listed, sits, names } = await got, today = G.days.number(new Date());
         held = new Set(all.map(task => task.uuid));
-        const open = statuses.filter(status => all.some(task => task.status === status.id));
+        /* Every status in the menu, in Logseq's order (the owner, 6 December 2026: "let us see more statuses"): the open ones
+           listed unless left out, the finished ones (Done, Canceled, those named in Calm look) only once ticked. */
+        const doneSet = new Set(doneNames().map(name => name.toLowerCase())), isEnded = status => ENDED.test(status.name) || doneSet.has(status.title.toLowerCase());
+        const open = statuses.map(status => ({ ...status, ended: isEnded(status) }));
         const typedIn = G.todo.holding(listed, typed, names);   // the tasks the typed words leave in the list
         // The strip of time: every task the list shows that has a day, a late one in red; a press on a dot goes to its line (F254).
         const dots = typedIn.filter(task => task.day).map(task => ({ day: task.day, title: G.words.plain(task.words, names), uuid: task.uuid, late: task.day < today }));
         timeEl.hidden = dots.length < 5;   // a strip of two or three dots says less than the lines under it
         if (dots.length >= 5) G.timeline.strip(timeEl, dots, today, dot => { const line = holder.querySelector(`.lk-row[data-uuid="${dot.uuid}"] > .lk-line`); if (line) { line.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); line.focus({ preventScroll: true }); } });
-        const left = open.filter(status => out.has(status.title)), shown = open.filter(status => !out.has(status.title));
+        const on = status => status.ended ? ended.has(status.title) : !out.has(status.title);
+        const left = open.filter(status => !status.ended && !on(status)), shown = open.filter(on), more = shown.filter(status => status.ended);
         const [showEl, byEl] = viewEl.firstElementChild.children;
-        showEl.textContent = left.length ? (shown.length <= 2 ? shown.map(status => status.title).join(', ') : `${shown.length} statuses`) : 'All open'; showEl.classList.toggle('on', !!left.length); if (kept.shows.get() !== showEl.textContent) kept.shows.set(showEl.textContent);
+        showEl.textContent = left.length ? (shown.length <= 2 ? shown.map(status => status.title).join(', ') : `${shown.length} statuses`) : more.length ? (more.length <= 2 ? `All open, ${more.map(status => status.title).join(', ')}` : `${shown.length} statuses`) : 'All open'; showEl.classList.toggle('on', !!(left.length || more.length)); if (kept.shows.get() !== showEl.textContent) kept.shows.set(showEl.textContent);
         byEl.textContent = BY[by]; byEl.classList.toggle('on', by !== 'day' || sort !== 'day');
         showEl.lkOpen = open;
         const tasks = typedIn.map(task => { const at = sits.get(task.id) || []; return { ...task, at, where: by === 'page' ? at.slice(1) : by === 'parent' ? [] : at.slice(0, 1).filter(step => !step.day) }; });   // a journal is only a day, and a task says one day: its own
@@ -131,9 +137,17 @@ G.part({
         if (button.dataset.of === 'by') return void G.menu(button, [{ group: 'Group by' }, ...Object.entries(BY).map(([key, word]) => ({ word: word.slice(3, 4).toUpperCase() + word.slice(4), on: key === by, take: () => { by = key; kept.by.set(by); list.again(); } })),
           { gap: true }, { group: 'Sort by' }, ...[['day', 'Day'], ['name', 'Name']].map(([key, word]) => ({ word, on: key === sort, take: () => { sort = key; kept.sort.set(sort); list.again(); } })),
           { gap: true }, ...G.listview.dayPlaces(dayAt === 'start', start => { dayAt = start ? 'start' : 'end'; kept.dayAt.set(dayAt); list.again(); })]);
-        const open = button.lkOpen || [], flip = title => { if (out.has(title)) out.delete(title); else if (open.filter(status => !out.has(status.title)).length > 1) out.add(title); kept.out.set([...out]); list.again(); };   // the last one listed cannot be left out
-        G.menu(button, [{ group: 'Show' }, ...open.map(status => ({ word: status.title, icon: G.touch.statusIcon(status.icon), on: !out.has(status.title), take: () => flip(status.title) })),
-          ...(open.some(status => out.has(status.title)) ? [{ gap: true }, { word: 'Show all', take: () => { out = new Set(); kept.out.set([]); list.again(); } }] : [])]);
+        const open = button.lkOpen || [], on = status => status.ended ? ended.has(status.title) : !out.has(status.title);
+        const flip = status => {   // the last one listed cannot be left out
+          const title = status.title, last = open.filter(on).length <= 1 && on(status);
+          if (status.ended) { if (ended.has(title)) { if (!last) ended.delete(title); } else ended.add(title); kept.ended.set([...ended]); }
+          else { if (out.has(title)) out.delete(title); else if (!last) out.add(title); kept.out.set([...out]); }
+          list.again();
+        };
+        const line = status => ({ word: status.title, icon: G.touch.statusIcon(status.icon), on: on(status), take: () => flip(status) });
+        const fin = open.filter(status => status.ended);
+        G.menu(button, [{ group: 'Show' }, ...open.filter(status => !status.ended).map(line), ...(fin.length ? [{ gap: true }, ...fin.map(line)] : []),
+          ...(out.size || ended.size ? [{ gap: true }, { word: 'All open', take: () => { out = new Set(); ended = new Set(); kept.out.set([]); kept.ended.set([]); list.again(); } }] : [])]);
       };
       viewEl.addEventListener('click', onView);
       // The day turns over while the window stays open: read again when it does.

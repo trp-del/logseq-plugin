@@ -53,7 +53,7 @@
      read.where(ids)          id -> [{ uuid, words, day }]   where a bullet sits: its page (day: a journal's, else 0), then the bullet it is under
      read.withLines(ids)      which of these nodes keep lines under them (kept until the graph changes)
      read.recycled()          Logseq's Recycle, newest first: [{ uuid, words, isPage, from, at }]
-     read.tasks(done)         the open tasks (a status named in done counts as finished), each a node whose day is the day it is due (Deadline, else Scheduled), with its priority's name
+     read.tasks(done, keep)   the open tasks (a status named in done counts as finished; finished ones of the statuses in keep too), each a node whose day is the day it is due (Deadline, else Scheduled), with its priority's name
      read.journal(day)        the uuid of a day's journal page, or '' when the graph has none
      read.pageNamed(name)     the page of that very name, { uuid, gone } (gone: it lies in Logseq's Recycle), or null
      read.byUuids(uuids)      the nodes of these uuids, in their order: [node]
@@ -503,9 +503,9 @@ async function finished(names = []) {
   const rows = await q('[:find ?u ?s :where [?b :logseq.property/status ?s] [?b :block/uuid ?u]]');
   return new Map(rows.filter(([, s]) => kind.has(Number(s))).map(([u, s]) => [String(u).toLowerCase(), kind.get(Number(s))]));
 }
-async function tasks(done = []) {   // done: names of statuses of the owner's own that count as finished, as Done does
-  const own = new Set(done.map(name => String(name).trim().toLowerCase()).filter(Boolean));
-  const all = await statuses(), shut = new Set(all.filter(s => /^(done|canceled|cancelled)$/.test(s.name) || own.has(s.title.toLowerCase())).map(s => s.id));
+async function tasks(done = [], keep = []) {   // done: names of statuses of the owner's own that count as finished, as Done does; keep: finished statuses listed all the same
+  const own = new Set(done.map(name => String(name).trim().toLowerCase()).filter(Boolean)), kept = new Set(keep);
+  const all = await statuses(), shut = new Set(all.filter(s => (/^(done|canceled|cancelled)$/.test(s.name) || own.has(s.title.toLowerCase())) && !kept.has(s.title)).map(s => s.id));
   const held = (await q(`[:find ?b ?s :where [?b :logseq.property/status ?s] ${LIVE}]`)).filter(([, s]) => !shut.has(s));
   const ids = held.map(([b]) => b);
   if (!ids.length) return [];
