@@ -627,7 +627,7 @@ async function heldMany(ids, props, picks) {
 }
 /* The notes around a bullet, for reading it in their light (core/context.js; the owner, 6 December 2026: "understand the node
    within the context of other nodes"). context(id, props, picks, linked) answers:
-     near    [{ relation, id, held }]: what each neighbour holds under the given properties (heldMany), by how it stands to the
+     near    [{ relation, id, held, text }]: what each neighbour holds (and its words) under the given properties (heldMany), by how it stands to the
              bullet: 'parent' (the bullet it is under), 'ancestor' (two or three up), 'sibling' (beside it, under the same
              parent), 'page' (another bullet of the person's tags on the same page), 'linked' (a node its words link),
              'co-linked' (another bullet that links or holds one of those nodes, the newest 12)
@@ -659,7 +659,29 @@ async function context(id, props, picks, linked = []) {
   add('co-linked', [...new Map(co.map(([s, c]) => [s, c])).entries()].sort((a, b) => b[1] - a[1]).slice(0, CO_LINKED).map(([s]) => s));
   const holds = await heldMany(near.map(n => n.id), props, picks);
   const agree = new Map(await Promise.all(props.map(async p => [p.ident, await agreement(p, id)])));
-  return { near: near.map(n => ({ ...n, held: holds.get(n.id)?.held || new Map() })).filter(n => n.held.size), page: { id: page, day: Number(pday) || 0, tags: pageTags, title: String(ptitle || '') }, agree };
+  const kept = near.map(n => ({ ...n, held: holds.get(n.id)?.held || new Map() })).filter(n => n.held.size), words = await wordsOf(kept.map(n => n.id));
+  return { near: kept.map(n => ({ ...n, text: words.get(n.id) || '' })), page: { id: page, day: Number(pday) || 0, tags: pageTags, title: String(ptitle || '') }, agree };
+}
+// The words of many nodes as they read (a link by its name): id -> words.
+async function wordsOf(ids) {
+  const list = [...new Set(ids)].filter(isId);
+  if (!list.length) return new Map();
+  const rows = await q(`[:find ?b ?t :where ${among('?b', list)} [?b :block/title ?t]]`), plain = await plainNamed(rows.map(([, t]) => W.firstLine(String(t)).line));
+  return new Map(rows.map(([b], i) => [b, plain[i]]));
+}
+/* The person's notes to compare a bullet with by meaning and by grammar (core/context.js alike, core/frames.js learn): the
+   newest 300 bullets of these tags holding a value under one of these properties, with their words and what they hold:
+   [{ id, text, held, tags }]. Kept until the graph changes; the bullet being read is left out by the reader. */
+function notesOf(tagIds, props, picks) {
+  const key = `notes ${[...tagIds].sort().join(',')} ${props.map(p => p.ident).sort().join(',')}`;
+  return once(key, async () => {
+    if (!tagIds.length || !props.length) return [];
+    const rows = await q(`[:find ?b ?t ?c :where ${among('?t', tagIds)} [?b :block/tags ?t] [(get-else $ ?b :block/created-at 0) ?c] (not [?b :block/name _]) ${LIVE}]`);
+    const tagsBy = new Map(); for (const [b, t] of rows) (tagsBy.get(b) || tagsBy.set(b, []).get(b)).push(t);
+    const newest = [...new Map(rows.map(([b, , c]) => [b, c])).entries()].sort((a, b) => b[1] - a[1]).slice(0, 600).map(([b]) => b);
+    const [held, words] = await Promise.all([heldMany(newest, props, picks), wordsOf(newest)]);
+    return newest.filter(b => held.get(b)?.held.size && words.get(b)).slice(0, 300).map(b => ({ id: b, text: words.get(b), held: held.get(b).held, tags: tagsBy.get(b) || [] }));
+  });
 }
 // How often each kind of neighbour held the same value as the bullet, over the person's bullets holding this property.
 function agreement(prop, self) {
@@ -1202,5 +1224,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { filledBullets, heldAs, heldMany, context, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { filledBullets, heldAs, heldMany, context, notesOf, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

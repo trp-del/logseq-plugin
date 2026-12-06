@@ -1110,6 +1110,20 @@ proposals were right 98 times in 100, offered from 70 in 100; what is read by me
   held against what the bullet holds now, so a value typed by hand that a neighbour held teaches that kind of neighbour. A
   value the plugin wrote and nobody touched counts half. What it learns is used only where, on bullets it did not learn from,
   it gives more right values without writing more wrong ones.
+- **What a note means** (since 0.50.0; the owner, 6 December 2026: "yes build 1 and 3"). Two readings, both on this Mac,
+  both only weighed by the scorer, neither written unasked unless the learned scorer is sure:
+  - *By meaning* (`core/embed.js`, `ground/sense.js`): a small sentence model (all-MiniLM-L6-v2, Apache-2.0, 22 MB, run by
+    onnxruntime-web, MIT, one thread) turns a note's words into 384 numbers; notes about the same thing come out close
+    whatever words they use. The five of the person's filled notes (of the bullet's tags, the newest 300) most like the
+    bullet vote for their values ("as the notes most like it"), and each neighbour's value carries how like the bullet that
+    neighbour is. Loaded half a minute after start; each note is read once a session.
+  - *By grammar* (`core/frames.js`): the sentence is read into its event (the verb, its tense, whether it is denied) and its
+    parts (who did it, to what or whom, each phrase "to", "for", "from", "into" brings in, each sum and day). VerbNet 3.4
+    (`vendor/verbnet-frames.json`, from `tools/verbnet-frames.py`; its licence and citation in `vendor/VERBNET-LICENSE.txt`)
+    says which role each part plays for that verb ("into" after deposit: where it went; "from" after borrow: where it came
+    from). From the person's own filled notes the plugin counts which part and role held which property, so a value is
+    weighed by whether its words stand where, in the person's notes, that property's values stood; a pronoun where a value
+    would stand ("paid him") is counted too.
 
 ### Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`)
 
@@ -1925,3 +1939,10 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 - **The Auto-fill test** now also weighs what the older plain rules read (in "Pops" they read 4 values right that the sentence reader missed), never offers anything under 50 in 100, and reports how often each kind of neighbour held the value you put there ("The notes around it").
 - Checks: 7 new checks of the deciding pieces (`test/context.test.js`, `test/score.test.js`); the real-Logseq check of the Auto-fill test now finds a value proposed from the notes beside a bullet, and that learning again runs.
 
+### Added in 0.50.0
+
+- **Auto-fill understands what a note means, not only what it says.** A small sentence model now comes with the plugin and runs on your Mac (nothing goes over the network). It finds your filled notes most like the one you are writing, even in other words ("lunch with Sam" and "ate out with Sam"), and proposes what those held. It also tells how much each note around a bullet is about the same thing, so a like neighbour counts more.
+- **It reads a sentence's grammar.** Each note is read into what happened and the part each piece plays: who, to whom, from where, into what, for what, how much, when; whether it was denied ("did not pay"); and a "him" or "there" where a value would stand. A dictionary of 4,580 English verbs (VerbNet) says the parts each verb has. Which part fills which of your properties is learned from your own notes.
+- Both are weighed by the scorer that learns from your notes and presses, so they change nothing until, in **Auto-fill: Test on my own notes and copy the counts**, they do better than before. Run the test again on each graph: its learned column now uses them.
+- The zip grows from 1.3 MB to 20 MB (the model is 22 MB and its runner 11 MB before packing). Their licences come with them in `vendor/`.
+- Checks: 6 new checks of the deciding pieces (`test/meaning.test.js`: the model's word pieces, the sentence parts and their roles, learning which part holds which property, the vote of the notes most alike); the real-Logseq check of the Auto-fill test now finds the model loaded, the notes most alike proposing the right person, and every proposal read in the sentence.
