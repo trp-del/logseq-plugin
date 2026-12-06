@@ -16,6 +16,7 @@ Keep each entry to what was decided and why. No names or words from the owner's 
   of actions comes only once something is ticked. Only Ontology: tick boxes elsewhere stay as they were. (6 December
   2026, in 0.52.0. Before that they were on show at rest; the owner changed it.)
 - **An overdue date is red**: in Todo the library's red, on pages a softer red, and never on a finished task (6 December 2026, in 0.54.0: "yes go ahead, softer red").
+- **On the Ontology page a tag's properties always stand at the right of the outline**, never under it (4 December 2026; again 6 December 2026, fixed in 0.57.2: "it should always be on right").
 - **Key hints have no boxes around them**, except on the key sheet (4 December 2026).
 - **Work on icons was dropped.** Do not propose icon changes.
 - **A short message is a small capsule at the bottom centre**, not Logseq's card at the top right (3, 6 and 27
