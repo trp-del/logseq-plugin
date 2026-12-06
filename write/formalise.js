@@ -106,7 +106,8 @@ async function fill(uuid, facts, chosen) {
   try { await G.undo.after(uuid, writes); }
   catch (error) { console.error('Logseq Plugin: formalise could not write a value', error?.message); G.say(`Auto-fill: a value was refused. ${steps ? 'What was written stays; Undo takes it back.' : 'Nothing was written.'}`, 'warning'); return steps; }
   const n = chosen.length - left;
-  G.say(`Auto-fill: ${n} ${n === 1 ? 'property' : 'properties'} filled${left ? `; ${left} left as they were, filled meanwhile` : ''}. Undo takes ${n === 1 ? 'it' : 'them'} back.`);
+  // filled as chosen: no notice, the values stand under the bullet (the owner, 6 December 2026); only what was left is said
+  if (left) G.say(`Auto-fill: ${n} ${n === 1 ? 'property' : 'properties'} filled; ${left} left as ${left === 1 ? 'it was' : 'they were'}, filled meanwhile. Undo takes back what was filled.`);
   return steps;
 }
 const CSS = `

@@ -85,10 +85,10 @@ async function pickTags(at, uuid, typing = true, after = null) {
   if (Array.isArray(uuid)) {
     const nodes = (await Promise.all(uuid.map(one => G.read.node(one)))).filter(Boolean); if (!nodes.length) return;
     const [tags, owns] = await Promise.all([G.read.tags(), Promise.all(nodes.map(node => G.read.tagsOf(node.id)))]), sets = owns.map(own => new Set(own));
-    const each = async work => { for (let i = 0; i < nodes.length; i++) await work(nodes[i].uuid, sets[i]); }, told = (text, tag) => () => G.say(`${text} ${nodes.length} nodes: ${tag}`);
+    const each = async work => { for (let i = 0; i < nodes.length; i++) await work(nodes[i].uuid, sets[i]); };   // no notice once done: the tag stands on the lines (the owner, 6 December 2026)
     G.menu(at, [...G.tags.tree(tags).map(({ tag, depth }) => { const all = sets.every(set => set.has(tag.id)); return { word: tag.title, tag, depth, face: 'tag', on: all,
-      take: () => { if (!all) G.recent.note(tag.title); return each((one, set) => all ? G.write.untag(one, tag.uuid) : set.has(tag.id) ? null : G.write.tag(one, tag.uuid)).then(told(all ? 'Taken off' : 'Put on', tag.title)).then(() => all || after?.()).catch(failed); } }; })],
-    { find: `Set Tags of ${nodes.length} nodes`, make: (words, under) => ({ ...makes(words, under), take: () => G.write.newTag(words).then(async made => { if (under) await G.write.placeTag(made, under.tag.uuid); await each(one => G.write.tag(one, made)); }).then(told('Put on', words)).then(() => after?.()).catch(failed) }) });
+      take: () => { if (!all) G.recent.note(tag.title); return each((one, set) => all ? G.write.untag(one, tag.uuid) : set.has(tag.id) ? null : G.write.tag(one, tag.uuid)).then(() => all || after?.()).catch(failed); } }; })],
+    { find: `Set Tags of ${nodes.length} nodes`, make: (words, under) => ({ ...makes(words, under), take: () => G.write.newTag(words).then(async made => { if (under) await G.write.placeTag(made, under.tag.uuid); await each(one => G.write.tag(one, made)); }).then(() => after?.()).catch(failed) }) });
     return;
   }
   const node = await G.read.node(uuid);
