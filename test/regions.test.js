@@ -8,9 +8,9 @@ const near = (base, spread) => unit(base.map(x => x + spread * rnd()));
 const notes = (spread, per = 6) => [['bill', [1, 0, 0, 0]], ['call', [0, 1, 0, 0]], ['trip', [0, 0, 1, 0]]]
   .flatMap(([tag, base]) => Array.from({ length: per }, (_, i) => ({ id: `${tag}${i}`, tags: [tag], vec: near(base, spread) })));
 
-test('each tag is the middle of its notes; a vector is nearest the tag whose notes it is like', () => {
+test('a vector is nearest the tag whose notes it is like', () => {
   const regions = R.regions(notes(0.3));
-  assert.equal(regions.tags.size, 3); assert.equal(regions.tags.get('bill').n, 6);
+  assert.equal(regions.count.size, 3); assert.equal(regions.count.get('bill'), 6);
   const [top, next] = R.nearest(unit([0.9, 0.2, 0, 0.1]), regions);
   assert.equal(top.tag, 'bill'); assert.ok(top.like > next.like);
 });
@@ -20,10 +20,10 @@ test('a tag with fewer than three notes takes no part, also once the note left o
   const leave = regions.notes.find(n => n.id === 'x3');
   assert.ok(!R.nearest(unit([0, 0, 0, 1]), regions, { leave }).some(one => one.tag === 'rare'), 'two left: not a tag to offer');
 });
-test('the note left out is taken out of its tag’s middle', () => {
+test('the note left out is not one of its tag’s nearest notes', () => {
   const regions = R.regions(notes(0.3)), self = regions.notes[0];
   const kept = R.nearest(self.vec, regions).find(one => one.tag === 'bill').like, left = R.nearest(self.vec, regions, { leave: self }).find(one => one.tag === 'bill').like;
-  assert.ok(left < kept, 'less alike once it is not in the middle itself');
+  assert.ok(left < kept, 'less alike once it is not among its own notes');
 });
 test('the lead needed is learned from the notes: kinds far apart are offered, kinds that overlap are not', () => {
   const apart = R.calibrate(R.regions(notes(0.3)));
@@ -39,6 +39,12 @@ test('an offer needs its lead; a tag above or under the nearest is not the one i
   assert.ok(['bill', 'electric'].includes(R.pick(self, regions, bar, { related })?.tag), 'electric is under bill: the lead is over call and trip');
   assert.equal(R.pick(self, regions, null), null, 'no lead learned: nothing');
   assert.equal(R.pick(unit([0.5, 0.5, 0, 0]), R.regions(notes(0.3)), { lead: 0.2 }), null, 'halfway between two kinds: nothing');
+});
+test('a tag that holds notes of two different kinds is near each of them (the owner: one week on one subject, then another)', () => {
+  const company = [...[0, 1, 2, 3].map(i => ({ id: `w${i}`, tags: ['company'], vec: near([0, 0, 0, 1], 0.2) })), ...[0, 1, 2, 3].map(i => ({ id: `h${i}`, tags: ['company'], vec: near([0.7, 0, 0.7, 0], 0.2) }))];
+  const regions = R.regions([...notes(0.3), ...company]);
+  assert.equal(R.nearest(unit([0, 0.05, 0, 1]), regions)[0].tag, 'company', 'near its first kind');
+  assert.equal(R.nearest(unit([0.7, 0, 0.72, 0.05]), regions)[0].tag, 'company', 'and near its second, between bill and trip');
 });
 test('the better model’s words are cut by merging the pair learned first, unknown characters as their bytes', () => {
   const pieces = ['<pad>', '<eos>', '<bos>', '<unk>', 'a', 'b', 'c', '▁', 'ab', 'abc', '▁ab', '<0xC3>', '<0xA9>'];

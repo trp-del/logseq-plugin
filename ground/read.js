@@ -701,9 +701,9 @@ function notesOf(tagIds, props, picks) {
     return newest.filter(b => held.get(b)?.held.size && words.get(b)).slice(0, 300).map(b => ({ id: b, text: words.get(b), held: held.get(b).held, tags: tagsBy.get(b) || [] }));
   });
 }
-/* The person's notes that say what each of their tags means (core/regions.js, the tag a bullet reads like by meaning): the
-   newest 20 bullets of each tag, their words with each link written as the name it links: [{ id, text, tags }]. Kept until
-   the graph changes. */
+/* The person's notes that say what each of their tags means (core/regions.js, the tag a bullet reads like by meaning): every
+   bullet of each tag (the owner, 6 December 2026: "read all since things can be very different"), its words with each link
+   written as the name it links: [{ id, text, tags }]. Kept until the graph changes. */
 function tagNotes() {
   return once('tag notes', async () => {
     const mine = [...(await tags()).keys()];
@@ -711,7 +711,7 @@ function tagNotes() {
     const rows = await q(`[:find ?b ?t ?c :where ${among('?t', mine)} [?b :block/tags ?t] [(get-else $ ?b :block/created-at 0) ?c] (not [?b :block/name _]) ${LIVE}]`);
     const tagsBy = new Map(), byTag = new Map();
     for (const [b, t, c] of rows) { (tagsBy.get(b) || tagsBy.set(b, []).get(b)).push(t); (byTag.get(t) || byTag.set(t, []).get(t)).push([b, c]); }
-    const ids = [...new Set([...byTag.values()].flatMap(list => list.sort((x, y) => y[1] - x[1]).slice(0, 20).map(([b]) => b)))];
+    const ids = [...new Set([...byTag.values()].flatMap(list => list.sort((x, y) => y[1] - x[1]).map(([b]) => b)))];
     const words = await wordsOf(ids);
     return ids.filter(b => String(words.get(b) || '').trim()).map(b => ({ id: b, text: words.get(b), tags: tagsBy.get(b) || [] }));
   });

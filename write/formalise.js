@@ -192,7 +192,7 @@ const shown = v => v.how === 'money' ? (Number.isInteger(v.value) ? String(v.val
    properties are filled from the same words. Never put on by itself.
    By meaning too (the owner, 6 December 2026: "go ahead and build the embedding tag suggestions"; ground/kinds.js, switched
    by "Suggest tags by meaning"): where the words fit no tag's properties, the tag whose notes the bullet is nearest in meaning
-   is offered, where it leads the next as far as nine offers in ten were right on the person's own notes. Where the two ways
+   (the few nearest of each tag's notes) is offered, where it leads the next as far as nine offers in ten were right on the person's own notes. Where the two ways
    name different tags, nothing is offered: a gap is better than a wrong answer. */
 async function guess(uuid, as = {}) {
   const at = await G.read.node(uuid), text = at ? await G.read.typed(uuid) : null;
@@ -308,7 +308,7 @@ G.part({
     function chips(uuid, items) {
       const doc = G.host(), el = doc.createElement('span');
       el.className = 'lk-pending'; el.dataset.key = JSON.stringify(items);
-      const why = v => `Not written yet${v.how === 'kind' ? (v.rests?.length ? `: your earlier ${v.label} notes say “${v.rests.join('”, “')}” too` : ': its words fit this tag’s properties') : v.how === 'meant' ? `: it reads most like your ${v.label} notes${v.times ? ` (the newest ${v.times})` : ''}` : v.how === 'habit' ? `: held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : v.said ? `: read from ${v.said}, and not plainly enough to write unasked` : ''}`;
+      const why = v => `Not written yet${v.how === 'kind' ? (v.rests?.length ? `: your earlier ${v.label} notes say “${v.rests.join('”, “')}” too` : ': its words fit this tag’s properties') : v.how === 'meant' ? `: it reads most like your ${v.label} notes${v.times ? ` (of ${v.times})` : ''}` : v.how === 'habit' ? `: held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : v.said ? `: read from ${v.said}, and not plainly enough to write unasked` : ''}`;
       el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" tabindex="0" role="button" aria-label="${G.esc(`${v.title}: ${shown(v)}. ${why(v)}. Enter fills it, Delete leaves it.`)}" title="${G.esc(why(v))}. Click or Enter to fill it; × or Delete to leave it."><span class="lk-pend-name">${G.esc(v.title)}:</span><span class="lk-pend-value">${G.esc(shown(v))}</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('');
       const stop = event => { event.preventDefault(); event.stopPropagation(); };
       for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // Logseq's own press would open the bullet (and a press gives no focus, so no wash stays)

@@ -1,11 +1,12 @@
 /* The tag a bullet reads like by meaning, from the person's own notes (core/regions.js decides; the owner, 6 December 2026:
-   "go ahead and build the embedding tag suggestions"). The newest 20 notes of each tag (ground/read.js tagNotes) are read by
-   the model picked for tags (ground/sense.js forTags); each tag is the middle of its notes, and how far the nearest tag must
-   lead the next is learned from the same notes, each read as if it had no tag. Kept until the graph changes; a note already
-   read is not read again. Built slowly in the background (a pause as long as each handful of notes took), so the Mac stays
-   quiet while it is made.
+   "go ahead and build the embedding tag suggestions"). Every note of each tag (ground/read.js tagNotes) is read by the model
+   picked for tags (ground/sense.js forTags); a tag is as near as its nearest notes, and how far the nearest tag must lead the
+   next is learned from the same notes, each read as if it had no tag. Kept until the graph changes; a note whose words are as
+   they were is not read again (and with EmbeddingGemma not even in the next session), and the lead is learned anew only once
+   the notes grow or shrink by a fiftieth or ten minutes have passed. Built slowly in the background (a pause as long as each
+   handful of notes took), so the Mac stays quiet while it is made.
      kinds.tagOf(id, text, { wait })  { tag, like, n, model } or null: the tag to offer for these words, a node of the graph
-                            left out of its tags' middles where it is one of their notes (the Auto-fill test reads tagged bullets
+                            read as if it had no tag where it is one of the notes (the Auto-fill test reads tagged bullets
                             so). While the notes are read anew after a change, the last reading answers; before the first one is
                             made, nothing (unless wait: the Auto-fill test waits), so a bullet left never waits minutes for it
      kinds.warm()           builds it ahead, so the first bullet left does not wait */
@@ -27,10 +28,13 @@ async function now(wait = true) {
   const model = G.sense.forTags(), notes = await G.read.tagNotes(), had = built.get(model.name);
   if (had?.notes === notes) return had.done || wait ? { ...(await had.made), model } : had.last ? { ...had.last, model } : null;
   const made = (async () => {
-    const [tagIndex, vecs] = await Promise.all([G.read.tags(), paced(model, notes.map(n => n.text))]);
+    const before = new Map((had?.last?.R.notes || []).map(n => [`${n.id} ${n.text}`, n.vec]));   // read already, words unchanged
+    const missing = notes.filter(n => !before.has(`${n.id} ${n.text}`)), [tagIndex, vecs] = await Promise.all([G.read.tags(), paced(model, missing.map(n => n.text))]);
+    missing.forEach((n, i) => before.set(`${n.id} ${n.text}`, vecs[i]));
     const related = (a, b) => G.tags.above(a, tagIndex).has(b) || G.tags.above(b, tagIndex).has(a);
-    const regions = R.regions(notes.map((n, i) => ({ ...n, vec: vecs[i] })));
-    return { R: regions, bar: R.calibrate(regions, { related }), related };
+    const regions = R.regions(notes.map(n => ({ ...n, vec: before.get(`${n.id} ${n.text}`) })));
+    const last = had?.last, same = last && Date.now() - last.at < 600000 && Math.abs(regions.notes.length - last.R.notes.length) <= last.R.notes.length / 50;
+    return { R: regions, bar: same ? last.bar : R.calibrate(regions, { related }), related, at: same ? last.at : Date.now() };
   })();
   const one = { notes, made, last: had?.last || null, done: false };
   built.set(model.name, one);

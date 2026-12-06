@@ -1140,10 +1140,12 @@ proposals were right 98 times in 100, offered from 70 in 100; what is read by me
 - **The tag a note means** (since 0.53.0; the owner, 6 December 2026: "go ahead and build the embedding tag suggestions",
   then "you can add download based on the model in the research"). A bullet left with no tag is offered the tag whose
   notes it reads most like, as the tag by its words is (`write/formalise.js` `guess`, `ground/kinds.js`, decided in
-  `core/regions.js`). Each tag is the middle of its newest 20 notes' vectors (`ground/read.js` `tagNotes`); a tag needs 3
-  notes to take part. How far the nearest tag must lead the next one (a tag above or under it is not counted as the next)
-  is not set by hand: each note is read as if it had no tag, itself left out of its tag's middle, and the least lead at which
-  nine offers in ten were its own tag is kept; with fewer than 8 such offers, nothing is offered. Where the tag by its words
+  `core/regions.js`). Every note of each tag is read (`ground/read.js` `tagNotes`; the owner: "read all since things can be
+  very different"), and a tag is as near a bullet as its three nearest notes, so a tag used for one subject one week and
+  another the next is near both; a tag needs 3 notes to take part. How far the nearest tag must lead the next one (a tag
+  above or under it is not counted as the next) is not set by hand: notes are read as if they had no tag (400 at most,
+  spread over all), and the least lead at which nine offers in ten were their own tag is kept; with fewer than 8 such
+  offers, nothing is offered. It is learned again once the notes grow or shrink by a fiftieth, or after ten minutes. Where the tag by its words
   and the tag by meaning differ, nothing is offered. Switched by **Suggest tags by meaning** (on).
   - **Model for suggesting tags**: *Built in* is the model above (all-MiniLM-L6-v2). *EmbeddingGemma* (300M, 4-bit,
     Gemma Terms of Use; `onnx-community/embeddinggemma-300m-ONNX` at a fixed revision) is downloaded once from Hugging Face
@@ -1157,8 +1159,12 @@ proposals were right 98 times in 100, offered from 70 in 100; what is read by me
     80 in 100 with the built-in model and 95 in 100 with EmbeddingGemma at 5 notes a kind; 92 and 95 at 20. With 77 kinds
     and 5 notes a kind, the built-in model was nearest right for 69 in 100 and, holding nine in ten right, offered a tag to
     half the notes. A note took about 10 ms with the built-in model and 250 to 350 ms with EmbeddingGemma (one thread, the
-    cloud container's processor; not measured on a Mac). The tags are made in the background, pausing as long as each
-    handful of notes took; a bullet left before they are first made waits for nothing and gets no tag by meaning.
+    cloud container's processor; not measured on a Mac). The same test with 40 kinds made into 20 tags of two unrelated
+    kinds each (the built-in model, 10 notes a kind): one middle a tag offered a tag to 12 in 100 notes, the three nearest
+    notes to 83 in 100, both nine in ten right; on plain tags the two were alike (86 and 84). The notes are read in the
+    background, pausing as long as each handful took: a first reading of a few thousand notes takes about a minute with the
+    built-in model and can take most of an hour with EmbeddingGemma (once: it keeps them). A bullet left before the first
+    reading is done waits for nothing and gets no tag by meaning.
 
 ### Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`)
 
@@ -1989,10 +1995,10 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 
 ### Added in 0.53.0
 
-- **A tag suggested by what a note means** (the owner, 6 December 2026: "go ahead and build the embedding tag suggestions"). Leave a bullet with no tag and, where your own notes make it clear, the tag whose notes it is most like is offered after its words, dashed, as the tag by its words already was: "Went for a swim at the lake" gets *Exercise* from your earlier Exercise notes, even with no word in common. Press it to put it on (its properties are then filled from the same words), × to leave it. It is offered only as far as your own notes show such a suggestion is right nine times in ten; with too few notes, nothing is offered. Where the tag by its words and the tag by meaning disagree, nothing is offered. Switch it off under Auto-fill, **Suggest tags by meaning**.
+- **A tag suggested by what a note means** (the owner, 6 December 2026: "go ahead and build the embedding tag suggestions"). Leave a bullet with no tag and, where your own notes make it clear, the tag whose notes it is most like is offered after its words, dashed, as the tag by its words already was: "Went for a swim at the lake" gets *Exercise* from your earlier Exercise notes, even with no word in common. Every bullet of every tag of yours is read, and a bullet is compared with the few bullets of a tag nearest it, so a tag you use for one subject one week and a very different one the next is suggested for both. A tag needs three bullets at least. Press it to put it on (its properties are then filled from the same words), × to leave it. It is offered only as far as your own notes show such a suggestion is right nine times in ten; with too few notes, nothing is offered. Where the tag by its words and the tag by meaning disagree, nothing is offered. Switch it off under Auto-fill, **Suggest tags by meaning**.
 - **A better model, if you want it** (the owner: "you can add download based on the model in the research"). Under Auto-fill, **Model for suggesting tags**: *Built in* (quick, comes with the plugin) or *EmbeddingGemma* (Google's small embedding model, the research's pick). EmbeddingGemma is downloaded once from Hugging Face, about 215 MB, checked and kept on your Mac; nothing of your notes is sent. On a test of short requests it put 95 in 100 under their own kind where the built-in model put 80, but each note takes about thirty times as long. It runs only when a note it has not read yet needs it, and lets go of its memory (about 490 MB) after five minutes unused. A note it has read is kept, so it is never read twice. Reload the plugin after changing it.
 - **The Auto-fill test compares the two ways.** Its section "The tag it would suggest" now also has a table of what the tag by its words alone and by meaning alone would have suggested, and which model was used.
-- Checks: 6 new checks of the deciding pieces (`test/regions.test.js`: each tag's middle, a note left out, the lead learned from the notes and nothing where they overlap, a tag above or under the nearest, the better model's word cutting). Tried in real Logseq (2.0.4, in the cloud container) with both models, the download included: made-up notes of Call, Exercise and Food were offered their own tag with themselves left out, a new bullet was offered Exercise on screen, and a sentence about nothing in particular was offered nothing.
+- Checks: 7 new checks of the deciding pieces (`test/regions.test.js`: the nearest tag, a note left out, the lead learned from the notes and nothing where they overlap, a tag above or under the nearest, a tag of two different kinds near both, the better model's word cutting). Tried in real Logseq (2.0.4, in the cloud container) with both models, the download included: made-up notes of Call, Exercise and Food were offered their own tag with themselves left out, a new bullet was offered Exercise on screen, and a sentence about nothing in particular was offered nothing.
 
 ### Changed in 0.52.1
 
