@@ -9,14 +9,14 @@ they picked all four: choosing a bullet's tag, filling in its properties, decidi
 tidying the tag tree.
 
 They are now looking for **novel ways to fill things in**, and named three directions: **grammar analysis, statistics,
-embeddings**. This note says what the plugin does today, how to measure a new idea, and where each direction could go.
-Nothing in "Where each direction could go" is built or tested. They are starting points, not findings.
+embeddings**. This note says what the plugin does today, how to measure a new idea, and then develops each direction
+into concrete ideas. The owner found a first version of this note "extremely uninventive": they want the directions
+developed, not listed.
 
 ## Rules that bind any new method
 
 - **How sure decides what happens.** Certain: written unasked, with an arrow that takes it back. Likely: offered after the
   words, dashed, one press to take, × to dismiss for good. Unsure: nothing. A gap is better than a wrong answer.
-- **Wrong must be zero** for anything written unasked, measured on the owner's own notes, before it ships.
 - **Never override.** Only empty properties are filled. A value the owner took back is never written again.
 - **Local and private.** No network for routine work. Reports, the README and the code hold counts only, never the words,
   values, or names from the owner's notes.
@@ -58,33 +58,177 @@ was taken out of the releases and lives on the branch `ontology-review`.
   `node tools/virtual/real.js --port 9333`. Never run two real runs at once. The test graph is small, so it shows that
   something works, not how often it is right.
 
-## Where each direction could go
+## The directions, developed
 
-**Grammar**
+None of this is built or tested. Each idea says what the owner would see, how it would work, and what it stands on in the
+code. Examples are made up.
 
-- Learn the cue words from the owner's own filled bullets (which small word or verb stood before the value under each
-  property) in place of the fixed English list. This is grammar and statistics together, and would work in any language.
-- Split a bullet that tells two events ("paid X and cancelled Y") so each part fills its own properties.
-- Read bullets that link nothing: today most rules lean on a `[[link]]`.
+### The idea underneath all three
 
-**Statistics**
+Today each property is filled by its own rule, one property at a time, and the tag is a separate guess. The three
+directions do three different jobs, and they are strongest joined into one reading of the bullet:
 
-- Let the Auto-fill test's own counts decide the rungs: a rule that has never been wrong on the owner's notes, over enough
-  cases, may write unasked; one that has been wrong only suggests. Today that line is drawn by hand in the code.
-- Values that go together: where one property's value nearly always comes with another's, fill the second from the first.
-- Rarely filled properties: the plugin already knows how often each is filled per tag (the Ontology page shows "2 of 19").
-  Use it to stop counting them as missing, and to suggest taking them off a tag.
+- **Grammar** says what the sentence claims: who did what to whom, when, how much. It gives the pieces and their parts.
+- **Embeddings** say what each piece refers to: which page, value or tag is meant, even in other words.
+- **Statistics** say what is usual in this graph, and how sure to be.
 
-**Embeddings**
+Joined, the question changes from "what goes in this property?" to **"which kind of thing explains this whole sentence
+best?"** The answer gives the tag and every property at once, and a tag that leaves half the sentence unexplained loses
+to one that explains it all.
 
-- Find the nearest earlier bullets by meaning, not by shared words, so "power company" can reach a bullet about
-  electricity. This would stand beside or replace the word bags in `core/read-engine.js`.
-- Suggest a tag for an untagged bullet from the bullets nearest to it.
-- For the ontology: point out tags or properties that mean nearly the same.
-- Two ways to get embeddings locally, **neither tried**: a small sentence model shipped in the plugin and run in Logseq
-  (check first whether a plugin can load it at all, how much it adds to the zip, and how fast it is on the owner's Mac), or
-  a local Ollama, which the `ontology-review` branch already talks to but which the owner must have running.
-- Nearness is not truth. Anything from embeddings starts as a suggestion and moves up only if the test shows zero wrong.
+### Grammar
+
+**G1. A tag is a sentence shape.** Every tag under the happenings root (the setting "Happenings root tag" names it) is a kind of
+event, and its properties are the event's parts. For each such tag, learn from the bullets the owner already filled where
+each value sat in the sentence: the verb, and the path from the verb to the value (its object, "to" + noun, "by" + noun,
+the time phrase, the sum). A new sentence is then matched against every tag's shape at once. "Paid the dentist $80" is a
+Payment because its verb, its object and its sum all land in Payment's parts, and the same match says which part each is.
+`core/read-roles.js` already reads parts from small words and verbs, and `core/extract.js` already learns the word that
+stands before a value; this turns those from per-property hints into one shape per tag.
+
+**G2. A property is a question.** "Charged by" asks *who charged it?* "Due" asks *when?* "Amount" asks *how much?* Turn
+each property's name and description into the question it answers (who, what, when, where, how much, how often), read the
+sentence for the phrase that answers that kind of question, and fill it. This needs no history, so it works on a tag made
+five minutes ago, which nothing statistical can. It also gives a plain way to show a gap: the empty property is an
+unanswered question.
+
+**G3. The last noun names the kind.** In "water bill", "bill" is the kind and "water" says which one. In "Dr. Lee, my
+dentist", "dentist" is the kind. Read the head noun of a new page's name, and phrases like "X is a Y", "Y such as X",
+"my Y, X", as statements about tags. Two uses: suggest the tag for a page from its own name's grammar (today's
+`core/tags.js` suggester only compares names with other names), and **grow the ontology from the notes**: when many
+untagged pages share a head noun that is no tag yet, offer that tag with those pages already in it.
+
+**G4. Verbs name happenings, nouns name things.** The owner's tree splits lasting things from happenings. Grammar has the
+same split: a bullet built on a verb reports a happening; a bare noun phrase names a thing. So the verb alone can call up
+the tag by its word family (cancel → Cancellation, call → Call, pay → Payment), with a small table of endings, before any
+history exists. And a new tag's place in the tree can be proposed from whether its pages are written as verbs or nouns.
+
+**G5. The outline is the rest of the sentence.** People do not repeat themselves in notes: a child bullet says "called
+them again", "same as last month", "still waiting". Resolve "them", "it", "there", "again", "same" and a missing subject
+from the parent bullet, the bullet before, and the page. Today only the parent's values are passed down
+(`core/read-propose.js`, `parent`); this would read the reference itself.
+
+**G6. Tense and mood set the status and the date's kind.** "Will pay", "need to call", "paid", "waiting on", "was meant
+to" say Todo, Done or Waiting, and say whether a day in the sentence is a deadline, a plan or a completion.
+`core/read-dates.js` does the day's kind; the status and the tag (a Waiting, a Project) could come from the same reading.
+
+**G7. Counting words.** "2 of 6", "third", "every three months", "$40 a month", "final" are small grammars of their own.
+They fill sequence, frequency and total properties, and joined with S1 below the plugin can say "this is number 4".
+
+### Statistics
+
+**S1. Rhythm.** Many happenings come back: a bill each month, a visit each half year. For each tag and its main page
+(the payee, the doctor), find the rhythm in the journal days: the usual gap, the usual day, the usual sum. Then:
+- the whole record can be offered when the owner starts the next one near its usual day (tag, payee, usual sum, next number);
+- a property like "how often" can be worked out from the days instead of asked for;
+- a sum far from the usual one gets a quiet mark, which catches a slipped decimal;
+- one that is overdue by its own rhythm can be listed quietly ("usually here by the 7th").
+
+**S2. What decides what.** Count, across the owner's bullets, where one property's value always comes with the same
+value of another (the payee always goes with the same account; the kind of bill always goes with the same payee). Three
+uses, rising in ambition:
+- fill the second from the first, on the strength of how many times it has held;
+- **tidy the ontology with it**: a property that never varies for a given page belongs on that page, not on every
+  happening. Offer to move it, which removes a property the owner fills again and again;
+- **stop filling it at all**: show the value on the happening by reading it through the link, never storing it.
+  `core/through.js` (derived relations) already reads through links for lists; this is the same step for one value.
+
+**S3. The owner's own sentence shapes.** People write the same kind of note the same way. Line up the bullets of one tag
+and find the fixed words and the changing slots, the way log files are mined for templates (Drain is the well-known
+method): "‹thing› bill $‹sum› paid to ‹payee›". A new bullet that fits a known shape is read slot by slot, with the
+confidence of an exact match. The same shapes can be offered **while typing**, as a faint completion with slots, so the
+bullet is written in a shape that fills itself.
+
+**S4. The tag tree that the notes imply.** Take every tagged bullet and the set of properties it actually has filled.
+Formal concept analysis builds from that table the tree of kinds the data implies. Lay it over the real tag tree; every
+difference is a tidy-up to offer, with its count as evidence:
+- a property filled on every child tag: move it up to the parent;
+- a property on the parent filled under one child only: move it down;
+- one tag whose bullets fall into two groups with different filled properties: split it;
+- two sibling tags with the same filled properties: merge them;
+- a property almost never filled anywhere: take it off (and meanwhile stop counting it as missing);
+- a page property whose values all carry one tag: narrow its range to that tag (which unlocks the name readers, since
+  `core/extract.js` reads an open-range property from links only);
+- a text property with a few repeated values: make them choices; text values that are page names: make it a page property.
+This is the "worth a look" list for the Ontology page, generated, not hand-written.
+
+**S5. Every press is a lesson.** The plugin already keeps, on the Mac, what was written, what was offered, what was taken
+back and what was dismissed (`lk.formalise-written`, `-pending`, `-dismissed`). Count them per property and per rule. A
+rule the owner keeps accepting for a property moves up to writing unasked; one the owner undoes or dismisses moves down to
+offering, then to silence. The line between the rungs is then drawn by the owner's own behaviour, per property, not by
+hand in the code.
+
+**S6. When a property is usually filled.** Some properties are filled the moment a bullet is written, others days later
+(a completion day). Learn the usual delay per property. Before it, the property is not "missing"; after it, it is.
+
+**S7. The old notes.** Everything above also reads bullets written before it existed. A review page could list what would
+be filled across the whole graph, grouped by rule, a press per group or per row. The Auto-fill test already walks the
+graph this way.
+
+### Embeddings
+
+**E0. Getting them on the Mac.** Three routes, none tried in the plugin:
+- **A static word-vector table** (model2vec's "potion" models): a table of vectors and an average, no neural network at
+  all. About 8 to 30 MB, about a millisecond a text, plain JavaScript (a community port exists). The cost: a word means
+  the same wherever it stands. Try this first: it is the only one small and simple enough to ship in the zip.
+- **A small sentence model in the page** (all-MiniLM-L6-v2 or bge-small through transformers.js, WASM or WebGPU):
+  understands context, tens of megabytes, tens to hundreds of milliseconds. Check first that a Logseq plugin can load it.
+- **A local Ollama** with an embedding model: best quality, but the owner must have it running. The `ontology-review`
+  branch already talks to one.
+Vectors would be worked out once per bullet and page, kept on the Mac, and redone when the words change.
+
+**E1. Which page is meant.** Grammar finds the phrase ("the power company"); the property's range says which pages could
+fill it; compare the phrase with each of those pages by meaning: its name, its description, and the sentences it has
+appeared in. This links names the owner never typed exactly, short forms and other words for the same thing.
+`core/meaning.js` does this with shared word stems only.
+
+**E2. Which property a phrase is for, with no history.** Compare the words around a phrase ("paid to ___") with each
+empty property's name, description and question (G2). The nearest takes it. Works on a brand-new tag.
+
+**E3. A tag as a region, with an edge.** Each tag is the middle of its bullets' vectors. A new bullet near one middle and
+clearly nearer than the next gets that tag offered. A bullet far from every middle is its own signal: *this may be a new
+kind*. When several such bullets sit near each other, offer a new tag for them, named by the head noun they share (G3).
+
+**E4. Where a new tag goes.** When the owner makes a tag while writing, the plugin asks where it goes with a list. Put
+first the parent whose children it is nearest to in meaning.
+
+**E5. The ontology's health, measured by meaning.**
+- twins: two tags, or two properties, that mean nearly the same (offer a merge);
+- a split: one tag whose bullets form two clear clumps (offer a subtag);
+- strays: a bullet far from its own tag and near another (possibly mistagged);
+- at the source: before a new page or tag is made, show the existing one that means the same.
+
+**E6. The graph itself as vectors (the long shot).** Train small vectors on the owner's own links (page, property,
+page), as knowledge-graph methods do, and ask "which page fits this property of this bullet?" as a missing-link question.
+A personal graph may be too small for this alone; it could add a vote beside the text vectors.
+
+**E7. The day as context.** A bullet's neighbours on its journal day say what it is about. Fold their vectors in when the
+bullet alone could mean two things.
+
+### Filling without filling
+
+Three ways to make the chore disappear instead of doing it faster:
+
+- **The sentence is the record.** Mark, inside the words, what was read as what (the sum, the payee, the day), in place
+  of repeating them as a row of properties under the bullet.
+- **Read through, do not store** (S2).
+- **Write in a shape that fills itself** (S3).
+
+### What I would try first, and how to compare
+
+1. **Make the Auto-fill test a comparison bench.** Let it take several methods and report their counts side by side, add
+   tags to what it judges, and for each miss count which new method would have caught it. Then every idea above gets a
+   number on the owner's notes before any of it is built into the writing path.
+2. **S2 and S4**: pure counting, no new dependency, and they answer two of the owner's four moments at once (filling
+   properties, deciding a tag's properties) while producing the tidy-up list for the third.
+3. **S1**, if the owner's happenings recur as much as bills suggest.
+4. **G1**, built on the reader that is already there.
+5. **E0's static table, then E1 and E3**, measured on the bench against today's word counts.
+
+Sources for E0: [model2vec](https://github.com/MinishLab/model2vec), [its JavaScript port](https://jsr.io/@yaks/model2vec),
+[potion models](https://huggingface.co/minishlab/potion-multilingual-128M),
+[transformers.js speed notes](https://www.sitepoint.com/webgpu-vs-webasm-transformers-js/),
+[all-MiniLM-L6-v2 for the browser](https://huggingface.co/Xenova/all-MiniLM-L6-v2/discussions/2).
 
 ## Open with the owner
 
