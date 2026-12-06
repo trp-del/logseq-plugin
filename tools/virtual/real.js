@@ -569,8 +569,14 @@ const CHECKS = [
       G.touch.keptParts('lk.formalise-written', 2000).set(`${uuids[4]}|${sum}`, true);
       G.read.forget(); return { tag, props: made.map(prop => prop.uuid), key: `${uuids[4]}|${sum}` }; }, [tagName, stamp, uuids]); await sleep(1500);
     const after = await run();
+    // the notes around it: D holds no one under Paid to, and the bullets beside it hold Alex Rivera there (core/context.js)
+    const around = await frame().evaluate(async ([uuid, stamp]) => { const G = PluginDoor; G.read.forget(); const gathered = await G.formalise.gather(uuid); if (!gathered) return null;
+      const { cands } = await G.formalise.decide(gathered, { candidates: true, today: true }), who = (await G.read.q(`[:find ?b :where [?b :block/title "Alex Rivera"] [?b :block/name _]]`))[0][0], to = gathered.facts.props.find(p => p.title === `Paid to ${stamp}`).ident;
+      const near = cands.filter(c => String(c.how).startsWith('near-') && c.ident === to);
+      let relearned = 'ran'; try { await G.formalise.relearn(); } catch (error) { relearned = String(error); }
+      return { alex: near.some(c => c.value === who && c.f.rel.sibling >= 2), hows: near.map(c => c.how), relearned }; }, [uuids[3], stamp]);
     // what was learned is kept on this Mac as numbers only, then let go here so no later check reads with it
-    const learnedKept = await frame().evaluate(key => { const G = PluginDoor, m = G.touch.kept(key).get(); G.touch.kept(key).drop(); return m && { keys: Object.keys(m).sort().join(), numbers: m.w.every(Number.isFinite) && m.names.length === m.w.length }; }, 'lk.autofill-learned');
+    const learnedKept = await frame().evaluate(key => { const G = PluginDoor, m = G.touch.kept(key).get(); G.touch.kept(key).drop(); G.touch.kept(G.formalise.TESTED).drop(); return m && { keys: Object.keys(m).sort().join(), numbers: m.w.every(Number.isFinite) && m.names.length === m.w.length }; }, 'lk.autofill-learned');
     const heldAfter = await frame().evaluate(async uuids => { const G = PluginDoor; G.read.forget(); const out = []; for (const uuid of uuids) { const n = await G.read.node(uuid); out.push(Object.values((await G.read.held([n.id])).get(n.id) || {}).flat().map(String).sort().join()); } return out; }, uuids);
     await frame().evaluate(key => PluginDoor.touch.keptParts('lk.formalise-written', 2000).drop(key), set.key);
     for (const u of uuids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
@@ -583,7 +589,8 @@ const CHECKS = [
     const untouched = heldAfter.join(' | ') === '37,Alex Rivera | 12,Alex Rivera | 5,Dec 24 | 8 | 55,Alex Rivera';
     const private_ = !new RegExp(`${stamp}|Alex Rivera|Sam Chen|Fill test`).test(after) && /Counts only/.test(after);
     const learned = /## How sure, learned from my notes/.test(after) && /\| Learned \|/.test(after) && learnedKept?.keys === 'at,names,offer,rows,used,v,w,write' && learnedKept.numbers;
-    return (JSON.stringify(got) === JSON.stringify(want) && untouched && private_ && learned) || JSON.stringify({ got, heldAfter, private_, learnedKept, learned: after.slice(after.indexOf('## How sure')).slice(0, 900) });
+    const nearOk = around?.alex && around.relearned === 'ran' && /### The notes around it/.test(after) && /\| a note beside it \| \d+ \| \d+ \|/.test(after);
+    return (JSON.stringify(got) === JSON.stringify(want) && untouched && private_ && learned && nearOk) || JSON.stringify({ got, heldAfter, private_, learnedKept, around, learned: after.slice(after.indexOf('## How sure')).slice(0, 1400) });
   }],
   ['the sentence reader: a bullet left gives each page the property its words give it ("from", "into"), leaves out a page they set aside ("not …"), and puts two names into a property that holds several', async (page, frame, shots) => {
     const stamp = Date.now().toString(36), tagName = 'Zmove ' + stamp, first = 'Move check ' + stamp, second = 'Meet check ' + stamp;

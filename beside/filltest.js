@@ -56,11 +56,16 @@ G.part({
         let learned = null;
         if (learning.some(one => one.labels.some(y => y != null))) {
           const { model, held, scored } = S.learn(learning);
+          // kept to learn from again with what is done with the bullets left from now on (write/formalise.js relearn): numbers and the values proposed, on this Mac only
+          G.touch.kept(G.formalise.TESTED).set(learning.map(b => ({ cands: S.pack(b.cands), labels: b.labels })));
           for (const { b, model: half } of held) mode.add(T.judge(b.bullet, S.choose(half, b.cands, b.bullet.props)));
           const m = mode.counts().all, t = reader.counts().all, right = c => c.writtenRight + c.suggestedRight;
           const used = right(m) > right(t) && m.writtenWrong <= t.writtenWrong || right(m) === right(t) && m.writtenWrong + m.suggestedWrong < t.writtenWrong + t.suggestedWrong && m.writtenWrong <= t.writtenWrong;
           G.touch.kept(G.formalise.LEARNED).set({ ...model, used, at: Date.now() });
-          learned = { title: 'Learned', used, rows: model.rows, write: model.write, offer: model.offer, bands: S.bands(scored) };
+          // how often each kind of neighbour held the value the person put there (core/context.js): counts only
+          const near = Object.fromEntries(S.RELATIONS.map(r => [r, { n: 0, right: 0 }]));
+          for (const b of learning) b.cands.forEach((c, i) => { if (b.labels[i] == null) return; for (const r of Object.keys(c.f?.rel || {})) if (near[r]) { near[r].n++; near[r].right += b.labels[i]; } });
+          learned = { title: 'Learned', used, rows: model.rows, write: model.write, offer: model.offer, bands: S.bands(scored), near };
         }
         const counts = reader.counts(), text = T.report({ version: (await G.touch.facts().catch(() => ({}))).version || '?', when: new Date().toISOString().slice(0, 10), found: all.length, checked, unread, values, skipped, other, grammar,
           seconds: Math.round((Date.now() - began) / 1000), modes: [{ title: 'Sentence reader', counts }, { title: 'Plain rules alone', counts: plain.counts() }, ...(learned ? [{ title: 'Learned', counts: mode.counts() }] : [])], only, learned });

@@ -595,25 +595,85 @@ async function filledBullets() {
   return all.filter(one => holding.has(one.id)).sort((x, y) => y.at - x.at);
 }
 async function heldAs(id, props, picks) {
-  const out = new Map();
-  if (!isId(id)) return { held: out, page: 0, other: 0 };
-  const [raw, [[page] = []]] = await Promise.all([q(`[:find ?a ?v :where [${id} ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`), q(`[:find ?p :where [${id} :block/page ?p]]`)]);
-  const refs = [...new Set(raw.map(([, v]) => v).filter(v => isId(v) && v < STAMP))];
+  if (!isId(id)) return { held: new Map(), page: 0, other: 0 };
+  const [[[page] = []], many] = await Promise.all([q(`[:find ?p :where [${id} :block/page ?p]]`), heldMany([id], props, picks)]);
+  const one = many.get(id) || { held: new Map(), other: 0 };
+  return { held: one.held, page: isId(page) ? page : 0, other: one.other };
+}
+// The same for many nodes in one go: id -> { held: ident -> [{ value, name? }], other }.
+async function heldMany(ids, props, picks) {
+  const list = [...new Set(ids)].filter(isId), out = new Map();
+  if (!list.length) return out;
+  const raw = await q(`[:find ?b ?a ?v :where ${among('?b', list)} [?b ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`);
+  const refs = [...new Set(raw.map(([, , v]) => v).filter(v => isId(v) && v < STAMP))];
   const [titles, kept, days] = refs.length ? await Promise.all([q(`[:find ?v ?t :where ${among('?v', refs)} [?v :block/title ?t]]`), q(`[:find ?v ?n :where ${among('?v', refs)} [?v :logseq.property/value ?n]]`), q(`[:find ?v ?d :where ${among('?v', refs)} [?v :block/journal-day ?d]]`)]) : [[], [], []];
-  const title = new Map(titles), value = new Map(kept), day = new Map(days), unfit = new Set();
-  for (const [a, v] of raw) {
+  const title = new Map(titles), value = new Map(kept), day = new Map(days), unfit = new Map();
+  for (const id of list) { out.set(id, { held: new Map(), other: 0 }); unfit.set(id, new Set()); }
+  for (const [b, a, v] of raw) {
     const ident = bare(a), prop = props.find(p => p.ident === ident), ref = isId(v) && v < STAMP;
-    if (!prop) continue;
+    if (!prop || !out.has(b)) continue;
     const one = picks.has(ident) ? (ref ? { value: v, name: String(title.get(v) || value.get(v) || '') } : null)
       : prop.type === 'checkbox' ? (typeof v === 'boolean' ? { value: v } : null)
       : prop.type === 'date' ? (day.has(v) ? { value: Number(day.get(v)) } : null)
       : prop.type === 'number' ? (typeof value.get(v) === 'number' ? { value: value.get(v) } : null)
       : prop.type === 'node' ? (ref ? { value: v, name: W.firstLine(String(title.get(v) ?? '')).line } : null)
       : prop.type === 'default' ? (ref && title.has(v) ? { value: String(title.get(v)) } : typeof v === 'string' ? { value: v } : null) : null;
-    if (one) (out.get(ident) || out.set(ident, []).get(ident)).push(one);
-    else unfit.add(ident);
+    const held = out.get(b).held;
+    if (one) (held.get(ident) || held.set(ident, []).get(ident)).push(one);
+    else unfit.get(b).add(ident);
   }
-  return { held: out, page: isId(page) ? page : 0, other: [...unfit].filter(ident => !out.has(ident)).length };
+  for (const [b, one] of out) one.other = [...unfit.get(b)].filter(ident => !one.held.has(ident)).length;
+  return out;
+}
+/* The notes around a bullet, for reading it in their light (core/context.js; the owner, 6 December 2026: "understand the node
+   within the context of other nodes"). context(id, props, picks, linked) answers:
+     near    [{ relation, id, held }]: what each neighbour holds under the given properties (heldMany), by how it stands to the
+             bullet: 'parent' (the bullet it is under), 'ancestor' (two or three up), 'sibling' (beside it, under the same
+             parent), 'page' (another bullet of the person's tags on the same page), 'linked' (a node its words link),
+             'co-linked' (another bullet that links or holds one of those nodes, the newest 12)
+     page    { id, day, tags, title }: the page it is on, its journal day (0 for a page that is not a day), its tags and name
+     agree   ident -> relation -> { agree, total }: over the person's other bullets that hold a value under that property,
+             how many had a neighbour of that relation holding the same value, of those that had one holding any; 'journal':
+             how many dates were the journal day of their page, of the dates on journal pages. The bullet itself is never
+             counted. Kept until the graph changes. */
+const NEAR_PAGE = 30, CO_LINKED = 12;
+async function context(id, props, picks, linked = []) {
+  if (!isId(id)) return null;
+  const [[[parent, page, pday, ptitle] = []], up] = await Promise.all([
+    q(`[:find ?pa ?pg ?d ?pt :where [${id} :block/parent ?pa] [${id} :block/page ?pg] [(get-else $ ?pg :block/journal-day 0) ?d] [(get-else $ ?pg :block/title "") ?pt]]`),
+    q(`[:find ?a2 ?a3 :where [${id} :block/parent ?a1] [?a1 :block/parent ?a2] [(get-else $ ?a2 :block/parent 0) ?a3]]`)]);
+  if (!isId(page)) return null;
+  const mine = [...(await tags()).keys()];
+  const [sibs, mates, pageTags, co] = await Promise.all([
+    isId(parent) && parent !== page ? q(`[:find ?s :where [?s :block/parent ${parent}] [(not= ?s ${id})] ${live('?s')}]`) : q(`[:find ?s :where [?s :block/parent ${page}] [(not= ?s ${id})] ${live('?s')}]`),
+    mine.length ? q(`[:find ?s ?c :where [?s :block/page ${page}] ${among('?t', mine)} [?s :block/tags ?t] [(not= ?s ${id})] [(get-else $ ?s :block/created-at 0) ?c] ${live('?s')}]`) : [],
+    tagsOf(page),
+    linked.length && mine.length ? q(`[:find ?s ?c :where ${among('?l', linked)} [?s :block/refs ?l] ${among('?t', mine)} [?s :block/tags ?t] [(not= ?s ${id})] [(get-else $ ?s :block/created-at 0) ?c] ${live('?s')}]`) : []]);
+  const near = [], add = (relation, ids) => { for (const n of ids) if (isId(n) && n !== id) near.push({ relation, id: n }); };
+  if (isId(parent) && parent !== page) add('parent', [parent]);
+  for (const [a2, a3] of up) add('ancestor', [a2, a3].filter(a => a !== page));
+  add('sibling', sibs.map(([s]) => s).slice(0, 20));
+  const close = new Set(near.map(n => n.id));
+  add('page', mates.filter(([s]) => !close.has(s)).sort((a, b) => b[1] - a[1]).slice(0, NEAR_PAGE).map(([s]) => s));
+  add('linked', linked);
+  add('co-linked', [...new Map(co.map(([s, c]) => [s, c])).entries()].sort((a, b) => b[1] - a[1]).slice(0, CO_LINKED).map(([s]) => s));
+  const holds = await heldMany(near.map(n => n.id), props, picks);
+  const agree = new Map(await Promise.all(props.map(async p => [p.ident, await agreement(p, id)])));
+  return { near: near.map(n => ({ ...n, held: holds.get(n.id)?.held || new Map() })).filter(n => n.held.size), page: { id: page, day: Number(pday) || 0, tags: pageTags, title: String(ptitle || '') }, agree };
+}
+// How often each kind of neighbour held the same value as the bullet, over the person's bullets holding this property.
+function agreement(prop, self) {
+  return once(`agree ${prop.ident}`, async () => {
+    const a = `:${prop.ident}`, rows = rel => Promise.all(rel.map(text => q(text).catch(() => [])));
+    const [[pSame, pAny], [sSame, sAny], [gSame, gAny], [lSame, lAny], [jSame, jAny]] = await Promise.all([
+      rows([`[:find ?b :where [?b ${a} ?v] [?b :block/parent ?p] [?p ${a} ?v] (not [?b :block/name _])]`, `[:find ?b :where [?b ${a} _] [?b :block/parent ?p] [?p ${a} _] (not [?b :block/name _])]`]),
+      rows([`[:find ?b :where [?b ${a} ?v] [?b :block/parent ?x] [?s :block/parent ?x] [(not= ?s ?b)] [?s ${a} ?v]]`, `[:find ?b :where [?b ${a} _] [?b :block/parent ?x] [?s :block/parent ?x] [(not= ?s ?b)] [?s ${a} _]]`]),
+      rows([`[:find ?b :where [?b ${a} ?v] [?b :block/page ?g] [?s :block/page ?g] [(not= ?s ?b)] [?s ${a} ?v]]`, `[:find ?b :where [?b ${a} _] [?b :block/page ?g] [?s :block/page ?g] [(not= ?s ?b)] [?s ${a} _]]`]),
+      rows([`[:find ?b :where [?b ${a} ?v] [?b :block/refs ?l] [(not= ?l ?v)] [?l ${a} ?v]]`, `[:find ?b :where [?b ${a} ?v] [?b :block/refs ?l] [(not= ?l ?v)] [?l ${a} _]]`]),
+      prop.type === 'date' ? rows([`[:find ?b :where [?b ${a} ?v] [?v :block/journal-day ?d] [?b :block/page ?g] [?g :block/journal-day ?d]]`, `[:find ?b :where [?b ${a} ?v] [?v :block/journal-day _] [?b :block/page ?g] [?g :block/journal-day _]]`]) : [[], []]]);
+    const sets = (same, any) => ({ same: new Set(same.map(([b]) => b)), any: new Set(any.map(([b]) => b)) });
+    return { parent: sets(pSame, pAny), sibling: sets(sSame, sAny), page: sets(gSame, gAny), linked: sets(lSame, lAny), journal: sets(jSame, jAny) };
+  }).then(all => Object.fromEntries(Object.entries(all).map(([rel, { same, any }]) => [rel, { agree: same.size - (same.has(self) ? 1 : 0), total: any.size - (any.has(self) ? 1 : 0) }])));
 }
 /* What Auto-fill learns from the notes written before (the owner, 5 December 2026: "is there a way the app can learn for
    filling in properties too from notes?"), for one bullet:
@@ -1142,5 +1202,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { filledBullets, heldAs, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { filledBullets, heldAs, heldMany, context, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

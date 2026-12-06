@@ -94,7 +94,9 @@ function differ(a, b) {
 
 // The rules by a name a person can read; one not listed is shown by its own short name (never anything of the graph).
 const HOW = { name: 'a page named or linked', money: 'a sum with its currency', number: 'a number without a currency', date: 'a day in the words', label: 'the property’s name and a colon', cue: 'a yes or no said',
-  choice: 'a set choice named', id: 'an identifier', email: 'a mail address', habit: 'where earlier notes held that page', meaning: 'by meaning', last: 'what the last such note held' };
+  choice: 'a set choice named', id: 'an identifier', email: 'a mail address', habit: 'where earlier notes held that page', meaning: 'by meaning', last: 'what the last such note held',
+  'near-parent': 'the note it is under', 'near-ancestor': 'a note further up', 'near-sibling': 'a note beside it', 'near-page': 'another note on the same page', 'near-linked': 'a page its words link',
+  'near-co-linked': 'another note linking the same page', 'near-journal': 'the journal day it is on', 'near-on page': 'the page it is on' };
 const pct = (n, of) => of ? `${Math.round(100 * n / of)}%` : 'none';
 const table = (heads, rows) => [`| ${heads.join(' | ')} |`, `|${heads.map((h, i) => i ? ' ---: ' : ' --- ').join('|')}|`, ...rows.map(row => `| ${row.join(' | ')} |`)].join('\n');
 function report(data) {
@@ -140,6 +142,11 @@ function report(data) {
     out.push(table(['How sure it was', 'Proposals', 'Right', 'Share right'], learned.bands.map(b => [`${Math.round(b.from * 100)} to ${Math.round(b.to * 100)} in 100`, String(b.n), String(b.right), pct(b.right, b.n)])), '');
     out.push(`- Written unasked from: ${learned.write == null ? 'too few proposals were sure enough to tell, so where today\'s rules write' : `${Math.round(learned.write * 100)} in 100 (what was that sure was right 98 times in 100)`}`);
     out.push(`- Offered from: ${Math.round(learned.offer * 100)} in 100`);
+    if (learned.near) {
+      const NEAR = { parent: 'the note it is under', ancestor: 'a note further up', sibling: 'a note beside it', page: 'another note on the same page', linked: 'a page its words link', 'co-linked': 'another note linking the same page', journal: 'the journal day it is on', 'on page': 'the page it is on' };
+      out.push('', '### The notes around it', '', 'What the notes around a bullet held under one of its properties, proposed for it, and how often that was the value I put there.', '');
+      out.push(table(['Held by', 'Proposals', 'Right', 'Share right'], Object.entries(learned.near).map(([r, c]) => [NEAR[r] || r, String(c.n), String(c.right), pct(c.right, c.n)])), '');
+    }
     out.push(`- Auto-fill ${learned.used ? 'now uses what it learned: it offered more right values than today\'s rules without writing more wrong ones' : 'keeps today\'s rules: what it learned did not do better on these bullets'}.`, '');
   }
   out.push('What this test cannot see: a value an earlier version of the plugin wrote and I never corrected counts as mine; notes written after a bullet teach its reading here, which they could not when it was written; and “Certain values”, which writes linked pages by itself, is not part of it.');

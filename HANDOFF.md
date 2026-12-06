@@ -244,7 +244,8 @@ merging "Auto-fill" with "Certain values", and showing money with two decimals. 
 
 ## State of the code
 
-- Latest release: **0.48.0**: the ground under every idea above (the owner said "ok" on 6 December 2026). Rules propose
+- **0.49.0** (6 December 2026, "yes build both"): the notes around a bullet propose values (`core/context.js`, `ground/read.js` `context`), the plain rules' proposals are weighed too, and what the owner does (takes, leaves, takes back, types) is learned from (`write/formalise.js` `relearn`). The owner's counts from 0.48.0: Pops 80 bullets, 151 values, 61 of them the journal day; Main 62 bullets, 119 values, 73 not in the words. Next: the four findings the owner agreed to (empty-count without rarely used boxes, hardly used boxes shown, a tidy-up list, tags judged in the test).
+- **0.48.0**: the ground under every idea above (the owner said "ok" on 6 December 2026). Rules propose
   (`core/extract.js`, `propose`), a scorer learned in the Auto-fill test weighs them, a resolver chooses (`core/score.js`); used
   only where it beat the rules alone on the owner's notes. Each new idea now adds a candidate maker or a feature to
   `core/score.js` (`NAMES`, `features`) and is measured by the test's Learned column. Still to add: tags in the test and in

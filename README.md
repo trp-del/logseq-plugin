@@ -1093,6 +1093,23 @@ proposals were right 98 times in 100, offered from 70 in 100; what is read by me
   ones (or as many right and fewer wrong). Then it is kept (`lk.autofill-learned`, on this Mac: the names of the features and a
   number each, nothing of the graph) and Auto-fill uses it as bullets are left and in its menu. Otherwise what was kept is let
   go, and Auto-fill reads as before. Until the test is run, nothing changes.
+- **The notes around a bullet** (`core/context.js`, read in `ground/read.js` `context`, since 0.49.0; the owner, 6 December 2026:
+  "understand the node within the context of other nodes"): what the bullet's neighbours hold under one of its empty properties
+  is proposed for it, with how each stands to it: the note it is under and those further up, the notes beside it, the other
+  notes of the person's tags on its page, the pages its words link, other notes linking those pages (the newest 12), the
+  journal day it is on (for a date) and the page it is on (for a property whose range its tags fit). For each property and
+  kind of neighbour the plugin also counts, over the person's other bullets, how often that kind of neighbour held the same
+  value (the bullet itself never counted). The scorer weighs these beside the other rules; the test's report says how often
+  each kind was right.
+- **The plainer rules too** (since 0.49.0): what the rules as up to 0.42.4 propose is weighed beside the sentence reader's, so a
+  value only they read right is not lost. The line for offering is never drawn under 50 in 100.
+- **What you do teaches it** (since 0.49.0): what Auto-fill proposed for each bullet left is kept on this Mac (its last 300
+  bullets, `lk.autofill-seen`), with every press: a suggestion taken counts as right, one left (its ×) as wrong, a value
+  written unasked and taken back (its arrow) as wrong twice over (`lk.autofill-presses`). A minute after start and after every
+  ten presses it learns again from all of it, with the test's own bullets (`lk.autofill-tested`): each value proposed then is
+  held against what the bullet holds now, so a value typed by hand that a neighbour held teaches that kind of neighbour. A
+  value the plugin wrote and nobody touched counts half. What it learns is used only where, on bullets it did not learn from,
+  it gives more right values without writing more wrong ones.
 
 ### Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`)
 
@@ -1900,4 +1917,11 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 - This is the ground the new ways of filling stand on (counting your old notes, reading the sentence, matching by meaning): each will add to what the scorer weighs.
 - Also in this version: no message after tagging several bullets from one list, or after choosing from Auto-fill's menu; the result already shows on the lines (the owner, 6 December 2026).
 - Checks: 7 new checks of the deciding pieces (`test/score.test.js`), among them that weights trusting the first rule give exactly what the rules give today; the real-Logseq check of the Auto-fill test now finds the Learned column and that what is kept holds numbers only.
+
+### Added in 0.49.0
+
+- **Auto-fill reads a note in the light of the notes around it.** What the note above holds, the notes beside it, other notes on the same page, the pages it links and other notes about those pages, the journal day it is on, and the page it is on: each is proposed for the note's empty properties, said by where it came from ("as the note it is under", "as the journal day"). How far to trust each kind is learned from your own notes: for every property the plugin counts how often, say, the note above held the same value.
+- **It learns from what you do.** Taking a suggestion, leaving it with ×, taking back a value it filled with the arrow, and typing a value by hand: each is remembered on this Mac and used to learn again, a minute after Logseq starts and after every ten presses. Nothing changes what Auto-fill does unless, on notes it did not learn from, it gets more right without filling in more wrong.
+- **The Auto-fill test** now also weighs what the older plain rules read (in "Pops" they read 4 values right that the sentence reader missed), never offers anything under 50 in 100, and reports how often each kind of neighbour held the value you put there ("The notes around it").
+- Checks: 7 new checks of the deciding pieces (`test/context.test.js`, `test/score.test.js`); the real-Logseq check of the Auto-fill test now finds a value proposed from the notes beside a bullet, and that learning again runs.
 

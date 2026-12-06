@@ -90,3 +90,33 @@ test('a proposal held against what the person put there: right, wrong, or not to
   assert.equal(T.labelOf(b, { ident: 'c', value: 'x' }), null, 'a type Auto-fill never fills');
   assert.equal(T.labelOf({ ...b, skip: new Set(['a']) }, { ident: 'a', value: 5 }), null, 'one the plugin wrote itself');
 });
+test('the line for offering is never under 50 in 100, however few were counted', () => {
+  const scored = [...Array(12)].map((_, i) => ({ p: .2, y: i < 9 ? 1 : 0 }));
+  assert.equal(S.lines(scored).offer, S.OFFER_LEAST);
+});
+test('a row that weighs more pulls harder', () => {
+  const c = { hows: new Set(['last']), kind: 'page', f: {} }, x = S.features(c);
+  const even = S.fit([{ x, y: 1 }, { x, y: 0 }]), heavy = S.fit([{ x, y: 1 }, { x, y: 0, w: 3 }]);
+  assert.ok(S.chance({ w: heavy }, c) < S.chance({ w: even }, c) - .1);
+});
+test('kept and read again: a bullet packed keeps what choosing and learning need, numbers and the values proposed', () => {
+  const cands = S.candidates([{ ident: 'a', value: 1, how: 'name', at: 0, end: 3, f: {} }, { ident: 'a', value: 2, how: 'meaning', f: { score: .3 } }], [{ ident: 'a', value: 1, how: 'name', auto: true }], [{ ident: 'a', type: 'node' }], new Map());
+  const packed = S.pack(cands);
+  assert.deepEqual(Object.keys(packed[0]).sort(), ['at', 'end', 'ident', 'o', 't', 'value', 'x']);
+  assert.equal(packed[1].m, 1);
+  const back = S.unpack(JSON.parse(JSON.stringify(packed)));
+  const model = { w: S.NAMES.map(name => name === 'bias' ? -3 : name === 'first' ? 6 : 0), offer: .5, write: null };
+  assert.deepEqual(S.choose(model, back, []).map(v => [v.value, v.auto]), [[1, true]]);
+});
+test('learning again: used only where, on bullets it did not learn from, it gives more right without writing more wrong', () => {
+  // today's rule takes value 1, which is wrong; value 2 (from the notes around it) is right every time
+  const make = () => { const cands = S.candidates([{ ident: 'a', value: 1, how: 'name', at: 0, end: 3, f: {} }], [{ ident: 'a', value: 1, how: 'name', auto: true }], [{ ident: 'a', type: 'node' }], new Map(),
+    { near: [{ ident: 'a', value: 2, how: 'near-parent', f: { rel: { parent: 1 }, holders: 1, against: 0, share: .9, counted: 20 } }] }); return { cands, labels: cands.map(c => c.value === 2 ? 1 : 0) }; };
+  const got = S.relearn([...Array(30)].map(make));
+  assert.ok(got.model.used, JSON.stringify(got));
+  assert.ok(got.learned.offeredRight + got.learned.writtenRight > got.today.writtenRight + got.today.offeredRight);
+  assert.equal(S.relearn([make()]), null, 'too few to learn from');
+  // where today's rule is right, learning cannot do better, and is not used
+  const fine = () => { const b = make(); return { ...b, labels: b.cands.map(c => c.value === 1 ? 1 : 0) }; };
+  assert.equal(S.relearn([...Array(30)].map(fine)).model.used, false);
+});
