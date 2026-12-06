@@ -264,3 +264,7 @@ merging "Auto-fill" with "Certain values", and showing money with two decimals. 
 - The owner wants plain words and pictures: the ideas are drawn at https://claude.ai/artifact/XaPcn9hxvhL4EU3sTowPqL, built
   up from the basics (step 0 measure, 1 counting, 2 reading the sentence, 3 meaning, 4 all together), numbered 1 to 16.
 - Releasing and numbering are described in `CLAUDE.md`.
+
+## 0.57.0 — EmbeddingGemma: Download button, check command (6 December 2026)
+
+The owner picked EmbeddingGemma and saw no download. The download began only from the tags warm-up (half a minute after start, once tagged bullets were read), and said nothing where the files were already kept. Now `G.sense` has `betterKept()` (files kept, none fetched: IndexedDB `count`), `download()`, `check()` (the command `lk-better-model`), and `logseq.onSettingsChanged` starts `check()` when `meaningModel` turns to EmbeddingGemma. A setting may carry `button: { word, state(), run() }`: Preferences (beside/settings.js) shows it after an enum's select; main.js strips it from Logseq's schema (functions cannot cross).

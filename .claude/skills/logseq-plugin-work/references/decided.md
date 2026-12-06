@@ -98,3 +98,4 @@ Waiting on the owner (ask at most one of these at a time, and only where it fits
 
 This file can fall behind: other sessions work here too. Before trusting it, look at the newest notes at the end of
 the README and the end of `HANDOFF.md`, and bring this file up to date if they say more.
+- EmbeddingGemma has a Download button beside its menu in Preferences, and picking it downloads at once (the owner, 6 December 2026: "there should be a button to download next to menu").
