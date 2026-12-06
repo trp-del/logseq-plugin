@@ -28,8 +28,8 @@ Keep each entry to what was decided and why. No names or words from the owner's 
 - **Escape in the quick Search empties the words first**, then closes.
 - **Which properties show as rows and which along a line** can be set by name and by a text rule (the owner chose
   "add both").
-- **No message for what already shows on screen**: after tagging several bullets from one list, and after choosing
-  from Auto-fill's menu (6 December 2026).
+- **No message for what already shows on screen**: after putting a tag on several bullets or taking one off them,
+  and after choosing from Auto-fill's menu (6 December 2026). The message stays where something was left as it was.
 - **A page of the plugin's own, opened while it is already on screen, is drawn afresh** (6 December 2026).
 - **"Update itself" is off unless the owner switches it on** (2 December 2026).
 - **The ontology review by a language model is not in the releases.** It lives on the branch `ontology-review`.
@@ -65,3 +65,11 @@ Four findings are open, waiting for their answer:
 2. The plugin does not say which of a tag's properties are hardly ever used.
 3. The Ontology page does not say what needs tidying.
 4. Nobody has measured how often the suggested tag is right.
+
+Also waiting on the owner (ask at most one of these at a time, and only where it fits what they are talking about):
+
+- The counts from the command "Auto-fill test", run on their own notes. Without them, how often filling is right
+  there is a guess.
+- Whether the key for a task (Cmd-Return) still fails on their Mac. They reported it on 5 December 2026; it could not
+  be made to fail in the test Logseq, and nothing has been heard since (the README's notes for 0.44.1 say what was
+  tried).

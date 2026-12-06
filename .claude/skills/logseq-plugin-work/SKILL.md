@@ -133,7 +133,8 @@ before, record after.
 
 - **Always:** `node tools/check.js` from the root. Seconds.
 - **In the real Logseq:** `tools/virtual/README.md` says how to start it and seed its test graph. Start it in the
-  background; it stops by itself after two hours.
+  background with a long time limit (an hour or two): it stops when that limit ends, and the usual half hour is
+  shorter than one full run of the checks.
   - After every edit: `node <this skill>/scripts/look.js reload`, or the checks run the old code.
   - One check: `node tools/virtual/real.js --port 9333 --only "words of its title"`. All of them take over twenty
     minutes: run them in the background with a long time limit, and do other work meanwhile.
