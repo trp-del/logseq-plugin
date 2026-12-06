@@ -283,6 +283,8 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   instead a narrow card at the bottom right, its words from the left. Each stays long enough to read: four seconds, or a third
   of a second a word, up to fifteen; a failure stays until closed. It stays while the pointer or the keys are on it; its ×
   closes it at once.
+- A Deadline or Scheduled day already past, on a task not finished, is a soft red on your pages and in Logseq's tables (Logseq
+  says it is overdue; a finished task's day stays plain). Todo keeps its stronger red.
 - A small dot at the top left of the main area, beside the menu, while no bullet or field is being written: then Logseq's
   two-key shortcuts (g o, u p, t p) work. It fades while one is.
 - A finished task is faint, in the outline, in Logseq's tables and in the plugin's own lists (Relations, Todo, a tag's list), its own line only, a canceled one as a done one (only faint, nothing crossed out).
@@ -1138,7 +1140,7 @@ proposals were right 98 times in 100, offered from 70 in 100; what is read by me
     from). From the person's own filled notes the plugin counts which part and role held which property, so a value is
     weighed by whether its words stand where, in the person's notes, that property's values stood; a pronoun where a value
     would stand ("paid him") is counted too.
-- **The tag a note means** (since 0.54.0; the owner, 6 December 2026: "go ahead and build the embedding tag suggestions",
+- **The tag a note means** (since 0.55.0; the owner, 6 December 2026: "go ahead and build the embedding tag suggestions",
   then "you can add download based on the model in the research"). A bullet left with no tag is offered the tag whose
   notes it reads most like, as the tag by its words is (`write/formalise.js` `guess`, `ground/kinds.js`, decided in
   `core/regions.js`). Every note of each tag is read (`ground/read.js` `tagNotes`; the owner: "read all since things can be
@@ -1997,6 +1999,11 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 - **The Auto-fill test says what each way of reading adds.** It learns again with the meaning model left out, then the grammar, then the notes around a bullet, each on the same ten halvings of your bullets, and shows a table "What each way of reading adds": the right and wrong values for each, and in how many halvings reading with everything did better or worse. Ten halvings, not one, so a difference of a value or two by chance shows as such. This tells whether the meaning model earns its 20 MB (the owner, 6 December 2026: "ok go").
 - Checks: 2 new checks of the deciding pieces (`test/meaning.test.js`); the real-Logseq check of the Auto-fill test now finds the table.
 
+### Added in 0.54.0
+
+- **Past days stand out on your pages.** A task's Deadline or Scheduled day that has already passed is now a soft red under the bullet, as it is red in Todo; once the task is done or canceled the day goes back to plain (the owner, 6 December 2026: "yes go ahead, softer red"). It can be switched off under Calm look.
+- Checks: a new real-Logseq check gives an open task and a done one the same past Deadline and finds the first soft red and the second plain.
+
 ### Changed in 0.53.0
 
 - **Finished tasks only fade.** Nothing is crossed out any more: a Canceled task is faint as a Done one is (the owner, 6 December 2026: "i didn't say cross them out, just fade them").
@@ -2004,7 +2011,7 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 - **Room between tasks in Todo**: 10 more between one task and the next (where you marked in red).
 - Checks: a new real-Logseq check opens Todo's menu and finds every status, the finished ones apart and off, ticks Done and finds a done task listed faint, and measures the gap between tasks; the check of the subtle changes finds a Canceled task faint and not crossed out.
 
-### Added in 0.54.0
+### Added in 0.55.0
 
 - **A tag suggested by what a note means** (the owner, 6 December 2026: "go ahead and build the embedding tag suggestions"). Leave a bullet with no tag and, where your own notes make it clear, the tag whose notes it is most like is offered after its words, dashed, as the tag by its words already was: "Went for a swim at the lake" gets *Exercise* from your earlier Exercise notes, even with no word in common. Every bullet of every tag of yours is read, and a bullet is compared with the few bullets of a tag nearest it, so a tag you use for one subject one week and a very different one the next is suggested for both. A tag needs three bullets at least. Press it to put it on (its properties are then filled from the same words), × to leave it. It is offered only as far as your own notes show such a suggestion is right nine times in ten; with too few notes, nothing is offered. Where the tag by its words and the tag by meaning disagree, nothing is offered. Switch it off under Auto-fill, **Suggest tags by meaning**.
 - **Two tags where one is not sure enough** (the owner: "could it propose 2 tags if it has a lower score than 9 out of 10?", "yes build it"). Where no one tag stands out enough, but your notes show the nearest two together hold the right one nine times in ten, both are offered side by side ("Bought snacks at the corner store": *Groceries* and *Shopping*). Press the one that fits: it goes on and the other goes. On a test with 5 notes a kind, bullets offered nothing fell from about 63 in 100 to 33 in 100; with 20 notes a kind, one tag was nearly always clear enough and two were never needed.

@@ -3100,6 +3100,10 @@ ${AREA} .block-title-wrap[data-lk-page] > .prefix-link { display: none !importan
   ready: `
 #head > .r::before { content: ''; flex: none; align-self: center; width: 6px; height: 6px; margin: 0 8px 0 4px; border-radius: 50%; background: var(--lk-quiet, #9b9a97); opacity: 0; transition: opacity var(--lk-fade-show, .28s ease); }
 html[data-lk-ready] #head > .r::before { opacity: .7; }`,
+  /* A Deadline or Scheduled day already past, on a bullet not finished, in a softer red than Todo's (the owner, 6 December 2026:
+     "yes go ahead, softer red"), its line under it the same; marked by touch.finished (data-lk-late). */
+  overdue: `
+.overdue[data-lk-late] :is(.page-ref, .block-title-wrap) { color: color-mix(in srgb, var(--lk-going, #ce2c31) 70%, var(--lk-paper, #fff)) !important; text-decoration-color: color-mix(in srgb, var(--lk-going, #ce2c31) 35%, var(--lk-paper, #fff)) !important; }`,
   finished: `
 .ls-block[data-lk-done] > .block-main-container, .ls-table-row[data-lk-done] { opacity: .45; transition: opacity var(--lk-fade-hover, .15s ease-out); }
 .ls-block[data-lk-done] > .block-main-container:is(:hover, :focus-within), .ls-table-row[data-lk-done]:is(:hover, :focus-within) { opacity: 1; }
@@ -3441,7 +3445,8 @@ function ready() {
 /* A finished task faint, in the outline, in Logseq's tables and in the plugin's own lists and tables (Relations, Todo, a
    tag's list), its own line only, a canceled one as a done one (the owner,
    6 December 2026: "Fade completed or cancelled tasks"; "i didn't say cross them out, just fade them"). read() answers the finished tasks (G.read.finished), asked again when
-   the graph changes; each block of one carries data-lk-done (CALM.finished). */
+   the graph changes; each block of one carries data-lk-done (CALM.finished), and a day Logseq calls overdue on a bullet not
+   finished carries data-lk-late (CALM.overdue). */
 function finished(read) {
   const doc = host(); let now = new Map(), stopped = false;
   const mark = () => {
@@ -3449,11 +3454,13 @@ function finished(read) {
       const want = now.get(String(el.getAttribute('blockid') || el.dataset.uuid).toLowerCase()) || null;
       if (el.getAttribute('data-lk-done') !== want) { if (want) el.setAttribute('data-lk-done', want); else el.removeAttribute('data-lk-done'); }
     }
+    // A day Logseq calls overdue (its .overdue) is marked late unless its own bullet is finished: Logseq marks it on a done task too.
+    for (const el of doc.querySelectorAll('.overdue')) { const late = !el.closest('.ls-block[blockid]')?.hasAttribute('data-lk-done'); if (el.hasAttribute('data-lk-late') !== late) el.toggleAttribute('data-lk-late', late); }
   };
   const fetch = () => read().then(map => { if (stopped) return; now = map; mark(); }).catch(error => console.error('Logseq Plugin: the finished tasks could not be read', error));
   const off = watch(mark), offChanged = changed(fetch);
   fetch();
-  return () => { stopped = true; off(); offChanged(); for (const el of doc.querySelectorAll('[data-lk-done]')) el.removeAttribute('data-lk-done'); };
+  return () => { stopped = true; off(); offChanged(); for (const el of doc.querySelectorAll('[data-lk-done], [data-lk-late]')) { el.removeAttribute('data-lk-done'); el.removeAttribute('data-lk-late'); } };
 }
 /* A notice of more than a short line (over LONG letters, or more than two lines as drawn) is a card instead of a capsule: its
    words from the left, in a narrow box with a 10-point corner at the bottom right (data-lk-long). Each notice stays long enough to be read: a fifth of a

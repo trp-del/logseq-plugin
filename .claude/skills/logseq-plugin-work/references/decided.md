@@ -15,7 +15,7 @@ Keep each entry to what was decided and why. No names or words from the owner's 
 - **Ontology's tick boxes come when wanted**: none at rest; the pointer on their column shows the column, and the row
   of actions comes only once something is ticked. Only Ontology: tick boxes elsewhere stay as they were. (6 December
   2026, in 0.52.0. Before that they were on show at rest; the owner changed it.)
-- **An overdue date is red.**
+- **An overdue date is red**: in Todo the library's red, on pages a softer red, and never on a finished task (6 December 2026, in 0.54.0: "yes go ahead, softer red").
 - **Key hints have no boxes around them**, except on the key sheet (4 December 2026).
 - **Work on icons was dropped.** Do not propose icon changes.
 - **A short message is a small capsule at the bottom centre**, not Logseq's card at the top right (3, 6 and 27
@@ -67,7 +67,7 @@ Keep each entry to what was decided and why. No names or words from the owner's 
   as a hard rule in notes or plans. (My reading, not their words: do not let caution shrink the ideas; measure how
   often a method is right and show them the numbers.)
 
-- **Tags suggested by meaning** (6 December 2026, built in 0.54.0): "go ahead and build the embedding tag suggestions".
+- **Tags suggested by meaning** (6 December 2026, built in 0.55.0): "go ahead and build the embedding tag suggestions".
   A bigger model may be downloaded when they pick it ("you can add download based on the model in the research":
   EmbeddingGemma, a setting; the built-in model stays the default). Every bullet of a tag is read, not the newest few
   ("read all since things can be very different": a tag like #Company can hold one subject one week and another the
