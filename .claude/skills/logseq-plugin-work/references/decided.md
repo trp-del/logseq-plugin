@@ -74,6 +74,7 @@ Keep each entry to what was decided and why. No names or words from the owner's 
   EmbeddingGemma, a setting; the built-in model stays the default). Every bullet of a tag is read, not the newest few
   ("read all since things can be very different": a tag like #Company can hold one subject one week and another the
   next). Where one tag is not sure enough, two may be offered side by side ("could it propose 2 tags", "yes build it").
+- **A long download shows a progress bar** (6 December 2026: "add a progress bar for the download"; built in 0.56.1 for EmbeddingGemma).
 - **Releases wait for work in progress elsewhere when they say so** (6 December 2026: "merge and release it but wait
   till the work on todos and color are done").
 
