@@ -176,7 +176,7 @@ label.lk-set-row { cursor: pointer; }
     const own = (part, live) => (part.settings || []).map(one => {
       if (one.type === 'boolean') { const lit = on(one.key, one.default === true); return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="checkbox" role="switch" class="lk-switch" data-key="${G.esc(one.key)}"${lit ? ' checked' : ''}></label>${SKETCH[one.key] ? `<div class="lk-pv lk-pv-own${live && lit ? '' : ' lk-pv-dim'}" aria-hidden="true">${SKETCH[one.key]()}</div>` : ''}`; }
       if (one.type === 'enum' && one.enumPicker === 'radio') { const now = String(G.setting(one.key) ?? one.default ?? ''); return `<div class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<span class="lk-set-choice" role="radiogroup" aria-label="${G.esc(one.title)}">${(one.enumChoices || []).map(word => `<button type="button" role="radio" class="lk-btn lk-low${word === now ? ' on' : ''}" aria-checked="${word === now}" data-choice="${G.esc(one.key)}" data-word="${G.esc(word)}">${G.esc(word)}</button>`).join('')}</span></div>`; }
-      if (one.type === 'enum') { const now = G.setting(one.key) ?? one.default; return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<select data-text="${G.esc(one.key)}">${(one.enumChoices || []).map(c => `<option${c === now ? ' selected' : ''}>${G.esc(c)}</option>`).join('')}</select></label>`; }
+      if (one.type === 'enum') { const now = G.setting(one.key) ?? one.default; return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<select data-text="${G.esc(one.key)}">${(one.enumChoices || []).map(c => `<option${c === now ? ' selected' : ''}>${G.esc(c)}</option>`).join('')}</select>${one.button ? `<button type="button" class="lk-btn lk-low" data-act="${G.esc(one.key)}" disabled>${G.esc(one.button.word)}</button>` : ''}</label>`; }
       if (one.type === 'string') return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="text" data-text="${G.esc(one.key)}" value="${G.esc(G.setting(one.key) ?? one.default ?? '')}" spellcheck="false" autocomplete="off"></label>`;
       return '';
     }).join('');
@@ -194,7 +194,14 @@ label.lk-set-row { cursor: pointer; }
       const pane = panes[chosen];
       el.innerHTML = `<div class="lk-set-mac"><div class="lk-set-cols"><nav class="lk-set-side" aria-label="Preferences">${panes.map((one, i) => `<button type="button" data-pane="${i}"${i === chosen ? ' aria-current="true"' : ''}><span aria-hidden="true">${G.touch.icon(one.icon, 15)}</span><span>${G.esc(one.name)}</span></button>`).join('')}</nav>
 <div class="lk-set-pane"><h2>${G.esc(pane.name)}</h2>${pane.html}</div></div></div>`;
+      // a button beside a setting (the owner, 6 December 2026: "there should be a button to download next to menu"): what it
+      // says is asked of the part, as it may change while the page is open (a download that runs)
+      const acts = () => G.parts.flatMap(part => part.settings || []).filter(one => one.button);
+      const showActs = () => acts().forEach(async one => { const b = el.querySelector(`[data-act="${one.key}"]`); if (!b) return; const s = await one.button.state(); b.textContent = s.word; b.disabled = !!s.done; if (s.busy) setTimeout(() => b.isConnected && showActs(), 1500); });
+      showActs();
       el.onclick = async event => {
+        const act = event.target.closest('[data-act]');
+        if (act) { event.preventDefault(); const one = acts().find(o => o.key === act.dataset.act); act.disabled = true; const done = one?.button.run(); setTimeout(() => draw(el), 700); await done; draw(el); return; }   // drawn again soon, so the choice it made shows
         const to = event.target.closest('[data-pane]');
         if (to) { chosen = Number(to.dataset.pane) || 0; draw(el); el.querySelector('[aria-current="true"]')?.focus(); return; }
         const pick = event.target.closest('[data-choice]');
@@ -205,7 +212,7 @@ label.lk-set-row { cursor: pointer; }
       };
       el.onchange = async event => {
         const data = event.target.dataset || {};
-        if (data.text) { await G.touch.keep({ [data.text]: event.target.value.trim() }); if (G.parts.some(part => (part.liveText || []).includes(data.text))) again(); return; }   // words are kept as typed; the row is not drawn anew under the keys
+        if (data.text) { await G.touch.keep({ [data.text]: event.target.value.trim() }); if (G.parts.some(part => (part.liveText || []).includes(data.text))) again(); setTimeout(showActs, 400); return; }   // words are kept as typed; the row is not drawn anew under the keys
         if (!data.key) return;
         await G.touch.keep({ [data.key]: event.target.checked }); again(); draw(el);   // an option's switch too: most are read once, as the plugin starts (a Calm look switch waited for the next start)
         el.querySelector(`[data-key="${data.key}"]`)?.focus();

@@ -12,7 +12,8 @@
    read once, not each session. On the owner's kind of notes it was not measured; on 25 kinds of short requests (banking77,
    5 notes a kind) it put 95 in 100 under their own kind where the built-in model put 80 (6 December 2026).
      sense.forTags()        { name, ready(), vectors(texts) }: the model picked for tags (falls back to the built-in one where the
-                            better one cannot be had this session) */
+                            better one cannot be had this session)
+     sense.check()          says whether it is downloaded; picked and not in yet, downloads it */
 (function () {
 const G = window.PluginDoor, E = G.embed, here = document.currentScript?.src || '';
 const at = file => new URL('../vendor/' + file, here).href;
@@ -120,10 +121,13 @@ function worker() {
     }
     return had;
   }
+  // how many of the model's files are kept here already, without fetching any (count reads no file into memory)
+  const have = () => inStore('files', 'readonly', s => spec.files.map(f => s.count(`${spec.name} ${f.name} ${f.sha256}`))).then(n => n.filter(Boolean).length);
   let turn = Promise.resolve();
   onmessage = ({ data }) => {
     if (data.start) { spec = data.start; importScripts(spec.ort, spec.embed); ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = spec.wasm; return; }
-    turn = turn.then(() => read(data.texts)).then(vectors => postMessage({ id: data.id, vectors }), error => postMessage({ id: data.id, error: String(error?.message || error) }));
+    const job = data.have ? have : data.get ? () => Promise.all(spec.files.map(file)).then(() => true) : () => read(data.texts);
+    turn = turn.then(job).then(result => postMessage({ id: data.id, result }), error => postMessage({ id: data.id, error: String(error?.message || error) }));
   };
 }
 let work = null, idle = null, failed = false, next = 0;
@@ -146,17 +150,18 @@ function started() {
     }
     const one = waiting.get(data.id); if (!one) return;
     waiting.delete(data.id);
-    if (data.error) one.no(new Error(data.error)); else one.ok(data.vectors);
+    if (data.error) one.no(new Error(data.error)); else one.ok(data.result);
     if (said && !waiting.size) { said = false; G.touch.progress(DOWNLOADING, null); G.say.kept.delete(DOWNLOADING); G.say(data.error ? 'EmbeddingGemma could not be downloaded.' : 'EmbeddingGemma is downloaded and ready: tags are now suggested with it.', data.error ? 'warning' : 'success', false, 'sense'); }
   };
   work.onerror = event => { for (const one of waiting.values()) one.no(new Error(event.message || 'the worker stopped')); waiting.clear(); stop(); };
   return work;
 }
 function stop() { if (work) work.terminate(); work = null; clearTimeout(idle); }
-function better(texts) {
+function better(texts) { return ask({ texts }); }
+function ask(message) {
   clearTimeout(idle);
   const id = ++next;
-  return new Promise((ok, no) => { waiting.set(id, { ok, no }); started().postMessage({ id, texts }); })
+  return new Promise((ok, no) => { waiting.set(id, { ok, no }); started().postMessage({ id, ...message }); })
     .finally(() => { clearTimeout(idle); idle = setTimeout(() => { if (!waiting.size) stop(); }, IDLE); });
 }
 const keptBetter = new Map();
@@ -177,6 +182,38 @@ const gemma = { name: 'gemma', ready: async () => !failed, vectors: async texts 
     G.say('EmbeddingGemma could not be downloaded or run, so tags are suggested with the built-in model this session. The console says why.', 'warning', false, 'sense');
     return builtIn.vectors(texts);
   } } };
+/* Whether it is downloaded, and the download started at once (the owner, 6 December 2026: "it doesn't show up. how do i check
+   if it was already downloaded"): before, it began only once tags were read half a minute after start, and said nothing where
+   it was in already. Picking it in the settings starts it, with its bar; the command says which it is.
+     sense.betterKept()     how many of its 3 files are on this Mac (0 to 3), none fetched
+     sense.download()       fetches what is missing (its bar shows while it comes): true once all are in */
+const PARTS = GEMMA.files.length;
+const betterKept = () => ask({ have: true });
+let fetching = null;
+const download = () => fetching ||= ask({ get: true }).then(() => { failed = false; return true; }).finally(() => { fetching = null; });
+async function check() {
+  const picked = G.setting('meaningModel') === BETTER;
+  let kept;
+  try { kept = await betterKept(); }
+  catch (error) { console.error('Logseq Plugin: whether EmbeddingGemma is downloaded could not be read', error?.message); G.say('Whether EmbeddingGemma is downloaded could not be read here. The console says why.', 'warning'); return; }
+  if (kept === PARTS) { G.say(picked ? 'EmbeddingGemma is downloaded (about 215 MB, kept on this Mac) and suggests your tags.' : 'EmbeddingGemma is downloaded (about 215 MB, kept on this Mac), but the built-in model suggests your tags: pick EmbeddingGemma under “Model for suggesting tags” in Auto-fill’s settings to use it.', 'success'); return; }
+  if (!picked) { G.say('EmbeddingGemma is not downloaded. Pick it under “Model for suggesting tags” in Auto-fill’s settings and it downloads at once, with a bar.'); return; }
+  return download().then(() => G.on('formaliseTags') && G.kinds?.warm(), error => console.error('Logseq Plugin: EmbeddingGemma could not be downloaded', error?.message));   // its bar and its last word are said as it comes
+}
+/* The button beside the choice in the settings: Download, Downloading… while it comes, Downloaded once all is in. Pressed,
+   EmbeddingGemma is picked too (what it is downloaded for), which starts the download as picking it does. */
+async function button() {
+  if (fetching) return { word: 'Downloading…', done: true, busy: true };
+  try { return await betterKept() === PARTS ? { word: 'Downloaded', done: true } : { word: 'Download' }; }
+  catch (error) { return { word: 'Download' }; }
+}
+async function pickBetter() {
+  if (G.setting('meaningModel') !== BETTER) await G.touch.keep({ meaningModel: BETTER });   // the change heard below begins it
+  await new Promise(r => setTimeout(r, 300));
+  return fetching || check();
+}
+// picked in the plugin's settings or in Logseq's own: said at once whether it is in, and the download begun if not
+logseq.onSettingsChanged?.((now, before) => { if (now?.meaningModel === BETTER && before?.meaningModel !== BETTER) check(); });
 const forTags = () => G.setting('meaningModel') === BETTER && !failed ? gemma : builtIn;
-G.sense = { ready, vectors, forTags, stop, CHOICES: [BUILT_IN, BETTER], BUILT_IN, BETTER };
+G.sense = { ready, vectors, forTags, stop, betterKept, download, check, button, pickBetter, CHOICES: [BUILT_IN, BETTER], BUILT_IN, BETTER };
 })();
