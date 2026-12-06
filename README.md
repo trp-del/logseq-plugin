@@ -279,8 +279,15 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   Logseq's own icons without words, on one line with the views (the owner's choice of 28 November 2026, in place of a word on
   each tool), and only where even the icons do not fit beside the views do they go under them.
 - A notice, Logseq's own or the plugin's, is a small capsule of words at the bottom centre of the window, where Logseq draws
-  a large card under the toolbar at the top right; more than one peek above it. Every notice goes after four seconds, a
-  failure too, and stays while the pointer or the keys are on it; its × closes it at once.
+  a large card under the toolbar at the top right; more than one peek above it. A long one (over 90 letters or two lines) is
+  instead a narrow card at the bottom right, its words from the left. Each stays long enough to read: four seconds, or a third
+  of a second a word, up to fifteen; a failure stays until closed. It stays while the pointer or the keys are on it; its ×
+  closes it at once.
+- A small dot at the top left of the main area, beside the menu, while no bullet or field is being written: then Logseq's
+  two-key shortcuts (g o, u p, t p) work. It fades while one is.
+- A finished task is faint, in the outline and in Logseq's tables, its own line only; a canceled one is struck through too.
+  The pointer on it brings it back to full. **Statuses that count as done** (Calm look) names statuses of your own that count
+  as Done (faint, and gone from Todo); Done and Canceled always do.
 
 ### Smooth focus (`beside/glide.js`, drawn in `ground/touch.js`, timed in `ground/look.js`)
 
@@ -771,9 +778,10 @@ name and count, which puts back what was kept; it goes at the next change to the
 property leaves out the groups that hold none of what is found. History does not list the groups' changes.
 
 **Tick boxes and the row of actions.** Every tag and every property has a tick box before it, in one column at the area's left
-edge whatever its depth, on show at rest (so the outline looks tickable); Space ticks the row the keys are on, Escape lets every tick
-go, and a ticked row is lit. Above the rows stands the row of actions, its presses waiting faintly until they can be pressed:
-"Tick tags, then" (with ticks, "2 tags picked"), **Merge…** (two or more), **Move up a level** (not at the top), **Move
+edge whatever its depth, hidden at rest (since 0.52.0): the pointer on that column shows the whole column, fading in, and once one is
+ticked they all stay; Space ticks the row the keys are on, Escape lets every tick go, and a ticked row is lit. Only once something is
+ticked does the row of actions open above the rows (it closes again when nothing is), its presses waiting faintly until they can be
+pressed: "2 tags picked", **Merge…** (two or more), **Move up a level** (not at the top), **Move
 under…**, **Rename** (one), **Delete** (in red) and a × that lets the ticks go. On
 Properties: "Tick properties, then", **Merge…** and **Rename**. Each is written at once and Logseq's own Undo takes it back,
 the faded arrow standing after the row it changed (at the bottom right where the row is gone). Where Logseq refuses one write
@@ -1956,6 +1964,16 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 
 - **The Auto-fill test says what each way of reading adds.** It learns again with the meaning model left out, then the grammar, then the notes around a bullet, each on the same ten halvings of your bullets, and shows a table "What each way of reading adds": the right and wrong values for each, and in how many halvings reading with everything did better or worse. Ten halvings, not one, so a difference of a value or two by chance shows as such. This tells whether the meaning model earns its 20 MB (the owner, 6 December 2026: "ok go").
 - Checks: 2 new checks of the deciding pieces (`test/meaning.test.js`); the real-Logseq check of the Auto-fill test now finds the table.
+
+### Added in 0.52.0
+
+The four small changes you asked for (the owner, 6 December 2026):
+
+- **A dot when the keys are free.** A small dot at the top left, beside the menu, while no bullet is being written: two-key shortcuts (g o, u p, t p) work then. Click into a bullet and it fades. It can be switched off under Calm look.
+- **Finished tasks fade.** A Done task is faint, a Canceled one faint and struck through, in your pages and in Logseq's tables; the pointer on one brings it back. Under Calm look, **Statuses that count as done** takes names of your own statuses (with commas) to be treated as Done: faint, and gone from Todo.
+- **Ontology's tick boxes come when wanted.** No tick boxes and no row of actions at rest. The pointer on the column where the boxes are shows the whole column, fading in; the row of actions slides in only once something is ticked, and goes when nothing is. Only Ontology changes: tick boxes elsewhere stay as they were.
+- **Long notices are a narrow card at the bottom right**, words from the left, and stay longer: about a third of a second a word, 4 to 15 seconds. A short one stays the capsule at the bottom. A failure stays until you close it.
+- Checks: a new real-Logseq check finds the dot come and go, a Done task faint and a Canceled one struck through, a status named in the setting counted as done, Ontology's boxes hidden until the pointer is on their column and the row of actions only once one is ticked, and a long notice as a card at the bottom right.
 
 ### Added in 0.51.0
 

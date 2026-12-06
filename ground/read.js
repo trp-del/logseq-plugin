@@ -20,6 +20,7 @@
      read.names(uuids)        uuid -> the node's name as plain words (kept until the graph changes)
      read.properties()        ident -> { ident, title, uuid, type }   the person's own properties
      read.statuses()          Logseq's statuses in its order: [{ id, name, title, icon }]
+     read.finished(names)     the finished tasks: Map uuid -> 'done' | 'canceled' (Done, Canceled and the statuses named)
      read.tags()              id -> { id, title, uuid, parents: [id] }   the person's own tags and what each sits under
      read.tagsOf(id)          the ids of a node's own tags
      read.tagIds()            the ids of the person's tags as they are this moment (never kept)
@@ -52,7 +53,7 @@
      read.where(ids)          id -> [{ uuid, words, day }]   where a bullet sits: its page (day: a journal's, else 0), then the bullet it is under
      read.withLines(ids)      which of these nodes keep lines under them (kept until the graph changes)
      read.recycled()          Logseq's Recycle, newest first: [{ uuid, words, isPage, from, at }]
-     read.tasks()             the open tasks, each a node whose day is the day it is due (Deadline, else Scheduled), with its priority's name
+     read.tasks(done)         the open tasks (a status named in done counts as finished), each a node whose day is the day it is due (Deadline, else Scheduled), with its priority's name
      read.journal(day)        the uuid of a day's journal page, or '' when the graph has none
      read.pageNamed(name)     the page of that very name, { uuid, gone } (gone: it lies in Logseq's Recycle), or null
      read.byUuids(uuids)      the nodes of these uuids, in their order: [node]
@@ -490,8 +491,21 @@ async function recycled() {
   const isPage = new Set(pages.map(([b]) => b)), where = new Map(from);
   return rows.map(([b, u, d]) => ({ uuid: String(u).toLowerCase(), words: W.firstLine(String(titles.get(b) ?? '')).line, isPage: isPage.has(b), from: String(where.get(b) ?? ''), at: Number(d) || 0 })).sort((a, b) => b.at - a.at);
 }
-async function tasks() {
-  const all = await statuses(), shut = new Set(all.filter(s => /^(done|canceled|cancelled)$/.test(s.name)).map(s => s.id));
+/* The tasks that are finished: uuid -> 'done' or 'canceled'. Done and Canceled always; besides them, the statuses named in
+   `names` (their names as Logseq shows them, any case) count as done. */
+async function finished(names = []) {
+  const want = new Set(names.map(name => String(name).trim().toLowerCase()).filter(Boolean)), kind = new Map();
+  for (const one of await statuses()) {
+    if (/^(canceled|cancelled)$/.test(one.name)) kind.set(one.id, 'canceled');
+    else if (one.name === 'done' || want.has(one.title.toLowerCase())) kind.set(one.id, 'done');
+  }
+  if (!kind.size) return new Map();
+  const rows = await q('[:find ?u ?s :where [?b :logseq.property/status ?s] [?b :block/uuid ?u]]');
+  return new Map(rows.filter(([, s]) => kind.has(Number(s))).map(([u, s]) => [String(u).toLowerCase(), kind.get(Number(s))]));
+}
+async function tasks(done = []) {   // done: names of statuses of the owner's own that count as finished, as Done does
+  const own = new Set(done.map(name => String(name).trim().toLowerCase()).filter(Boolean));
+  const all = await statuses(), shut = new Set(all.filter(s => /^(done|canceled|cancelled)$/.test(s.name) || own.has(s.title.toLowerCase())).map(s => s.id));
   const held = (await q(`[:find ?b ?s :where [?b :logseq.property/status ?s] ${LIVE}]`)).filter(([, s]) => !shut.has(s));
   const ids = held.map(([b]) => b);
   if (!ids.length) return [];
@@ -1231,5 +1245,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { usage, filledBullets, heldAs, heldMany, context, notesOf, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { finished, usage, filledBullets, heldAs, heldMany, context, notesOf, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

@@ -580,6 +580,48 @@ const CHECKS = [
       && group('Properties seldom filled').some(t => t === `${rare} on ${tagName}: filled in 1 of 11`) && group('Properties no note holds').includes(none) && !group('Tags one note holds').includes(tagName) && hidOthers;
     return ok || JSON.stringify({ counts, listed, props, note, tidy: tidy.map(g => ({ head: g.head, lines: g.lines.filter(l => l.includes(stamp)) })), hidOthers });
   }],
+  ['the subtle changes: the dot while the keys are free and none while a bullet is written; a Done task faint and a Canceled one struck through, a status named in the setting counted as done; Ontology’s tick boxes hidden until the pointer is on their column and its row of actions only once one is ticked; a long notice a narrow card at the bottom right', async (page, frame) => {
+    const stamp = Date.now().toString(36), words = ['Zdone', 'Zcanceled', 'Zdoing'].map(w => `${w} task ${stamp}`);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    await page.evaluate(() => document.activeElement?.blur()); await sleep(200);
+    const dotFree = await page.evaluate(() => document.documentElement.hasAttribute('data-lk-ready') && getComputedStyle(document.querySelector('#head > .r'), '::before').width === '6px');
+    const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
+    const uuids = []; for (const w of words) uuids.push(await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, w])); await sleep(800);
+    await frame().evaluate(async ([a, b, c]) => { await PluginDoor.write.setStatus(a, 'Done'); await PluginDoor.write.setStatus(b, 'Canceled'); await PluginDoor.write.setStatus(c, 'Doing'); }, uuids); await sleep(2200);
+    await page.mouse.move(5, 650); await sleep(400);
+    const looks = await page.evaluate(uuids => uuids.map(u => { const b = document.querySelector(`.ls-block[blockid="${u}"]`), m = b?.querySelector(':scope > .block-main-container'), w = m?.querySelector('.block-content-inner'); return b ? [b.getAttribute('data-lk-done') || '', Number(getComputedStyle(m).opacity).toFixed(2), getComputedStyle(w).textDecorationLine] : null; }), uuids);
+    const custom = await frame().evaluate(async ([c, d]) => { const plain = await PluginDoor.read.finished([]), named = await PluginDoor.read.finished(['doing']); return [plain.get(c) || '', named.get(c) || '', named.get(d) || '']; }, [uuids[2], uuids[0]]);
+    // writing in a bullet: no dot
+    await page.evaluate(u => window.logseq.api.edit_block(u), uuids[2]); await sleep(700);
+    const dotWriting = await page.evaluate(() => document.documentElement.hasAttribute('data-lk-ready'));
+    await page.keyboard.press('Escape'); await sleep(300); await page.evaluate(() => document.activeElement?.blur()); await sleep(300);
+    const dotBack = await page.evaluate(() => document.documentElement.hasAttribute('data-lk-ready'));
+    for (const u of uuids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    // Ontology
+    await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
+    await page.mouse.move(700, 650); await sleep(500);
+    const rest = await page.evaluate(() => { const t = document.querySelector('.lk-ontology .lk-rel .lk-rows > .lk-row > input.lk-tick'), a = document.querySelector('.lk-ontology > .lk-onto-acts'); return { tick: t ? getComputedStyle(t).opacity : 'none', acts: getComputedStyle(a).visibility, on: a.hasAttribute('data-on') }; });
+    const at = await page.evaluate(() => { const r = document.querySelector('.lk-ontology .lk-rel .lk-rows > .lk-row:nth-child(2) > input.lk-tick').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height + 3]; });
+    await page.mouse.move(at[0], at[1]); await sleep(600);
+    const column = await page.evaluate(() => { const list = document.querySelector('.lk-ontology .lk-rel [data-ticks]'); return list ? [...list.querySelectorAll('input.lk-tick')].map(t => getComputedStyle(t).opacity) : []; });
+    await page.mouse.move(at[0] + 200, at[1]); await sleep(600);
+    const away = await page.evaluate(() => getComputedStyle(document.querySelector('.lk-ontology .lk-rel .lk-rows > .lk-row > input.lk-tick')).opacity);
+    await page.locator('.lk-ontology .lk-rel .lk-rows > .lk-row > .lk-line').first().focus(); await page.keyboard.press(' '); await sleep(600);
+    const ticked = await page.evaluate(() => { const a = document.querySelector('.lk-ontology > .lk-onto-acts'); return { on: a.hasAttribute('data-on'), seen: getComputedStyle(a).visibility, words: a.innerText.replace(/\s+/g, ' ').slice(0, 40), others: getComputedStyle(document.querySelector('.lk-ontology .lk-rel .lk-rows > .lk-row:not(.lk-picked) > input.lk-tick')).opacity }; });
+    await page.keyboard.press('Escape'); await sleep(600);
+    const after = await page.evaluate(() => document.querySelector('.lk-ontology > .lk-onto-acts').hasAttribute('data-on'));
+    // notices
+    await frame().evaluate(() => logseq.UI.showMsg('A notice long enough to take more than two lines in the capsule at the bottom of the window, so that it is drawn as a card at the bottom right instead', 'success')); await sleep(900);
+    const card = await page.evaluate(() => { const t = [...document.querySelectorAll('.ui__toast')].find(one => /long enough/.test(one.textContent)); if (!t) return null; const r = t.getBoundingClientRect(); return { long: t.hasAttribute('data-lk-long'), right: Math.round(innerWidth - r.right), width: Math.round(r.width) }; });
+    await page.evaluate(() => document.querySelectorAll('.ui__toast .ui__toast-close').forEach(b => b.click())); await sleep(600);
+    await frame().evaluate(() => logseq.UI.showMsg('Moved 3 tags', 'success')); await sleep(900);
+    const capsule = await page.evaluate(() => { const t = [...document.querySelectorAll('.ui__toast')].find(one => /Moved 3 tags/.test(one.textContent)); return t ? t.hasAttribute('data-lk-long') : null; });
+    await page.evaluate(() => document.querySelectorAll('.ui__toast .ui__toast-close').forEach(b => b.click())); await sleep(400);
+    const ok = dotFree && !dotWriting && dotBack && looks[0]?.[0] === 'done' && Number(looks[0][1]) < .6 && looks[1]?.[0] === 'canceled' && looks[1][2] === 'line-through' && looks[2]?.[0] === '' && looks[2][1] === '1.00'
+      && custom.join() === ',done,done' && rest.tick === '0' && rest.acts === 'hidden' && !rest.on && column.length > 1 && column.every(o => o === '1') && away === '0'
+      && ticked.on && ticked.seen === 'visible' && ticked.others === '1' && !after && card?.long && card.right <= 30 && card.width <= 300 && capsule === false;
+    return ok || JSON.stringify({ dotFree, dotWriting, dotBack, looks, custom, rest, column, away, ticked, after, card, capsule });
+  }],
   ['the Auto-fill test on my own notes reads each filled bullet as if empty and counts what it would have written: right, wrong, missed, a value under a property left empty, and leaves out a value the plugin wrote itself; counts only, nothing written', async (page, frame) => {
     const stamp = Date.now().toString(36), tagName = 'Zfill ' + stamp, words = ['paid $37 to Alex Rivera', 'paid $12 to Sam Chen', 'nothing to read here', 'paid $8 to Sam Chen', 'paid $55 to Alex Rivera'].map((w, i) => `Fill test ${'ABCDE'[i]} ${stamp}: ${w}`);
     const run = () => frame().evaluate(async () => { const G = PluginDoor, copy = G.touch.copy, say = G.say; let text = ''; G.touch.copy = async t => { text = t; return true; }; G.say = () => {};

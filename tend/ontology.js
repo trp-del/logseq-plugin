@@ -193,12 +193,17 @@ G.part({
 .lk-tidy .lk-prop { --lk-kind: var(--lk-kind-property); }
 .lk-tidy :is(.lk-tag, .lk-prop)::before { content: ""; display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; background: var(--lk-quiet); -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; }
 /* The row of actions: what the ticked rows can take, each press waiting faintly until it can be pressed (disabled). */
-.lk-onto-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 2px 0 10px; font-size: var(--lk-line-size); }
+.lk-onto-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; max-height: 120px; margin: 2px 0 10px; font-size: var(--lk-line-size); transition: opacity var(--lk-fade-show), max-height var(--lk-fade-show), margin var(--lk-fade-show), visibility 0s; }
+.lk-onto-acts:not([data-on]) { max-height: 0; margin-top: 0; margin-bottom: 0; overflow: hidden; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--lk-fade-show), max-height var(--lk-fade-show), margin var(--lk-fade-show), visibility 0s .28s; }   /* no row of actions until something is ticked: it opens and fades in, and closes the same way */
 .lk-map > .lk-onto-acts { order: 4; flex: 0 0 100%; margin-left: -8px; }
 .lk-onto-acts > .lk-said { margin: 0 8px; white-space: nowrap; font-weight: 400; }   /* no heavier than the tags it is about */
 .lk-onto-acts > .lk-btn { gap: 8px; }
-/* A tick box on every row, in one column at the area's left edge whatever the row's depth, on show at rest (the owner, 17 November
-   2026, found nothing on the map looked tickable when the boxes were hidden); drawn as the library's tick box (lk-tick). */
+/* A tick box on every row, in one column at the area's left edge whatever the row's depth; drawn as the library's tick box
+   (lk-tick). Hidden at rest: the pointer over that column shows the whole column, fading in (the owner, 6 December 2026: "Have
+   checkboxes appear on hover but make sure it is only right above them. do whole column"), and once one is ticked every box
+   stays. The keys show it too: Space ticks the row the keys are on. */
+.lk-ontology .lk-rel :is(.lk-rows > .lk-row, .lk-trow) > input.lk-tick { opacity: 0; transition: opacity var(--lk-fade-show); }
+.lk-ontology .lk-rel :is([data-ticks], .lk-table[data-ticks]) :is(.lk-rows > .lk-row, .lk-trow) > input.lk-tick, .lk-ontology[data-ticking] .lk-rel :is(.lk-rows > .lk-row, .lk-trow) > input.lk-tick, .lk-ontology .lk-rel input.lk-tick:is(:focus-visible, :checked) { opacity: 1; }
 .lk-ontology .lk-rows > .lk-row { position: relative; }
 .lk-ontology .lk-rows > .lk-row > input.lk-tick[type=checkbox] { position: absolute; grid-area: auto; left: -20px; top: ${G.outline.PAD + G.outline.LEAD / 2}px; margin: 0; transform: translateY(-50%); }   /* grid-area auto: placed against the row's own edge, not its indented column; its middle on the middle of the row's first line, whatever the tick box's size */
 .lk-ontology .lk-rel { padding-left: 20px; }
@@ -528,6 +533,22 @@ G.part({
       };
       const onFocus = event => { const row = event.target.closest?.('.lk-rows > .lk-row'); if (row && row.closest('.lk-rel') === rel) select(row); };
       rel.addEventListener('focusin', onFocus);
+      /* The pointer over a list's column of tick boxes, within a box's width either side of them, shows that whole column; away
+         from it, the column fades again. */
+      let ticksAt = null;
+      const tickShow = at => { if (at === ticksAt) return; ticksAt?.removeAttribute('data-ticks'); ticksAt = at; at?.setAttribute('data-ticks', ''); };
+      const onTickMove = event => {
+        const x = event.clientX, y = event.clientY;   // the boxes stand left of the rows, outside a list's own box: found by where they are
+        for (const list of rel.querySelectorAll('.lk-list, .lk-table')) {
+          const tick = list.querySelector('input.lk-tick:not(.lk-tick-all)'); if (!tick) continue;
+          const box = tick.getBoundingClientRect(), all = list.getBoundingClientRect();
+          if (y >= all.top && y <= all.bottom && Math.abs(x - (box.left + box.width / 2)) <= box.width) return tickShow(list);
+        }
+        tickShow(null);
+      };
+      const onTickLeave = () => tickShow(null);
+      holder.addEventListener('pointermove', onTickMove);
+      holder.addEventListener('pointerleave', onTickLeave);
       rel.addEventListener('lk-drawn', () => { const row = lit && rel.querySelector(`.lk-row[data-uuid="${lit}"]`); if (row) row.classList.add('lk-chosen'); for (const list of rel.querySelectorAll(':scope > .lk-list')) sized?.observe(list); lines(); propsLater(); });
       /* A tag dragged onto another is put under it, the same write as Move under… (the owner, 29 November 2026: "drag items in the
          ontology outline"), with its Undo arrow and its line in History; dragged onto the empty ground of the outline it goes to
@@ -835,7 +856,12 @@ G.part({
           html = `<b class="lk-said">${n ? `${plural(n, 'property', 'properties')} picked` : 'Tick properties, then'}</b>` + press('merge', 'Merge…', n > 1, n > 1 ? '' : 'Tick two or more to merge them') + press('rename', 'Rename', n === 1);
         }
         if (html && n) html += `<button type="button" class="lk-btn lk-low lk-pick-x" data-act="clear" aria-label="Let them go" title="Let them go">${G.touch.icon('x', 14)}</button>`;
-        if (acts.lkHtml !== html) { acts.innerHTML = html; acts.lkHtml = html; }
+        /* The row comes only once something is ticked, and goes when nothing is (the owner, 6 December 2026: "action bar of
+           selected tags to only appear upon selection"); going, it keeps its words while it fades. */
+        const on = !!(html && n);
+        if (on && acts.lkHtml !== html) { acts.innerHTML = html; acts.lkHtml = html; }
+        acts.toggleAttribute('data-on', on);
+        holder.toggleAttribute('data-ticking', on);
       };
       const clear = () => { pickedNow().clear(); for (const row of rel.querySelectorAll('.lk-picked')) { row.classList.remove('lk-picked'); const tick = row.querySelector(':scope > .lk-tick'); if (tick) tick.checked = false; } bar(); };
       /* One change at a time, made of one write or of many. work(made) counts as it goes: made.steps, the steps of Logseq's
@@ -1196,7 +1222,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         side.addEventListener('click', open); values?.addEventListener('click', ask_); (holder.querySelector(':scope > .lk-add') || holder.firstElementChild).after(...(values ? [values, side] : [side]));
         offSide = () => { side.removeEventListener('click', open); values?.removeEventListener('click', ask_); side.remove(); values?.remove(); };
       }
-      return () => { for (const kind of ['mouseup', 'dragend']) doc.removeEventListener(kind, onLetGo, true); footOff(); sized?.disconnect(); offSide?.(); offRemoved(); field?.removeEventListener('input', onFind); field?.parentElement.removeEventListener('keydown', onFindKey, true); offAdd(); list.off(); listeners.delete(past); offTidy(); clearTimeout(tidyWait); };
+      return () => { holder.removeEventListener('pointermove', onTickMove); holder.removeEventListener('pointerleave', onTickLeave); holder.removeAttribute('data-ticking'); for (const kind of ['mouseup', 'dragend']) doc.removeEventListener(kind, onLetGo, true); footOff(); sized?.disconnect(); offSide?.(); offRemoved(); field?.removeEventListener('input', onFind); field?.parentElement.removeEventListener('keydown', onFindKey, true); offAdd(); list.off(); listeners.delete(past); offTidy(); clearTimeout(tidyWait); };
     };
     const section = G.touch.section('lk-ontology', 'Ontology', holder => draw(holder, false), TREE);
     const page = G.touch.page('lk-ontology', 'Ontology', holder => draw(holder, true));
