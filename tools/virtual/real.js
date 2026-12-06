@@ -340,7 +340,7 @@ const CHECKS = [
     const ok = line === `New tag: ${one} under Continuant` && first.includes('Continuant') && has.includes(one) && !has.includes('Occurent') && /parent\/name/.test(hint) && second.includes('Occurent') && kept.startsWith('no such tag');
     return ok || JSON.stringify({ line, first, has, hint, second, kept });
   }],
-  ['the untagged pages are worked with the keys: arrows walk, S takes the suggested tag, Enter opens the list of tags, and the next row takes the keys', async (page, frame, shots) => {
+  ['the untagged pages are worked with the keys (opened again over itself, it is drawn afresh with the pages just made): arrows walk, S takes the suggested tag, Enter opens the list of tags, and the next row takes the keys', async (page, frame, shots) => {
     const stamp = Date.now().toString(36), tag = 'Dikdik ' + stamp, names = [`Aaa1 ${stamp} ${tag}`, `Aaa2 ${stamp} plain`, `Aaa3 ${stamp} other`];
     const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);
     const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
@@ -348,7 +348,6 @@ const CHECKS = [
     const helper = await page.evaluate(async n => (await window.logseq.api.create_page(n, {}, { redirect: false }))?.uuid, `Tagged ${tag} ${stamp}`); await frame().evaluate(([u, t]) => window.PluginDoor.write.tag(u, t), [helper, tagUuid]);   // a page of that tag, so the name suggests it
     for (const n of names) await page.evaluate(n => window.logseq.api.create_page(n, {}, { redirect: false }), n); await sleep(1500);
     await frame().evaluate(() => window.PluginDoor.read.forget?.());
-    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1000);   // from another page, so the list is drawn afresh with the pages just made
     await run('lk-untagged'); await sleep(3500);
     await page.fill('.lk-untagged-find', stamp); await sleep(400);
     const on = () => page.evaluate(() => document.activeElement?.closest?.('.lk-untagged-row[data-uuid]')?.querySelector('a')?.innerText || document.activeElement?.className || '');

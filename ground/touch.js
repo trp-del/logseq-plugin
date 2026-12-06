@@ -1581,6 +1581,7 @@ function holders(title, draw) {
   const clear = holder => { const off = drawn.get(holder); drawn.delete(holder); try { off?.(); } catch (error) { /* gone with its element */ } };
   return { fill,
     gone() { for (const one of [...drawn.keys()]) if (!one.isConnected) clear(one); },
+    again() { for (const holder of [...drawn.keys()]) if (holder.isConnected) { clear(holder); fill(holder); } },
     ref(React) { const ref = React.useRef(null); React.useEffect(() => { const holder = ref.current; if (holder) fill(holder); return () => { if (holder) clear(holder); }; }, []); return ref; },
     off() { for (const holder of [...drawn.keys()]) { clear(holder); holder.replaceChildren(); } } };
 }
@@ -1621,7 +1622,8 @@ function section(name, title, draw, path) {
 }
 /* A page of the plugin's own in Logseq's main view, at its own address: Logseq hosts it and draw(el) fills it (and gives back
    what clears it). A page left on screen while the plugin is loaded again keeps the element given to the earlier copy: it is
-   taken over and drawn afresh, as a sidebar section is. Answers { open(), at() }. */
+   taken over and drawn afresh, as a sidebar section is. Opened while it is already the page on screen, it is drawn afresh:
+   what changed since it was drawn shows (the owner, 6 December 2026). Answers { open(), at() }. */
 function page(name, title, draw) {
   const E = logseq.Experiments, React = E?.React, path = '/' + name;
   if (!React?.createElement || !E.registerRouteRenderer) return { open() { G.say(`${title} cannot be shown: this Logseq lends plugins no page`, 'warning'); }, at: () => false, off() {} };
@@ -1634,7 +1636,7 @@ function page(name, title, draw) {
   const View = () => React.createElement('div', { className: 'lk-page', 'data-page': name }, React.createElement('h1', { className: 'lk-page-title' }, title), React.createElement('div', { ref: held.ref(React), className: 'lk-section' }));
   E.registerRouteRenderer(name, { name, path, render: () => React.createElement(View) });
   const at = () => host().defaultView.location.hash.split('?')[0] === '#' + path;
-  return { at, open() { if (!at()) host().defaultView.location.hash = '#' + path; }, off() { offWatch(); held.off(); } };
+  return { at, open() { if (at()) held.again(); else host().defaultView.location.hash = '#' + path; }, off() { offWatch(); held.off(); } };
 }
 /* Logseq 2.0.2 draws a plugin's toolbar button only when it is in its list of pinned ones, otherwise set from the puzzle icon's
    menu. So the button pins itself: into Logseq's state (which redraws the toolbar) and its preferences file. One at a time. */
