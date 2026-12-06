@@ -627,6 +627,23 @@ const CHECKS = [
       && ticked.on && ticked.seen === 'visible' && ticked.others === '1' && !after && card?.long && card.right <= 30 && card.width <= 300 && capsule === false;
     return ok || JSON.stringify({ dotFree, dotWriting, dotBack, looks, related, custom, rest, column, away, ticked, after, card, capsule });
   }],
+  ['the dot that says the keys are free stands where Preferences puts it: at the left after the menu button, in the middle of the top bar, or at the right before the search', async (page, frame) => {
+    const reload = async () => { await page.evaluate(async () => { await window.LSPluginCore.reload?.('logseq-plugin'); }); await sleep(500); for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500); await sleep(1500); };
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(1500);
+    const where = {};
+    for (const at of ['Center', 'Right', 'Left']) {
+      await frame().evaluate(at => logseq.updateSettings({ readyAt: at }), at); await reload();
+      await page.evaluate(() => document.activeElement?.blur()); await sleep(500);
+      where[at] = await page.evaluate(() => {
+        const head = document.querySelector('#head').getBoundingClientRect(), menu = document.querySelector('#left-menu')?.getBoundingClientRect(), search = document.querySelector('#head > .r > :last-child').getBoundingClientRect();
+        const seen = [[document.querySelector('#head > .r'), '::before'], [document.querySelector('#head > .r > :last-child'), '::before'], [document.querySelector('#head'), '::after']].map(([el, at]) => { const c = getComputedStyle(el, at); return c.content !== 'none' && c.width === '6px' ? Number(c.opacity) : null; });
+        return { at: document.documentElement.getAttribute('data-lk-ready-at'), seen, mid: Math.round(head.left + head.width / 2), menu: menu ? Math.round(menu.right) : 0, right: Math.round(search.left) };
+      });
+    }
+    const ok = where.Left.at === 'left' && where.Left.seen[0] > .5 && where.Left.seen[1] == null && where.Left.seen[2] == null
+      && where.Center.at === 'center' && where.Center.seen[2] > .5 && where.Center.seen[0] == null && where.Right.at === 'right' && where.Right.seen[1] > .5 && where.Right.seen[0] == null;
+    return ok || JSON.stringify(where);
+  }],
   ['a Deadline already past is a soft red on a task not finished, and plain on a Done one', async (page, frame) => {
     const stamp = Date.now().toString(36), words = ['Zlate open', 'Zlate done'].map(w => `${w} ${stamp}`);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);

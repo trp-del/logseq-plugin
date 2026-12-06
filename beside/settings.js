@@ -118,6 +118,10 @@ label.lk-set-row { cursor: pointer; }
 .lk-set-row input[type=text] { flex: none; width: 11rem; max-width: 45%; padding: 3px 8px; border: 1px solid var(--lk-hair); border-radius: 6px; outline: 0; background: color-mix(in srgb, var(--lk-text) 4%, transparent); color: inherit; font: inherit; text-align: right; }
 .lk-set-row input[type=text]:focus { border-color: var(--lk-line); }
 .lk-set-row > small { flex: none; margin: 0; }
+/* A choice of a few words: side by side, the chosen one lit, as the Mac's segmented control. */
+.lk-set-choice { flex: none; display: inline-flex; gap: 2px; padding: 2px; border-radius: 7px; background: color-mix(in srgb, var(--lk-text) 6%, transparent); }
+.lk-set-choice > .lk-btn { padding: 2px 10px; border-radius: 5px; }
+.lk-set-choice > .lk-btn.on { background: var(--lk-paper); color: var(--lk-text); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
 /* The switch: a pill with a knob, as the Mac's. */
 .lk-switch { flex: none; appearance: none; -webkit-appearance: none; position: relative; width: 36px; height: 21px; margin: 0; border: 0; border-radius: 11px; background: color-mix(in srgb, var(--lk-text) 22%, transparent); cursor: pointer; transition: background .15s; }
 .lk-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .15s; }
@@ -169,6 +173,7 @@ label.lk-set-row { cursor: pointer; }
     const words = (title, about) => `<span><b>${G.esc(title)}</b><small>${G.esc(short(about))}</small></span>`;
     const own = (part, live) => (part.settings || []).map(one => {
       if (one.type === 'boolean') { const lit = on(one.key, one.default === true); return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="checkbox" role="switch" class="lk-switch" data-key="${G.esc(one.key)}"${lit ? ' checked' : ''}></label>${SKETCH[one.key] ? `<div class="lk-pv lk-pv-own${live && lit ? '' : ' lk-pv-dim'}" aria-hidden="true">${SKETCH[one.key]()}</div>` : ''}`; }
+      if (one.type === 'enum') { const now = String(G.setting(one.key) ?? one.default ?? ''); return `<div class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<span class="lk-set-choice" role="radiogroup" aria-label="${G.esc(one.title)}">${(one.enumChoices || []).map(word => `<button type="button" role="radio" class="lk-btn lk-low${word === now ? ' on' : ''}" aria-checked="${word === now}" data-choice="${G.esc(one.key)}" data-word="${G.esc(word)}">${G.esc(word)}</button>`).join('')}</span></div>`; }
       if (one.type === 'string') return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="text" data-text="${G.esc(one.key)}" value="${G.esc(G.setting(one.key) ?? one.default ?? '')}" spellcheck="false" autocomplete="off"></label>`;
       return '';
     }).join('');
@@ -189,6 +194,8 @@ label.lk-set-row { cursor: pointer; }
       el.onclick = async event => {
         const to = event.target.closest('[data-pane]');
         if (to) { chosen = Number(to.dataset.pane) || 0; draw(el); el.querySelector('[aria-current="true"]')?.focus(); return; }
+        const pick = event.target.closest('[data-choice]');
+        if (pick) { await G.touch.keep({ [pick.dataset.choice]: pick.dataset.word }); again(); draw(el); el.querySelector(`[data-choice="${pick.dataset.choice}"][data-word="${pick.dataset.word}"]`)?.focus(); return; }   // a choice of several takes effect as it is chosen, as a switch does
         const word = event.target.closest('[data-back]')?.dataset.back;
         if (word == null) return;
         await G.touch.keep({ hiddenItems: H.drop(G.setting('hiddenItems'), word) }); G.hiding?.again(); draw(el);

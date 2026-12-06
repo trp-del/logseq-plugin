@@ -81,7 +81,7 @@
      touch.page(key, title, draw)  a page of the plugin's own in Logseq's main view; draw(el) fills it. Answers { open(), at() }
      touch.toolbar(key, title, path, run)   a button in Logseq's toolbar, drawn as Logseq draws its own (path: the icon's line)
      touch.notices({ stay }) -> off()   each of Logseq's notices closed after stay ms (longer for a long one), held while pointed at
-     touch.ready() -> off()    the dot at the top left while the keys are free for two-key shortcuts
+     touch.ready(at) -> off()  the dot in the top bar ('left', 'center' or 'right') while the keys are free for two-key shortcuts
      touch.finished(read) -> off()   finished tasks faint, done or canceled; read() answers G.read.finished
      touch.icon(id), touch.statusIcon(icon)   one of Logseq's own icons as markup
      touch.nativeSideSearch(words)  Logseq's own search as a section of the right sidebar; answers whether it came
@@ -3097,9 +3097,14 @@ ${AREA} .block-title-wrap[data-lk-page] > .prefix-link { display: none !importan
      wide as its words at the bottom centre of the window, 48 up, the next ones peeking above it, fading in and out where it
      stands (the owner, 3 November 2026: it "gets in the way a lot"; 6 November: "make it capsule size", "do it at bottom";
      27 November: "add the capsule notification ... back"). */
+  /* The dot in one of three places of the top bar (data-lk-ready-at; the owner, 6 December 2026, drew them): at the left after the
+     menu button, in the middle, or at the right before Logseq's own buttons; always on the bar's middle line. */
   ready: `
-#head > .r::before { content: ''; flex: none; align-self: center; width: 6px; height: 6px; margin: 0 8px 0 4px; border-radius: 50%; background: var(--lk-quiet, #9b9a97); opacity: 0; transition: opacity var(--lk-fade-show, .28s ease); }
-html[data-lk-ready] #head > .r::before { opacity: .7; }`,
+html[data-lk-ready-at="left"] #head > .r::before, html[data-lk-ready-at="right"] #head > .r > :last-child::before, html[data-lk-ready-at="center"] #head::after { content: ''; flex: none; align-self: center; width: 6px; height: 6px; border-radius: 50%; background: var(--lk-quiet, #9b9a97); opacity: 0; transition: opacity var(--lk-fade-show, .28s ease); pointer-events: none; }
+html[data-lk-ready-at="left"] #head > .r::before { margin: 0 8px 0 4px; }
+html[data-lk-ready-at="right"] #head > .r > :last-child::before { margin: 0 10px 0 0; }
+html[data-lk-ready-at="center"] #head::after { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+html[data-lk-ready][data-lk-ready-at="left"] #head > .r::before, html[data-lk-ready][data-lk-ready-at="right"] #head > .r > :last-child::before, html[data-lk-ready][data-lk-ready-at="center"] #head::after { opacity: .7; }`,
   /* A Deadline or Scheduled day already past, on a bullet not finished, in a softer red than Todo's (the owner, 6 December 2026:
      "yes go ahead, softer red"), its line under it the same; marked by touch.finished (data-lk-late). */
   overdue: `
@@ -3434,13 +3439,14 @@ function destroying() {
    two-key shortcuts (g o, u p, t p) work; it fades while one is (the owner, 6 December 2026: "add a small dot in top left
    corner when the cursor is not active and one can press double character shortcuts"). Drawn as Logseq's header's own
    ::before (CALM.ready), so nothing is put among Logseq's own elements; the html element carries data-lk-ready. */
-function ready() {
+function ready(at = 'left') {
   const doc = host(), root = doc.documentElement;
+  root.setAttribute('data-lk-ready-at', ['left', 'center', 'right'].includes(at) ? at : 'left');
   const show = () => root.toggleAttribute('data-lk-ready', !doc.activeElement?.matches('textarea, input, select, [contenteditable="true"], [contenteditable=""]'));
   const later = () => doc.defaultView.requestAnimationFrame(show);   // after the focus has moved
   doc.addEventListener('focusin', later, true); doc.addEventListener('focusout', later, true);
   show();
-  return () => { doc.removeEventListener('focusin', later, true); doc.removeEventListener('focusout', later, true); root.removeAttribute('data-lk-ready'); };
+  return () => { doc.removeEventListener('focusin', later, true); doc.removeEventListener('focusout', later, true); root.removeAttribute('data-lk-ready'); root.removeAttribute('data-lk-ready-at'); };
 }
 /* A finished task faint, in the outline, in Logseq's tables and in the plugin's own lists and tables (Relations, Todo, a
    tag's list), its own line only, a canceled one as a done one (the owner,

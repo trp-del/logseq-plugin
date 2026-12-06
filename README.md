@@ -285,8 +285,9 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   closes it at once.
 - A Deadline or Scheduled day already past, on a task not finished, is a soft red on your pages and in Logseq's tables (Logseq
   says it is overdue; a finished task's day stays plain). Todo keeps its stronger red.
-- A small dot at the top left of the main area, beside the menu, while no bullet or field is being written: then Logseq's
-  two-key shortcuts (g o, u p, t p) work. It fades while one is.
+- A small dot in the top bar while no bullet or field is being written: then Logseq's two-key shortcuts (g o, u p, t p) work.
+  It fades while one is. **Where the dot stands** (Calm look) puts it at the left after the menu button, in the middle of the
+  bar, or at the right before the search.
 - A finished task is faint, in the outline, in Logseq's tables and in the plugin's own lists (Relations, Todo, a tag's list), its own line only, a canceled one as a done one (only faint, nothing crossed out).
   The pointer on it brings it back to full. **Statuses that count as done** (Calm look) names statuses of your own that count
   as Done (faint, and gone from Todo); Done and Canceled always do.
@@ -1967,6 +1968,11 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 
 - **The Auto-fill test says what each way of reading adds.** It learns again with the meaning model left out, then the grammar, then the notes around a bullet, each on the same ten halvings of your bullets, and shows a table "What each way of reading adds": the right and wrong values for each, and in how many halvings reading with everything did better or worse. Ten halvings, not one, so a difference of a value or two by chance shows as such. This tells whether the meaning model earns its 20 MB (the owner, 6 December 2026: "ok go").
 - Checks: 2 new checks of the deciding pieces (`test/meaning.test.js`); the real-Logseq check of the Auto-fill test now finds the table.
+
+### Added in 0.55.0
+
+- **The dot that says the keys are free can stand left, in the middle or right** of the top bar (the owner, 6 December 2026, drew the three places). Choose under Calm look, **Where the dot stands**: Left (after the menu button, as before), Center, or Right (just before the search). It always sits on the bar's middle line.
+- Checks: a new real-Logseq check sets each of the three, loads the plugin again, and finds the dot in that place only.
 
 ### Added in 0.54.0
 

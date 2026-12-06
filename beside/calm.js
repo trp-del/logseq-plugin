@@ -10,9 +10,10 @@ G.part({
      owner, 5 December 2026: "add both"): those of words, and those named. The names take effect as they are left (liveText). */
   settings: [...Object.entries(SAID).map(([key, title]) => ({ key: 'calm-' + key, type: 'boolean', default: true, title, description: '' })),
     { key: 'ownLineText', type: 'boolean', default: false, title: 'Text properties on a line of their own', description: 'Off unless switched on. A property that holds words (a note, a remark) starts a new line under its bullet and has that line to itself; the others stand across the page.' },
+    { key: 'readyAt', type: 'enum', enumChoices: ['Left', 'Center', 'Right'], enumPicker: 'radio', default: 'Left', title: 'Where the dot stands', description: 'The dot that says the keys are free: at the left of the top bar after the menu button, in its middle, or at its right before the search.' },
     { key: 'finishedNames', type: 'string', default: '', title: 'Statuses that count as done', description: 'Names of statuses of your own, with commas between them, for example: Shipped, Paid. A task with one of them is faint and leaves Todo, as a Done one does. Done and Canceled always count.' },
     { key: 'ownLineNames', type: 'string', default: '', title: 'Properties on a line of their own', description: 'Names of properties, with commas between them, for example: Notes, Address. Each has a line to itself under a bullet; the others stand across the page. Empty: none.' }],
-  liveText: ['ownLineNames', 'finishedNames'],
+  liveText: ['ownLineNames', 'finishedNames'],   // readyAt, a choice, takes effect as it is chosen, as a switch does
   start(base) {
     for (const key of Object.keys(SAID)) if (G.setting('calm-' + key) !== false) base.style('calm-' + key, G.touch.CALM[key]);
     // A page in the sidebar shows its properties open, and its name in the section's head opens it.
@@ -24,7 +25,7 @@ G.part({
     if (G.setting('calm-floats') !== false) base.onStop(G.touch.destroying());
     if (G.setting('calm-search') !== false) base.onStop(G.touch.nativeSearchGroups());
     if (G.setting('calm-notices') !== false) base.onStop(G.touch.notices(G.look.NOTICE));
-    if (G.setting('calm-ready') !== false) base.onStop(G.touch.ready());
+    if (G.setting('calm-ready') !== false) base.onStop(G.touch.ready(String(G.setting('readyAt') || 'Left').toLowerCase()));
     // Which tasks are finished is read for the fade and for the overdue days (a finished task's day stays plain): either switch reads it.
     if (G.setting('calm-finished') !== false || G.setting('calm-overdue') !== false) { const names = String(G.setting('finishedNames') || '').split(',').map(name => name.trim()).filter(Boolean); base.onStop(G.touch.finished(() => G.read.finished(names))); }
     if (G.setting('calm-left') !== false) base.onStop(G.touch.sideKinds({ favorite: G.read.favoriteKinds, recent: G.read.recentKinds }));

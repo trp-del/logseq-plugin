@@ -244,6 +244,7 @@ merging "Auto-fill" with "Certain values", and showing money with two decimals. 
 
 ## State of the code
 
+- **0.55.0**: the ready dot's place (`readyAt`: Left, Center, Right; `touch.ready(at)`, `data-lk-ready-at`); Preferences draws an `enum` setting as a segmented choice.
 - **0.54.0**: a past Deadline or Scheduled day in soft red on pages (Logseq's own `.overdue`, marked `data-lk-late` by `touch.finished` unless the bullet is finished; CALM.overdue, switch `calm-overdue`).
 - **0.53.0**: no strike-through on finished tasks, only the fade (the owner: "i didn't say cross them out, just fade them"); Todo's Show menu lists every status, the finished ones apart and off (`arrive/todo.js` `ended`, kept as `lk.todo-ended`; `read.tasks(done, keep)`); 10 between tasks in Todo.
 - **0.52.1**: the fade reaches the plugin's own rows too (`touch.finished` marks `.lk-row[data-uuid]` and `.lk-trow[data-uuid]`; the owner: "everywhere include in relations"). A canceled row's `.lk-sits` floats so the strike-through stops at the words.

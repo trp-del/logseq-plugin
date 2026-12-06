@@ -26,7 +26,7 @@ Keep each entry to what was decided and why. No names or words from the owner's 
   finished tasks fade is everywhere include in relations").
 - **Todo's Show menu lists every status**, the finished ones apart and off until ticked; ticked, they are listed faint
   (6 December 2026, in 0.53.0: "let us see more statuses"). **Tasks in Todo stand 10 apart** (they marked the gaps in red).
-- **A small dot at the top left says the keys are free** for two-key shortcuts (6 December 2026, in 0.52.0).
+- **A small dot in the top bar says the keys are free** for two-key shortcuts (6 December 2026, in 0.52.0); its place is a choice in Preferences: left after the menu button (the default), middle, or right before the search (in 0.55.0).
 - **Untagged pages has no count line over its rows**; the tab says the number (5 December 2026).
 - **A page mentioned nowhere has no second line** on Untagged pages (5 December 2026).
 
