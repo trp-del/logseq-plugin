@@ -121,12 +121,43 @@ function choose(model, cands, props) {
 // b.weights[i]: how much a row weighs (a value taken back: 2), where given.
 function rowsOf(bullets) { return bullets.flatMap(b => b.cands.map((c, i) => b.labels[i] == null ? null : { x: c.x || features(c), y: b.labels[i], w: b.weights?.[i] || 1 }).filter(Boolean)); }
 function learn(bullets, as = {}) {
-  const halves = [bullets.filter((b, i) => i % 2 === 0), bullets.filter((b, i) => i % 2 === 1)], scored = [];
+  const side = (b, i) => as.split ? as.split[i] : i % 2, halves = [bullets.filter((b, i) => side(b, i) === 0), bullets.filter((b, i) => side(b, i) === 1)], scored = [];
   // each half's chances from the weights the other half taught: what the lines are drawn from, and what the test judges
   const held = halves.map((half, h) => { const w = fit(rowsOf(halves[1 - h]), as); return half.map(b => ({ b, w })); }).flat();
   for (const { b, w } of held) b.cands.forEach((c, i) => { if (b.labels[i] != null) scored.push({ p: sigmoid(dot(w, c.x || features(c))), y: b.labels[i] }); });
-  const drawn = lines(scored), rows = rowsOf(bullets);
+  const drawn = lines(scored);
+  if (as.heldOnly) return { held: held.map(({ b, w }) => ({ b, model: { w, ...drawn } })) };
+  const rows = rowsOf(bullets);
   return { model: { v: 3, names: NAMES, w: fit(rows, as), ...drawn, rows: rows.length }, held: held.map(({ b, w }) => ({ b, model: { w, ...drawn } })), scored };
+}
+/* What each reading adds (the owner, 6 December 2026, "ok go" to measuring it): the same bullets with one reading taken out,
+   its numbers made 0 and a value it alone proposed left out. The other numbers are as they were (a value it alone proposed
+   still counts as a rival of the rest): close enough to tell whether a reading earns its place.
+     without(bullets, part)   part: 'meaning' (the meaning model), 'grammar' (core/frames.js), 'near' (the notes around it)
+     halvings(n, k)           k different halvings of n bullets, the same each time it is asked: [[0 | 1, ...], ...] */
+const PARTS = {
+  meaning: { from: 'alike', name: n => n === 'by alike' || n.startsWith('alike: ') || n.startsWith('near: how alike') },
+  grammar: { name: n => n.startsWith('grammar: ') },
+  near: { from: 'near', name: n => n.startsWith('near: ') || ['neighbours holding it', 'neighbours holding another', 'how often such a neighbour agreed', 'notes that was counted on'].includes(n) },
+};
+function without(bullets, part) {
+  const one = PARTS[part], off = NAMES.map((n, i) => one.name(n) ? i : -1).filter(i => i >= 0);
+  return bullets.map(b => {
+    const keep = b.cands.map(c => !(one.from && c.from?.size === 1 && c.from.has(one.from)));
+    const cands = b.cands.filter((c, i) => keep[i]).map(c => { const x = [...(c.x || features(c))]; for (const i of off) x[i] = 0; return { ...c, x }; });
+    return { ...b, cands, labels: b.labels.filter((y, i) => keep[i]), ...(b.weights ? { weights: b.weights.filter((w, i) => keep[i]) } : {}) };
+  });
+}
+function halvings(n, k) {
+  const out = [];
+  let seed = 7;
+  const next = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  for (let h = 0; h < k; h++) {
+    const order = [...Array(n).keys()].map(i => [i, next()]).sort((a, b) => a[1] - b[1]).map(([i]) => i), split = new Array(n);
+    order.forEach((i, at) => { split[i] = at < n / 2 ? 0 : 1; });
+    out.push(split);
+  }
+  return out;
 }
 /* A bullet kept to learn from again later, as numbers and the values proposed (kept on this Mac only, never in a report):
    pack(cands) -> [{ ident, value, x, at, end, m: read by meaning, o: written by today's rule, t: today's rule takes it }].
@@ -174,7 +205,7 @@ function bands(scored) {
   const edges = [0, .5, .7, .9, .98, 1.0001];
   return edges.slice(0, -1).map((low, i) => { const in_ = scored.filter(s => s.p >= low && s.p < edges[i + 1]); return { from: low, to: Math.min(1, edges[i + 1]), n: in_.length, right: in_.filter(s => s.y).length }; });
 }
-const api = { NAMES, HOWS, RELATIONS, candidates, features, fit, chance, lines, choose, learn, bands, pack, unpack, compare, better, relearn, OFFER_LEAST };
+const api = { NAMES, HOWS, RELATIONS, PARTS, without, halvings, candidates, features, fit, chance, lines, choose, learn, bands, pack, unpack, compare, better, relearn, OFFER_LEAST };
 if (node) module.exports = api;
 else (root.PluginDoor ||= {}).score = api;
 })(typeof window !== 'undefined' ? window : globalThis);

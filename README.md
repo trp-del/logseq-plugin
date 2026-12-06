@@ -1946,3 +1946,8 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 - Both are weighed by the scorer that learns from your notes and presses, so they change nothing until, in **Auto-fill: Test on my own notes and copy the counts**, they do better than before. Run the test again on each graph: its learned column now uses them.
 - The zip grows from 1.3 MB to 20 MB (the model is 22 MB and its runner 11 MB before packing). Their licences come with them in `vendor/`.
 - Checks: 6 new checks of the deciding pieces (`test/meaning.test.js`: the model's word pieces, the sentence parts and their roles, learning which part holds which property, the vote of the notes most alike); the real-Logseq check of the Auto-fill test now finds the model loaded, the notes most alike proposing the right person, and every proposal read in the sentence.
+
+### Changed in 0.50.1
+
+- **The Auto-fill test says what each way of reading adds.** It learns again with the meaning model left out, then the grammar, then the notes around a bullet, each on the same ten halvings of your bullets, and shows a table "What each way of reading adds": the right and wrong values for each, and in how many halvings reading with everything did better or worse. Ten halvings, not one, so a difference of a value or two by chance shows as such. This tells whether the meaning model earns its 20 MB (the owner, 6 December 2026: "ok go").
+- Checks: 2 new checks of the deciding pieces (`test/meaning.test.js`); the real-Logseq check of the Auto-fill test now finds the table.

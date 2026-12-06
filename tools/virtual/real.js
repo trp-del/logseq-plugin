@@ -590,8 +590,8 @@ const CHECKS = [
     const want = { right: [5, 5], wrong: [1, 1], unsaid: [2, 2], empty: [1, 1], said: [0, 0], skipped: 1, tested: 5, filled: 8 };
     const untouched = heldAfter.join(' | ') === '37,Alex Rivera | 12,Alex Rivera | 5,Dec 24 | 8 | 55,Alex Rivera';
     const private_ = !new RegExp(`${stamp}|Alex Rivera|Sam Chen|Fill test`).test(after) && /Counts only/.test(after);
-    const learned = /## How sure, learned from my notes/.test(after) && /\| Learned \|/.test(after) && learnedKept?.keys === 'at,names,offer,rows,used,v,w,write' && learnedKept.numbers;
-    if (process.env.SHOW) console.log(JSON.stringify(around));
+    const learned = /## How sure, learned from my notes/.test(after) && /\| Learned \|/.test(after) && /\| everything but the meaning model \| [\d.]+ \| [\d.]+ \| [\d.]+ \| \d+ \| \d+ \|/.test(after) && /\| everything but the grammar \|/.test(after) && learnedKept?.keys === 'at,names,offer,rows,used,v,w,write' && learnedKept.numbers;
+    if (process.env.SHOW) console.log(JSON.stringify(around), after.slice(after.indexOf('### What each')).slice(0, 900));
     const nearOk = around?.alex && around.relearned === 'ran' && around.ready && around.alike === 1 && around.grammar === around.all && around.inPart >= 1 && /### The notes around it/.test(after) && /\| a note beside it \| \d+ \| \d+ \|/.test(after);
     return (JSON.stringify(got) === JSON.stringify(want) && untouched && private_ && learned && nearOk) || JSON.stringify({ got, heldAfter, private_, learnedKept, around, learned: after.slice(after.indexOf('## How sure')).slice(0, 1400) });
   }],

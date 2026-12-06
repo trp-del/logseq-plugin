@@ -76,3 +76,31 @@ test('a neighbour alike in meaning gives its value the likeness; the scorer read
   assert.equal(at('grammar: how often that part held this property'), .5);
   assert.equal(x[S.NAMES.indexOf('by alike')], 1, 'said by "alike" too');
 });
+test('what each reading adds: one taken out has its numbers made 0 and what it alone proposed left out; the halvings stay the same', () => {
+  const props = [{ ident: 'p/who', type: 'node' }];
+  const cands = S.candidates([], [], props, new Map(), { near: [{ ident: 'p/who', value: 1, how: 'near-sibling', f: { rel: { sibling: 1 }, holders: 1, like: .8 } }],
+    alike: [{ ident: 'p/who', value: 1, how: 'alike', f: { alike: .9, vote: 1, alikeHolders: 1 } }, { ident: 'p/who', value: 2, how: 'alike', f: { alike: .7, vote: .4, alikeHolders: 1 } }] });
+  cands.forEach(c => { c.g = [1, .5, 1, 0, 0, 0]; });
+  const bullets = [{ cands, labels: cands.map(c => c.value === 1 ? 1 : 0) }];
+  const [meaning] = S.without(bullets, 'meaning'), at = name => S.NAMES.indexOf(name);
+  assert.deepEqual(meaning.cands.map(c => c.value), [1], 'the value the meaning model alone gave is left out');
+  assert.deepEqual(meaning.labels, [1]);
+  assert.equal(meaning.cands[0].x[at('alike: how alike the nearest note holding it is')], 0);
+  assert.equal(meaning.cands[0].x[at('near: how alike in meaning the neighbour holding it is')], 0);
+  assert.equal(meaning.cands[0].x[at('near: sibling')], Math.log1p(1), 'the neighbours still count');
+  const [grammar] = S.without(bullets, 'grammar');
+  assert.equal(grammar.cands.length, 2); assert.ok(grammar.cands.every(c => c.x[at('grammar: how often that part held this property')] === 0));
+  assert.equal(S.without(bullets, 'near')[0].cands.length, 2, 'both were also given by the meaning model');
+  const h = S.halvings(9, 3);
+  assert.deepEqual(h, S.halvings(9, 3)); assert.equal(h.length, 3);
+  assert.ok(h.every(split => split.filter(s => s === 0).length === 5)); assert.notDeepEqual(h[0], h[1]);
+});
+test('the report says what each reading adds, as averages and halvings won and lost', () => {
+  const T = require('../core/filltest.js');
+  const one = (right, writtenWrong = 0, suggestedWrong = 0) => ({ right, writtenWrong, suggestedWrong });
+  const text = T.report({ modes: [], learned: { title: 'Learned', rows: 1, bands: [], offer: .5, parts: { halvings: 2, all: [one(10), one(8)], without: { meaning: [one(9), one(8, 0, 1)], grammar: [one(11), one(8)] } } } });
+  assert.match(text, /### What each way of reading adds/);
+  assert.match(text, /\| everything \| 9\.0 \| 0\.0 \| 0\.0 \|  \|  \|/);
+  assert.match(text, /\| everything but the meaning model \| 8\.5 \| 0\.0 \| 0\.5 \| 2 \| 0 \|/);
+  assert.match(text, /\| everything but the grammar \| 9\.5 \| 0\.0 \| 0\.0 \| 0 \| 1 \|/);
+});

@@ -14,7 +14,7 @@
    clipboard, or to a file where the clipboard cannot be reached. Nothing of a bullet goes to the console. */
 (function () {
 const G = window.PluginDoor, T = G.fillTest;
-const KEY = 'filltest', MOST = 500;
+const KEY = 'filltest', MOST = 500, HALVINGS = 10;
 let running = false;
 G.part({
   key: 'filltest', title: 'Auto-fill test', about: 'Tests Auto-fill on the bullets you filled yourself: it reads each as if its properties were empty and counts how often it would have been right. Counts only, copied to paste to a language model (command palette). Nothing is written.',
@@ -65,7 +65,7 @@ G.part({
           // how often each kind of neighbour held the value the person put there (core/context.js): counts only
           const near = Object.fromEntries(S.RELATIONS.map(r => [r, { n: 0, right: 0 }]));
           for (const b of learning) b.cands.forEach((c, i) => { if (b.labels[i] == null) return; for (const r of Object.keys(c.f?.rel || {})) if (near[r]) { near[r].n++; near[r].right += b.labels[i]; } });
-          learned = { title: 'Learned', used, rows: model.rows, write: model.write, offer: model.offer, bands: S.bands(scored), near };
+          learned = { title: 'Learned', used, rows: model.rows, write: model.write, offer: model.offer, bands: S.bands(scored), near, parts: partsOf(S, learning) };
         }
         const counts = reader.counts(), text = T.report({ version: (await G.touch.facts().catch(() => ({}))).version || '?', when: new Date().toISOString().slice(0, 10), found: all.length, checked, unread, values, skipped, other, grammar,
           seconds: Math.round((Date.now() - began) / 1000), modes: [{ title: 'Sentence reader', counts }, { title: 'Plain rules alone', counts: plain.counts() }, ...(learned ? [{ title: 'Learned', counts: mode.counts() }] : [])], only, learned });
@@ -75,6 +75,20 @@ G.part({
         G.say(saved ? `Auto-fill test: ${short} The clipboard could not be reached. Saved ${saved.path}` : `Auto-fill test: ${short} The clipboard could not be reached, and the counts were not saved.`, saved ? 'success' : 'warning', false, KEY);
       } catch (error) { console.error('Logseq Plugin: the Auto-fill test could not be run', error?.name); G.say('The Auto-fill test could not be run. Nothing was written.', 'error', false, KEY); }
       finally { running = false; }
+    };
+    /* What each reading adds (core/score.js without): the scorer learned again with one reading left out, on ten halvings of the
+       bullets (the same ten for each), each half judged by what the other taught, as the column Learned. Counts only. */
+    const partsOf = (S, learning) => {
+      G.say('Auto-fill test: weighing what each way of reading adds… Nothing is written.', 'info', true, KEY);
+      const splits = S.halvings(learning.length, HALVINGS);
+      const run = set => splits.map(split => {
+        const tally = T.Tally();
+        for (const { b, model } of S.learn(set, { split, heldOnly: true }).held) tally.add(T.judge(b.bullet, S.choose(model, b.cands, b.bullet.props)));
+        const c = tally.counts().all;
+        return { right: c.writtenRight + c.suggestedRight, writtenWrong: c.writtenWrong, suggestedWrong: c.suggestedWrong };
+      });
+      const all = run(learning);
+      return { halvings: splits.length, all, without: Object.fromEntries(Object.keys(S.PARTS).map(part => [part, run(S.without(learning, part))])) };
     };
     G.touch.command('lk-filltest', 'Auto-fill: Test on my own notes and copy the counts', run);
   },

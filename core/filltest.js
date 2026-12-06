@@ -147,10 +147,25 @@ function report(data) {
       out.push('', '### The notes around it', '', 'What the notes around a bullet held under one of its properties, proposed for it, and how often that was the value I put there.', '');
       out.push(table(['Held by', 'Proposals', 'Right', 'Share right'], Object.entries(learned.near).map(([r, c]) => [NEAR[r] || r, String(c.n), String(c.right), pct(c.right, c.n)])), '');
     }
+    if (learned.parts) out.push(...partsReport(learned.parts));
     out.push(`- Auto-fill ${learned.used ? 'now uses what it learned: it offered more right values than today\'s rules without writing more wrong ones' : 'keeps today\'s rules: what it learned did not do better on these bullets'}.`, '');
   }
   out.push('What this test cannot see: a value an earlier version of the plugin wrote and I never corrected counts as mine; notes written after a bullet teach its reading here, which they could not when it was written; and “Certain values”, which writes linked pages by itself, is not part of it.');
   return out.join('\n');
+}
+/* What each way of reading adds: { halvings, all: [{ right, writtenWrong, suggestedWrong }] one a halving, without: part -> the
+   same with that part left out }. Averages, and in how many halvings all of it did better or worse than without the part
+   (better: more right and no more written wrong, or as many right and fewer wrong). */
+const PART_TITLES = { meaning: 'the meaning model', grammar: 'the grammar', near: 'the notes around it' };
+function partsReport(parts) {
+  const mean = (list, key) => (list.reduce((n, one) => n + one[key], 0) / (list.length || 1)).toFixed(1);
+  const beats = (a, b) => a.right > b.right && a.writtenWrong <= b.writtenWrong || a.right === b.right && (a.writtenWrong < b.writtenWrong || a.writtenWrong === b.writtenWrong && a.suggestedWrong < b.suggestedWrong);
+  const row = (title, list, against) => [title, mean(list, 'right'), mean(list, 'writtenWrong'), mean(list, 'suggestedWrong'),
+    against ? String(against.filter((a, i) => beats(a, list[i])).length) : '', against ? String(against.filter((a, i) => beats(list[i], a)).length) : ''];
+  return ['', '### What each way of reading adds', '',
+    `The scorer learned again with one way of reading left out, on ${parts.halvings} different halvings of the bullets (the same for each row), each half judged by what the other half taught. The numbers are averages for one halving; the last two columns count the halvings where reading with everything did better, or worse, than without it.`, '',
+    table(['Read with', 'Right, written or suggested', 'Written wrong', 'Suggested wrong', 'Better with it', 'Worse with it'],
+      [row('everything', parts.all), ...Object.entries(parts.without).map(([part, list]) => row(`everything but ${PART_TITLES[part] || part}`, list, parts.all))]), ''];
 }
 const api = { KINDS, kindOf, judge, labelOf, Tally, differ, report };
 if (node) module.exports = api;
