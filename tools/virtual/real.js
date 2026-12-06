@@ -569,6 +569,8 @@ const CHECKS = [
       G.touch.keptParts('lk.formalise-written', 2000).set(`${uuids[4]}|${sum}`, true);
       G.read.forget(); return { tag, props: made.map(prop => prop.uuid), key: `${uuids[4]}|${sum}` }; }, [tagName, stamp, uuids]); await sleep(1500);
     const after = await run();
+    // what was learned is kept on this Mac as numbers only, then let go here so no later check reads with it
+    const learnedKept = await frame().evaluate(key => { const G = PluginDoor, m = G.touch.kept(key).get(); G.touch.kept(key).drop(); return m && { keys: Object.keys(m).sort().join(), numbers: m.w.every(Number.isFinite) && m.names.length === m.w.length }; }, 'lk.autofill-learned');
     const heldAfter = await frame().evaluate(async uuids => { const G = PluginDoor; G.read.forget(); const out = []; for (const uuid of uuids) { const n = await G.read.node(uuid); out.push(Object.values((await G.read.held([n.id])).get(n.id) || {}).flat().map(String).sort().join()); } return out; }, uuids);
     await frame().evaluate(key => PluginDoor.touch.keptParts('lk.formalise-written', 2000).drop(key), set.key);
     for (const u of uuids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
@@ -580,7 +582,8 @@ const CHECKS = [
     const want = { right: [5, 5], wrong: [1, 1], unsaid: [2, 2], empty: [1, 1], said: [0, 0], skipped: 1, tested: 5, filled: 8 };
     const untouched = heldAfter.join(' | ') === '37,Alex Rivera | 12,Alex Rivera | 5,Dec 24 | 8 | 55,Alex Rivera';
     const private_ = !new RegExp(`${stamp}|Alex Rivera|Sam Chen|Fill test`).test(after) && /Counts only/.test(after);
-    return (JSON.stringify(got) === JSON.stringify(want) && untouched && private_) || JSON.stringify({ got, heldAfter, private_ });
+    const learned = /## How sure, learned from my notes/.test(after) && /\| Learned \|/.test(after) && learnedKept?.keys === 'at,names,offer,rows,used,v,w,write' && learnedKept.numbers;
+    return (JSON.stringify(got) === JSON.stringify(want) && untouched && private_ && learned) || JSON.stringify({ got, heldAfter, private_, learnedKept, learned: after.slice(after.indexOf('## How sure')).slice(0, 900) });
   }],
   ['the sentence reader: a bullet left gives each page the property its words give it ("from", "into"), leaves out a page they set aside ("not …"), and puts two names into a property that holds several', async (page, frame, shots) => {
     const stamp = Date.now().toString(36), tagName = 'Zmove ' + stamp, first = 'Move check ' + stamp, second = 'Meet check ' + stamp;

@@ -244,8 +244,11 @@ merging "Auto-fill" with "Certain values", and showing money with two decimals. 
 
 ## State of the code
 
-- Latest release: **0.47.4**.
-- One change is on `main` but **not released**: two messages no longer appear (after tagging several bullets from one
-  list, and after choosing from Auto-fill's menu), because the result already shows on the lines. All 69 real-Logseq checks
-  passed with it. It has no README notes yet: add them with the next version bump.
+- Latest release: **0.48.0**: the ground under every idea above (the owner said "ok" on 6 December 2026). Rules propose
+  (`core/extract.js`, `propose`), a scorer learned in the Auto-fill test weighs them, a resolver chooses (`core/score.js`); used
+  only where it beat the rules alone on the owner's notes. Each new idea now adds a candidate maker or a feature to
+  `core/score.js` (`NAMES`, `features`) and is measured by the test's Learned column. Still to add: tags in the test and in
+  the scorer (step 4), and the owner's counts from a run of the test.
+- The owner wants plain words and pictures: the ideas are drawn at https://claude.ai/artifact/XaPcn9hxvhL4EU3sTowPqL, built
+  up from the basics (step 0 measure, 1 counting, 2 reading the sentence, 3 meaning, 4 all together), numbered 1 to 16.
 - Releasing and numbering are described in `CLAUDE.md`.

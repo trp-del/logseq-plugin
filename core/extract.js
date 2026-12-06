@@ -153,11 +153,18 @@ function extract(facts) {
   const text = blank(raw), open = props.filter(prop => !held.has(prop.ident)), out = [], taken = new Set(), used = [];
   const free = (at, end) => !used.some(u => at < u.end && u.at < end);
   const cues = (facts?.cueRows || []).length ? learnCues(facts.cueRows, today) : null;   // learned from earlier notes
+  /* facts.propose: every rule says what it would give, and none takes a property or a stretch of the words from the others, so
+     each property may be answered several times over. core/score.js weighs these and chooses (the owner, 6 December 2026:
+     "ok" to rules that propose, a scorer learned from their notes, and a resolver in place of first come, first served).
+     Each answer then carries f: what the rule knew of it, as numbers the scorer reads. */
+  const propose = !!facts?.propose;
   const give = (prop, got, how) => {
+    const row = () => ({ ident: prop.ident, value: got.value, label: got.label, how, at: got.at, end: got.end, level: how === 'last' ? 'last' : 'likely', auto: how !== 'last' && how !== 'meaning' && !got.spelled && !got.bare && !got.wait && !(how === 'habit' && !got.sure), ...(got.said ? { said: got.said } : {}), ...(got.with ? { with: got.with } : {}), ...(got.times ? { times: got.times } : {}), ...(got.sensitive ? { sensitive: true } : {}), ...(got.spelled ? { spelled: got.spelled } : {}), ...(got.rests ? { rests: got.rests } : {}) });
+    if (propose) { out.push({ ...row(), f: { bare: !!got.bare, wait: !!got.wait, sure: !!got.sure, spelled: !!got.spelled, times: got.times || 0, score: got.score || 0 } }); return; }
     if (taken.has(prop.ident) && !prop.many) return;
     if (got.at != null) { if (!free(got.at, got.end)) return; used.push(got); }
     taken.add(prop.ident);
-    out.push({ ident: prop.ident, value: got.value, label: got.label, how, at: got.at, end: got.end, level: how === 'last' ? 'last' : 'likely', auto: how !== 'last' && how !== 'meaning' && !got.spelled && !got.bare && !got.wait && !(how === 'habit' && !got.sure), ...(got.said ? { said: got.said } : {}), ...(got.with ? { with: got.with } : {}), ...(got.times ? { times: got.times } : {}), ...(got.sensitive ? { sensitive: true } : {}), ...(got.spelled ? { spelled: got.spelled } : {}), ...(got.rests ? { rests: got.rests } : {}) });
+    out.push(row());
   };
   // What is said with the property's own name and a colon first: nothing is surer.
   { const can = open.filter(p => (p.type === 'default' || p.type === 'number') && !choices.has(p.ident)); for (const prop of can) { const got = labelled(text, prop, props.filter(p => p !== prop)); if (got) give(prop, got, 'label'); } }

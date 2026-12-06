@@ -1078,6 +1078,22 @@ December 2026: "are you just basing these numbers off a test made for it?").
   as theirs; notes written after a bullet teach its reading here, which they could not when it was written; Certain values
   is not part of it.
 
+
+**How sure, learned** (`core/score.js`, since 0.48.0; the owner, 6 December 2026, said "ok" to it as the ground of every new way
+of filling): every rule of Auto-fill proposes what it would give (`core/extract.js` with `propose`), and none takes a property or a
+stretch of the words from the others. Proposals of one value by several rules are one. A scorer (logistic regression, about 30
+numbers: which rules proposed it, the kind of value, whether today's first rule would have taken it, how many rival values,
+how many times held before, the meaning score…) says how likely each is right. A resolver gives the likeliest first: one value
+a property (several where it holds several), one property a stretch of the words. Written unasked from the chance at which
+proposals were right 98 times in 100, offered from 70 in 100; what is read by meaning is never written unasked.
+- **Where it learns:** only in the Auto-fill test, on the owner's Mac. Each proposal is held against what the owner put there.
+  The test learns on each half of the bullets and judges the other half, so its column "Learned" never judges a bullet it
+  learned from, and a table shows how often proposals so sure were right.
+- **When it is used:** only where, in that test, it offered more right values than the rules alone without writing more wrong
+  ones (or as many right and fewer wrong). Then it is kept (`lk.autofill-learned`, on this Mac: the names of the features and a
+  number each, nothing of the graph) and Auto-fill uses it as bullets are left and in its menu. Otherwise what was kept is let
+  go, and Auto-fill reads as before. Until the test is run, nothing changes.
+
 ### Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`)
 
 The Alfred workflow in `alfred/` (its own README says what its panels do) asks the plugin through Logseq's HTTP APIs server,
@@ -1876,3 +1892,12 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 
 - **A page of the plugin's own, opened while it is on screen, is drawn afresh.** Untagged pages opened again showed the list as it was first drawn, without the pages made since; it now reads again, as do Recycle, Todo and the plugin's other pages (the owner, 6 December 2026).
 - Checks: the check of the untagged keys opens the page over itself and finds the pages just made.
+
+### Added in 0.48.0
+
+- **Auto-fill can learn how sure to be from your own notes.** Until now each rule of Auto-fill took a property as it came, in a fixed order, and whether it wrote a value or only offered it was set by hand for each rule. Now, when you run **Auto-fill: Test on my own notes and copy the counts**, every rule says what it would give, and the plugin learns from the bullets you filled which proposals turn out right. The report gets a third column, "Learned", judged on bullets it did not learn from, and a table of how often what it was so sure of was right.
+- It is used only where it did better than the rules alone on your notes (more right, no more written wrong). Then, as you leave a bullet, what it is sure of (right 98 times in 100 in the test) is written, what is likely (70 in 100) is offered, and the rest stays empty. If it did no better, Auto-fill keeps its rules, as before. What it keeps on your Mac is numbers only.
+- This is the ground the new ways of filling stand on (counting your old notes, reading the sentence, matching by meaning): each will add to what the scorer weighs.
+- Also in this version: no message after tagging several bullets from one list, or after choosing from Auto-fill's menu; the result already shows on the lines (the owner, 6 December 2026).
+- Checks: 7 new checks of the deciding pieces (`test/score.test.js`), among them that weights trusting the first rule give exactly what the rules give today; the real-Logseq check of the Auto-fill test now finds the Learned column and that what is kept holds numbers only.
+

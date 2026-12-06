@@ -48,20 +48,30 @@ async function decide(gathered, as = {}) {
     }
   }
   const today = G.days.number(new Date());
-  let got = G.extract.extract({ ...facts, today });
+  let got = G.extract.extract({ ...facts, today }), last = new Map();
   const named = got.find(v => v.how === 'name');
   if (named) {
     const open = facts.props.filter(p => !facts.held.has(p.ident) && (HISTORY.includes(p.type) || facts.choices.has(p.ident)) && !got.some(v => v.ident === p.ident)).map(p => p.ident);
-    const last = open.length ? await G.read.lastLike(facts.id, facts.tags, named.ident, named.value, open) : new Map();
+    last = open.length ? await G.read.lastLike(facts.id, facts.tags, named.ident, named.value, open) : new Map();
     if (last.size) got = G.extract.extract({ ...facts, today, last });
   }
+  /* What was learned from the person's notes (core/score.js; the Auto-fill test learns it, and keeps it only where it did
+     better than the rules alone): every rule proposes, and the likeliest are given. as.candidates: the proposals are answered
+     too, for the test. as.today: the rules alone, as the test's first column. */
+  let cands = null;
+  const model = as.plain || as.today ? null : learned();
+  if (!as.plain && (as.candidates || model)) cands = G.score.candidates(G.extract.extract({ ...facts, today, ...(last.size ? { last } : {}), propose: true }), got, facts.props, facts.choices);
+  if (model) got = G.score.choose(model, cands, facts.props);
   // A mail address is a node of the graph: offered only where one by that name is there (none is made here).
   const mail = v => facts.names.find(n => n.name.toLowerCase() === String(v.value).toLowerCase());
   got = got.filter(v => v.how !== 'email' || mail(v)).map(v => v.how === 'email' ? { ...v, value: mail(v).id } : v);
   // How each is written, decided once, so a waiting suggestion can be written later without reading the schema again.
   got = got.map(v => { const p = prop(facts, v.ident); return { ...v, title: p.title, kind: p.type === 'date' ? 'day' : p.type === 'node' || facts.choices.has(v.ident) ? 'ref' : p.type === 'number' ? 'number' : 'text' }; });
-  return { facts, got };
+  return { facts, got, ...(as.candidates ? { cands } : {}) };
 }
+// The scorer's weights, kept on this Mac by the Auto-fill test where they did better than the rules alone (numbers only).
+const LEARNED = 'lk.autofill-learned';
+function learned() { const m = G.touch.kept(LEARNED).get(); return m && m.v === 1 && m.used && Array.isArray(m.w) && m.w.length === G.score.NAMES.length ? m : null; }
 async function proposals(uuid) { const gathered = await gather(uuid); return gathered && decide(gathered); }
 const prop = (facts, ident) => facts.props.find(p => p.ident === ident) || { ident, title: ident, type: 'default' };
 const shown = v => v.how === 'money' ? (Number.isInteger(v.value) ? String(v.value) : v.value.toFixed(2)) : v.label;
@@ -316,5 +326,5 @@ G.part({
     G.formalise.pending = () => Object.fromEntries(pending);
   },
 });
-G.formalise = { proposals, gather, decide, said, fill };
+G.formalise = { proposals, gather, decide, said, fill, LEARNED };
 })();
