@@ -244,7 +244,7 @@ merging "Auto-fill" with "Certain values", and showing money with two decimals. 
 
 ## State of the code
 
-- **0.56.3**: the left dot 18 from the left sidebar's edge (9 past the `.r` edge with the sidebar shut, so 18 from the menu button's lines), as the right one is from the magnifier's glass.
+- **0.57.1**: the left dot 18 from the left sidebar's edge (9 past the `.r` edge with the sidebar shut, so 18 from the menu button's lines), as the right one is from the magnifier's glass.
 - **0.56.2**: a finished task opened is not faint (`touch.finished` marks `data-lk-opened` on the bullet the main view is zoomed into, a block sidebar item's own bullet and the bullet opened in a `.lk-row`; CALM.finished leaves those and an open `.lk-row` alone).
 - **0.56.1**: the EmbeddingGemma download shows a bar in the message at the bottom (`ground/touch.js` `progress`: drawn in Logseq's notice, taken away before the notice is said anew, since Logseq trips over it otherwise; `ground/sense.js` sums the worker's progress every 2 MB). The owner: "add a progress bar for the download".
 - **0.56.0**: the ready dot's place (`readyAt`: Left, Center, Right; `touch.ready(at)`, `data-lk-ready-at`); Preferences draws an `enum` setting with `enumPicker: 'radio'` as a segmented choice (a `select` otherwise). Shift-click ticks a range in Ontology (`tend/ontology.js` `run`, `ticks.flip(uuid, row, on, event)` from `node/node.js` and `node/table.js`). The toolbar magnifier opens and closes the sidebar's Search (`arrive/search.js`); Cmd-K keeps the quick one.
@@ -265,3 +265,7 @@ merging "Auto-fill" with "Certain values", and showing money with two decimals. 
 - The owner wants plain words and pictures: the ideas are drawn at https://claude.ai/artifact/XaPcn9hxvhL4EU3sTowPqL, built
   up from the basics (step 0 measure, 1 counting, 2 reading the sentence, 3 meaning, 4 all together), numbered 1 to 16.
 - Releasing and numbering are described in `CLAUDE.md`.
+
+## 0.57.0 — EmbeddingGemma: Download button, check command (6 December 2026)
+
+The owner picked EmbeddingGemma and saw no download. The download began only from the tags warm-up (half a minute after start, once tagged bullets were read), and said nothing where the files were already kept. Now `G.sense` has `betterKept()` (files kept, none fetched: IndexedDB `count`), `download()`, `check()` (the command `lk-better-model`), and `logseq.onSettingsChanged` starts `check()` when `meaningModel` turns to EmbeddingGemma. A setting may carry `button: { word, state(), run() }`: Preferences (beside/settings.js) shows it after an enum's select; main.js strips it from Logseq's schema (functions cannot cross).

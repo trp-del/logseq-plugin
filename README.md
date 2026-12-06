@@ -2052,7 +2052,7 @@ The four things from the last look that you agreed to ("ok agree"):
 - **The Auto-fill test judges the tag it would suggest.** Each tested bullet is read again as if it had no tag, with what its own words taught left out, and the report gets a section "The tag it would suggest": its own tag, a tag above or under it, another tag, or none.
 - Checks: 4 new checks of the deciding pieces (`test/tidy.test.js`); a new real-Logseq check makes eleven notes of a tag with one property filled once and one never, and finds the count leave them out, the list name them under Seldom filled, the tag's properties say "seldom" and To tidy list both; the check of the Auto-fill test finds the new section.
 
-### Changed in 0.56.3
+### Changed in 0.57.1
 
 - **The dot at the left has the same room as the one at the right** (the owner, 6 December 2026: "make left dot have same spacing next to sidebar as right has next to symbol"): 18 from the left sidebar's edge, or from the menu button's lines with the sidebar shut, as the right one is 18 from the magnifier's glass.
 - Checks: a new real-Logseq check measures the room at the left, with the sidebar open and shut, against the room at the right.
@@ -2066,3 +2066,8 @@ The four things from the last look that you agreed to ("ok agree"):
 
 - **A bar shows the download of EmbeddingGemma** (the owner, 6 December 2026: "add a progress bar for the download"). Picking EmbeddingGemma under Auto-fill, **Model for suggesting tags**, downloads it by itself the first time it is needed (about half a minute after the plugin starts). While it downloads, the message at the bottom stays, with a bar that fills and how many MB are in ("136 of 218 MB"); when all is in it says it is getting it ready, then that it is ready. Where the download fails, the message says so, and tags are suggested with the built-in model until the plugin next starts.
 - Tried in the real Logseq: the download made again from the start, the bar filling to the end and the message saying it is ready.
+
+### Added in 0.57.0
+
+- **A Download button beside the model menu, and a way to see whether EmbeddingGemma is in** (the owner, 6 December 2026: "it doesn't show up. how do i check if it was already downloaded", "there should be a button to download next to menu"). In Preferences, Writing, beside **Model for suggesting tags**, a button says **Download**, **Downloading…** while it comes, or **Downloaded** once it is on this Mac. Pressing it picks EmbeddingGemma and downloads it at once, with the bar. Picking EmbeddingGemma in the menu starts the download at once too (before, it waited half a minute after the next start, and only began once tagged bullets were read); where it is in already, a message says so. The command **Auto-fill: is EmbeddingGemma downloaded?** says whether it is, and whether it is the one suggesting tags.
+- Tried in the real Logseq: the files removed, the button pressed: it read Downloading…, the menu showed EmbeddingGemma, the bar filled, the message said it is ready and the button then read Downloaded; the command said it is downloaded, both with it picked and with the built-in model picked.

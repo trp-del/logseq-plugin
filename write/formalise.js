@@ -281,7 +281,7 @@ G.part({
     { key: 'formaliseAutoOn', type: 'boolean', default: true, title: 'Fill as I leave a bullet', description: 'What your words say plainly is written when you leave the bullet. What is less sure waits after the words as a suggestion, its value underlined with dashes: a press fills it, its × leaves it. A value just written has an arrow after it for a quarter of a minute that takes it back (Cmd-Z does too). Suggestions are kept on this Mac, not in the graph, for 30 days.' },
     { key: 'formaliseFillOn', type: 'boolean', default: false, title: 'Fill from the menu', description: 'A line of the Auto-fill menu fills that empty property of the bullet, and the last line fills them all.' },
     { key: 'formaliseTagsOn', type: 'boolean', default: true, title: 'Suggest tags by meaning', description: 'A bullet you leave with no tag is offered the tag whose notes it reads most like, after its words, dashed: a press puts it on, its × leaves it. Offered only where your own notes show such a suggestion is right nine times in ten; otherwise nothing. Read on this Mac.' },
-    { key: 'meaningModel', type: 'enum', enumPicker: 'select', enumChoices: G.sense.CHOICES, default: G.sense.BUILT_IN, title: 'Model for suggesting tags', description: 'Built in: comes with the plugin and is quick. EmbeddingGemma: picks the right tag more often, but is downloaded once from Hugging Face (about 215 MB, kept on this Mac; nothing of your notes is sent) and takes about ten times as long a note. It runs only while it is needed and lets go of its memory after five minutes. Takes effect after the plugin is reloaded.' }],
+    { key: 'meaningModel', type: 'enum', enumPicker: 'select', enumChoices: G.sense.CHOICES, default: G.sense.BUILT_IN, button: { word: 'Download', state: G.sense.button, run: G.sense.pickBetter }, title: 'Model for suggesting tags', description: 'Built in: comes with the plugin and is quick. EmbeddingGemma: picks the right tag more often, but is downloaded once from Hugging Face (about 215 MB, kept on this Mac; nothing of your notes is sent) and takes about ten times as long a note. It runs only while it is needed and lets go of its memory after five minutes. Once picked, it downloads at once, with a bar; the command “Auto-fill: is EmbeddingGemma downloaded?” tells whether it is in.' }],
   start(base) {
     const written = G.touch.keptParts('lk.formalise-written', 2000), waiting = G.touch.keptParts('lk.formalise-pending', 500), left = G.touch.keptParts('lk.formalise-dismissed', 2000), filled = new Map(), busy = new Set(), taking = new Set(), drawn = new Set();   // drawn: bullets that show suggestions, so they are taken away once none wait
     let stopped = false;
@@ -446,6 +446,7 @@ G.part({
     const warm = setTimeout(() => { G.sense.ready(); G.grammar().then(ok => ok && G.grammar.frames()); if (G.on('formaliseTags')) G.kinds.warm(); }, 30000);
     base.onStop(() => G.sense.stop());
     base.onStop(() => clearTimeout(warm));
+    G.touch.command('lk-better-model', 'Auto-fill: is EmbeddingGemma downloaded?', () => G.sense.check());
     G.touch.command('lk-formalise', 'Auto-fill this bullet’s properties', async () => {
       const [uuid] = G.touch.actingBlocks();
       if (!uuid) { G.say('Auto-fill: write in a bullet or select one first.', 'warning'); return; }
