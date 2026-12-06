@@ -2052,6 +2052,11 @@ The four things from the last look that you agreed to ("ok agree"):
 - **The Auto-fill test judges the tag it would suggest.** Each tested bullet is read again as if it had no tag, with what its own words taught left out, and the report gets a section "The tag it would suggest": its own tag, a tag above or under it, another tag, or none.
 - Checks: 4 new checks of the deciding pieces (`test/tidy.test.js`); a new real-Logseq check makes eleven notes of a tag with one property filled once and one never, and finds the count leave them out, the list name them under Seldom filled, the tag's properties say "seldom" and To tidy list both; the check of the Auto-fill test finds the new section.
 
+### Changed in 0.57.2
+
+- **A tag's properties on the Ontology page always stand at the right of the outline** (the owner, 6 December 2026: "why are properties below. it should always be on right"). At some window widths, a width that is not a whole number of pixels as on a Mac's screen, the outline was reckoned half a pixel too wide and the properties went under it. The outline is now reckoned from the widths as drawn, with a pixel to spare.
+- Checks: a new real-Logseq check sets the Ontology page to 60 widths from 520 to 1310, fractions of a pixel included, and finds the properties beside the outline at each (the code before put them under it at 11 of them).
+
 ### Changed in 0.57.1
 
 - **The dot at the left has the same room as the one at the right** (the owner, 6 December 2026: "make left dot have same spacing next to sidebar as right has next to symbol"): 18 from the left sidebar's edge, or from the menu button's lines with the sidebar shut, as the right one is 18 from the magnifier's glass.

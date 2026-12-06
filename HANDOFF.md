@@ -244,6 +244,7 @@ merging "Auto-fill" with "Certain values", and showing money with two decimals. 
 
 ## State of the code
 
+- **0.57.2**: Ontology's properties beside the outline at every width (`tend/ontology.js` `columns`: the holder and the panel measured with getBoundingClientRect, a pixel to spare, the outline's width floored; before, clientWidth rounded a fractional width up and the panel wrapped under the outline).
 - **0.57.1**: the left dot 18 from the left sidebar's edge (9 past the `.r` edge with the sidebar shut, so 18 from the menu button's lines), as the right one is from the magnifier's glass.
 - **0.56.2**: a finished task opened is not faint (`touch.finished` marks `data-lk-opened` on the bullet the main view is zoomed into, a block sidebar item's own bullet and the bullet opened in a `.lk-row`; CALM.finished leaves those and an open `.lk-row` alone).
 - **0.56.1**: the EmbeddingGemma download shows a bar in the message at the bottom (`ground/touch.js` `progress`: drawn in Logseq's notice, taken away before the notice is said anew, since Logseq trips over it otherwise; `ground/sense.js` sums the worker's progress every 2 MB). The owner: "add a progress bar for the download".

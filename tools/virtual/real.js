@@ -676,6 +676,18 @@ const CHECKS = [
       && where.Center.at === 'center' && where.Center.seen[2] > .5 && where.Center.seen[0] == null && where.Right.at === 'right' && where.Right.seen[1] > .5 && where.Right.seen[0] == null;
     return ok || JSON.stringify(where);
   }],
+  ['Ontology’s properties of a tag stand at the right of the outline at every width, a width to the fraction of a pixel included', async (page, frame) => {
+    await frame().evaluate(() => window.PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(3500);
+    await page.locator('.lk-ontology .lk-list[data-face="tag"] .lk-row .lk-words').first().click(); await sleep(1500);
+    const under = [];
+    for (let i = 0; i < 60; i++) {
+      const w = 520 + i * 13.37;
+      const r = await page.evaluate(async w => { const h = document.querySelector('.lk-ontology.lk-map'); h.style.maxWidth = h.style.width = `${w}px`; await new Promise(r => setTimeout(r, 300)); const rel = h.querySelector(':scope > .lk-rel'), p = h.querySelector(':scope > .lk-onto-props'); return p.offsetTop - rel.offsetTop > 40 || p.offsetLeft < rel.offsetLeft + rel.offsetWidth; }, w);
+      if (r) under.push(Math.round(w * 100) / 100);
+    }
+    await page.evaluate(() => { const h = document.querySelector('.lk-ontology.lk-map'); h.style.maxWidth = h.style.width = ''; }); await sleep(400);
+    return under.length === 0 || JSON.stringify({ under });
+  }],
   ['in Ontology a tick with Shift held ticks every row between it and the one ticked last, and lets them go the same way; on Properties too', async (page, frame) => {
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(1200);
     await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);

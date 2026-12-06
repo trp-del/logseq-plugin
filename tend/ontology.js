@@ -407,11 +407,14 @@ G.part({
         const own = { flex: '', columnGap: '', justifyContent: '' };
         let n;
         if (beside) {
-          const all = view.getComputedStyle(holder), between = px(all.columnGap), row = holder.clientWidth - px(all.paddingLeft) - px(all.paddingRight);
-          const span = row - panel.offsetWidth - padL, inner = span - padR - between;   // span: from the first area's left edge to the properties' rule
+          /* Widths as drawn, to the fraction (clientWidth and offsetWidth round, half a pixel up at a width such as 1151.6, and then the
+             properties went under the outline: the owner, 6 December 2026, "why are properties below. it should always be on right"),
+             and a pixel to spare. */
+          const all = view.getComputedStyle(holder), between = px(all.columnGap), row = holder.getBoundingClientRect().width - px(all.borderLeftWidth) - px(all.borderRightWidth) - px(all.paddingLeft) - px(all.paddingRight) - 1;
+          const span = row - panel.getBoundingClientRect().width - padL, inner = span - padR - between;   // span: from the first area's left edge to the properties' rule
           n = Math.max(1, Math.min(lists, Math.floor((inner + GAP) / (NARROW + GAP))));
           const each = Math.max(NARROW, Math.min(WIDE, (inner - (n - 1) * GAP) / n)), gap = Math.floor(Math.min(FAR, (span - n * each) / n));
-          if (gap >= GAP) { const width = padL + n * each + (n - 1) * gap + gap - between; own.columnGap = `${gap}px`; own.justifyContent = 'start'; own.flex = `0 0 ${Math.round(css.boxSizing === 'border-box' ? width : width - padL - padR)}px`; }
+          if (gap >= GAP) { const width = padL + n * each + (n - 1) * gap + gap - between; own.columnGap = `${gap}px`; own.justifyContent = 'start'; own.flex = `0 0 ${Math.floor(css.boxSizing === 'border-box' ? width : width - padL - padR)}px`; }
         } else {
           const inner = rel.clientWidth - padL - padR;
           n = Math.max(1, Math.min(lists, Math.floor((inner + GAP) / (NARROW + GAP))));
