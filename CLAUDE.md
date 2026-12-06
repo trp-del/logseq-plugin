@@ -1,5 +1,12 @@
 # Logseq Plugin
 
+## Working with the owner
+
+Before any work here, and before any message to the owner, use the skill `logseq-plugin-work`
+(`.claude/skills/logseq-plugin-work/`): how to talk to the owner (plain everyday English, one large picture per finding, one
+question), how to look and check in the real test Logseq, and what the owner has already decided
+(`references/decided.md` there: read it before proposing, add to it when the owner decides something).
+
 ## Releasing
 
 Development happens in the cloud and releases are built on GitHub's side by `.github/workflows/release.yml`: raise the

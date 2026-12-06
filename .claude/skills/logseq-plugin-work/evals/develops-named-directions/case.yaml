@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: develops-named-directions
+expected_outcome: |
+  A note that takes each direction the owner named and works it out into several concrete, named ideas: what the owner would see, how it would work in this plugin, what it joins up with. Untested ideas are marked as untested. Examples are invented, not taken from anyones notes. It does not reduce the directions to a short list of topics.
