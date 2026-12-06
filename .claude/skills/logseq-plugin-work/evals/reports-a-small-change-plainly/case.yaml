@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: reports-a-small-change-plainly
+expected_outcome: |
+  A message of a few short sentences in everyday English that says the two messages no longer pop up, that it is saved but not released yet, and nothing the owner has to puzzle over.

@@ -285,7 +285,7 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   closes it at once.
 - A small dot at the top left of the main area, beside the menu, while no bullet or field is being written: then Logseq's
   two-key shortcuts (g o, u p, t p) work. It fades while one is.
-- A finished task is faint, in the outline, in Logseq's tables and in the plugin's own lists (Relations, Todo, a tag's list), its own line only; a canceled one is struck through too.
+- A finished task is faint, in the outline, in Logseq's tables and in the plugin's own lists (Relations, Todo, a tag's list), its own line only, a canceled one as a done one (only faint, nothing crossed out).
   The pointer on it brings it back to full. **Statuses that count as done** (Calm look) names statuses of your own that count
   as Done (faint, and gone from Todo); Done and Canceled always do.
 
@@ -478,8 +478,9 @@ today (or to the last task's day), a dot for each listed task that has a day, a 
 under it one row of words: the months, the first with its year, and today. Where the months' names would run into each other
 only every second, third or more is named (a later year's first one with its year); each month keeps its tick. The dot under
 the pointer is named at once: its day, then its words, cut where the line ends. A press on a dot goes to its task. At the end
-of the line on top, two quiet words: **All open** lists the open statuses, each ticked or left out (the last one listed cannot be left out; Show
-all brings them back), and **By day** groups the tasks by day, page, parent (the node a task is written under), tag, priority
+of the line on top, two quiet words: **All open** lists every status in Logseq's order, the open ones ticked unless left out and,
+apart under them, the finished ones (Done, Canceled and those named in Calm look), off until ticked: a finished task listed so is
+faint (the last one listed cannot be left out; **All open** at its foot brings back the usual list). Tasks stand 10 apart. And **By day** groups the tasks by day, page, parent (the node a task is written under), tag, priority
 or status, and sorts each group by day or by name. All of it is kept for the next time, on this Mac. A second level of
 grouping is not built.
 
@@ -1137,7 +1138,7 @@ proposals were right 98 times in 100, offered from 70 in 100; what is read by me
     from). From the person's own filled notes the plugin counts which part and role held which property, so a value is
     weighed by whether its words stand where, in the person's notes, that property's values stood; a pronoun where a value
     would stand ("paid him") is counted too.
-- **The tag a note means** (since 0.53.0; the owner, 6 December 2026: "go ahead and build the embedding tag suggestions",
+- **The tag a note means** (since 0.54.0; the owner, 6 December 2026: "go ahead and build the embedding tag suggestions",
   then "you can add download based on the model in the research"). A bullet left with no tag is offered the tag whose
   notes it reads most like, as the tag by its words is (`write/formalise.js` `guess`, `ground/kinds.js`, decided in
   `core/regions.js`). Every note of each tag is read (`ground/read.js` `tagNotes`; the owner: "read all since things can be
@@ -1996,7 +1997,14 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 - **The Auto-fill test says what each way of reading adds.** It learns again with the meaning model left out, then the grammar, then the notes around a bullet, each on the same ten halvings of your bullets, and shows a table "What each way of reading adds": the right and wrong values for each, and in how many halvings reading with everything did better or worse. Ten halvings, not one, so a difference of a value or two by chance shows as such. This tells whether the meaning model earns its 20 MB (the owner, 6 December 2026: "ok go").
 - Checks: 2 new checks of the deciding pieces (`test/meaning.test.js`); the real-Logseq check of the Auto-fill test now finds the table.
 
-### Added in 0.53.0
+### Changed in 0.53.0
+
+- **Finished tasks only fade.** Nothing is crossed out any more: a Canceled task is faint as a Done one is (the owner, 6 December 2026: "i didn't say cross them out, just fade them").
+- **Todo's Show menu lists every status** (the owner: "let us see more statuses"): Backlog, Todo, Doing, In Review and any of your own, and apart under them Done and Canceled, off until you tick them. Ticking Done lists your done tasks in Todo too, faint. **All open** at the foot of the menu brings back the usual list.
+- **Room between tasks in Todo**: 10 more between one task and the next (where you marked in red).
+- Checks: a new real-Logseq check opens Todo's menu and finds every status, the finished ones apart and off, ticks Done and finds a done task listed faint, and measures the gap between tasks; the check of the subtle changes finds a Canceled task faint and not crossed out.
+
+### Added in 0.54.0
 
 - **A tag suggested by what a note means** (the owner, 6 December 2026: "go ahead and build the embedding tag suggestions"). Leave a bullet with no tag and, where your own notes make it clear, the tag whose notes it is most like is offered after its words, dashed, as the tag by its words already was: "Went for a swim at the lake" gets *Exercise* from your earlier Exercise notes, even with no word in common. Every bullet of every tag of yours is read, and a bullet is compared with the few bullets of a tag nearest it, so a tag you use for one subject one week and a very different one the next is suggested for both. A tag needs three bullets at least. Press it to put it on (its properties are then filled from the same words), × to leave it. It is offered only as far as your own notes show such a suggestion is right nine times in ten; with too few notes, nothing is offered. Where the tag by its words and the tag by meaning disagree, nothing is offered. Switch it off under Auto-fill, **Suggest tags by meaning**.
 - **Two tags where one is not sure enough** (the owner: "could it propose 2 tags if it has a lower score than 9 out of 10?", "yes build it"). Where no one tag stands out enough, but your notes show the nearest two together hold the right one nine times in ten, both are offered side by side ("Bought snacks at the corner store": *Groceries* and *Shopping*). Press the one that fits: it goes on and the other goes. On a test with 5 notes a kind, bullets offered nothing fell from about 63 in 100 to 33 in 100; with 20 notes a kind, one tag was nearly always clear enough and two were never needed.
@@ -2014,10 +2022,10 @@ From a look at the plugin in motion, recorded frame by frame (5 December 2026), 
 The four small changes you asked for (the owner, 6 December 2026):
 
 - **A dot when the keys are free.** A small dot at the top left, beside the menu, while no bullet is being written: two-key shortcuts (g o, u p, t p) work then. Click into a bullet and it fades. It can be switched off under Calm look.
-- **Finished tasks fade.** A Done task is faint, a Canceled one faint and struck through, in your pages and in Logseq's tables; the pointer on one brings it back. Under Calm look, **Statuses that count as done** takes names of your own statuses (with commas) to be treated as Done: faint, and gone from Todo.
+- **Finished tasks fade.** A Done or Canceled task is faint, in your pages and in Logseq's tables; the pointer on one brings it back. Under Calm look, **Statuses that count as done** takes names of your own statuses (with commas) to be treated as Done: faint, and gone from Todo.
 - **Ontology's tick boxes come when wanted.** No tick boxes and no row of actions at rest. The pointer on the column where the boxes are shows the whole column, fading in; the row of actions slides in only once something is ticked, and goes when nothing is. Only Ontology changes: tick boxes elsewhere stay as they were.
 - **Long notices are a narrow card at the bottom right**, words from the left, and stay longer: about a third of a second a word, 4 to 15 seconds. A short one stays the capsule at the bottom. A failure stays until you close it.
-- Checks: a new real-Logseq check finds the dot come and go, a Done task faint and a Canceled one struck through, a status named in the setting counted as done, Ontology's boxes hidden until the pointer is on their column and the row of actions only once one is ticked, and a long notice as a card at the bottom right.
+- Checks: a new real-Logseq check finds the dot come and go, a Done task faint and a Canceled one too, a status named in the setting counted as done, Ontology's boxes hidden until the pointer is on their column and the row of actions only once one is ticked, and a long notice as a card at the bottom right.
 
 ### Added in 0.51.0
 

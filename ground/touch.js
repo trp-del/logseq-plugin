@@ -82,7 +82,7 @@
      touch.toolbar(key, title, path, run)   a button in Logseq's toolbar, drawn as Logseq draws its own (path: the icon's line)
      touch.notices({ stay }) -> off()   each of Logseq's notices closed after stay ms (longer for a long one), held while pointed at
      touch.ready() -> off()    the dot at the top left while the keys are free for two-key shortcuts
-     touch.finished(read) -> off()   finished tasks faint, canceled ones struck through; read() answers G.read.finished
+     touch.finished(read) -> off()   finished tasks faint, done or canceled; read() answers G.read.finished
      touch.icon(id), touch.statusIcon(icon)   one of Logseq's own icons as markup
      touch.nativeSideSearch(words)  Logseq's own search as a section of the right sidebar; answers whether it came
      touch.hyperLink(base)     the hyper key pressed alone in a bullet types [[
@@ -3103,11 +3103,8 @@ html[data-lk-ready] #head > .r::before { opacity: .7; }`,
   finished: `
 .ls-block[data-lk-done] > .block-main-container, .ls-table-row[data-lk-done] { opacity: .45; transition: opacity var(--lk-fade-hover, .15s ease-out); }
 .ls-block[data-lk-done] > .block-main-container:is(:hover, :focus-within), .ls-table-row[data-lk-done]:is(:hover, :focus-within) { opacity: 1; }
-.ls-block[data-lk-done="canceled"] > .block-main-container .block-content-inner, .ls-table-row[data-lk-done="canceled"] .table-block-title { text-decoration: line-through; text-decoration-thickness: 1px; }
 .lk-row[data-lk-done] > :not(.lk-tick), .lk-trow[data-lk-done] > .lk-td { opacity: .45; transition: opacity var(--lk-fade-hover, .15s ease-out); }
-.lk-row[data-lk-done]:is(:hover, :focus-within) > *, .lk-trow[data-lk-done]:is(:hover, :focus-within) > .lk-td { opacity: 1; }
-.lk-row[data-lk-done="canceled"] > .lk-line .lk-words, .lk-trow[data-lk-done="canceled"] .lk-words { text-decoration: line-through; text-decoration-thickness: 1px; }
-.lk-row[data-lk-done="canceled"] > .lk-line .lk-words > .lk-sits { float: left; width: 100%; }   /* the page it sits on is not struck through: a line drawn across words does not reach a float */`,
+.lk-row[data-lk-done]:is(:hover, :focus-within) > *, .lk-trow[data-lk-done]:is(:hover, :focus-within) > .lk-td { opacity: 1; }`,
   notices: `
 ${TOASTS} { inset: auto auto 48px 50% !important; transform: translateX(-50%); width: min(30rem, calc(100vw - 2rem)) !important; display: flex; flex-direction: column; align-items: center; }
 ${TOAST} { top: auto !important; bottom: 0 !important; left: auto !important; right: auto !important; width: max-content !important; max-width: 100%; transform-origin: center bottom !important;
@@ -3442,8 +3439,8 @@ function ready() {
   return () => { doc.removeEventListener('focusin', later, true); doc.removeEventListener('focusout', later, true); root.removeAttribute('data-lk-ready'); };
 }
 /* A finished task faint, in the outline, in Logseq's tables and in the plugin's own lists and tables (Relations, Todo, a
-   tag's list), its own line only; a canceled one struck through too (the owner,
-   6 December 2026: "Fade completed or cancelled tasks"). read() answers the finished tasks (G.read.finished), asked again when
+   tag's list), its own line only, a canceled one as a done one (the owner,
+   6 December 2026: "Fade completed or cancelled tasks"; "i didn't say cross them out, just fade them"). read() answers the finished tasks (G.read.finished), asked again when
    the graph changes; each block of one carries data-lk-done (CALM.finished). */
 function finished(read) {
   const doc = host(); let now = new Map(), stopped = false;
