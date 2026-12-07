@@ -2215,3 +2215,8 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 
 - **Merge… in To tidy opens its box again**, right under the line it was pressed on. The box was hidden on that tab, so the press showed nothing.
 - **The merge's box counts and shows the right bullets.** It counted bullets in Logseq's Recycle too, and took its four examples from them, so it could show a count and no examples. Now it shows up to four of the bullets that change, each with the old tag struck through and the new one beside it. The merge itself still moves every bullet, those in the Recycle too.
+
+### Changed in 0.67.4
+
+- **The merge's box says "Use the other name"** (asked for 7 December 2026: "add Use the other name"), and in place of "links to the tag follow" it says what happens: "links to # Bills will point to # Bill payment" (asked: "What does links to the tag follow mean?"). Its count says how many are tagged.
+- 0.67.3 was not published (GitHub did not start the release); its fixes come with this one.
