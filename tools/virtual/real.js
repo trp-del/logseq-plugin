@@ -785,6 +785,29 @@ const CHECKS = [
       && after[1] === 'done 0.45' && after[0] === 'open 1.00' && label === 'All open, Done' && again.includes('+Done') && again.includes('-All open') && reset[1] === '';
     return ok || JSON.stringify({ before, gap, lines, after, label, again, reset });
   }],
+  ['Todo in the sidebar keeps its place when a status is set from a task’s circle, though something sends the sidebar to its foot just after; the wheel still scrolls it', async (page, frame) => {
+    const stamp = Date.now().toString(36);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
+    const uuids = []; for (let i = 0; i < 14; i++) uuids.push(await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, `Zplace ${i} ${stamp}`]));
+    await frame().evaluate(async uuids => { for (const u of uuids) await PluginDoor.write.setStatus(u, 'Todo'); }, uuids); await sleep(1500);
+    await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.()); await sleep(300);
+    await page.evaluate(async n => window.logseq.api.open_in_right_sidebar((await window.logseq.api.get_page(n)).uuid), 'Plugin test: folded'); await sleep(1500);   // a page under Todo in the sidebar, as Search stood under it in the owner's recording
+    await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-todo-side').run()); await sleep(3000);
+    const top = () => page.evaluate(() => { let el = document.querySelector('.lk-todo'); while (el && !(el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement; return el ? Math.round(el.scrollTop) : -1; });
+    const row = `.lk-todo .lk-row[data-uuid="${uuids[7]}"]`;
+    await page.evaluate(r => { const el = document.querySelector(r); el?.scrollIntoView({ block: 'start' }); }, row); await sleep(500);
+    const before = await top();
+    await page.click(`${row} > .lk-line > .lk-status`); await sleep(500);
+    await page.locator('.lk-menu .lk-item', { hasText: 'Doing' }).first().click();
+    await page.evaluate(() => setTimeout(() => { let el = document.querySelector('.lk-todo'); while (el && !(el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement; if (el) el.scrollTop = el.scrollHeight; }, 600)); await sleep(1500);
+    const held = await top();
+    const box = await page.locator(row).boundingBox(); await page.mouse.move(box.x + 40, box.y + 5); await page.mouse.wheel(0, -300); await sleep(800);
+    const wheeled = await top();
+    for (const u of uuids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.());
+    return (before > 0 && held === before && wheeled < held) || JSON.stringify({ before, held, wheeled });
+  }],
   ['the Auto-fill test on my own notes reads each filled bullet as if empty and counts what it would have written: right, wrong, missed, a value under a property left empty, and leaves out a value the plugin wrote itself; counts only, nothing written', async (page, frame) => {
     const stamp = Date.now().toString(36), tagName = 'Zfill ' + stamp, words = ['paid $37 to Alex Rivera', 'paid $12 to Sam Chen', 'nothing to read here', 'paid $8 to Sam Chen', 'paid $55 to Alex Rivera'].map((w, i) => `Fill test ${'ABCDE'[i]} ${stamp}: ${w}`);
     const run = () => frame().evaluate(async () => { const G = PluginDoor, copy = G.touch.copy, say = G.say; let text = ''; G.touch.copy = async t => { text = t; return true; }; G.say = () => {};

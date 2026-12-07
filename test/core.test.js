@@ -154,6 +154,10 @@ test('tasks stand under Overdue, Today, Coming up and Any time; an overdue one s
   const sorted = todo.by('status', [{ uuid: 'a', words: 'Pay', day: 20261125, s: 'Todo' }, { uuid: 'b', words: 'Call', day: 0, s: 'Doing' }, { uuid: 'c', words: 'Old', day: 20261101, s: 'Todo' }, { uuid: 'd', words: 'Odd', day: 0, s: '' }], 20261120, task => task.s, ['Backlog', 'Todo', 'Doing']);
   assert.deepEqual(sorted.map(list => [list.name, list.rows.map(row => row.uuid), list.rows.map(row => row.late)]), [['Todo', ['c', 'a'], [true, false]], ['Doing', ['b'], [false]], ['No status', ['d'], [false]]]);
   assert.deepEqual([got[0].rows.map(r => r.late), got[1].rows.map(r => r.late)], [[true], [false]], 'a task past its day is late, one due today is not');
+  // A finished task listed all the same is never late: under Earlier by day, plain in a group by page (the owner, 7 December 2026).
+  const fin = todo.groups([{ uuid: 'a', words: 'Paid', day: 20261114, ended: true }, { uuid: 'b', words: 'Pay', day: 20261114 }], 20261125);
+  assert.deepEqual(fin.map(list => [list.name, list.rows.map(row => [row.uuid, row.late])]), [['Overdue', [['b', true]]], ['Earlier', [['a', false]]]]);
+  assert.deepEqual(todo.by('page', [{ uuid: 'a', words: 'Paid', day: 20261114, ended: true }], 20261125, () => '')[0].rows.map(row => row.late), [false]);
   assert.deepEqual(todo.groups([{ uuid: 'a', words: 'x', day: 0, tag: 'Task' }, { uuid: 'b', words: 'y', day: 0, tag: 'Bill' }], 20261125)[0].rows.map(r => r.tagShown), [false, true]);
 });
 const { sure, addresses, links, linking } = require('../core/sure.js'), { above, folds, found } = require('../core/tags.js');

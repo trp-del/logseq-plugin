@@ -2117,6 +2117,16 @@ The four things from the last look that you agreed to ("ok agree"):
 
 Escape on a suggestion after a bullet's words now goes back to the bullet, selected, as it should; before, it did nothing and showed an error in the background. Found while answering the owner's question of how to take a suggestion without clicking (7 December 2026).
 
+### Fixed in 0.61.4
+
+- **A finished task's day is no longer red in Todo** (the owner, 7 December 2026: "it keeps dates red when they have been completed"). With Done ticked in Show, a done task whose day has passed showed it in red, in its row, opened, and as a red dot on the strip of time. Now its day is plain and its dot grey; grouped by day it stands under **Earlier**, the latest first, not under Overdue.
+- Tried in the real Logseq: fourteen made-up tasks, some done, grouped by page with the day at the start and at the end: the open ones past their day red, the done ones plain.
+
+### Fixed in 0.61.5
+
+- **Todo in the sidebar keeps its place when you pick a status** (the owner, 7 December 2026, with a recording: "anytime I select a status, the view jumps to the bottom of the sidebar"). With Search open under Todo, half a second after a status was picked, from a task's circle or from the circle inside a task opened in place, the sidebar went down to its foot. What sends it there did not happen in the test Logseq, so the list now holds its place for a few seconds after such a press and puts back any jump farther than a row. Your own scrolling (the wheel, the trackpad, the scroll bar, the arrow keys) is never held. The same holds in Relations.
+- Tried in the real Logseq, with the sidebar sent to its foot just after the status was picked, as in the recording: from a task's circle and from the circle inside an opened task, the list stayed where it was; the wheel still scrolled it.
+
 ### Added in 0.62.0
 
 - **Suggestions while you write** (the owner, 7 December 2026: "waiting till I am on the next bullet gets in the way of fluidity", "build the show-while-typing change with Option-Return"). A second after you stop typing in a bullet, what leaving it would give it (filled by itself, or offered) stands on a line under its words, dashed, and changes as the words change. **Option-Return** takes them all at once and you write on; a click takes one, its × leaves it. A tag taken fills its properties from the same words. Where two tags are offered side by side, Option-Return takes neither: click the one that fits. Nothing is written without a press, and leaving the bullet works as before. The writing model still reads only a bullet you left, as it takes several seconds.

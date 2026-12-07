@@ -92,9 +92,10 @@ G.part({
            listed unless left out, the finished ones (Done, Canceled, those named in Calm look) only once ticked. */
         const doneSet = new Set(doneNames().map(name => name.toLowerCase())), isEnded = status => ENDED.test(status.name) || doneSet.has(status.title.toLowerCase());
         const open = statuses.map(status => ({ ...status, ended: isEnded(status) }));
-        const typedIn = G.todo.holding(listed, typed, names);   // the tasks the typed words leave in the list
+        const typedIn = G.todo.holding(listed, typed, names);
+        const endedIds = new Set(open.filter(status => status.ended).map(status => status.id));   // the finished statuses: a task in one is never late   // the tasks the typed words leave in the list
         // The strip of time: every task the list shows that has a day, a late one in red; a press on a dot goes to its line (F254).
-        const dots = typedIn.filter(task => task.day).map(task => ({ day: task.day, title: G.words.plain(task.words, names), uuid: task.uuid, late: task.day < today }));
+        const dots = typedIn.filter(task => task.day).map(task => ({ day: task.day, title: G.words.plain(task.words, names), uuid: task.uuid, late: task.day < today && !endedIds.has(task.status) }));
         timeEl.hidden = dots.length < 5;   // a strip of two or three dots says less than the lines under it
         if (dots.length >= 5) G.timeline.strip(timeEl, dots, today, dot => { const line = holder.querySelector(`.lk-row[data-uuid="${dot.uuid}"] > .lk-line`); if (line) { line.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); line.focus({ preventScroll: true }); } });
         const on = status => status.ended ? ended.has(status.title) : !out.has(status.title);
@@ -103,7 +104,8 @@ G.part({
         showEl.textContent = left.length ? (shown.length <= 2 ? shown.map(status => status.title).join(', ') : `${shown.length} statuses`) : more.length ? (more.length <= 2 ? `All open, ${more.map(status => status.title).join(', ')}` : `${shown.length} statuses`) : 'All open'; showEl.classList.toggle('on', !!(left.length || more.length)); if (kept.shows.get() !== showEl.textContent) kept.shows.set(showEl.textContent);
         byEl.textContent = BY[by]; byEl.classList.toggle('on', by !== 'day' || sort !== 'day');
         showEl.lkOpen = open;
-        const tasks = typedIn.map(task => { const at = sits.get(task.id) || []; return { ...task, at, where: by === 'page' ? at.slice(1) : by === 'parent' ? [] : at.slice(0, 1).filter(step => !step.day) }; });   // a journal is only a day, and a task says one day: its own
+        // ended: a finished task listed all the same (Done ticked in Show) is never late, its day never red (the owner, 7 December 2026: "it keeps dates red when they have been completed").
+        const tasks = typedIn.map(task => { const at = sits.get(task.id) || []; return { ...task, ended: endedIds.has(task.status), at, where: by === 'page' ? at.slice(1) : by === 'parent' ? [] : at.slice(0, 1).filter(step => !step.day) }; });   // a journal is only a day, and a task says one day: its own
         if (by === 'day') return G.todo.groups(tasks, today, sort);
         if (by === 'status') return G.todo.by('status', tasks, today, task => titleOf.get(task.status) || '', statuses.map(status => status.title), sort);
         if (by === 'tag') return G.todo.by('tag', tasks, today, task => task.tag && task.tag !== 'Task' ? task.tag : '', [], sort);
