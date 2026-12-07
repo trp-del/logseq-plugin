@@ -2210,3 +2210,8 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 ### Changed in 0.67.2
 
 - **To tidy's reasons stand right after the press**, not at the far right (asked for 7 December 2026: "the reasons on the right are too far from the names"); where a line has no press, right after the name.
+
+### Fixed in 0.67.3
+
+- **Merge… in To tidy opens its box again**, right under the line it was pressed on. The box was hidden on that tab, so the press showed nothing.
+- **The merge's box counts and shows the right bullets.** It counted bullets in Logseq's Recycle too, and took its four examples from them, so it could show a count and no examples. Now it shows up to four of the bullets that change, each with the old tag struck through and the new one beside it. The merge itself still moves every bullet, those in the Recycle too.

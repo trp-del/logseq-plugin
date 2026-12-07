@@ -638,7 +638,7 @@ const CHECKS = [
       && group('Properties seldom filled').some(t => t === `${rare} | on ${tagName} | filled in 1 of 11`) && group('Properties no note holds').some(t => t.startsWith(`${none} |`)) && !group('Tags one note holds').some(t => t.startsWith(`${tagName} |`)) && hidOthers;
     return ok || JSON.stringify({ counts, listed, props, note, tidy: tidy.map(g => ({ head: g.head, lines: g.lines.filter(l => l.includes(stamp)) })), hidOthers });
   }],
-  ['To tidy says what does not hang together: two tags or properties that may be one, a property every tag under a tag gives, one only one tag under it fills, pages without the tag a property asks for, a text property holding amounts; Move and Tag them mend it', async (page, frame) => {
+  ['To tidy says what does not hang together: two tags or properties that may be one, a property every tag under a tag gives, one only one tag under it fills, pages without the tag a property asks for, a text property holding amounts; Merge… opens its box under the line with the bullet it changes, and Move and Tag them mend it', async (page, frame) => {
     const stamp = Date.now().toString(36), N = w => `${w} ${stamp}`;
     const set = await frame().evaluate(async N => { const G = PluginDoor, E = logseq.Editor, made = { tags: [], props: [], pages: [] };
       const tag = async (name, under) => { const t = await G.write.newTag(name), uuid = String(typeof t === 'object' ? t.uuid : t); made.tags.push(uuid); if (under) await G.write.moveTag(uuid, under, []); return uuid; };
@@ -662,6 +662,10 @@ const CHECKS = [
     const read = () => page.evaluate(stamp => [...document.querySelector('.lk-tidy').children].reduce((out, el) => { if (el.matches('.lk-tidy-head')) out.push({ head: el.innerText.replace(/\s+/g, ' '), lines: [] }); else if (el.matches('.lk-tidy-row') && out.length) out[out.length - 1].lines.push([...el.children].map(c => c.innerText.replace(/\s+/g, ' ').trim()).join(' | ')); return out; }, []).map(g => ({ ...g, lines: g.lines.filter(t => t.includes(stamp)) })).filter(g => g.lines.length), stamp);
     const before = await read();
     const press = (head, words) => page.evaluate(([head, words]) => { let inGroup = false; for (const el of document.querySelector('.lk-tidy').children) { if (el.matches('.lk-tidy-head')) inGroup = el.innerText.startsWith(head); else if (inGroup && el.matches('.lk-tidy-row') && el.innerText.includes(words)) { const b = el.querySelector('.lk-tidy-make'); if (b) { b.click(); return true; } } } return false; }, [head, words]);
+    // Merge… opens the merge's box under its line, with the bullets it changes (hidden on this tab until 0.67.3)
+    const asked = await press('Tags that may be one', N('Zreceipt')); await sleep(3000);
+    const box = await page.evaluate(() => { const a = document.querySelector('.lk-tidy > .lk-ask'); if (!a) return null; const r = a.getBoundingClientRect(); return { shown: r.height > 40, lines: a.querySelectorAll('.lk-ask-line').length, after: a.previousElementSibling?.matches('.lk-tidy-row') || false }; });
+    await page.evaluate(() => document.querySelector('.lk-tidy > .lk-ask [data-do="leave"]')?.click()); await sleep(800);
     const movedUp = await press('Properties on the wrong tag', N('Zshared')); await sleep(3000);
     const tagged = await press('Values that don’t fit', N('Zpayee')); await sleep(3000);
     const after = await frame().evaluate(async ({ parent, kid2, shop, sharedId }) => { const G = PluginDoor; G.read.forget();
@@ -675,9 +679,9 @@ const CHECKS = [
     const ok = has(before, 'Tags that may be one', new RegExp(`^Zreceipts? ${stamp} \\| Merge into Zreceipts? ${stamp} \\| written another way`)) && has(before, 'Properties that may be one', new RegExp(`^Zdue( date)? ${stamp} \\| Merge into Zdue`))
       && has(before, 'Properties on the wrong tag', new RegExp(`^Zshared ${stamp} \\| Move to Zparent ${stamp} \\| on Zkid (one|two) ${stamp}, Zkid (one|two) ${stamp}: every tag under it$`)) && has(before, 'Properties on the wrong tag', new RegExp(`^Zonly ${stamp} \\| Move to Zkid one ${stamp} \\| on Zparent ${stamp}: only its bullets fill it, 6 of 6$`))
       && has(before, 'Values that don’t fit', new RegExp(`^Zpayee ${stamp} \\| Tag 1 page Zkid two ${stamp} \\| “Zshop ${stamp}”$`)) && has(before, 'Values that don’t fit', new RegExp(`^Zonly ${stamp} \\| Words that are amounts \\| 6 of 6 values`))
-      && movedUp && tagged && after.onParent && !after.onKid && after.shopTags.includes(set.kid2) && !has(later, 'Properties on the wrong tag', new RegExp(`Zshared ${stamp}`))
+      && asked && box?.shown && box.lines === 1 && box.after && movedUp && tagged && after.onParent && !after.onKid && after.shopTags.includes(set.kid2) && !has(later, 'Properties on the wrong tag', new RegExp(`Zshared ${stamp}`))
       && history.length === 2 && !history.some(t => /no way back/.test(t)) && history.some(t => new RegExp(`Tagged \\| Zkid two ${stamp} \\| on 1 page under Zpayee ${stamp}`).test(t));
-    return ok || JSON.stringify({ before, movedUp, tagged, after, later, history });
+    return ok || JSON.stringify({ before, box, movedUp, tagged, after, later, history });
   }],
   ['the subtle changes: the dot while the keys are free and none while a bullet is written; a Done and a Canceled task neither faint nor crossed out, on the page and in the Relations of a page it mentions, a status named in the setting counted as done; Ontology’s tick boxes hidden until the pointer is on their column and its row of actions only once one is ticked; a long notice a narrow card at the bottom right', async (page, frame) => {
     const stamp = Date.now().toString(36), words = ['Zdone', 'Zcanceled', 'Zdoing'].map(w => `${w} task ${stamp} [[Zfade ${stamp}]]`);

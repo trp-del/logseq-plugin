@@ -93,7 +93,8 @@
      read.holds(id)           what one node holds under each of the person's properties: ident -> [{ raw, text, uuid }]
                               (a date and time reads whole, "Nov 27, 09:00", as in read.holders)
      read.choices()           the set choices of the person's properties: ident -> [{ raw, text }], in Logseq's order
-     read.reach(id)           what a tag or a property reaches, for a merge, every one of it, on a page in Logseq's Recycle too
+     read.reach(id)           what a tag or a property reaches, for a merge, every one of it, on a page in Logseq's Recycle too;
+                              live: the nodes tagged that are not in the Recycle, which the merge's box counts and shows
                               (a merge deletes the tag, and Logseq takes it off every node; F264 of the rundown: 250 nodes on
                               a recycled page lost their tag): { tagged: [uuid] the nodes holding it as a tag,
                               named: [{ uuid, words }] bullets whose words link it, words raw as Logseq keeps them,
@@ -1226,9 +1227,10 @@ async function sheet(what = {}, shown = () => null) {
 }
 
 async function reach(id) {
-  if (!isId(id)) return { tagged: [], named: [], held: [], bullets: [], props: [], ranges: [] };
-  const [tagged, named, held, bullets, props, ranges] = await Promise.all([
+  if (!isId(id)) return { tagged: [], live: [], named: [], held: [], bullets: [], props: [], ranges: [] };
+  const [tagged, live, named, held, bullets, props, ranges] = await Promise.all([
     q(`[:find ?u :where [?b :block/tags ${id}] [?b :block/uuid ?u]]`),
+    q(`[:find ?u :where [?b :block/tags ${id}] [?b :block/uuid ?u] ${LIVE}]`),
     q(`[:find ?u ?t :where [?b :block/refs ${id}] [?b :block/page _] [?b :block/title ?t] [?b :block/uuid ?u]]`),
     holdersOf(id, '', true).then(rows => rows.map(([, attr, u]) => [u, attr])),
     q(`[:find ?u ?o :where [?b :block/page ${id}] [?b :block/parent ${id}] [?b :block/uuid ?u] [(get-else $ ?b :block/order "") ?o]]`),
@@ -1237,7 +1239,7 @@ async function reach(id) {
   ]);
   const rangeOf = await Promise.all(ranges.map(async ([u]) => ({ uuid: String(u), ids: (await q(`[:find ?c :where [?p :block/uuid #uuid "${String(u)}"] [?p :logseq.property/classes ?c]]`)).map(([c]) => c) })));
   const heldRaws = await Promise.all(held.map(async ([u, attr]) => ({ uuid: String(u), ident: bare(attr), raws: (await q(`[:find ?v :where [?b :block/uuid #uuid "${String(u)}"] [?b ${String(attr).startsWith(':') ? attr : ':' + attr} ?v]]`)).map(([v]) => v) })));
-  return { tagged: tagged.map(([u]) => String(u)), named: named.map(([u, t]) => ({ uuid: String(u), words: String(t) })), held: heldRaws,
+  return { tagged: tagged.map(([u]) => String(u)), live: live.map(([u]) => String(u)), named: named.map(([u, t]) => ({ uuid: String(u), words: String(t) })), held: heldRaws,
     bullets: bullets.sort((a, b) => (String(a[1]) < String(b[1]) ? -1 : 1)).map(([u]) => String(u)), props: props.map(([p]) => p), ranges: rangeOf };
 }
 async function folded(uuids) {

@@ -190,6 +190,7 @@ G.part({
 .lk-tidy-head > span { margin-left: 6px; color: var(--lk-quiet); font-weight: 400; font-variant-numeric: tabular-nums; }
 .lk-tidy-why { grid-column: 1 / -1; margin-bottom: 4px; color: var(--lk-quiet); font-size: var(--lk-small); }
 .lk-tidy-row { display: contents; }
+.lk-tidy > .lk-ask { grid-column: 1 / -1; margin: 6px 0 12px; }   /* a merge asked from a line opens under it */
 .lk-tidy-what, .lk-tidy-do { min-width: 0; }
 .lk-tidy-line { display: inline-flex; gap: 10px; align-items: baseline; max-width: 100%; padding: 2px 6px; margin-left: -6px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-text); font: inherit; text-align: left; cursor: pointer; }
 .lk-tidy-line:hover, .lk-tidy-line:focus-visible { background: var(--lk-wash); outline: none; }
@@ -851,7 +852,7 @@ G.part({
         if (tab === holder.dataset.tab) return;
         tabOf[place] = holder.dataset.tab = tab;
         lineFor(tab);
-        holder.querySelector(':scope > .lk-merge')?.remove();
+        holder.querySelector('.lk-merge')?.remove();   // under the row of actions, or under a line of To tidy
         tabs(); list.off(); list = mount(tab); lit = ''; lines(); bar(); past(); tidyNow();
       };
       tabsEl.addEventListener('click', event => { const tab = event.target.closest('[data-tab]'); if (tab) show(tab.dataset.tab); });
@@ -1011,7 +1012,16 @@ G.part({
       });
 
       // ---- a merge, said once before it is made (the owner, 24 November 2026, of the box before: "Confusing")
-      const box = () => { let el = holder.querySelector(':scope > .lk-merge:not(.lk-gone)'); if (!el) { el = doc.createElement('div'); el.className = 'lk-ask lk-merge'; acts.after(el); } return el; };
+      /* The merge's box stands under the row of actions; asked from a line of To tidy, under that line (the box was hidden on that
+         tab until 0.67.3, so Merge… there showed nothing). */
+      let askAt = null;
+      const box = () => {
+        let el = holder.querySelector('.lk-merge:not(.lk-gone)');
+        if (!el) { el = doc.createElement('div'); el.className = 'lk-ask lk-merge'; }
+        if (holder.dataset.tab === 'tidy' && askAt?.isConnected) { if (el.previousElementSibling !== askAt) askAt.after(el); }
+        else if (el.parentElement !== holder) acts.after(el);
+        return el;
+      };
       const ask = (html, keys) => {
         const el = box(), fresh = !el.dataset.asking; el.dataset.asking = 'merge'; el.innerHTML = html;
         const rolled = fresh ? G.node.comes(el) : Promise.resolve();
@@ -1042,11 +1052,13 @@ G.part({
         const { tags, byUuid } = await fresh(), chosen = uuids.map(uuid => byUuid.get(uuid)).filter(Boolean);
         if (chosen.length < 2) return;
         const reach = new Map(await Promise.all(chosen.map(async tag => [tag.uuid, await G.read.reach(tag.id)])));
-        chosen.sort((a, b) => reach.get(b.uuid).tagged.length - reach.get(a.uuid).tagged.length || a.title.localeCompare(b.title));
+        chosen.sort((a, b) => reach.get(b.uuid).live.length - reach.get(a.uuid).live.length || a.title.localeCompare(b.title));
         let kept = chosen[0];
         const draw_ = async () => {
-          const gone = chosen.filter(tag => tag !== kept), nodes = await G.read.byUuids(gone.flatMap(tag => reach.get(tag.uuid).tagged).slice(0, 4)), say = await wordsOf(nodes);
-          const n = new Set(gone.flatMap(tag => reach.get(tag.uuid).tagged)).size, goneOf = uuid => gone.find(tag => reach.get(tag.uuid).tagged.includes(uuid));
+          // what the box counts and shows: the nodes not in Logseq's Recycle (before 0.67.3 it counted those too, and took its
+          // examples from them, so it could show none); the merge itself moves every one
+          const gone = chosen.filter(tag => tag !== kept), nodes = await G.read.byUuids(gone.flatMap(tag => reach.get(tag.uuid).live).slice(0, 4)), say = await wordsOf(nodes);
+          const n = new Set(gone.flatMap(tag => reach.get(tag.uuid).live)).size, goneOf = uuid => gone.find(tag => reach.get(tag.uuid).tagged.includes(uuid));
           const close = ask(`<div class="lk-ask-head">Merge ${saidHtml(names(gone.map(tag => tag.title), 'tag'))} into <span class="lk-tag">${G.esc(kept.title)}</span></div>
 ${nodes.length ? `<div class="lk-ask-rows">${nodes.map(node => `<div class="lk-ask-line"><span class="lk-merge-node">${G.esc(say(node))}</span> <span class="lk-tag lk-going">${G.esc(goneOf(node.uuid)?.title || '')}</span> <span class="lk-tag lk-coming">${G.esc(kept.title)}</span></div>`).join('')}</div>` : ''}
 <div class="lk-ask-note">${plural(n, 'node')} · links to the ${gone.length === 1 ? 'tag follow' : 'tags follow'}</div>${answers('Merge', true, chosen.length === 2 ? 'Keep the other name' : 'Keep another name…')}`, {
@@ -1334,7 +1346,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         const rest = groups.map(g => head(g.kind, g.items.length) + g.items.map(one => tidyLine(one, g.kind)).join('')).join('');
         tidy_.innerHTML = fit + same + fitMore + want + rest || '<div class="lk-none">Nothing to tidy.</div>';
       };
-      tidy_.addEventListener('click', event => { const fitting = event.target.closest('[data-fit]'); if (fitting) { const [key, i] = fitting.dataset.fit.split(' '), one = hangs[key]?.[Number(i)]; if (one) { if (key !== 'tagTwins' && key !== 'propTwins') fitting.disabled = true; mend(key, one); } return; } const adding = event.target.closest('[data-want]'); if (adding) { const one = wanted[Number(adding.dataset.want)]; if (one) { adding.disabled = true; addWant(one); } return; } const make = event.target.closest('[data-same]'); if (make) { const one = sames[Number(make.dataset.same)]; if (one) { make.disabled = true; makeOne(one); } return; } const to = event.target.closest('[data-to]')?.dataset.to; if (to) G.touch.open(to, event.shiftKey); });
+      tidy_.addEventListener('click', event => { const fitting = event.target.closest('[data-fit]'); if (fitting) { const [key, i] = fitting.dataset.fit.split(' '), one = hangs[key]?.[Number(i)]; if (one) { if (key !== 'tagTwins' && key !== 'propTwins') fitting.disabled = true; else askAt = fitting.closest('.lk-tidy-row'); mend(key, one); } return; } const adding = event.target.closest('[data-want]'); if (adding) { const one = wanted[Number(adding.dataset.want)]; if (one) { adding.disabled = true; addWant(one); } return; } const make = event.target.closest('[data-same]'); if (make) { const one = sames[Number(make.dataset.same)]; if (one) { make.disabled = true; makeOne(one); } return; } const to = event.target.closest('[data-to]')?.dataset.to; if (to) G.touch.open(to, event.shiftKey); });
       let tidyWait = 0;
       const offTidy = G.touch.changed(() => { if (holder.dataset.tab !== 'tidy' || !holder.isConnected) return; clearTimeout(tidyWait); tidyWait = setTimeout(() => tidyNow().catch(() => {}), 600); });
       const past = async () => {
