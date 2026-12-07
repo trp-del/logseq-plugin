@@ -96,11 +96,11 @@ function differ(a, b) {
 const HOW = { name: 'a page named or linked', money: 'a sum with its currency', number: 'a number without a currency', date: 'a day in the words', label: 'the property’s name and a colon', cue: 'a yes or no said',
   choice: 'a set choice named', id: 'an identifier', email: 'a mail address', habit: 'where earlier notes held that page', meaning: 'by meaning', last: 'what the last such note held',
   'near-parent': 'the note it is under', 'near-ancestor': 'a note further up', 'near-sibling': 'a note beside it', 'near-page': 'another note on the same page', 'near-linked': 'a page its words link',
-  'near-co-linked': 'another note linking the same page', 'near-journal': 'the journal day it is on', 'near-on page': 'the page it is on', alike: 'the notes most alike in meaning', likewise: 'what the bullets most like it held' };
+  'near-co-linked': 'another note linking the same page', 'near-journal': 'the journal day it is on', 'near-on page': 'the page it is on', alike: 'the notes most alike in meaning', likewise: 'what the bullets most like it held', which: 'which of two properties, by the bullets most like it' };
 const pct = (n, of) => of ? `${Math.round(100 * n / of)}%` : 'none';
 const table = (heads, rows) => [`| ${heads.join(' | ')} |`, `|${heads.map((h, i) => i ? ' ---: ' : ' --- ').join('|')}|`, ...rows.map(row => `| ${row.join(' | ')} |`)].join('\n');
 function report(data) {
-  const { version = '', when = '', found = 0, checked = 0, unread = 0, values = 0, skipped = 0, other = 0, grammar = true, seconds = 0, modes = [], only = null, learned = null, tagged = null, like = null } = data || {};
+  const { version = '', when = '', found = 0, checked = 0, unread = 0, values = 0, skipped = 0, other = 0, grammar = true, seconds = 0, modes = [], only = null, learned = null, tagged = null, like = null, which = null } = data || {};
   const out = [];
   out.push('# Auto-fill, tested on my own notes', '');
   out.push(`Logseq Plugin ${version}, ${when}. Counts only: no words, no values and no names from the graph are in this report.`, '');
@@ -173,6 +173,15 @@ function report(data) {
     else out.push(`Where the reading above left a property empty, the value held by the bullets most like it (each bullet left out of what it teaches), offered as a suggestion only where my own bullets showed such an offer right nine times in ten.`, '',
       table(['', 'Values', 'Share'], [['Suggested, the value I put there', like.right], ['Suggested, another value', like.wrong], ['Suggested, a property I left empty', like.unknown]].map(([word, n]) => [word, String(n), pct(n, like.offered)])), '',
       `- On ${like.bullets} of the bullets read.`, '');
+  }
+  /* Which of two properties (the owner, 7 December 2026: "build 2"): a value two empty properties could take, put under the one
+     the bullets most like it hold; which { on, offered, right, wrong, unknown, bullets }. */
+  if (which) {
+    out.push('## Which of two properties', '');
+    if (!which.on) out.push('Switched off (Preferences, Auto-fill: “Choose between two properties by meaning”).', '');
+    else out.push('A day, an amount or a page the words name that two empty properties could each take, and no word said which: put under the one the bullets most like it hold, as a suggestion, only where my own bullets showed that right nine times in ten.', '',
+      table(['', 'Values', 'Share'], [['Under the property I put it under', which.right], ['Under another property', which.wrong], ['Under a property I left empty', which.unknown]].map(([word, n]) => [word, String(n), pct(n, which.offered)])), '',
+      `- On ${which.bullets} of the bullets read.`, '');
   }
   out.push('What this test cannot see: a value an earlier version of the plugin wrote and I never corrected counts as mine; notes written after a bullet teach its reading here, which they could not when it was written; and “Certain values”, which writes linked pages by itself, is not part of it.');
   return out.join('\n');

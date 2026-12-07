@@ -10,6 +10,7 @@
    to learn that, nothing either. What is learned is kept until the bullets grow or shrink by a fiftieth or ten minutes pass;
    it is learned in the background, so a bullet left never waits for it (the Auto-fill test waits). Only ever a suggestion:
    it waits after the bullet's words, dashed, for a press. A day is never offered so (it is new each time).
+     likewise.which(…)      which of two properties a value is for (below)
      likewise.of(facts, text, { wait })   [{ ident, value, label, how: 'likewise', times, like }]: facts as ground/read.js
                             formalising gives them, text the bullet's words (a link by its name); its empty properties only */
 (function () {
@@ -32,17 +33,23 @@ function barOf(key, regions, wait) {
   learned.set(key, one);
   return wait ? one.bar : had?.done ? had.bar : null;
 }
+// The bullets of the bullet's tags with their vectors and what each holds, and the bullet's own vector; null where not ready.
+async function prepare(facts, text, wait) {
+  if (!String(text ?? '').trim() || !facts.tags?.length) return null;
+  const built = await G.kinds.built({ wait });
+  if (!built?.R) return null;
+  const mine = new Set(facts.tags), notes = built.R.notes.filter(n => n.id !== facts.id && n.tags.some(t => mine.has(t)));
+  if (notes.length < 8) return null;
+  const held = await heldOf(built.R.notes, notes.map(n => n.id), facts.props, facts.choices);
+  const [self] = await built.model.vectors([text]);
+  return self ? { built, mine, notes, held, self } : null;
+}
 async function of(facts, text, opts = {}) {
   const wait = !!opts.wait, open = facts.props.filter(p => !facts.held.has(p.ident) && p.type !== 'date' && (facts.choices.has(p.ident) || ['node', 'checkbox', 'default', 'number'].includes(p.type)));
-  if (!open.length || !String(text ?? '').trim() || !facts.tags?.length) return [];
-  const built = await G.kinds.built({ wait });
-  if (!built?.R) return [];
-  const mine = new Set(facts.tags), notes = built.R.notes.filter(n => n.id !== facts.id && n.tags.some(t => mine.has(t)));
-  if (notes.length < 8) return [];
-  const ids = notes.map(n => n.id), held = await heldOf(built.R.notes, ids, facts.props, facts.choices);
-  const [self] = await built.model.vectors([text]);
-  if (!self) return [];
-  const out = [];
+  if (!open.length) return [];
+  const ready = await prepare(facts, text, wait);
+  if (!ready) return [];
+  const { built, mine, notes, held, self } = ready, out = [];
   for (const prop of open) {
     // the bullets of the tags that hold this property at all: a bullet of another tag of the bullet's says nothing of it
     const holding = new Set(notes.filter(n => held.get(n.id)?.held.get(prop.ident)?.length).flatMap(n => n.tags.filter(t => mine.has(t))));
@@ -62,5 +69,28 @@ async function of(facts, text, opts = {}) {
   }
   return out;
 }
-G.likewise = { of };
+/* Which property a value is for, where two or more empty ones could take it (the owner, 7 December 2026: "build 2";
+   core/extract.js loose finds them): the bullets of the tag that hold one of those properties are labelled by which they hold,
+   and the one the bullets most like this one hold is offered, where it leads the other as far as nine offers in ten were right
+   on the person's own bullets ("due" bills and "paid" bills read differently). A suggestion only.
+     likewise.which(facts, text, loose, { wait })  [{ ident, value, label, how: 'which', kind, others: [ident], times, like }] */
+async function which(facts, text, loose, opts = {}) {
+  if (!loose?.length) return [];
+  const wait = !!opts.wait, ready = await prepare(facts, text, wait);
+  if (!ready) return [];
+  const { built, mine, notes, held, self } = ready, out = [], taken = new Set();
+  for (const one of loose) {
+    const can = one.props.filter(ident => !taken.has(ident)), labelled = [];
+    if (can.length < 2) continue;
+    for (const n of notes) { const has = can.filter(ident => held.get(n.id)?.held.get(ident)?.length); if (has.length) labelled.push({ id: n.id, vec: n.vec, tags: has }); }
+    const regions = R.regions(labelled), bar = await barOf(`${built.model.name} ${[...mine].sort().join(',')} which ${[...can].sort().join(',')}`, regions, wait);
+    if (!bar || !Number.isFinite(bar.lead)) continue;
+    const got = R.pick(self, regions, { lead: bar.lead });
+    if (!got) continue;
+    taken.add(got.tag);
+    out.push({ ident: got.tag, value: one.value, label: one.label, at: one.at, end: one.end, how: 'which', kind: one.kind, others: can.filter(ident => ident !== got.tag), times: got.n, like: got.like });
+  }
+  return out;
+}
+G.likewise = { of, which };
 })();

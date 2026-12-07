@@ -326,7 +326,30 @@ function kind(facts) {
   const scores = [...total].filter(([, score]) => score >= 3).map(([tag, score]) => ({ tag, score, words: why.get(tag) || [] })).sort((a, b) => b.score - a.score);
   return scores.length && (scores.length === 1 || scores[0].score > scores[1].score) ? scores[0] : null;
 }
-const api = { extract, money, dates, cue, choice, identifier, names, slips, kind, learnCues };
+/* A value the words name that two or more empty properties could each take, and that nothing above gave to one of them (the
+   owner, 7 December 2026: "build 2"; ground/likewise.js which says which, by the bullets most like it): an amount and two
+   number properties, a day and two date properties, a page linked or named and two properties whose kind of page it is.
+     loose(facts, got) -> [{ value, label, at, end, kind: 'money' | 'date' | 'node', props: [ident] }]
+       facts as extract takes them, with links (uuid in lower case -> node id) for the pages the words link; got: what was
+       read for the bullet already (its properties and its stretches of the words are not offered again) */
+function loose(facts, got = []) {
+  const { text: raw = '', props = [], held = new Set(), choices = new Map(), names: known = [], tagIndex = new Map(), links = new Map() } = facts || {};
+  const today = (facts && (facts.day || facts.today)) || Days.number(new Date()), text = blank(raw);
+  const filled = new Set([...held, ...got.map(v => v.ident)]), open = props.filter(p => !filled.has(p.ident) && !choices.has(p.ident));
+  const spans = got.filter(v => v.at != null), values = new Set(got.map(v => String(v.value))), out = [];
+  const add = (one, can, kind) => { if (can.length >= 2 && !spans.some(u => one.at < u.end && u.at < one.end) && !values.has(String(one.value)) && !out.some(o => o.at === one.at)) out.push({ value: one.value, label: one.label, at: one.at, end: one.end, kind, props: can.map(p => p.ident) }); };
+  const numbers = open.filter(p => p.type === 'number'), days = open.filter(p => p.type === 'date');
+  if (numbers.length >= 2) for (const m of money(text)) if (!m.bare) add(m, numbers, 'money');
+  if (days.length >= 2) for (const d of dates(text, today)) add(d, days, 'date');
+  const fits = (n, prop) => (n.tags || []).some(tag => { const up = T.above(tag, tagIndex); return prop.range.some(id => up.has(id)); });
+  const nodes = open.filter(p => p.type === 'node' && (p.range || []).length);
+  if (nodes.length >= 2) {
+    const seen = [...String(raw).matchAll(/\[\[([0-9a-f-]{36})\]\]/gi)].map(m => ({ id: links.get(m[1].toLowerCase()), at: m.index, end: m.index + m[0].length })).map(m => ({ ...m, node: known.find(n => n.id === m.id) })).filter(m => m.node);
+    for (const m of [...seen, ...names(text, known).filter(n => !n.spelled)]) add({ value: m.node.id, label: m.node.name, at: m.at, end: m.end }, nodes.filter(p => fits(m.node, p)), 'node');
+  }
+  return out;
+}
+const api = { extract, money, dates, cue, choice, identifier, names, slips, kind, learnCues, loose };
 if (node) module.exports = api;
 else (root.PluginDoor ||= {}).extract = api;
 })(typeof window !== 'undefined' ? window : globalThis);
