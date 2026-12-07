@@ -31,7 +31,7 @@ function wants({ tags = new Map(), notes = [], byTag = new Map(), props = new Ma
       const found = mine.map(n => [n.text, X.money(n.text).find(m => !m.bare)]).filter(([, m]) => m).map(([text, m]) => [text, m.at]);
       if (found.length >= of * MONEY) add(named(found, 'money', 'Amount'), 'number', [], found.length);
     }
-    if (!have.some(p => p.type === 'date')) {
+    if (!have.some(p => p.type === 'date' || p.type === 'datetime')) {   // a day and a time holds the day too (the owner, 7 December 2026: "saying date is on #email when I already have date and time property")
       const found = mine.map(n => [n.text, X.dates(n.text, today)[0]]).filter(([, d]) => d).map(([text, d]) => [text, d.at]);
       if (found.length >= of * OTHER) add(named(found, 'date', 'Date'), 'date', [], found.length);
     }
