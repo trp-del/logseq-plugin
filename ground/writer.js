@@ -1,6 +1,7 @@
 /* The writing model, on this Mac (the owner, 7 December 2026: "build 4": a small model that reads a whole sentence, such as
    "paid half the rent to Sam with Venmo yesterday", and fills the properties it names at once). Qwen3 0.6B (Apache 2.0),
-   8-bit, picked in Auto-fill's settings: downloaded once from Hugging Face (about 620 MB, a fixed revision, each file checked
+   picked in Auto-fill's settings, run on the graphics chip where there is one (since 0.64.0; MODELS below), else on the
+   processor: downloaded once from Hugging Face (about 570 MB for Apple's chips, a fixed revision, each file checked
    against its SHA-256), kept in this Mac's storage for the plugin (IndexedDB), and run in a worker of its own, ended two minutes
    after its last use so its memory (about a gigabyte while it runs) goes back. Only the model's files are fetched: nothing of
    a note leaves this computer. It reads only the properties nothing else filled, and chooses only among the values the words
@@ -17,16 +18,36 @@
 (function () {
 const G = window.PluginDoor, here = document.currentScript?.src || '';
 const REV = '79346d370dfae34801d26993fda9ae2372900fd0', HUB = `https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX/resolve/${REV}/`;
-const QWEN = {
-  name: 'qwen3', layers: 28, heads: 8, dim: 128, eos: [151645, 151643],
-  files: [
-    { name: 'model_quantized.onnx', url: HUB + 'onnx/model_quantized.onnx', size: 617687575, sha256: 'ccf8734e59fdf7475b2dc0c117005e267a3a08342c1d951e0a79f0bce57bf62a' },
-    { name: 'tokenizer.json', url: HUB + 'tokenizer.json', size: 9117040, sha256: 'e7a95fce95bf5b0946d0ddb3f9d7caa030b7e850bbe92b0edb26bcf563e9f3d5', tokenizer: true }],
+/* Three ways to run it, one chosen on each Mac (the owner, 7 December 2026: "yes try the graphics chip"): on the graphics chip
+   (WebGPU, Logseq's own Chromium has it) with weights of 4 bits and numbers of half size where the chip can do those (shader-f16,
+   as Apple's chips can), or of full size where it cannot; else on the processor, 8 bits, as before 0.64.0. One copy of the model
+   is downloaded, for the way chosen; where the graphics chip fails, the processor's way is taken from then on. */
+const TOKENIZER = { name: 'tokenizer.json', url: HUB + 'tokenizer.json', size: 9117040, sha256: 'e7a95fce95bf5b0946d0ddb3f9d7caa030b7e850bbe92b0edb26bcf563e9f3d5', tokenizer: true };
+const MODELS = {
+  gpu16: { name: 'model_q4f16.onnx', url: HUB + 'onnx/model_q4f16.onnx', size: 569789750, sha256: '9e33a5911974174761d0dfdcc0bec975d9c45af0eae5e9eb647b8ba9442a8f91', ep: 'webgpu', dtype: 'float16' },
+  gpu: { name: 'model_q4.onnx', url: HUB + 'onnx/model_q4.onnx', size: 919096585, sha256: 'd43d836fc5e240df9013733ccd214972c5d21bd9ec47e574e4f1e359cf90aed0', ep: 'webgpu', dtype: 'float32' },
+  cpu: { name: 'model_quantized.onnx', url: HUB + 'onnx/model_quantized.onnx', size: 617687575, sha256: 'ccf8734e59fdf7475b2dc0c117005e267a3a08342c1d951e0a79f0bce57bf62a', ep: 'wasm', dtype: 'float32' },
 };
+const QWEN = { name: 'qwen3', layers: 28, heads: 8, dim: 128, eos: [151645, 151643], models: MODELS, tokenizer: TOKENIZER };
+const GPU_OFF = 'lk.writer-gpu-failed';   // where the graphics chip failed on this Mac: why (kept, so the processor is used from then on)
 const OFF = 'Off', ON = 'Qwen3 0.6B: reads whole sentences, downloaded once (about 620 MB)', CHOICES = [OFF, ON];
 const DOWNLOADING = 'Downloading Qwen3, the writing model that reads whole sentences. Once only; it is kept on this Mac.';
 function worker() {
-  let spec = null, session = null, cut = null, timing = null, passes = 0;
+  let spec = null, session = null, cut = null, timing = null, passes = 0, way = null, run = null, cleared = false;   // way: chosen for this Mac; run: what the session runs
+  /* The way to run it on this Mac (MODELS): the graphics chip where Logseq gives one (half-size numbers where it can do them),
+     unless it failed here before (spec.noGpu); else the processor. Its engine (onnxruntime's WebGPU build, or its plain one)
+     is loaded once the way is known: both are named ort, so only one is ever loaded in a worker. */
+  async function choose() {
+    if (way) return way;
+    let kind = 'cpu';
+    if (spec.force) kind = spec.force.kind;   // for a check by hand: localStorage 'lk.writer-force' = { kind, ep? }
+    else if (!spec.noGpu && self.navigator?.gpu) { try { const a = await navigator.gpu.requestAdapter(); if (a) kind = a.features.has('shader-f16') ? 'gpu16' : 'gpu'; } catch (error) { kind = 'cpu'; } }
+    importScripts(kind === 'cpu' ? spec.ort : spec.ortGpu);
+    ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = spec.wasm;
+    way = { kind, ...spec.models[kind], ...(spec.force?.ep ? { ep: spec.force.ep } : {}) };
+    return way;
+  }
+  const files = () => [spec.models[way.kind], spec.tokenizer];
   const open = () => new Promise((ok, no) => { const r = indexedDB.open('logseq-plugin-sense', 1); r.onupgradeneeded = () => { r.result.createObjectStore('files'); r.result.createObjectStore('vectors'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   async function inStore(store, mode, fn) {
     const db = await open();
@@ -38,7 +59,7 @@ function worker() {
   async function file(f) {
     const had = await inStore('files', 'readonly', s => s.get(keyOf(f)));
     if (had) return had;
-    postMessage({ progress: { file: f.name, got: 0, size: f.size } });
+    postMessage({ progress: { file: f.name, got: 0, size: f.size, all: files().reduce((n, one) => n + one.size, 0) } });
     const r = await fetch(f.url);
     if (!r.ok) throw new Error(`${f.name}: ${r.status}`);
     const all = new Uint8Array(f.size), reader = r.body.getReader();
@@ -48,7 +69,7 @@ function worker() {
       if (done) break;
       if (got + value.length > f.size) throw new Error(`${f.name}: larger than it should be`);
       all.set(value, got); got += value.length;
-      if (got - told > 4e6 || got === f.size) { told = got; postMessage({ progress: { file: f.name, got, size: f.size } }); }
+      if (got - told > 4e6 || got === f.size) { told = got; postMessage({ progress: { file: f.name, got, size: f.size, all: files().reduce((n, one) => n + one.size, 0) } }); }
     }
     if (got !== f.size) throw new Error(`${f.name}: ${got} bytes of ${f.size}`);
     if (hex(await crypto.subtle.digest('SHA-256', all)) !== f.sha256) throw new Error(`${f.name}: not the file it should be`);
@@ -56,21 +77,41 @@ function worker() {
     await inStore('files', 'readwrite', s => s.put(keep, keyOf(f)));
     return keep;
   }
+  /* On the graphics chip the keys and values it keeps stay there between steps (only the scores of the next piece come back).
+     Where it fails to start there, the processor's way is taken (if its copy is here) and the main side keeps why. */
   async function load() {
     if (session) return;
-    const [model, tok] = await Promise.all(spec.files.map(file));
-    session = await ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ['wasm'] });
+    await choose();
+    run = way;
+    if (way.ep === 'webgpu' && !(await inStore('files', 'readonly', s => s.count(keyOf(way)))) && (await state()).cpu) run = { kind: 'cpu', ...spec.models.cpu };   // the chip's copy not downloaded yet: the processor's, meanwhile
+    const [model, tok] = await Promise.all([file(run), file(spec.tokenizer)]), of = run.name;
+    if (run.ep === 'webgpu') {
+      try {
+        const kept = Object.fromEntries(Array.from({ length: spec.layers }, (_, i) => [[`present.${i}.key`, 'gpu-buffer'], [`present.${i}.value`, 'gpu-buffer']]).flat());
+        session = await ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ['webgpu'], preferredOutputLocation: kept });
+      } catch (error) {
+        postMessage({ gpuFailed: String(error?.message || error) });
+        way = run = { kind: 'cpu', ...spec.models.cpu };
+        if (!(await inStore('files', 'readonly', s => s.count(keyOf(way))))) throw new Error('the graphics chip could not run it, and the copy for the processor is not downloaded');
+      }
+    }
+    if (!session) session = await ort.InferenceSession.create(new Uint8Array(of === run.name ? model : await file(run)), { executionProviders: ['wasm'] });
     cut = self.PluginDoor.writer.cutter(tok);
   }
+  const empty = () => new ort.Tensor(run.dtype, run.dtype === 'float16' ? new Uint16Array(0) : new Float32Array(0), [1, spec.heads, 0, spec.dim]);
+  // a half-size number (as onnxruntime gives them, 16 bits each) as a full one
+  const half = h => { const e = (h >> 10) & 31, m = h & 1023, v = e === 0 ? m * 2 ** -24 : e === 31 ? (m ? NaN : Infinity) : (1 + m / 1024) * 2 ** (e - 15); return h & 32768 ? -v : v; };
   // One step: the ids fed after what was fed before (its keys and values kept); answers the scores of the next id.
   async function feed(st, ids) {
     const n = ids.length, total = st.pos + n, I = a => new ort.Tensor('int64', BigInt64Array.from(a, BigInt), [1, a.length]);
     const r = await session.run({ input_ids: I(ids), attention_mask: new ort.Tensor('int64', new BigInt64Array(total).fill(1n), [1, total]), position_ids: new ort.Tensor('int64', BigInt64Array.from({ length: n }, (_, k) => BigInt(st.pos + k)), [1, n]), ...st.past });
+    const was = st.past;
     st.past = {};
     for (let i = 0; i < spec.layers; i++) { st.past[`past_key_values.${i}.key`] = r[`present.${i}.key`]; st.past[`past_key_values.${i}.value`] = r[`present.${i}.value`]; }
+    for (const t of Object.values(was)) if (t.location === 'gpu-buffer' && !opening?.held.has(t)) t.dispose();   // what the chip kept for the step before, unless the opening holds it
     st.pos = total; passes++;
-    const V = r.logits.dims[2];
-    return r.logits.data.subarray((n - 1) * V, n * V);
+    const V = r.logits.dims[2], row = r.logits.data.subarray((n - 1) * V, n * V);
+    return row instanceof Uint16Array ? Float32Array.from(row, half) : Float32Array.from(row);
   }
   const best = lg => { let b = 0; for (let v = 1; v < lg.length; v++) if (lg[v] > lg[b]) b = v; return b; };
   /* The opening of the question is the same for every bullet of a day (its rules and today, up to the bullet's own words): read
@@ -85,10 +126,12 @@ function worker() {
     }
     const head = prompt.slice(0, at);
     if (opening?.head !== head) {
-      const st = { past: {}, pos: 0 };
-      for (let i = 0; i < spec.layers; i++) for (const kv of ['key', 'value']) st.past[`past_key_values.${i}.${kv}`] = new ort.Tensor('float32', new Float32Array(0), [1, spec.heads, 0, spec.dim]);
+      const st = { past: {}, pos: 0 }, before = opening;
+      for (let i = 0; i < spec.layers; i++) for (const kv of ['key', 'value']) st.past[`past_key_values.${i}.${kv}`] = empty();
+      opening = null;
       await feed(st, W.encode(head, cut));
-      opening = { head, cut: at, past: st.past, pos: st.pos };
+      opening = { head, cut: at, past: st.past, pos: st.pos, held: new Set(Object.values(st.past)) };
+      for (const t of before?.held || []) if (t.location === 'gpu-buffer') t.dispose();   // yesterday's opening
     }
     return { st: { past: { ...opening.past }, pos: opening.pos }, rest: W.encode(prompt.slice(at), cut) };
   }
@@ -139,28 +182,47 @@ function worker() {
       }
       said[key.title] = out.join('').trim();
     }
-    timing = { load: loaded ? Math.round(t1 - t0) : 0, read: Math.round(t2 - t1), tokens, write: Math.round(performance.now() - t2), passes };
+    for (const t of Object.values(st.past)) if (t.location === 'gpu-buffer' && !opening.held.has(t)) t.dispose();
+    timing = { load: loaded ? Math.round(t1 - t0) : 0, read: Math.round(t2 - t1), tokens, write: Math.round(performance.now() - t2), passes, way: run.kind };
+    // the graphics chip did its work: the processor's copy (618 MB), downloaded before 0.64.0, is let go once
+    if (run.ep === 'webgpu' && !cleared) { cleared = true; inStore('files', 'readwrite', s => s.delete(keyOf(spec.models.cpu))).catch(() => {}); }
     return said;
   }
-  const have = () => inStore('files', 'readonly', s => spec.files.map(f => s.count(keyOf(f)))).then(n => n.filter(Boolean).length);
+  const have = () => choose().then(() => inStore('files', 'readonly', s => files().map(f => s.count(keyOf(f))))).then(n => n.filter(Boolean).length);
+  // the way chosen, how many of its files are here, and whether the processor's copy is (it runs meanwhile, where the chip's is not)
+  const state = async () => { const n = await have(), cpu = way.kind === 'cpu' ? n === 2 : !!(await inStore('files', 'readonly', s => s.count(keyOf(spec.models.cpu)))) && n >= 1; return { kind: way.kind, n, cpu }; };
   let turn = Promise.resolve();
   onmessage = ({ data }) => {
-    if (data.start) { spec = data.start; importScripts(spec.ort, spec.writer); ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = spec.wasm; return; }
-    const job = data.have ? have : data.get ? () => Promise.all(spec.files.map(file)).then(() => true) : data.warm ? () => have().then(n => n === spec.files.length && load()).then(() => !!session) : () => fill(data.fill);
-    turn = turn.then(job).then(result => postMessage({ id: data.id, result, timing }), error => postMessage({ id: data.id, error: String(error?.message || error) }));
+    if (data.start) { spec = data.start; importScripts(spec.writer); return; }
+    // a reading that fails on the graphics chip: said once (the processor is used from then on), and read again on the processor
+    const onChip = async () => {
+      try { return await fill(data.fill); }
+      catch (error) {
+        if (run?.ep !== 'webgpu') throw error;
+        postMessage({ gpuFailed: String(error?.message || error) });
+        session = null; opening = null; way = { kind: 'cpu', ...spec.models.cpu };
+        if (!(await inStore('files', 'readonly', s => s.count(keyOf(way))))) throw error;
+        return fill(data.fill);
+      }
+    };
+    const job = data.have ? have : data.state ? state : data.get ? () => choose().then(() => Promise.all(files().map(file))).then(() => { if (run && run.kind !== way.kind) { session = null; opening = null; } return true; }) : data.warm ? () => state().then(st => (st.n === 2 || st.cpu) && load()).then(() => !!session) : onChip;
+    turn = turn.then(job).then(result => postMessage({ id: data.id, result, timing, way: way?.kind }), error => postMessage({ id: data.id, error: String(error?.message || error), way: way?.kind }));
   };
 }
-let work = null, idle = null, next = 0, fetching = null, failed = false, lastTiming = null;
-const waiting = new Map(), IDLE = 2 * 60000, PARTS = QWEN.files.length;
+let work = null, idle = null, next = 0, fetching = null, failed = false, lastTiming = null, lastWay = null;
+const waiting = new Map(), IDLE = 2 * 60000, PARTS = 2;
 function started() {
   if (work) return work;
   work = new Worker(URL.createObjectURL(new Blob([`(${worker.toString()})()`], { type: 'text/javascript' })));
   const at = file => new URL(file, here).href;
-  work.postMessage({ start: { ...QWEN, ort: at('../vendor/ort.wasm.min.js'), wasm: at('../vendor/'), writer: at('../core/writer.js') } });   // its words are cut there (core/writer.js; read() is not used in the worker)
+  work.postMessage({ start: { ...QWEN, ort: at('../vendor/ort.wasm.min.js'), ortGpu: at('../vendor/ort.webgpu.min.js'), wasm: at('../vendor/'), writer: at('../core/writer.js'), noGpu: !!G.touch.kept(GPU_OFF).get(), force: G.touch.kept('lk.writer-force').get() } });   // its words are cut there (core/writer.js; read() is not used in the worker)
   let said = false;
-  const got = new Map(), ALL = QWEN.files.reduce((sum, f) => sum + f.size, 0), mb = n => Math.round(n / 1e6);
+  const got = new Map(), mb = n => Math.round(n / 1e6);
   work.onmessage = ({ data }) => {
+    if (data.gpuFailed) { console.warn('Logseq Plugin: the writing model could not run on the graphics chip; the processor is used from now on:', data.gpuFailed); G.touch.kept(GPU_OFF).set({ why: data.gpuFailed, at: Date.now() }); return; }
+    if (data.way) lastWay = data.way;
     if (data.progress) {
+      const ALL = data.progress.all;
       if (!said) { said = true; G.say(DOWNLOADING, 'info', true, 'writer'); }
       got.set(data.progress.file, data.progress.got);
       const done = [...got.values()].reduce((sum, n) => sum + n, 0);
@@ -184,6 +246,9 @@ function ask(message) {
 }
 const on = () => G.setting('writingModel') === ON && !failed;
 const kept = () => ask({ have: true });
+const state = () => ask({ state: true });   // { kind: 'gpu16' | 'gpu' | 'cpu', n: its files here, cpu: the processor's copy here }
+const WHERE = { gpu16: 'on the graphics chip', gpu: 'on the graphics chip', cpu: 'on the processor' };
+const mbOf = kind => Math.round((MODELS[kind].size + TOKENIZER.size) / 1e6);
 // Loaded ahead, while a bullet it may read is written in (write/formalise.js): only where it is picked and downloaded.
 const warm = () => { if (on() && !fetching) ask({ warm: true }).catch(error => console.error('Logseq Plugin: the writing model could not be loaded', error?.message)); };
 const download = () => fetching ||= ask({ get: true }).then(() => { failed = false; return true; }).finally(() => { fetching = null; });
@@ -192,7 +257,9 @@ const download = () => fetching ||= ask({ get: true }).then(() => { failed = fal
    measure it is even running?"): counts and times only, never words. */
 const done = { reads: 0, ms: 0, offered: 0, failed: 0, last: 0 };
 async function fill(facts) {
-  if (!on() || fetching || await kept() !== PARTS) return null;
+  if (!on() || fetching) return null;
+  const st = await state();
+  if (st.n !== PARTS && !st.cpu) return null;
   const from = Date.now();
   try { const said = await ask({ fill: { prompt: G.writer.ask(facts), keys: G.writer.keys(facts.props) } }); done.reads++; done.ms += Date.now() - from; done.last = Date.now(); return said; }
   catch (error) { done.failed++; console.error('Logseq Plugin: the writing model could not read a bullet', error?.message); return null; }
@@ -205,21 +272,27 @@ function since() {
 }
 async function check() {
   const picked = G.setting('writingModel') === ON;
-  let n;
-  try { n = await kept(); } catch (error) { console.error('Logseq Plugin: whether Qwen3 is downloaded could not be read', error?.message); G.say('Whether Qwen3 is downloaded could not be read here. The console says why.', 'warning'); return; }
-  if (n === PARTS) { G.say(picked ? `Qwen3 is downloaded (about 620 MB, kept on this Mac) and switched on. ${since()}` : 'Qwen3 is downloaded (about 620 MB, kept on this Mac), but switched off: pick it under “Writing model” in Auto-fill’s settings.', 'success'); return; }
+  let st;
+  try { st = await state(); } catch (error) { console.error('Logseq Plugin: whether Qwen3 is downloaded could not be read', error?.message); G.say('Whether Qwen3 is downloaded could not be read here. The console says why.', 'warning'); return; }
+  const failedHere = G.touch.kept(GPU_OFF).get(), runs = lastTiming?.way || st.kind;
+  const how = `It runs ${WHERE[runs]}${failedHere ? ' (the graphics chip could not run it on this Mac)' : ''}.`;
+  if (st.n === PARTS) { G.say(picked ? `Qwen3 is downloaded (about ${mbOf(st.kind)} MB, kept on this Mac) and switched on. ${how} ${since()}` : `Qwen3 is downloaded (about ${mbOf(st.kind)} MB, kept on this Mac), but switched off: pick it under “Writing model” in Auto-fill’s settings.`, 'success'); return; }
   if (!picked) { G.say('Qwen3 is not downloaded. Pick it under “Writing model” in Auto-fill’s settings and it downloads at once, with a bar.'); return; }
+  if (st.cpu) { G.say(`Qwen3 runs on the processor for now. Its copy for the graphics chip, which is faster, is not downloaded yet: press Download beside “Writing model” in Auto-fill’s settings (about ${mbOf(st.kind)} MB; the copy for the processor is then let go). ${since()}`); return; }
   return download().catch(error => console.error('Logseq Plugin: Qwen3 could not be downloaded', error?.message));
 }
 async function button() {
   if (fetching) return { word: 'Downloading…', done: true, busy: true };
-  try { return await kept() === PARTS ? { word: 'Downloaded', done: true } : { word: 'Download' }; } catch (error) { return { word: 'Download' }; }
+  try { return (await state()).n === PARTS ? { word: 'Downloaded', done: true } : { word: 'Download' }; } catch (error) { return { word: 'Download' }; }
 }
 async function pick() {
   if (G.setting('writingModel') !== ON) await G.touch.keep({ writingModel: ON });
   await new Promise(r => setTimeout(r, 300));
-  return fetching || check();
+  if (fetching) return fetching;
+  const st = await state().catch(() => null);
+  if (st && st.n !== PARTS && st.cpu) return download().catch(error => console.error('Logseq Plugin: Qwen3 could not be downloaded', error?.message));   // the press asks for the chip's copy
+  return check();
 }
 logseq.onSettingsChanged?.((now, before) => { if (now?.writingModel === ON && before?.writingModel !== ON) check(); if (now?.writingModel !== ON && before?.writingModel === ON) stop(); });
-G.writing = { timing: () => lastTiming, warm, on, fill, offered, since, kept, download, check, button, pick, stop, CHOICES, OFF, ON };
+G.writing = { timing: () => lastTiming, state, warm, on, fill, offered, since, kept, download, check, button, pick, stop, CHOICES, OFF, ON };
 })();

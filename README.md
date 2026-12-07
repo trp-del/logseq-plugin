@@ -2150,3 +2150,9 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 - **It starts reading while you pause**, so what it finds often shows in the line under the words as you write, and is ready a moment after you leave the bullet (3 seconds in the test, where it was 10 to 15).
 - **A bullet it could fill nothing on is not read at all**, and **one value given to two properties** (the same day as Due and as Paid on) is offered under neither. A number inside a day ("Dec 3") is no longer offered as an amount.
 - Tried in the real Logseq on six made-up bills; its answers held, one date mistake of before is gone.
+
+### Added in 0.64.0
+
+- **The writing model runs on the Mac's graphics chip** (the owner, 7 December 2026: "yes try the graphics chip"). Where Logseq gives a graphics chip that can work in half-size numbers, as Apple's chips can, it runs there, on a copy of the model made for it (about 570 MB). Press **Download** beside "Writing model" in Preferences, Writing, once: until then it runs on the processor as before, and once the graphics chip has read its first bullet, the processor's copy (618 MB) is let go. Where the graphics chip cannot run it, the processor is used from then on, by itself.
+- The command "Auto-fill: is Qwen3 downloaded and running?" says which it runs on, and how many seconds a bullet takes.
+- Tried in the test Logseq: on a graphics chip made in software (slow there, for whether it works: same answers as on the processor), and the Mac's copy run on the processor (same answers). How fast it is on a Mac is not known until it is tried there.
