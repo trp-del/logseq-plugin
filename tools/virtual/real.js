@@ -477,6 +477,23 @@ const CHECKS = [
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
     return (before === true && off === false && on === true && pane === 'Writing' && pane2 === 'Writing') || JSON.stringify({ before, off, on, pane, pane2 });
   }],
+  ['a suggestion is reached by the keys: Escape goes back to the bullet, selected, and Enter fills it', async (page, frame) => {
+    const stamp = Date.now().toString(36), words = 'Keys check ' + stamp, errors = [];
+    const heard = error => errors.push(String(error?.message || error)); page.on('pageerror', heard);
+    await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const made = await page.evaluate(async words => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return (await window.logseq.api.insert_block(u, words, { sibling: true })).uuid; }, words); await sleep(800);
+    await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' paid $45.10 to Streamly', { delay: 10 }); await page.keyboard.press('Escape'); await sleep(6000);
+    const chip = `.ls-block[blockid="${made}"] .lk-pending .lk-pend`, count = () => page.evaluate(sel => document.querySelectorAll(sel).length, chip);
+    const had = await count();
+    await page.focus(chip).catch(() => {}); await sleep(200); await page.keyboard.press('Escape'); await sleep(700);
+    const selected = await page.evaluate(uuid => !!document.querySelector(`.ls-block.selected[blockid="${uuid}"]`), made);
+    await page.focus(chip).catch(() => {}); await sleep(200); await page.keyboard.press('Enter'); await sleep(7000);
+    const tags = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid), tags = await G.read.tags(); return (await G.read.tagPairs()).filter(([, node]) => node === n.id).map(([t]) => tags.get(t)?.title).filter(Boolean); }, made);
+    page.off('pageerror', heard);
+    await page.keyboard.press('Escape'); await page.evaluate(u => window.logseq.api.remove_block(u), made);
+    return (had === 1 && selected && tags.join() === 'Bill payment' && !errors.length) || JSON.stringify({ had, selected, tags, errors });
+  }],
   ['a bullet with no tag whose words fit one tag\'s properties is offered that tag after its words; pressed, it is tagged and its properties are filled', async (page, frame, shots) => {
     const stamp = Date.now().toString(36), words = 'Kind check ' + stamp;
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);

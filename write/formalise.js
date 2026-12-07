@@ -372,7 +372,7 @@ G.part({
         if (event.key === 'Enter' || event.key === ' ') { keysOn = { uuid, i }; accept(uuid, i); }
         else if (event.key === 'Delete' || event.key === 'Backspace') { keysOn = { uuid, i }; leave(uuid, i); }
         else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') all[i + (event.key === 'ArrowRight' ? 1 : -1)]?.focus();
-        else if (event.key === 'Escape') { chip.blur(); G.touch.editor.select(uuid); }
+        else if (event.key === 'Escape') { chip.blur(); G.touch.glide.select(uuid); }
         else return;
         stop(event);   // the key was the suggestion's: Logseq's own ears do not hear it
       }, true);
