@@ -2206,3 +2206,7 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 
 - **To tidy is laid out like History** (asked for 7 December 2026: "improve the interface take inspiration from other parts of ontology"). Every line has the same three columns: the tag or property, which opens its page; the press that mends it, saying what it will do ("Merge into # Bills", "Move under # Shopping", "Move to # Expenses", "Tag 2 pages # Club", "Add P Date") with the same picture History shows; and why, small and grey at the right. The long explanation under each heading is now one short line.
 - History keeps a way back for a property moved and for pages tagged from To tidy, so their Undo works from History too; before, it said "no way back was kept". A merged value reads "Merged “Amex” into “American Express”".
+
+### Changed in 0.67.2
+
+- **To tidy's reasons stand right after the press**, not at the far right (asked for 7 December 2026: "the reasons on the right are too far from the names"); where a line has no press, right after the name.

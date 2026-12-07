@@ -196,7 +196,8 @@ G.part({
 /* the press: the same height as a name, its picture where the column begins */
 .lk-tidy .lk-tidy-make { display: inline-block; padding: 2px 8px; margin-left: -8px; white-space: normal; text-align: left; }   /* a block on the text's line, so its words share the names' baseline */
 .lk-tidy-quiet { color: var(--lk-quiet); }
-.lk-tidy-on { color: var(--lk-quiet); font-size: var(--lk-small); text-align: right; }
+.lk-tidy-on { color: var(--lk-quiet); font-size: var(--lk-small); }
+.lk-tidy-on.lk-tidy-wide { grid-column: 2 / -1; }
 .lk-tidy .lk-tag { font-family: var(--lk-tag-face); --lk-kind: var(--lk-kind-tag); }
 .lk-tidy .lk-prop { --lk-kind: var(--lk-kind-property); }
 .lk-tidy :is(.lk-tidy-line, .lk-tidy-make) :is(.lk-tag, .lk-prop) { color: var(--lk-text); }   /* the names as dark as History's */
@@ -1208,8 +1209,10 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       const WHY_SAME = { spelled: 'written another way', shortened: 'one shortened', meaning: 'alike in meaning', bullets: 'their bullets read alike' };
       /* A line of To tidy, in History's columns (the owner, 7 December 2026: "take inspiration from other parts of ontology"):
          the thing, which opens its page; the press that mends it, with the picture of what History will then say (merge, move,
-         put on), or in grey what is the matter where nothing mends it at a press; and at the right, small and grey, why. */
-      const row = (what, act, why) => `<div class="lk-tidy-row"><span class="lk-tidy-what">${what}</span><span class="lk-tidy-do">${act}</span><span class="lk-tidy-on">${why}</span></div>`;
+         put on), or in grey what is the matter where nothing mends it at a press; and right after it, small and grey, why. */
+      // why stands right after the press (the owner, 7 December 2026: "the reasons on the right are too far from the names"), and
+      // where there is no press, right after the name
+      const row = (what, act, why) => `<div class="lk-tidy-row"><span class="lk-tidy-what">${what}</span>${act ? `<span class="lk-tidy-do">${act}</span><span class="lk-tidy-on">` : '<span class="lk-tidy-on lk-tidy-wide">'}${why}</span></div>`;
       const mendBy = (icon, data, words) => `<button type="button" class="lk-btn lk-low lk-i-${icon} lk-tidy-make" ${data}>${words}</button>`;
       const quiet = words => `<span class="lk-tidy-quiet">${words}</span>`;
       const chip = (kind, title) => `<span class="lk-${kind}">${G.esc(title || '')}</span>`;
