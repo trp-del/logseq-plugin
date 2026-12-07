@@ -830,6 +830,19 @@ const CHECKS = [
     await page.evaluate(async () => { await window.LSPluginCore.reload?.('logseq-plugin'); }); await sleep(8000);
     return (shut.every(v => v != null) && opened.every((v, i) => v != null && Math.abs(v - shut[i]) <= 1)) || JSON.stringify({ shut, opened });
   }],
+  ['a task opened in a row of Relations shows Logseq’s Show hidden properties as the P mark and its dot only, no words', async (page, frame) => {
+    const stamp = Date.now().toString(36), a = `Ztog ${stamp}`;
+    const u = await page.evaluate(async a => { const api = window.logseq.api; await api.create_page(a, {}, { redirect: false });
+      const j = await api.create_journal_page('2026-11-15').catch(() => null) || await api.get_page('Nov 15th, 2026');
+      return (await api.append_block_in_page(j.uuid, `Ztog task [[${a}]]`)).uuid; }, a);
+    await frame().evaluate(async u => PluginDoor.write.setStatus(u, 'Done'), u); await sleep(1000);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), a); await sleep(3500); await page.mouse.move(5, 650); await sleep(400);
+    const row = page.locator(`.lk-rel .lk-row[data-uuid="${u}"]`).first();
+    await row.locator('> .lk-line').hover(); await sleep(300); await row.locator('> .lk-fold').click(); await sleep(3000); await page.mouse.move(5, 650); await sleep(600);
+    const got = await page.evaluate(u => { const t = document.querySelector(`.lk-rel .lk-row[data-uuid="${u}"] .lk-open [data-lk-hidden-toggle]`); if (!t) return { toggle: false }; const words = [...t.children].filter(c => c.getBoundingClientRect().width > 0).length; return { toggle: true, words, mark: getComputedStyle(t, '::after').display }; }, u);
+    await page.evaluate(u => window.logseq.api.remove_block(u), u); await page.evaluate(n => window.logseq.api.delete_page(n), a);
+    return (got.toggle && got.words === 0 && got.mark === 'block') || JSON.stringify(got);
+  }],
   ['an empty value before a bullet’s words (an empty Priority after a task’s circle) is not drawn: no dash, no room; one with a value still is', async page => {
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
     const got = await page.evaluate(() => {

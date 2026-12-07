@@ -2181,3 +2181,8 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 
 - **A task opened in Relations no longer moves** (the owner, 7 December 2026: "the node moves"). With the days placed in front, a task with no day of its own slid a little to the right as it opened. Now its dot, circle and words stay where they were.
 - Tried in the real Logseq: shut and opened, the three stand within a pixel of where they were.
+
+### Fixed in 0.65.2
+
+- **No "Show hidden properties" words in a task opened in a list** (the owner, 7 December 2026: "dont put the text here"). Opened in a row of Relations or Todo, it shows only the P and its dot, as everywhere else.
+- Tried in the real Logseq: a task opened in Relations, the P and its dot and no words.
