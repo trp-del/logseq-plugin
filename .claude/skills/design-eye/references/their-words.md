@@ -92,3 +92,4 @@ one stands, and `logseq-plugin-work/references/decided.md` is the place that is 
 - "extremely uninventive" (6 December 2026) - directions listed, not developed.
 - "is it efficient?", "measure it on a large page" (5 December 2026).
 - "making the database aspect of this as smooth as possible" (4 December 2026).
+- "why did you suddenly use a macos butoon where that is used nowhere in thi sui" (7 December 2026, of a To tidy mock-up: filled grey buttons and grey boxes taken from macOS settings; use the plugin's own buttons and rules).
