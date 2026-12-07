@@ -2140,3 +2140,8 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 ### Fixed in 0.62.1
 
 The hint under a bullet you're writing says "⌥↩ accepts all" (or "accepts it" for one), not "takes all" (the owner, 7 December 2026: "accepts all, not takes all").
+
+### Changed in 0.62.2
+
+- **A page in the right sidebar has its mark in its head**, as in Favorites and Recent: a page the diamond, a property the P, a tag the #, where Logseq drew its document picture (the owner, 7 December 2026: "Icon of pages in sidebar are docs, not diamonds").
+- Tried in the real Logseq with a page, a property and a tag opened in the sidebar.

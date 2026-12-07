@@ -3371,6 +3371,11 @@ ${ROWS}`,
    under its bullets (Logseq keeps 60px for them even when there is one). */
 ${SIDE_PAGE} .sidebar-item-header .page-title > span:last-child { cursor: pointer; text-decoration: underline; text-decoration-color: var(--lk-link); text-decoration-thickness: var(--lk-link-width); text-underline-offset: 3px; }
 ${SIDE_PAGE} .sidebar-item-header .page-title > span:last-child:hover { text-decoration-color: currentColor; }
+/* Its head marks what it is as Favorites and Recent do, a page the diamond, a property the P, a tag the #, where Logseq drew its
+   picture (the owner, 7 December 2026: "Icon of pages in sidebar are docs, not diamonds"). Logseq's picture stays until the
+   kind is read. */
+${SIDE_PAGE} .sidebar-item-header .page-title[data-lk-kind] > .icon-cp-container { display: none !important; }
+${G.look.kind(`${SIDE_PAGE} .sidebar-item-header .page-title[data-lk-kind]`)}
 ${SIDE_PAGE} .ls-sidebar-page-properties > div:first-child:has(> button:only-child) { display: none !important; }
 ${SIDE_PAGE} .sidebar-panel-content .ls-page-blocks { min-height: 0 !important; }
 ${SIDE_PAGE} .sidebar-panel-content > .cp__page-inner-wrap { margin-bottom: 8px !important; }
@@ -3601,7 +3606,26 @@ function progress(words, share, under = '') {
 function sidePages(within = SIDE_PAGE) {
   const doc = host(), pressed = new WeakMap();
   const shut = box => box.children.length === 1 ? box.querySelector(':scope > div:first-child > button:only-child') : null;
+  // What each page is, for the mark in its head: read once a page, from its ident (a tag's names a class, a property's a property).
+  const kinds = new Map();
+  const kindOf = uuid => {
+    if (!kinds.has(uuid)) {
+      kinds.set(uuid, '');
+      Promise.resolve(logseq.Editor.getPage(uuid)).then(page => {
+        const ident = String(page?.ident || '');
+        kinds.set(uuid, /\.class\//.test(ident) ? 'tag' : /\.property\//.test(ident) ? 'property' : 'page'); run();
+      }).catch(() => kinds.delete(uuid));
+    }
+    return kinds.get(uuid);
+  };
+  const marks = () => {
+    for (const title of doc.querySelectorAll(`${within} .sidebar-item-header .page-title`)) {
+      const uuid = sidePage(title), kind = uuid ? kindOf(uuid) : '';
+      if (kind && title.dataset.lkKind !== kind) title.dataset.lkKind = kind;
+    }
+  };
   const off = watch(() => {
+    marks();
     if (busy()) return;
     const now = Date.now();
     for (const box of doc.querySelectorAll(`${within} .ls-sidebar-page-properties`)) {
@@ -3618,7 +3642,7 @@ function sidePages(within = SIDE_PAGE) {
     event.preventDefault(); event.stopPropagation(); open(uuid, event.shiftKey);
   };
   doc.addEventListener('click', onName, true);
-  return () => { off(); doc.removeEventListener('click', onName, true); };
+  return () => { off(); doc.removeEventListener('click', onName, true); for (const title of doc.querySelectorAll('.page-title[data-lk-kind]')) if (title.closest(SIDE_PAGE)) delete title.dataset.lkKind; };
 }
 /* Two pages side by side: Logseq's right sidebar shown as the right half of the main area, so the page there is a whole page of
    Logseq's own, written in as anywhere. While it is shown so (data-lk-split on the sidebar, data-lk-split-item on the one
