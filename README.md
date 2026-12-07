@@ -2089,7 +2089,17 @@ The four things from the last look that you agreed to ("ok agree"):
 - **Values that may be the same** (the owner, 7 December 2026: "build 3"). Ontology's **To tidy** lists, first, two names under one property that look like one thing: written another way or one letter off ("Brigth Utilities" and "Bright Utilities"), one shortened ("Amex" and "American Express"), or meaning nearly the same; never two that a bullet holds together. **Make one** puts the first's bullets, and the links to it, under the second, and the first goes to the recycle bin. Ontology's History takes it back.
 - Tried in the real Logseq: a bill "coming up on Dec 27" was offered under the due date and pressing it wrote the day; the two look-alike pairs were listed, Make one moved the bullet over, and History's Undo put it back.
 
-### Fixed in 0.59.1
+### Added in 0.60.0
+
+- **A writing model that reads a bullet whole** (the owner, 7 December 2026: "build 4"). Pick **Qwen3 0.6B** under Auto-fill's **Writing model** in Preferences, Writing (it is off unless picked), or press **Download** beside it: it downloads once from Hugging Face (about 620 MB, kept on this Mac, with the bar; nothing of your notes is sent). Then each bullet you leave is also read whole, as a sentence, about ten seconds after, and what it finds for the properties nothing else filled joins the dashed suggestions after the words: a page or a choice ("from checking" for Everyday Checking, "Internet bill" for who charged it), a number or a day. Only what the bullet's words bear out is offered, never a value another property took, and properties of free words are left to the rules (it was tried on them and got them wrong). It lets go of its memory two minutes after its last bullet. The command **Auto-fill: is Qwen3 downloaded?** says whether it is in. The Auto-fill test reads the first 30 bullets with it, under **Read whole by the writing model**.
+- Tried in the real Logseq: downloaded with its bar, the button then read Downloaded; "Internet bill, 60 dollars, paid from checking on Dec 5" was offered who charged it, after about 15 seconds.
+
+### Added in 0.61.0
+
+- **Properties your bullets keep saying** (the owner, 7 December 2026: "build 5"). Ontology's **To tidy** lists, first, a property a tag is missing where most of its bullets (ten at least) write it in words: an amount in half of them, a day or a page of one kind (a person, a place) in two in five, and no property of the tag holds it. It is named by the word most of them put before it where there is one ("fee $12": Fee; "due Dec 20": Due), else Amount, Date, or the kind of page. **Add** puts it on the tag (one of that name and kind where you have it already, else a new one, a page property taking only that kind of page); Auto-fill then fills it from the words of the bullets you leave. History takes it back.
+- Tried in the real Logseq: twelve letters, seven with a fee and seven naming a person, listed Fee and Person for the tag; Add put Person on it, taking only people.
+
+### Fixed in 0.61.1
 
 - Five faults in the properties under a bullet, found by going through every place they show in the real Logseq (the owner, 7 December 2026: "fix all five").
 - **A text property with no words in it is an empty one.** Logseq writes an empty value the moment a text property is pressed and keeps it when you type nothing, or take the words out again. Such a property stayed under the bullet as "Name: –" and the number of empty ones at the right fell by one though nothing was filled. Now it is out of sight at rest, counted, listed under the number, and shown with the P mark pressed, like any other empty one. Everywhere: on a page, zoomed in, in the sidebar and in a row opened in a list. A link property the same.

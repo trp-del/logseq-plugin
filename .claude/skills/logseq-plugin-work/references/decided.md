@@ -50,7 +50,7 @@ Keep each entry to what was decided and why. No names or words from the owner's 
   under it. Logseq keeps an empty value once such a property has been pressed; the plugin reads it as empty and writes
   nothing to the notes for it. **The P mark keeps its place when pressed, in a row opened in a list too**, and **a
   property on a line of its own stands before the empty ones** the mark brings. (7 December 2026, after a test of every
-  place a bullet's properties show: "fix all five", in 0.59.1.)
+  place a bullet's properties show: "fix all five", in 0.61.1.)
 - **A property seldom filled on a tag is left out of a bullet's count of empty ones** (under 1 in 10 of the tag's
   notes, once it has 10), is said to be seldom filled on the tag, and is listed in Ontology's "To tidy" (6 December
   2026, "ok agree", in 0.51.0).
@@ -110,3 +110,5 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   1 values like last time (the bullets most like it), 2 the right property for a value that fits two, 3 values that mean
   the same shown together to make one, 4 a writing model that reads a whole sentence (a download, like EmbeddingGemma),
   5 a tag's properties suggested from what its bullets keep saying in words.
+  All five built and released, 0.58.0 to 0.61.0 (7 December 2026). The writing model (4) is off unless picked: it is a
+  download of about 620 MB and reads a bullet in about ten seconds.

@@ -163,6 +163,13 @@ const holding = () => once('holding', async () => {
   for (const [ident, b] of await q(`[:find ?i ?b :where [?p :block/tags :logseq.class/Property] [?p :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.property")] [?b ?i _] ${LIVE}]`)) { const key = bare(ident); if (!out.has(key)) out.set(key, []); out.get(key).push(b); }
   return out;
 });
+/* Which kinds of page each bullet of the person's tags links (core/wants.js): bullet id -> [tag id of each page it links], the
+   person's tags only, a tag itself not counted as a page. Kept until the graph changes. */
+const tagLinks = () => once('tag links', async () => {
+  const mine = await tagIds(), out = new Map();
+  for (const [b, k] of await q(`[:find ?b ?k :where [?b :block/tags ?bt] [?b :block/refs ?r] [?r :block/tags ?k] (not [?r :block/tags :logseq.class/Tag]) (not [?b :block/name _]) ${LIVE}]`)) if (mine.has(k)) (out.get(b) || out.set(b, []).get(b)).push(k);
+  return out;
+});
 /* The pages held as values under each of the person's properties, with the nodes holding each (core/same.js pairs, Ontology's
    To tidy): ident -> [{ id, uuid, title, holders: Set of node ids }]. Not a tag, a property or a day. Kept until the graph changes. */
 const valuePages = () => once('value pages', async () => {
@@ -1272,5 +1279,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { valuePages, finished, usage, filledBullets, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { tagLinks, valuePages, finished, usage, filledBullets, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

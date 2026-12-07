@@ -14,7 +14,7 @@
    clipboard, or to a file where the clipboard cannot be reached. Nothing of a bullet goes to the console. */
 (function () {
 const G = window.PluginDoor, T = G.fillTest;
-const KEY = 'filltest', MOST = 500, HALVINGS = 10;
+const KEY = 'filltest', MOST = 500, HALVINGS = 10, WHOLE = 30;
 let running = false;
 G.part({
   key: 'filltest', title: 'Auto-fill test', about: 'Tests Auto-fill on the bullets you filled yourself: it reads each as if its properties were empty and counts how often it would have been right. Counts only, copied to paste to a language model (command palette). Nothing is written.',
@@ -39,6 +39,8 @@ G.part({
         const which = { on: G.on('formaliseWhich'), offered: 0, right: 0, wrong: 0, unknown: 0, bullets: 0 };
         const tallyApart = (into, list) => { if (list.length) into.bullets++; for (const v of list) { into.offered++; const y = T.labelOf(bulletNow, v); if (y === 1) into.right++; else if (y === 0) into.wrong++; else into.unknown++; } };
         let bulletNow = null;
+        // the writing model (ground/writer.js), where picked and downloaded: slow, so only the first WHOLE bullets
+        const writer = { on: G.writing.on() && (await G.writing.kept().catch(() => 0)) === 2, offered: 0, right: 0, wrong: 0, unknown: 0, bullets: 0, read: 0 };
         const learning = [];   // each bullet's proposals and whether each is a value the person put there: in memory only, for this run
         for (const [i, one] of list.entries()) {
           if (i % 10 === 0) G.say(`Auto-fill test: reading bullet ${i + 1} of ${list.length}… Nothing is written.`, 'info', true, KEY);
@@ -54,6 +56,7 @@ G.part({
             bulletNow = bullet;
             const chosen = which.on ? (await G.formalise.which(gathered, asToday.got, { wait: true })).filter(v => !skip.has(v.ident)) : [];
             tallyApart(which, chosen);
+            if (writer.on && writer.read < WHOLE) { writer.read++; G.say(`Auto-fill test: the writing model reads bullet ${writer.read} of ${Math.min(WHOLE, list.length)}… Nothing is written.`, 'info', true, KEY); tallyApart(writer, (await G.formalise.whole(gathered, [...asToday.got, ...chosen])).filter(v => !skip.has(v.ident))); }
             if (like.on) tallyApart(like, (await G.formalise.likewise(gathered, [...asToday.got, ...chosen], { wait: true })).filter(v => !skip.has(v.ident)));
             const a = T.judge(bullet, asToday.got), b = T.judge(bullet, (await G.formalise.decide(gathered, { plain: true })).got);
             reader.add(a); plain.add(b);
@@ -91,7 +94,7 @@ G.part({
           learned = { title: 'Learned', used, rows: model.rows, write: model.write, offer: model.offer, bands: S.bands(scored), near, parts: partsOf(S, learning) };
         }
         const counts = reader.counts(), text = T.report({ version: (await G.touch.facts().catch(() => ({}))).version || '?', when: new Date().toISOString().slice(0, 10), found: all.length, checked, unread, values, skipped, other, grammar,
-          seconds: Math.round((Date.now() - began) / 1000), modes: [{ title: 'Sentence reader', counts }, { title: 'Plain rules alone', counts: plain.counts() }, ...(learned ? [{ title: 'Learned', counts: mode.counts() }] : [])], only, learned, tagged, like, which });
+          seconds: Math.round((Date.now() - began) / 1000), modes: [{ title: 'Sentence reader', counts }, { title: 'Plain rules alone', counts: plain.counts() }, ...(learned ? [{ title: 'Learned', counts: mode.counts() }] : [])], only, learned, tagged, like, which, writer });
         const short = `${checked} bullets, ${values} properties you filled: ${counts.all.writtenRight} would have been written right, ${counts.all.writtenWrong} wrong; ${counts.all.suggestedRight} suggested right, ${counts.all.suggestedWrong} wrong.${learned ? learned.used ? ' Auto-fill now uses what it learned from them.' : ' What it learned did no better, so Auto-fill keeps its rules.' : ''}`;
         if (await G.touch.copy(text)) { G.say(`Auto-fill test: ${short} The counts are on the clipboard; paste them to a language model.`, 'success', false, KEY); return; }
         const saved = await G.touch.save(`logseq-plugin-autofill-test-${new Date().toISOString().slice(0, 10)}.md`, text, '');

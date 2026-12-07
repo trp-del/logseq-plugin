@@ -96,11 +96,11 @@ function differ(a, b) {
 const HOW = { name: 'a page named or linked', money: 'a sum with its currency', number: 'a number without a currency', date: 'a day in the words', label: 'the property’s name and a colon', cue: 'a yes or no said',
   choice: 'a set choice named', id: 'an identifier', email: 'a mail address', habit: 'where earlier notes held that page', meaning: 'by meaning', last: 'what the last such note held',
   'near-parent': 'the note it is under', 'near-ancestor': 'a note further up', 'near-sibling': 'a note beside it', 'near-page': 'another note on the same page', 'near-linked': 'a page its words link',
-  'near-co-linked': 'another note linking the same page', 'near-journal': 'the journal day it is on', 'near-on page': 'the page it is on', alike: 'the notes most alike in meaning', likewise: 'what the bullets most like it held', which: 'which of two properties, by the bullets most like it' };
+  'near-co-linked': 'another note linking the same page', 'near-journal': 'the journal day it is on', 'near-on page': 'the page it is on', alike: 'the notes most alike in meaning', likewise: 'what the bullets most like it held', which: 'which of two properties, by the bullets most like it', writer: 'read whole by the writing model' };
 const pct = (n, of) => of ? `${Math.round(100 * n / of)}%` : 'none';
 const table = (heads, rows) => [`| ${heads.join(' | ')} |`, `|${heads.map((h, i) => i ? ' ---: ' : ' --- ').join('|')}|`, ...rows.map(row => `| ${row.join(' | ')} |`)].join('\n');
 function report(data) {
-  const { version = '', when = '', found = 0, checked = 0, unread = 0, values = 0, skipped = 0, other = 0, grammar = true, seconds = 0, modes = [], only = null, learned = null, tagged = null, like = null, which = null } = data || {};
+  const { version = '', when = '', found = 0, checked = 0, unread = 0, values = 0, skipped = 0, other = 0, grammar = true, seconds = 0, modes = [], only = null, learned = null, tagged = null, like = null, which = null, writer = null } = data || {};
   const out = [];
   out.push('# Auto-fill, tested on my own notes', '');
   out.push(`Logseq Plugin ${version}, ${when}. Counts only: no words, no values and no names from the graph are in this report.`, '');
@@ -182,6 +182,15 @@ function report(data) {
     else out.push('A day, an amount or a page the words name that two empty properties could each take, and no word said which: put under the one the bullets most like it hold, as a suggestion, only where my own bullets showed that right nine times in ten.', '',
       table(['', 'Values', 'Share'], [['Under the property I put it under', which.right], ['Under another property', which.wrong], ['Under a property I left empty', which.unknown]].map(([word, n]) => [word, String(n), pct(n, which.offered)])), '',
       `- On ${which.bullets} of the bullets read.`, '');
+  }
+  /* The writing model (the owner, 7 December 2026: "build 4"): each of the first bullets read whole, what it found for the
+     properties nothing else filled, only where the words bear it out; writer { on, read, offered, right, wrong, unknown, bullets }. */
+  if (writer) {
+    out.push('## Read whole by the writing model', '');
+    if (!writer.on) out.push('Not picked, or not downloaded (Preferences, Auto-fill: “Writing model”).', '');
+    else out.push(`The first ${writer.read} bullets read whole by Qwen3, for the properties nothing above filled; only what the words bear out is offered.`, '',
+      table(['', 'Values', 'Share'], [['The value I put there', writer.right], ['Another value', writer.wrong], ['A property I left empty', writer.unknown]].map(([word, n]) => [word, String(n), pct(n, writer.offered)])), '',
+      `- On ${writer.bullets} of the ${writer.read} bullets read.`, '');
   }
   out.push('What this test cannot see: a value an earlier version of the plugin wrote and I never corrected counts as mine; notes written after a bullet teach its reading here, which they could not when it was written; and “Certain values”, which writes linked pages by itself, is not part of it.');
   return out.join('\n');
