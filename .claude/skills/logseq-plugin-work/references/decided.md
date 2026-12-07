@@ -134,4 +134,9 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
 - **No "In the sidebar" press on Ontology's page** (7 December 2026: "remove \"In the side\""; in 0.69.1): the command Ontology in the sidebar still opens it there.
 - **To tidy never suggests a merge or a move across the top branches** (7 December 2026: asked "what would help this understand the decision so it doesn't make mistake?", then "yes build 1 and 2"; in 0.70.0): two tags under different top tags of the tree (for instance one under a top tag for work, one under a top tag for home) are not offered as one, nor is a tag offered a move from one top branch to another. A tag with no parent can still be offered.
 - **Not this teaches To tidy** (same day, the "2" of "yes build 1 and 2"; in 0.70.0): saying no to two tags as one also keeps away other pairs between the same two parent tags, and saying no to a move keeps away moves of that tag, or its parent's other tags, to the same place or below it. Bring back undoes the lesson.
-- **Next: try the writing model (Qwen3 0.6B) as a judge of what To tidy still suggests** (same day: "then try qwen"); Apple Intelligence was offered and not chosen, since it would need a separate helper app on the Mac.
+- **The writing model (Qwen3 0.6B) was tried as a judge of To tidy, and is not used for it** (7 December 2026: "then try qwen";
+  Apple Intelligence was offered and not chosen, as it needs a helper app on the Mac). On made-up cases (24 pairs of tags, 12
+  that are one and 12 only spelled or meant alike; 12 moves, 6 right and 6 wrong) asked Yes or No it was right on 14 of 24
+  pairs and said yes to every move; asked to choose between the two places, 10 of 12 moves; let to think first, 12 of 24 pairs
+  at about 29 s each, saying no to nearly all. The built-in meaning model on the same cases: 12 of 12 moves, 20 of 24 pairs
+  (the two tags' bullets compared). A larger model would be needed to do better than what the plugin already has.
