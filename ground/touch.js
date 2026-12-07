@@ -2832,7 +2832,12 @@ function emptySlots() {
     if (block.closest(PROP_ROW)) continue;
     const holder = slotOf(block);
     if (!holder) continue;
-    out.push({ uuid: block.getAttribute('blockid').toLowerCase(), rows: emptyRows(block), mark: [...holder.children].find(el => el.classList.contains('lk-empty-count')) || null, put: el => holder.appendChild(el) });
+    /* It stands right after the bullet's tags, wherever they go: at the end of its line, under words too long to leave them room
+       (the sidebar), or after a page's tag path, its middle level with theirs. Where no tags show, at the right end of the line. */
+    const tags = [...holder.querySelectorAll('.block-row > .ls-block-right')].find(el => el.closest('.ls-block[blockid]') === block && el.getClientRects().length && el.getBoundingClientRect().width > 0);
+    const at = tags || holder, mark = [...holder.children, ...holder.querySelectorAll('.ls-block-right > .lk-empty-count')].find(el => el.classList.contains('lk-empty-count') && el.closest('.ls-block[blockid]') === block) || null;
+    if (mark && mark.parentElement !== at) at.appendChild(mark);
+    out.push({ uuid: block.getAttribute('blockid').toLowerCase(), rows: emptyRows(block), mark, put: el => at.appendChild(el) });
   }
   return out;
 }
@@ -2864,7 +2869,10 @@ const FILL = `
 /* The room at the right end of a bullet's own line for the count of its empty properties (node/empty.js): its tags stand that
    much further left, on every bullet alike, so they stay in one line down the page. */
 :is(#main-content-container, #right-sidebar, .lk-editor) .ls-block[blockid] > .block-main-container .block-main-content { position: relative; padding-right: 14px; }
-:is(#main-content-container, #right-sidebar, .lk-editor) .ls-block[blockid] > .block-main-container .block-main-content:has(> .lk-empty-count[data-wide]) { padding-right: 21px; }   /* ten or more: room for the second figure */
+:is(#main-content-container, #right-sidebar, .lk-editor) .ls-block[blockid] > .block-main-container .block-main-content:has(> .lk-empty-count[data-wide], .ls-block-right > .lk-empty-count[data-wide]) { padding-right: 21px; }   /* ten or more: room for the second figure */
+/* After its tags: as far from them as at the end of the line, its middle on theirs. */
+.ls-block-right:has(> .lk-empty-count) { position: relative; }
+.ls-block-right > .lk-empty-count { left: calc(100% + 5px); right: auto !important; top: 50% !important; transform: translateY(-50%); }
 /* The way back after a value just filled (write/formalise.js): where the button after a value stands, in its place for that while. */
 .bottom-property-pill:has(> .lk-fill-undo) { position: relative !important; overflow: visible !important; }
 .bottom-property-pill > .lk-fill-undo { position: absolute; left: calc(100% + 2px); top: 50%; transform: translateY(-50%); margin: 0; }

@@ -2126,3 +2126,7 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 
 - **Todo in the sidebar keeps its place when you pick a status** (the owner, 7 December 2026, with a recording: "anytime I select a status, the view jumps to the bottom of the sidebar"). With Search open under Todo, half a second after a status was picked, from a task's circle or from the circle inside a task opened in place, the sidebar went down to its foot. What sends it there did not happen in the test Logseq, so the list now holds its place for a few seconds after such a press and puts back any jump farther than a row. Your own scrolling (the wheel, the trackpad, the scroll bar, the arrow keys) is never held. The same holds in Relations.
 - Tried in the real Logseq, with the sidebar sent to its foot just after the status was picked, as in the recording: from a task's circle and from the circle inside an opened task, the list stayed where it was; the wheel still scrolled it.
+
+### Fixed in 0.61.6
+
+- **The number of empty properties stays right after its tags.** Where a bullet's words leave no room and Logseq puts its tags on the next line (the sidebar, mostly), the number stayed alone at the top right, far from them. It now goes with the tags. On a tagged page it stood a little higher than the tag path at the right of the title, and further from it than one tag from the next; it is now level with the path, right after it. Where nothing moves the tags, it stands where it did. Found by a test of where tags show (the owner, 7 December 2026: "yes" to fixing both).

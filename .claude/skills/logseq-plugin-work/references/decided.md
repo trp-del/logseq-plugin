@@ -51,6 +51,9 @@ Keep each entry to what was decided and why. No names or words from the owner's 
   nothing to the notes for it. **The P mark keeps its place when pressed, in a row opened in a list too**, and **a
   property on a line of its own stands before the empty ones** the mark brings. (7 December 2026, after a test of every
   place a bullet's properties show: "fix all five", in 0.61.1.)
+- **The number of empty properties goes with its tags**: right after them wherever they stand (under the words in the
+  sidebar, after a page's tag path), its middle level with theirs (7 December 2026, "yes" to fixing both faults of the tag
+  test, in 0.61.6).
 - **A property seldom filled on a tag is left out of a bullet's count of empty ones** (under 1 in 10 of the tag's
   notes, once it has 10), is said to be seldom filled on the tag, and is listed in Ontology's "To tidy" (6 December
   2026, "ok agree", in 0.51.0).
