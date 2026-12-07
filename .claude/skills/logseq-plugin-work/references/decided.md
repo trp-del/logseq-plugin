@@ -29,6 +29,10 @@ Keep each entry to what was decided and why. No names or words from the owner's 
 - **Todo's Show menu lists every status**, the finished ones apart and off until ticked; ticked, they are listed
   (6 December 2026, in 0.53.0: "let us see more statuses"). **Tasks in Todo stand 10 apart** (they marked the gaps in red).
 - **A small dot in the top bar says the keys are free** for two-key shortcuts (6 December 2026, in 0.52.0); its place is a choice in Preferences: left after the menu button (the default), middle, or right before the search (in 0.56.0).
+- **Preferences is sorted by what the person is doing**, not by feature (7 December 2026, in 0.66.0: "the current tabs aren't
+  enough or they don't capture things", then "yes" to the layout): Search and moving around, Writing, Tags, Properties, Tasks,
+  Pages, Look, Deleting import and export, Upkeep and other apps. Each Calm look switch stands with what it changes; its main
+  switch under Look. An option away from its feature waits while that feature is off and says where it is.
 - **Untagged pages has no count line over its rows**; the tab says the number (5 December 2026).
 - **A page mentioned nowhere has no second line** on Untagged pages (5 December 2026).
 

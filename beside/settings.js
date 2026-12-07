@@ -5,15 +5,21 @@
    right menu, and by g then , outside a bullet. */
 (function () {
 const G = window.PluginDoor, H = G.hidden;
-// The groups, in the order they stand, each with the features it holds; a feature named in none goes under Other.
+/* The groups, in the order they stand, by what the person is doing, each with what it holds; a feature named in none goes under
+   Other. A name may also be one option of a feature: it then stands in that group, not under its feature, and waits while its
+   feature is off (the owner, 7 December 2026, of the page sorted by feature: "the current tabs aren't enough or they don't
+   capture things"; the Calm look held twenty-two switches on unrelated things, and tags and properties were split between
+   two groups). */
 const GROUPS = [
-  ['Finding and moving', ['search', 'todo', 'split', 'graphs', 'glide', 'keys'], 'search'],
-  ['Pages and relations', ['relations', 'through', 'place', 'folded'], 'link'],
-  ['Writing', ['formalise', 'sure', 'where', 'placing', 'kind', 'propmenu', 'headings', 'dollar', 'hyper', 'names'], 'pencil'],
-  ['Tags and properties', ['ontology', 'moving'], 'tag'],
-  ['Deleting and graphs', ['recycle', 'backups', 'imports', 'export'], 'trash'],
-  ['Appearance', ['calm', 'hidden'], 'eye'],
-  ['Upkeep and other apps', ['update', 'diagnose', 'filltest', 'outside'], 'settings'],
+  ['Search and moving around', ['search', 'split', 'graphs', 'glide', 'keys', 'calm-ready', 'readyAt', 'calm-search', 'calm-chrome'], 'search'],
+  ['Writing', ['headings', 'dollar', 'hyper', 'names', 'sure'], 'pencil'],
+  ['Tags', ['ontology', 'where', 'placing', 'kind', 'place', 'formaliseTagsOn', 'meaningModel'], 'tag'],
+  ['Properties', ['formalise', 'propmenu', 'moving', 'calm-pills', 'calm-empties', 'ownLineText', 'ownLineNames', 'calm-add'], 'list-details'],
+  ['Tasks', ['todo', 'finishedNames', 'calm-overdue', 'calm-times', 'calm-today'], 'checkbox'],
+  ['Pages', ['relations', 'through', 'folded', 'calm-title', 'calm-actions', 'calm-pictures', 'calm-files', 'calm-quotes', 'calm-table', 'calm-side'], 'file-text'],
+  ['Look', ['calm', 'calm-bar', 'calm-left', 'calm-floats', 'calm-colors', 'calm-notices'], 'eye'],
+  ['Deleting, import and export', ['recycle', 'backups', 'imports', 'export'], 'trash'],
+  ['Upkeep and other apps', ['update', 'diagnose', 'filltest', 'outside', 'hidden'], 'settings'],
 ];
 /* A small sketch of each feature, under its name (the owner, 3 December 2026: "add previews of the visual section for each"):
    drawn here in the page's own inks, so it follows the theme and no picture is shipped. Made-up words, never the graph's. */
@@ -94,9 +100,9 @@ G.part({
        of each row and its switch at the right, its own options as further rows of the same box. In a narrow place the list
        stands over the boxes. */
     base.style('settings', `
-.lk-set-mac { container-type: inline-size; max-width: 52rem; margin: 0; padding: 0 16px 64px 0; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
+.lk-set-mac { container-type: inline-size; max-width: 54rem; margin: 0; padding: 0 16px 64px 0; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
 .lk-set-cols { display: flex; align-items: flex-start; gap: 24px; }
-.lk-set-side { flex: none; width: 13.5rem; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 8px; }
+.lk-set-side { flex: none; width: 15.5rem; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 8px; }
 .lk-set-side button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .lk-set-side button:hover { background: color-mix(in srgb, var(--lk-text) 5%, transparent); }
 .lk-set-side button[aria-current="true"] { background: color-mix(in srgb, var(--lk-text) 10%, transparent); font-weight: 500; }
@@ -132,7 +138,9 @@ label.lk-set-row { cursor: pointer; }
 .lk-set-own .lk-switch { transform: scale(.86); transform-origin: right center; }
 .lk-pv { margin: 0 12px 10px; padding: 8px 10px; border: 1px solid var(--lk-hair); border-radius: 8px; background: var(--lk-page, transparent); font-size: 11.5px; line-height: 1.5; color: var(--lk-quiet); pointer-events: none; user-select: none; overflow: hidden; }
 .lk-set-off + .lk-pv { opacity: .5; }
-.lk-pv.lk-pv-own { margin-left: 26px; }   /* an option's sketch, under the option */
+.lk-pv.lk-pv-own { margin-left: 26px; }
+.lk-set-loose .lk-set-row.lk-set-own { padding-left: 12px; } .lk-set-loose .lk-pv.lk-pv-own { margin-left: 12px; } .lk-set-loose .lk-set-own b { font-weight: 500; }   /* an option standing in another group than its feature's: a row of its own */
+.lk-set-loose > .lk-set-note + .lk-set-row { border-top: 1px solid var(--lk-hair); }   /* an option's sketch, under the option */
 .lk-pv.lk-pv-dim { opacity: .5; }
 .lk-pv-faint { opacity: .55; font-variant-numeric: tabular-nums; }
 .lk-pv-col { flex: none; width: 4.5em; text-align: right; }
@@ -172,13 +180,18 @@ label.lk-set-row { cursor: pointer; }
     // What a row says under its name: the description's first whole sentences, up to about a line and a half; "Off unless switched on." and its like are left out (the switch shows it).
     const short = text => { const all = String(text || '').replace(/\b(?:Off unless switched on|On unless switched off)(?:\s*\([^)]*\))?\.\s*/g, '').match(/[^.]+(?:\.(?!\s|$)[^.]*)*\.?/g) || []; let said = ''; for (const one of all) { if (said && (said + one).length > 150) break; said += one; if (said.length >= 70) break; } return said.trim(); };
     const words = (title, about) => `<span><b>${G.esc(title)}</b><small>${G.esc(short(about))}</small></span>`;
-    const own = (part, live) => (part.settings || []).map(one => {
+    const option = (one, live) => {
       if (one.type === 'boolean') { const lit = on(one.key, one.default === true); return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="checkbox" role="switch" class="lk-switch" data-key="${G.esc(one.key)}"${lit ? ' checked' : ''}></label>${SKETCH[one.key] ? `<div class="lk-pv lk-pv-own${live && lit ? '' : ' lk-pv-dim'}" aria-hidden="true">${SKETCH[one.key]()}</div>` : ''}`; }
       if (one.type === 'enum' && one.enumPicker === 'radio') { const now = String(G.setting(one.key) ?? one.default ?? ''); return `<div class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<span class="lk-set-choice" role="radiogroup" aria-label="${G.esc(one.title)}">${(one.enumChoices || []).map(word => `<button type="button" role="radio" class="lk-btn lk-low${word === now ? ' on' : ''}" aria-checked="${word === now}" data-choice="${G.esc(one.key)}" data-word="${G.esc(word)}">${G.esc(word)}</button>`).join('')}</span></div>`; }
       if (one.type === 'enum') { const now = G.setting(one.key) ?? one.default; return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<select data-text="${G.esc(one.key)}">${(one.enumChoices || []).map(c => `<option${c === now ? ' selected' : ''}>${G.esc(c)}</option>`).join('')}</select>${one.button ? `<button type="button" class="lk-btn lk-low" data-act="${G.esc(one.key)}" disabled>${G.esc(one.button.word)}</button>` : ''}</label>`; }
       if (one.type === 'string') return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="text" data-text="${G.esc(one.key)}" value="${G.esc(G.setting(one.key) ?? one.default ?? '')}" spellcheck="false" autocomplete="off"></label>`;
       return '';
-    }).join('');
+    };
+    // a feature's options, but those its group stands elsewhere
+    let elsewhere = new Set();
+    const own = (part, live) => (part.settings || []).filter(one => !elsewhere.has(one.key)).map(one => option(one, live)).join('');
+    // options of one feature standing in another group, in one box: while the feature is off they wait for it, and say where it is
+    const loose = (part, ones, where) => { const live = G.on(part.key); return `<div class="lk-set-box lk-set-loose">${live ? '' : `<div class="lk-set-note">${G.esc(part.title)} is off (under ${G.esc(where)}), so these wait for it.</div>`}${ones.map(one => option(one, live)).join('')}</div>`; };
     const feature = part => {
       const live = G.on(part.key);
       return `<div class="lk-set-box"><label class="lk-set-row${live ? '' : ' lk-set-off'}">${words(part.title, part.about)}<input type="checkbox" role="switch" class="lk-switch" data-key="${G.esc(part.key + 'On')}" data-part="1"${live ? ' checked' : ''}></label>${SKETCH[part.key] ? `<div class="lk-pv" aria-hidden="true">${SKETCH[part.key]()}</div>` : ''}${own(part, live)}</div>`;
@@ -186,8 +199,14 @@ label.lk-set-row { cursor: pointer; }
     const draw = el => {
       const parts = G.parts.filter(part => part.key !== 'settings'), by = new Map(parts.map(part => [part.key, part])), placed = new Set(GROUPS.flatMap(([, keys]) => keys));
       const hidden = H.list(G.setting('hiddenItems'));
-      const panes = [...GROUPS.map(([name, keys, icon]) => ({ name, icon, list: keys.map(key => by.get(key)).filter(Boolean) })), { name: 'Other', icon: 'dots', list: parts.filter(part => !placed.has(part.key)) }].filter(pane => pane.list.length)
-        .map(pane => ({ ...pane, html: pane.list.map(feature).join('') }));
+      const owner = new Map(parts.flatMap(part => (part.settings || []).map(one => [one.key, { part, one }])));
+      elsewhere = new Set([...placed].filter(key => !by.has(key) && owner.has(key)));
+      const home = key => GROUPS.find(([, keys]) => keys.includes(key))?.[0] || 'Other';
+      // a group's html: each feature its box, and options of another feature, one after another, a box of their own
+      const html = keys => { const out = []; let run = null; const close = () => { if (run) out.push(loose(run.part, run.ones, home(run.part.key))); run = null; };
+        for (const key of keys) { if (by.has(key)) { close(); out.push(feature(by.get(key))); continue; } const found = owner.get(key); if (!found) continue; if (run?.part !== found.part) { close(); run = { part: found.part, ones: [] }; } run.ones.push(found.one); }
+        close(); return out.join(''); };
+      const panes = [...GROUPS.map(([name, keys, icon]) => ({ name, icon, html: html(keys) })), { name: 'Other', icon: 'dots', html: html(parts.filter(part => !placed.has(part.key)).map(part => part.key)) }].filter(pane => pane.html);
       panes.push({ name: 'Hidden menu items', icon: 'eye-off', html: `<div class="lk-set-note">Right-click a line in one of Logseq’s menus and choose Hide. It is brought back from here.</div><div class="lk-set-box">${hidden.length ? hidden.map(one => `<div class="lk-set-row"><span><b>${G.esc(one.name)}</b></span><small>${G.esc(one.where)}</small><button type="button" class="lk-btn lk-low lk-i-undo" data-back="${G.esc(one.word)}">Bring back</button></div>`).join('') : '<div class="lk-set-note">Nothing is hidden.</div>'}</div>` });
       chosen = Math.max(0, Math.min(chosen, panes.length - 1));
       const pane = panes[chosen];

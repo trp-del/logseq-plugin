@@ -414,13 +414,19 @@ const CHECKS = [
     await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), name);
     return (/kept words/.test(first) && gone === null && !!again && /kept words/.test(back)) || JSON.stringify({ first, gone, again, back });
   }],
-  ['each switch of the Calm look has its sketch under it in Preferences; the count of empty properties switched off there goes at once, and comes back switched on', async (page, frame) => {
+  ['each switch of the Calm look stands once in Preferences, in the group of what it changes, with its sketch under it; the count of empty properties switched off there goes at once, and comes back switched on', async (page, frame) => {
     const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
     const up = async () => { await sleep(4500); for (let i = 0; i < 40 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length > 5).catch(() => false)); i++) await sleep(250); await sleep(1200); };
-    const prefs = async () => { await run('lk-settings'); await sleep(1500); await page.getByText('Appearance', { exact: true }).first().click(); await sleep(600); };
+    const prefs = async (name = 'Properties') => { await run('lk-settings'); await sleep(1500); await page.getByText(name, { exact: true }).first().click(); await sleep(600); };
     const seen = async () => { await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2500); await page.mouse.move(5, 5); await sleep(600); return page.evaluate(() => [...document.querySelectorAll('#main-content-container .lk-empty-count')].map(m => getComputedStyle(m).opacity).join(',')); };
+    // since the groups were sorted by what the person is doing (the owner, 7 December 2026), the switches stand in several groups: each in one
     await prefs();
-    const rows = await page.evaluate(() => [...document.querySelectorAll('.lk-set-own .lk-switch[data-key^="calm-"]')].map(i => { const pv = i.closest('label').nextElementSibling; return [i.dataset.key, !!pv?.matches('.lk-pv.lk-pv-own') && pv.textContent.trim().length > 0 && pv.scrollWidth <= pv.clientWidth + 1]; }));
+    const rows = [];
+    for (let i = 0, n = await page.locator('.lk-set-side button').count(); i < n; i++) {
+      await page.click(`.lk-set-side button[data-pane="${i}"]`); await sleep(300);
+      rows.push(...await page.evaluate(() => [...document.querySelectorAll('.lk-set-own .lk-switch[data-key^="calm-"]')].map(i => { const pv = i.closest('label').nextElementSibling; return [i.dataset.key, !!pv?.matches('.lk-pv.lk-pv-own') && pv.textContent.trim().length > 0 && pv.scrollWidth <= pv.clientWidth + 1]; })));
+    }
+    await prefs();
     let off = '', on = '', pane = '';
     try {
       await page.click('.lk-switch[data-key="calm-empties"]'); await up();
@@ -430,12 +436,13 @@ const CHECKS = [
     }
     on = await seen();
     const bare = rows.filter(([, has]) => !has).map(([key]) => key);
-    return (rows.length >= 19 && !bare.length && pane === 'Appearance' && off === '0' && on === '0.5') || JSON.stringify({ rows: rows.length, bare, pane, off, on });
+    const once = new Set(rows.map(([key]) => key)).size === rows.length;
+    return (rows.length >= 19 && once && !bare.length && pane === 'Properties' && off === '0' && on === '0.5') || JSON.stringify({ rows: rows.length, once, bare, pane, off, on });
   }],
-  ['properties that take a line of their own, set in Preferences under the Calm look: one named there (whatever its capitals) has its line to itself in the line of properties and as a row, and with the switch for text properties on each property of words has too; the rest still share lines and come first; emptied and switched off, they stand across the page again', async (page, frame) => {
+  ['properties that take a line of their own, set in Preferences under Properties: one named there (whatever its capitals) has its line to itself in the line of properties and as a row, and with the switch for text properties on each property of words has too; the rest still share lines and come first; emptied and switched off, they stand across the page again', async (page, frame) => {
     const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
     const up = async () => { await sleep(4500); for (let i = 0; i < 40 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length > 5).catch(() => false)); i++) await sleep(250); await sleep(1200); };
-    const prefs = async () => { await run('lk-settings'); await sleep(1500); await page.getByText('Appearance', { exact: true }).first().click(); await sleep(600); };
+    const prefs = async () => { await run('lk-settings'); await sleep(1500); await page.getByText('Properties', { exact: true }).first().click(); await sleep(600); };
     const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
     const [[u]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'), [[notesId]] = await q('[:find ?i :where [?p :block/title "Notes"] [?p :logseq.property/type _] [?p :db/ident ?i]]');
     await frame().evaluate(async ([u, ni]) => { await logseq.Editor.upsertBlockProperty(u, String(ni).replace(/^:/, ''), 'hidden words'); }, [u, notesId]);
@@ -463,6 +470,16 @@ const CHECKS = [
     const ok = pane && pane.sw && pane.sketch && pane.names === '' && rest && rest['Charged by']?.n === 1 && rest.Notes?.n === 1 && alone(rest).every(name => rest[name].top > last(rest))
       && every && ALONE.every(name => every[name]?.n === 1 && every[name].top > last(every)) && Object.values(every).some(one => one.n > 1) && back['Charged by']?.n > 1;
     return ok || JSON.stringify({ pane, rest, every, back });
+  }],
+  ['an option standing in another group than its feature waits while its feature is off, and says where the feature is', async (page, frame) => {
+    const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
+    const up = async () => { await sleep(4500); for (let i = 0; i < 40 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length > 5).catch(() => false)); i++) await sleep(250); await sleep(1200); };
+    const tasks = async () => { await run('lk-settings'); await sleep(1500); await page.getByText('Tasks', { exact: true }).first().click(); await sleep(600); return page.evaluate(() => { const box = document.querySelector('.lk-set-pane .lk-set-loose'); return { note: box?.querySelector('.lk-set-note')?.innerText || '', off: !!box?.querySelector('.lk-switch[data-key="calm-overdue"]')?.closest('.lk-set-off') }; }); };
+    const on = await tasks(); let off = null;
+    try { await frame().evaluate(() => logseq.updateSettings({ calmOn: false })); await page.evaluate(async () => { await window.LSPluginCore.reload('logseq-plugin'); }); await up(); off = await tasks(); }
+    finally { await frame().evaluate(() => logseq.updateSettings({ calmOn: true })); await page.evaluate(async () => { await window.LSPluginCore.reload('logseq-plugin'); }); await up(); }
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
+    return (on.note === '' && !on.off && /Calm look is off \(under Look\)/.test(off?.note) && off.off) || JSON.stringify({ on, off });
   }],
   ['a feature switched off in Preferences stops at once, and switched on starts again, the page still on its group', async (page, frame) => {
     const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);

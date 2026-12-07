@@ -256,8 +256,8 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   line. The rows run across the page as the line does, "Name: value" one after another with the line's own step between
   them, going on to the next line only where the width is used up; Logseq gives each a line of its own, names in one
   column. A value in words is as wide as its words, and a long one takes the page's width and runs on under itself.
-  Some properties can be given a line of their own, the rest still running across the page (Preferences, Appearance, under
-  the Calm look): **Text properties on a line of their own** (a switch, off unless switched on) gives one to each property
+  Some properties can be given a line of their own, the rest still running across the page (Preferences,
+  Properties): **Text properties on a line of their own** (a switch, off unless switched on) gives one to each property
   that holds words, and **Properties on a line of their own** to each property named there, names with commas between them
   and met whatever their capitals; a named one has its line in the line of properties too, not only as a row. The ones
   that share lines come first and the ones that stand alone after them, in their own order, so that none cuts a line of
@@ -2176,3 +2176,8 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 
 - **Done and Canceled tasks are no longer faded** (the owner, 7 December 2026: "don't fade out done or completed todos"): on pages, in Todo, in Relations and in tables, a finished task looks like any other. The switch "Finished tasks faint" is gone from Preferences. A past day on a finished task still stays plain, not red.
 - Tried in the real Logseq: a Done and a Canceled task on a page, zoomed into, in the sidebar, in Relations and in Todo, all at full strength.
+
+### Changed in 0.66.0
+
+- **Preferences is sorted by what you are doing** (the owner, 7 December 2026: "the current tabs aren't enough or they don't capture things"): Search and moving around, Writing, Tags, Properties, Tasks, Pages, Look, Deleting, import and export, Upkeep and other apps, then Hidden menu items. The Calm look no longer holds twenty-two switches on unrelated things: its main switch is under Look, and each of its other switches stands with what it changes (the red overdue date and the time spent under Tasks, how properties show under Properties, the dot for free keys under Search and moving around, a page's title, pictures and tables under Pages). Suggesting tags by meaning and its model are under Tags; the rest of Auto-fill is under Properties. A switch standing away from its feature waits while that feature is off, and says where it is.
+- Tried in the real Logseq: every Calm look switch stands once, with its picture; switched off there it still takes effect at once; with the Calm look off, its switches under Tasks say so.
