@@ -288,11 +288,11 @@ const CHECKS = [
     const even = got.gaps.length > 1 && Math.max(...got.gaps) - Math.min(...got.gaps) <= 2 && Math.min(...got.gaps) >= 44;
     return (got.wide < 1100 || (even && Math.abs(got.end) <= 8)) || JSON.stringify(got);   // a narrow window keeps the least gap, and has nothing to share
   }],
-  ['on the Ontology page the tag’s properties are put away and brought back by a press beside In the sidebar, remembered on this Mac; Move values… is not on Tags, and on Properties it is in the row of actions once one property is ticked, opening with it as From', async (page, frame) => {
+  ['on the Ontology page the tag’s properties are put away and brought back by a press beside the line that adds, remembered on this Mac, with no In the sidebar press; Move values… is not on Tags, and on Properties it is in the row of actions once one property is ticked, opening with it as From', async (page, frame) => {
     await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="tags"]'); await sleep(1200);
     const state = () => page.evaluate(() => { const h = document.querySelector('.lk-ontology'), p = h.querySelector(':scope > .lk-onto-props'), b = h.querySelector(':scope > .lk-props-show'), rel = h.querySelector(':scope > .lk-rel').getBoundingClientRect();
-      return { shown: getComputedStyle(p).display !== 'none', word: b?.textContent || '', relW: Math.round(rel.width), values: [...h.querySelectorAll('button')].some(x => /Move values/.test(x.textContent) && x.offsetParent), kept: localStorage.getItem('lk.ontology-props-hidden') }; });
+      return { shown: getComputedStyle(p).display !== 'none', word: b?.textContent || '', relW: Math.round(rel.width), values: [...h.querySelectorAll('button')].some(x => /Move values/.test(x.textContent) && x.offsetParent), kept: localStorage.getItem('lk.ontology-props-hidden'), side: [...h.querySelectorAll('button')].some(x => /In the sidebar/.test(x.textContent)) }; });
     const a = await state();
     await page.click('.lk-ontology > .lk-props-show'); await sleep(800); const b = await state();
     await page.click('.lk-ontology > .lk-props-show'); await sleep(800); const c = await state();
@@ -306,7 +306,7 @@ const CHECKS = [
     await page.evaluate(() => document.querySelector('.lk-ontology .lk-ask.lk-moving [data-do="leave"]')?.click()); await sleep(600);
     await page.evaluate(() => document.querySelector('.lk-onto-acts [data-act="clear"]')?.click()); await sleep(400);
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="tags"]'); await sleep(800);
-    const ok = a.shown && a.word === 'Hide properties' && !a.values && !b.shown && b.word === 'Show properties' && b.relW > a.relW + 200 && b.kept === 'true' && c.shown && c.kept === 'false'
+    const ok = a.shown && a.word === 'Hide properties' && !a.values && !a.side && !b.shown && b.word === 'Show properties' && b.relW > a.relW + 200 && b.kept === 'true' && c.shown && c.kept === 'false'
       && noShow && !before && act === true && !!name && asked === name;
     return ok || JSON.stringify({ a, b, c, noShow, before, name, act, asked });
   }],

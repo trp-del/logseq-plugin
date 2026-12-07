@@ -131,10 +131,8 @@ G.part({
 .lk-page-title { font-size: var(--ls-page-title-size, 2rem); font-weight: 600; line-height: 1.25; margin: 0 0 18px; color: var(--lk-text); }
 .lk-map { --lk-ground: var(--lk-paper); padding-left: 10px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
 .lk-map > .lk-add { order: 1; flex: 1 1 180px; max-width: 362px; position: static; margin-left: 0; padding-left: 0; background: none; }   /* one line, no box: the same width as its underline */   /* on its own page the line that adds scrolls with the page */
-.lk-map > .lk-props-show { order: 2; margin: 0 0 12px auto; font-size: var(--lk-line-size); }
+.lk-map > .lk-props-show { order: 2; margin: 0 0 12px auto; font-size: var(--lk-line-size); }   /* beside the line where there is room, under it where there is not: never over it (found by hand); at the row of actions' size */
 .lk-ontology:not([data-tab="tags"]) > .lk-props-show { display: none; }   /* the tag's properties stand on Tags only */
-.lk-map > .lk-side { order: 3; margin-bottom: 12px; font-size: var(--lk-line-size); }
-.lk-ontology:not([data-tab="tags"]) > .lk-side { margin-left: auto; }   /* beside the line where there is room, under it where there is not: never over it (found by hand); at the row of actions' size */
 .lk-map > .lk-ask { flex: 0 0 100%; min-width: 0; margin-right: max(0px, calc(100% - 420px)); }   /* a box takes its line to itself: narrower than the line, it left room beside it, and the outline and the tag's properties were squeezed into it, one over the other (the owner's picture, 7 December 2026) */
 .lk-map > .lk-rel { order: 6; flex: 0 0 100%; min-width: 0; }
 .lk-ontology > .lk-onto-props { display: none; }
@@ -178,7 +176,7 @@ G.part({
 .lk-ontology:is([data-tab="history"], [data-tab="tidy"]) > .lk-add { display: none; }   /* the one line to type in: New tag on Tags, Find a property on Properties */
 .lk-ontology .lk-trow > .lk-ask-gone { grid-column: 1 / -1; box-sizing: border-box; max-width: min(420px, 100cqi); position: sticky; left: 0; }
 .lk-ontology .lk-table { container-type: inline-size; }   /* what the question measures itself by: the room the table's box shows, past its tick boxes */   /* the question before a delete, under the whole of a table's row, and never wider than the room the table's box shows, nor carried out of it when the table scrolls sideways (F242 of the rundown) */
-.lk-ontology:is([data-tab="history"], [data-tab="tidy"]) > :is(.lk-side, .lk-rel, .lk-onto-acts, .lk-ask) { display: none; }
+.lk-ontology:is([data-tab="history"], [data-tab="tidy"]) > :is(.lk-rel, .lk-onto-acts, .lk-ask) { display: none; }
 .lk-ontology:not([data-tab="history"]) > .lk-history { display: none; }
 .lk-ontology:not([data-tab="tidy"]) > .lk-tidy { display: none; }
 /* To tidy: what does not hang together, each kind under its heading, the lines in a list with a hairline over it and under each
@@ -488,7 +486,7 @@ G.part({
       const HINT = '<div class="lk-op-hint">Press a tag’s name to see its properties here.</div>';
       const propsOff = () => { if (propsEl.dataset.tag !== '') { propsEl.innerHTML = HINT; propsEl.dataset.tag = ''; } };
       /* The list can be put away and brought back (the owner, 7 December 2026: "also allow the propertiy area hide/show"): a press
-         beside In the sidebar, remembered on this Mac; put away, the outline takes the whole width. */
+         beside the line that adds, remembered on this Mac; put away, the outline takes the whole width. */
       const propsKept = G.touch.kept('lk.ontology-props-hidden', false);
       const propsShow = on => { holder.classList.toggle('lk-has-props', on); const at = holder.querySelector(':scope > .lk-props-show'); if (at) { at.textContent = on ? 'Hide properties' : 'Show properties'; at.setAttribute('aria-pressed', String(on)); } };
       if (wide) { propsShow(!propsKept.get()); propsOff(); }
@@ -1508,15 +1506,14 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       tabs(); bar(); past(); tidyNow();
       rel.addEventListener('lk-drawn', bar);
       let offSide = null;
-      if (wide) {   // the outline beside a page you are reading: one press away
-        const side = doc.createElement('button'); side.type = 'button'; side.className = 'lk-btn lk-side'; side.textContent = 'In the sidebar';
-        // Move values… stood here on every tab until 0.69.0; it is in Properties' row of actions now
-        const open = () => section.open();
+      if (wide) {
+        /* Move values… stood here on every tab until 0.69.0; it is in Properties' row of actions now. In the sidebar stood here
+           until 0.69.1 (the owner, 7 December 2026: "remove \"In the side\""): the command Ontology in the sidebar opens it there. */
         const shown = doc.createElement('button'); shown.type = 'button'; shown.className = 'lk-btn lk-props-show';
         const flip = () => { const on = !holder.classList.contains('lk-has-props'); propsKept.set(!on); propsShow(on); lines(); };
-        side.addEventListener('click', open); shown.addEventListener('click', flip); (holder.querySelector(':scope > .lk-add') || holder.firstElementChild).after(shown, side);
+        shown.addEventListener('click', flip); (holder.querySelector(':scope > .lk-add') || holder.firstElementChild).after(shown);
         propsShow(holder.classList.contains('lk-has-props'));
-        offSide = () => { side.removeEventListener('click', open); shown.removeEventListener('click', flip); side.remove(); shown.remove(); };
+        offSide = () => { shown.removeEventListener('click', flip); shown.remove(); };
       }
       return () => { holder.removeEventListener('pointermove', onTickMove); holder.removeEventListener('pointerleave', onTickLeave); holder.removeAttribute('data-ticking'); for (const kind of ['mouseup', 'dragend']) doc.removeEventListener(kind, onLetGo, true); footOff(); sized?.disconnect(); offSide?.(); offRemoved(); field?.removeEventListener('input', onFind); field?.parentElement.removeEventListener('keydown', onFindKey, true); offAdd(); list.off(); listeners.delete(past); offTidy(); clearTimeout(tidyWait); };
     };

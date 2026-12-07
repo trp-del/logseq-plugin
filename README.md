@@ -741,9 +741,10 @@ the line goes. Where something it touched was changed again since, the line says
 merge and a property deleted say "taken back only while it is the last change", a tag deleted with what it held "what it held
 cannot be brought back", and a move of values "taken back from Move values' own line". A change taken back whole with its arrow (after
 its row, on this line or at the bottom right) loses its line: History says what was changed and still stands. Under the tabs stand one line to type in (**New tag** on Tags; on Properties the same line reads **Find a property**
-and narrows the table to the properties whose name holds what is typed, Escape emptying it), **Move values…** (the box, with
-the property still to choose; there, and in the right-click menus, only while the part Move values is switched on) and
-**In the sidebar**, which opens the same outline as a section of the right sidebar, for use beside a page you are reading.
+and narrows the table to the properties whose name holds what is typed, Escape emptying it) and, on Tags, **Hide properties**
+(since 0.69.0). **Move values…** is in Properties' row of actions once a property is ticked, and in a property's right-click
+menu, only while the part Move values is switched on. The command **Ontology in the sidebar** opens the same outline as a
+section of the right sidebar, for use beside a page you are reading (the press **In the sidebar** went in 0.69.1).
 Everything the outline does, it does in both places, the tabs, the tick boxes and the row of actions included; each place keeps
 its own tab and its own ticks.
 
@@ -861,7 +862,7 @@ and more), measured on one line and wrapped.
 
 ### Ontology (`tend/ontology.js`)
 
-**Ontology in the sidebar** in the command palette, or **In the sidebar** on Ontology's page, opens a section of the right sidebar
+**Ontology in the sidebar** in the command palette opens a section of the right sidebar
 with the same four tabs: your tags as an outline, each under the tag it sits under; your properties as a table; To tidy; History.
 **To tidy** (since 0.51.0, `core/tags.js` `tidy`) lists what the graph says needs tidying, each kind under a heading that says
 why: tags no note holds (the topmost of such a branch), tags one note holds, properties seldom filled on a tag that gives them
@@ -2234,7 +2235,11 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 ### Added in 0.69.0
 
 - **Not this, in To tidy** (asked for 7 December 2026: "how do you say no to something", then "yes build it"). Each box has Not this beside Cancel; a line with no button of its own shows Not this when the pointer is on it. The line goes and stays away in this graph. Everything said no to is listed last, under "Said no to", each with Bring back.
-- **The tag's properties on Tags can be put away** (asked: "allow the propertiy area hide/show"). Hide properties, beside In the sidebar, puts them away and the outline takes the whole width; Show properties brings them back. It is remembered.
+- **The tag's properties on Tags can be put away** (asked: "allow the propertiy area hide/show"). Hide properties, beside the line that adds, puts them away and the outline takes the whole width; Show properties brings them back. It is remembered.
 - **Move values… is in the row of actions on Properties** (asked: "the move value doesnt make sense on tag section and should only appear when items are tagged"). It is no longer at the top of the page, on Tags, or on a tag's right-click menu. Tick a property and it appears beside Rename, opening with that property as the one the values come out of.
 - **The Move values box no longer lets the outline slide beside it.** Open on Tags, it left room at its side, and the outline and the tag's properties were squeezed into it, one over the other.
 - **A tag's name in a narrow area breaks between words, never inside one**, with its count on the next line when it has to (it read "Insuranc e" with the properties put away).
+
+### Changed in 0.69.1
+
+- **The "In the sidebar" button is gone from Ontology's page** (asked for 7 December 2026: "remove \"In the side\""). The command Ontology in the sidebar still opens it in the sidebar.
