@@ -626,7 +626,7 @@ const CHECKS = [
     const props = await page.evaluate(() => [...document.querySelectorAll('.lk-onto-props .lk-op-line')].map(l => (l.classList.contains('lk-op-seldom') ? '~' : '') + l.innerText.replace(/\s+/g, ' ').trim()));
     const note = await page.evaluate(() => document.querySelector('.lk-onto-props .lk-op-note')?.innerText || '');
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="tidy"]'); await sleep(2500);
-    const tidy = await page.evaluate(() => [...document.querySelectorAll('.lk-tidy .lk-tidy-group')].map(g => ({ head: g.querySelector('.lk-tidy-head').innerText.replace(/\s+/g, ' '), lines: [...g.querySelectorAll('.lk-tidy-line')].map(l => l.innerText.replace(/\s+/g, ' ').trim()) })));
+    const tidy = await page.evaluate(() => [...document.querySelector('.lk-tidy').children].reduce((out, el) => { if (el.matches('.lk-tidy-head')) out.push({ head: el.innerText.replace(/\s+/g, ' '), lines: [] }); else if (el.matches('.lk-tidy-row') && out.length) out[out.length - 1].lines.push([...el.children].map(c => c.innerText.replace(/\s+/g, ' ').trim()).join(' | ')); return out; }, []));
     const hidOthers = await page.evaluate(() => getComputedStyle(document.querySelector('.lk-ontology > .lk-rel')).display === 'none');
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="tags"]'); await sleep(800);
     for (const u of uuids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
@@ -635,7 +635,7 @@ const CHECKS = [
     const group = word => tidy.find(g => g.head.startsWith(word))?.lines || [];
     const ok = counts[0] === '' && counts[1] === '1' && /Empty here \| Zall/.test(listed) && new RegExp(`Seldom filled \\| (Znone ${stamp} \\| Zrare|Zrare ${stamp} \\| Znone)`).test(listed)
       && props.some(t => t.startsWith(`~${rare}`) && /1 of 11, seldom/.test(t)) && props.some(t => t.startsWith(`~${none}`) && /0 of 11, seldom/.test(t)) && props.some(t => t.startsWith(all) && /10 of 11/.test(t)) && /leaves them out/.test(note)
-      && group('Properties seldom filled').some(t => t === `${rare} on ${tagName}: filled in 1 of 11`) && group('Properties no note holds').includes(none) && !group('Tags one note holds').includes(tagName) && hidOthers;
+      && group('Properties seldom filled').some(t => t === `${rare} | on ${tagName} | filled in 1 of 11`) && group('Properties no note holds').some(t => t.startsWith(`${none} |`)) && !group('Tags one note holds').some(t => t.startsWith(`${tagName} |`)) && hidOthers;
     return ok || JSON.stringify({ counts, listed, props, note, tidy: tidy.map(g => ({ head: g.head, lines: g.lines.filter(l => l.includes(stamp)) })), hidOthers });
   }],
   ['To tidy says what does not hang together: two tags or properties that may be one, a property every tag under a tag gives, one only one tag under it fills, pages without the tag a property asks for, a text property holding amounts; Move and Tag them mend it', async (page, frame) => {
@@ -659,22 +659,25 @@ const CHECKS = [
     await sleep(1500);
     await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="tidy"]'); await sleep(6000);
-    const read = () => page.evaluate(stamp => [...document.querySelectorAll('.lk-tidy .lk-tidy-group')].map(g => ({ head: g.querySelector('.lk-tidy-head').innerText.replace(/\s+/g, ' '), lines: [...g.querySelectorAll('.lk-tidy-same')].map(l => l.innerText.replace(/\s+/g, ' ').trim()).filter(t => t.includes(stamp)) })).filter(g => g.lines.length), stamp);
+    const read = () => page.evaluate(stamp => [...document.querySelector('.lk-tidy').children].reduce((out, el) => { if (el.matches('.lk-tidy-head')) out.push({ head: el.innerText.replace(/\s+/g, ' '), lines: [] }); else if (el.matches('.lk-tidy-row') && out.length) out[out.length - 1].lines.push([...el.children].map(c => c.innerText.replace(/\s+/g, ' ').trim()).join(' | ')); return out; }, []).map(g => ({ ...g, lines: g.lines.filter(t => t.includes(stamp)) })).filter(g => g.lines.length), stamp);
     const before = await read();
-    const press = (head, words) => page.evaluate(([head, words]) => { const g = [...document.querySelectorAll('.lk-tidy .lk-tidy-group')].find(g => g.querySelector('.lk-tidy-head').innerText.startsWith(head)), line = [...(g?.querySelectorAll('.lk-tidy-same') || [])].find(l => l.innerText.includes(words)); const b = line?.querySelector('.lk-tidy-make'); if (b) b.click(); return !!b; }, [head, words]);
+    const press = (head, words) => page.evaluate(([head, words]) => { let inGroup = false; for (const el of document.querySelector('.lk-tidy').children) { if (el.matches('.lk-tidy-head')) inGroup = el.innerText.startsWith(head); else if (inGroup && el.matches('.lk-tidy-row') && el.innerText.includes(words)) { const b = el.querySelector('.lk-tidy-make'); if (b) { b.click(); return true; } } } return false; }, [head, words]);
     const movedUp = await press('Properties on the wrong tag', N('Zshared')); await sleep(3000);
     const tagged = await press('Values that don’t fit', N('Zpayee')); await sleep(3000);
     const after = await frame().evaluate(async ({ parent, kid2, shop, sharedId }) => { const G = PluginDoor; G.read.forget();
       return { onParent: (await G.read.gives(parent)).includes(sharedId), onKid: (await G.read.gives(kid2)).includes(sharedId), shopTags: (await G.read.q(`[:find ?u :where [?p :block/uuid #uuid "${shop}"] [?p :block/tags ?t] [?t :block/uuid ?u]]`)).map(([u]) => String(u)) }; }, set);
     await sleep(2500); const later = await read();
+    await page.click('.lk-ontology .lk-onto-tabs [data-tab="history"]'); await sleep(2500);
+    const history = await page.evaluate(stamp => [...document.querySelectorAll('.lk-history-line')].filter(l => l.innerText.includes(stamp)).map(l => [...l.children].map(c => c.innerText.replace(/\s+/g, ' ').trim()).join(' | ')), stamp);
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="tags"]'); await sleep(800);
     await frame().evaluate(async made => { const G = PluginDoor; for (const p of made.pages) { const one = await logseq.Editor.getPage(p); if (one?.name) await logseq.Editor.deletePage(one.name).catch(() => {}); } for (const u of [...made.props, ...made.tags]) { try { await G.write.remove(u, true); } catch (error) { /* left in the test graph */ } } G.read.forget(); }, set);
     const has = (list, head, re) => (list.find(g => g.head.startsWith(head))?.lines || []).some(t => re.test(t));
-    const ok = has(before, 'Tags that may be one', new RegExp(`Zreceipts? ${stamp}.*→.*Zreceipts? ${stamp}`)) && has(before, 'Properties that may be one', /Zdue/)
-      && has(before, 'Properties on the wrong tag', new RegExp(`Zshared ${stamp}.*every tag under Zparent ${stamp} gives it.*Move to Zparent`)) && has(before, 'Properties on the wrong tag', new RegExp(`Zonly ${stamp}.*only bullets of Zkid one ${stamp} fill it \\(6 of 6\\)`))
-      && has(before, 'Values that don’t fit', new RegExp(`Zpayee ${stamp}.*1 page without Zkid two ${stamp}: “Zshop ${stamp}”.*Tag them`)) && has(before, 'Values that don’t fit', new RegExp(`Zonly ${stamp}.*6 of its 6 values are amounts`))
-      && movedUp && tagged && after.onParent && !after.onKid && after.shopTags.includes(set.kid2) && !has(later, 'Properties on the wrong tag', new RegExp(`Zshared ${stamp}`));
-    return ok || JSON.stringify({ before, movedUp, tagged, after, later });
+    const ok = has(before, 'Tags that may be one', new RegExp(`^Zreceipts? ${stamp} \\| Merge into Zreceipts? ${stamp} \\| written another way`)) && has(before, 'Properties that may be one', new RegExp(`^Zdue( date)? ${stamp} \\| Merge into Zdue`))
+      && has(before, 'Properties on the wrong tag', new RegExp(`^Zshared ${stamp} \\| Move to Zparent ${stamp} \\| on Zkid (one|two) ${stamp}, Zkid (one|two) ${stamp}: every tag under it$`)) && has(before, 'Properties on the wrong tag', new RegExp(`^Zonly ${stamp} \\| Move to Zkid one ${stamp} \\| on Zparent ${stamp}: only its bullets fill it, 6 of 6$`))
+      && has(before, 'Values that don’t fit', new RegExp(`^Zpayee ${stamp} \\| Tag 1 page Zkid two ${stamp} \\| “Zshop ${stamp}”$`)) && has(before, 'Values that don’t fit', new RegExp(`^Zonly ${stamp} \\| Words that are amounts \\| 6 of 6 values`))
+      && movedUp && tagged && after.onParent && !after.onKid && after.shopTags.includes(set.kid2) && !has(later, 'Properties on the wrong tag', new RegExp(`Zshared ${stamp}`))
+      && history.length === 2 && !history.some(t => /no way back/.test(t)) && history.some(t => new RegExp(`Tagged \\| Zkid two ${stamp} \\| on 1 page under Zpayee ${stamp}`).test(t));
+    return ok || JSON.stringify({ before, movedUp, tagged, after, later, history });
   }],
   ['the subtle changes: the dot while the keys are free and none while a bullet is written; a Done and a Canceled task neither faint nor crossed out, on the page and in the Relations of a page it mentions, a status named in the setting counted as done; Ontology’s tick boxes hidden until the pointer is on their column and its row of actions only once one is ticked; a long notice a narrow card at the bottom right', async (page, frame) => {
     const stamp = Date.now().toString(36), words = ['Zdone', 'Zcanceled', 'Zdoing'].map(w => `${w} task ${stamp} [[Zfade ${stamp}]]`);

@@ -2201,3 +2201,8 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
   - **Properties on the wrong tag**: a property every tag under a tag gives moves up to that tag; one only the bullets of one tag under it fill moves down to that one.
   - **Values that don't fit**: pages held under a property that must have a tag, without it (Tag them gives it), and a text property whose values are amounts or days.
   - Every press shows in History and the Undo arrow takes it back.
+
+### Changed in 0.67.1
+
+- **To tidy is laid out like History** (asked for 7 December 2026: "improve the interface take inspiration from other parts of ontology"). Every line has the same three columns: the tag or property, which opens its page; the press that mends it, saying what it will do ("Merge into # Bills", "Move under # Shopping", "Move to # Expenses", "Tag 2 pages # Club", "Add P Date") with the same picture History shows; and why, small and grey at the right. The long explanation under each heading is now one short line.
+- History keeps a way back for a property moved and for pages tagged from To tidy, so their Undo works from History too; before, it said "no way back was kept". A merged value reads "Merged “Amex” into “American Express”".
