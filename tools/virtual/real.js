@@ -1036,6 +1036,26 @@ const CHECKS = [
     const head = await page.evaluate(() => document.querySelector('.lk-pm-head')?.innerText || 'no section'); await page.keyboard.press('Escape'); await sleep(300);
     return (headings === '[]' && head === 'On Bills') || JSON.stringify({ headings, head });
   }],
+  ['a property of words chosen from the count and left with no words is still an empty one: its name stood before the typing place on one line, the row goes again and the count stays', async page => {
+    const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
+    const [[id]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'), [[ident]] = await q('[:find ?i :where [?p :block/title "Installment"] [?p :db/ident ?i]]');
+    const at = () => page.locator(`#main-content-container .ls-block[blockid="${id}"] > .block-main-container .lk-empty-count`);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2500); await page.mouse.move(5, 5); await sleep(1500);
+    let out = {};
+    try {
+      out.before = (await at().innerText()).trim();
+      await at().click(); await sleep(900);
+      await page.locator('.lk-menu .lk-item-word', { hasText: /^Installment$/ }).first().click(); await sleep(2200);
+      // while it is typed in: the name as wide as its letters and the row one line high (as Logseq's grid it had no width: only the colon showed, the typing place a line lower)
+      out.typing = await page.evaluate(() => { const row = document.activeElement?.closest('.property-pair'); if (!row) return 'no row has the keys'; const name = row.querySelector('.property-k').getBoundingClientRect(), box = row.getBoundingClientRect(); return name.width > 30 && box.height < 40 ? 'ok' : `name ${Math.round(name.width)} wide, row ${Math.round(box.height)} high`; });
+      await page.keyboard.press('Escape'); await sleep(300); await page.mouse.click(5, 400); await sleep(2000); await page.mouse.move(5, 5); await sleep(600);
+      out.kept = JSON.stringify(await q(`[:find ?t :where [?b :block/uuid #uuid "${id}"] [?b ${ident} ?v] [?v :block/title ?t]]`));   // Logseq keeps a value of no words: [[""]]
+      out.after = (await at().innerText()).trim();
+      out.shown = await page.evaluate(id => [...document.querySelectorAll(`#main-content-container .ls-block[blockid="${id}"] .property-pair`)].filter(row => row.querySelector('.property-k')?.textContent.trim() === 'Installment' && row.getClientRects().length && row.getBoundingClientRect().height > 1 && row.closest('.ls-block-properties').getBoundingClientRect().height > 1).length, id);
+    } catch (error) { out.error = String(error.message || error).slice(0, 200); }
+    await page.keyboard.press('Escape'); await page.evaluate(([id, key]) => window.logseq.api.remove_block_property(id, key), [id, String(ident).replace(/^:/, '')]); await sleep(800);
+    return (out.typing === 'ok' && out.after === out.before && out.shown === 0 && !out.error) || JSON.stringify(out);
+  }],
   ['the count on a tagged task lists the task’s Priority, Scheduled and Deadline under Task, without counting them, and writes the one chosen; a task with no tag has no count', async page => {
     const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
     const [[task]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'), [[bare]] = await q('[:find ?u :where [?b :block/title "Parent with child"] [?b :block/uuid ?u]]');

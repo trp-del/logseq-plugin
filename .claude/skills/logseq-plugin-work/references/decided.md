@@ -46,6 +46,11 @@ Keep each entry to what was decided and why. No names or words from the owner's 
   and after choosing from Auto-fill's menu (6 December 2026). The message stays where something was left as it was.
 - **A page of the plugin's own, opened while it is already on screen, is drawn afresh** (6 December 2026).
 - **"Update itself" is off unless the owner switches it on** (2 December 2026).
+- **A text property that holds no words is an empty one**: out of sight at rest, counted in the number of empty ones, listed
+  under it. Logseq keeps an empty value once such a property has been pressed; the plugin reads it as empty and writes
+  nothing to the notes for it. **The P mark keeps its place when pressed, in a row opened in a list too**, and **a
+  property on a line of its own stands before the empty ones** the mark brings. (7 December 2026, after a test of every
+  place a bullet's properties show: "fix all five", in 0.59.1.)
 - **A property seldom filled on a tag is left out of a bullet's count of empty ones** (under 1 in 10 of the tag's
   notes, once it has 10), is said to be seldom filled on the tag, and is listed in Ontology's "To tidy" (6 December
   2026, "ok agree", in 0.51.0).
