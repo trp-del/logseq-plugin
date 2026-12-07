@@ -621,7 +621,7 @@ const CHECKS = [
       && group('Properties seldom filled').some(t => t === `${rare} on ${tagName}: filled in 1 of 11`) && group('Properties no note holds').includes(none) && !group('Tags one note holds').includes(tagName) && hidOthers;
     return ok || JSON.stringify({ counts, listed, props, note, tidy: tidy.map(g => ({ head: g.head, lines: g.lines.filter(l => l.includes(stamp)) })), hidOthers });
   }],
-  ['the subtle changes: the dot while the keys are free and none while a bullet is written; a Done and a Canceled task faint and not crossed out, on the page and in the Relations of a page it mentions, a status named in the setting counted as done; Ontology’s tick boxes hidden until the pointer is on their column and its row of actions only once one is ticked; a long notice a narrow card at the bottom right', async (page, frame) => {
+  ['the subtle changes: the dot while the keys are free and none while a bullet is written; a Done and a Canceled task neither faint nor crossed out, on the page and in the Relations of a page it mentions, a status named in the setting counted as done; Ontology’s tick boxes hidden until the pointer is on their column and its row of actions only once one is ticked; a long notice a narrow card at the bottom right', async (page, frame) => {
     const stamp = Date.now().toString(36), words = ['Zdone', 'Zcanceled', 'Zdoing'].map(w => `${w} task ${stamp} [[Zfade ${stamp}]]`);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
     await page.evaluate(() => document.activeElement?.blur()); await sleep(200);
@@ -663,12 +663,12 @@ const CHECKS = [
     await frame().evaluate(() => logseq.UI.showMsg('Moved 3 tags', 'success')); await sleep(900);
     const capsule = await page.evaluate(() => { const t = [...document.querySelectorAll('.ui__toast')].find(one => /Moved 3 tags/.test(one.textContent)); return t ? t.hasAttribute('data-lk-long') : null; });
     await page.evaluate(() => document.querySelectorAll('.ui__toast .ui__toast-close').forEach(b => b.click())); await sleep(400);
-    const ok = dotFree && !dotWriting && dotBack && looks[0]?.[0] === 'done' && Number(looks[0][1]) < .6 && looks[1]?.[0] === 'canceled' && Number(looks[1][1]) < .6 && looks[1][2] === 'none' && looks[2]?.[0] === '' && looks[2][1] === '1.00'
-      && related.map(r => r && r.join(' ')).join() === 'done 0.45,canceled 0.45, 1.00' && custom.join() === ',done,done' && rest.tick === '0' && rest.acts === 'hidden' && !rest.on && column.length > 1 && column.every(o => o === '1') && away === '0'
+    const ok = dotFree && !dotWriting && dotBack && looks[0]?.[0] === 'done' && looks[0][1] === '1.00' && looks[1]?.[0] === 'canceled' && looks[1][1] === '1.00' && looks[1][2] === 'none' && looks[2]?.[0] === '' && looks[2][1] === '1.00'
+      && related.map(r => r && r.join(' ')).join() === 'done 1.00,canceled 1.00, 1.00' && custom.join() === ',done,done' && rest.tick === '0' && rest.acts === 'hidden' && !rest.on && column.length > 1 && column.every(o => o === '1') && away === '0'
       && ticked.on && ticked.seen === 'visible' && ticked.others === '1' && !after && card?.long && card.right <= 30 && card.width <= 300 && capsule === false;
     return ok || JSON.stringify({ dotFree, dotWriting, dotBack, looks, related, custom, rest, column, away, ticked, after, card, capsule });
   }],
-  ['a finished task opened is not faint, its properties included: zoomed into in the main view, opened in the sidebar and opened in a row of Relations, where the row’s line is faint while it is shut', async (page, frame) => {
+  ['a finished task is never faint: on its page, zoomed into, opened in the sidebar, and in a row of Relations shut or opened', async (page, frame) => {
     const stamp = Date.now().toString(36), anchor = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
     const u = await page.evaluate(async ([a, w]) => (await window.logseq.api.insert_block(a, w, { sibling: true })).uuid, [anchor, `Zopen task ${stamp} [[Zopen ${stamp}]]`]); await sleep(800);
@@ -689,7 +689,7 @@ const CHECKS = [
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
     await page.evaluate(async u => { await window.logseq.api.remove_block(u); }, u); await page.evaluate(async n => { try { await window.logseq.api.delete_page(n); } catch (e) { /* none */ } }, `Zopen ${stamp}`); await sleep(800);
     const got = { onPage, zoomed, side, lineShut, inRow, openPart };
-    return (onPage === '0.45' && zoomed === '1.00' && side === '1.00' && lineShut === '0.45' && inRow === '1.00' && openPart === '1.00') || JSON.stringify(got);
+    return (onPage === '1.00' && zoomed === '1.00' && side === '1.00' && lineShut === '1.00' && inRow === '1.00' && openPart === '1.00') || JSON.stringify(got);
   }],
   ['the dot at the left stands as far from the left sidebar’s edge, or from the menu button’s lines with the sidebar shut, as the dot at the right from the magnifier’s glass', async page => {
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500); await page.evaluate(() => document.activeElement?.blur()); await sleep(400);
@@ -763,7 +763,7 @@ const CHECKS = [
     const ok = looks[0]?.[0] === true && red(looks[0][1]) && looks[1]?.[0] === false && !red(looks[1][1]);
     return ok || JSON.stringify({ looks });
   }],
-  ['Todo: its Show menu lists every status, the finished ones apart and off; ticking Done lists the done tasks, faint; a gap between one task and the next', async (page, frame) => {
+  ['Todo: its Show menu lists every status, the finished ones apart and off; ticking Done lists the done tasks, not faint; a gap between one task and the next', async (page, frame) => {
     const stamp = Date.now().toString(36), words = ['Zopen', 'Zfinished'].map(w => `${w} todo ${stamp}`);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
     const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
@@ -782,7 +782,7 @@ const CHECKS = [
     for (const u of uuids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
     const at = word => lines.findIndex(l => l.slice(1) === word);
     const ok = before[0] === 'open 1.00' && before[1] === '' && gap === '10px' && ['Backlog', 'Todo', 'Doing', 'In Review', 'Done', 'Canceled'].every(w => at(w) >= 0) && lines[at('Done')][0] === '-' && lines[at('Todo')][0] === '+' && lines[at('Done') - 1] === '|'
-      && after[1] === 'done 0.45' && after[0] === 'open 1.00' && label === 'All open, Done' && again.includes('+Done') && again.includes('-All open') && reset[1] === '';
+      && after[1] === 'done 1.00' && after[0] === 'open 1.00' && label === 'All open, Done' && again.includes('+Done') && again.includes('-All open') && reset[1] === '';
     return ok || JSON.stringify({ before, gap, lines, after, label, again, reset });
   }],
   ['Todo in the sidebar keeps its place when a status is set from a task’s circle, though something sends the sidebar to its foot just after; the wheel still scrolls it', async (page, frame) => {

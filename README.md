@@ -2171,3 +2171,8 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 
 - **No dash after a task's circle when it is opened** (the owner, 7 December 2026: "bullets are acting inconsistent", "dash is priority"). An empty value that Logseq puts before a bullet's words, an empty Priority there, is no longer drawn: the opened task shows its dot and circle as the shut one does.
 - Tried in the real Logseq: an empty value before the words takes no room; the status circle still shows.
+
+### Changed in 0.65.0
+
+- **Done and Canceled tasks are no longer faded** (the owner, 7 December 2026: "don't fade out done or completed todos"): on pages, in Todo, in Relations and in tables, a finished task looks like any other. The switch "Finished tasks faint" is gone from Preferences. A past day on a finished task still stays plain, not red.
+- Tried in the real Logseq: a Done and a Canceled task on a page, zoomed into, in the sidebar, in Relations and in Todo, all at full strength.

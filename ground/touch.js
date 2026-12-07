@@ -3180,11 +3180,9 @@ html[data-lk-ready][data-lk-ready-at="left"] #head > .r::before, html[data-lk-re
      "yes go ahead, softer red"), its line under it the same; marked by touch.finished (data-lk-late). */
   overdue: `
 .overdue[data-lk-late] :is(.page-ref, .block-title-wrap) { color: color-mix(in srgb, var(--lk-going, #ce2c31) 70%, var(--lk-paper, #fff)) !important; text-decoration-color: color-mix(in srgb, var(--lk-going, #ce2c31) 35%, var(--lk-paper, #fff)) !important; }`,
-  finished: `
-.ls-block[data-lk-done]:not([data-lk-opened]) > .block-main-container, .ls-table-row[data-lk-done] { opacity: .45; transition: opacity var(--lk-fade-hover, .15s ease-out); }
-.ls-block[data-lk-done] > .block-main-container:is(:hover, :focus-within), .ls-table-row[data-lk-done]:is(:hover, :focus-within) { opacity: 1; }
-.lk-row[data-lk-done]:not([data-open]) > :not(.lk-tick, .lk-open), .lk-trow[data-lk-done] > .lk-td { opacity: .45; transition: opacity var(--lk-fade-hover, .15s ease-out); }
-.lk-row[data-lk-done]:is(:hover, :focus-within) > *, .lk-trow[data-lk-done]:is(:hover, :focus-within) > .lk-td { opacity: 1; }`,
+  /* Finished tasks are not faded (the owner, 7 December 2026: "don't fade out done or completed todos"; from 0.53.0 to 0.64.2
+     Done and Canceled were faint). touch.finished still marks them (data-lk-done), which keeps a past day on one plain. */
+  finished: '',
   notices: `
 ${TOASTS} { inset: auto auto 48px 50% !important; transform: translateX(-50%); width: min(30rem, calc(100vw - 2rem)) !important; display: flex; flex-direction: column; align-items: center; }
 ${TOAST} { top: auto !important; bottom: 0 !important; left: auto !important; right: auto !important; width: max-content !important; max-width: 100%; transform-origin: center bottom !important;
