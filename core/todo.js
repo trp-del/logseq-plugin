@@ -4,23 +4,26 @@
      Today      due today
      Coming up  due after today, the soonest first
      Any time   no day, by their words
+     Earlier    finished tasks (listed only once ticked in Show) whose day has passed, the latest first: never late
    A task: { uuid, words, day } with day the day it is due (0 for none). Shaped as the lists of what points at a node are, so
    one piece draws both. */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
 const D = node ? require('./days.js') : root.PluginDoor.days, W = node ? require('./words.js') : root.PluginDoor.words;
 function groups(tasks, today, sort = 'day') {
-  const by = { late: [], today: [], coming: [], any: [] };
-  for (const task of tasks) (task.day ? (task.day < today ? by.late : task.day === today ? by.today : by.coming) : by.any).push(task);
+  // A finished task (ended: listed because Done was ticked in Show) is never overdue: one whose day has passed goes under Earlier, its day plain.
+  const by = { late: [], today: [], coming: [], any: [], earlier: [] };
+  for (const task of tasks) (task.day ? (task.day < today ? (task.ended ? by.earlier : by.late) : task.day === today ? by.today : by.coming) : by.any).push(task);
   const words = (a, b) => String(a.words).localeCompare(String(b.words)) || String(a.uuid).localeCompare(String(b.uuid));
   const dated = sort === 'name' ? words : (a, b) => a.day - b.day || words(a, b);
-  by.late.sort(dated); by.today.sort(dated); by.coming.sort(dated); by.any.sort(words);
-  const row = (task, shown) => ({ ...task, tagShown: !!task.tag && task.tag !== 'Task', dayShown: shown ? task.day : 0, late: !!task.day && task.day < today });   // every row here is a task: the tag Task says nothing
+  by.late.sort(dated); by.today.sort(dated); by.coming.sort(dated); by.any.sort(words); by.earlier.sort((a, b) => sort === 'name' ? words(a, b) : b.day - a.day || words(a, b));
+  const row = (task, shown) => ({ ...task, tagShown: !!task.tag && task.tag !== 'Task', dayShown: shown ? task.day : 0, late: !task.ended && !!task.day && task.day < today });   // every row here is a task: the tag Task says nothing
   return [
     { key: 'todo:late', kind: 'group', name: 'Overdue', tag: '', rows: by.late.map(task => row(task, true)) },
     { key: 'todo:today', kind: 'group', name: 'Today', tag: '', rows: by.today.map(task => row(task, false)) },
     { key: 'todo:coming', kind: 'group', name: 'Coming up', tag: '', rows: by.coming.map(task => row(task, true)) },
     { key: 'todo:any', kind: 'group', name: 'Any time', tag: '', rows: by.any.map(task => row(task, false)) },
+    { key: 'todo:earlier', kind: 'group', name: 'Earlier', tag: '', rows: by.earlier.map(task => row(task, true)) },
   ].filter(list => list.rows.length);
 }
 /* The same tasks under another heading: by('status' | 'tag' | 'page', tasks, today, names) with names(task) the heading a task
@@ -31,7 +34,7 @@ function by(what, tasks, today, name, order = [], sort = 'day') {
   const rank = key => key === '' ? 1e9 : order.includes(key) ? order.indexOf(key) : 1e6;
   const words = (a, b) => String(a.words).localeCompare(String(b.words)) || String(a.uuid).localeCompare(String(b.uuid));
   return [...lists.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).map(key => ({ key: `todo:${what}:${key}`, kind: 'group', name: key || none, tag: '',
-    rows: lists.get(key).sort((a, b) => (sort === 'name' ? 0 : (a.day || 99999999) - (b.day || 99999999)) || words(a, b)).map(task => ({ ...task, tagShown: what !== 'tag' && !!task.tag && task.tag !== 'Task', dayShown: task.day, late: !!task.day && task.day < today })) }));
+    rows: lists.get(key).sort((a, b) => (sort === 'name' ? 0 : (a.day || 99999999) - (b.day || 99999999)) || words(a, b)).map(task => ({ ...task, tagShown: what !== 'tag' && !!task.tag && task.tag !== 'Task', dayShown: task.day, late: !task.ended && !!task.day && task.day < today })) }));
 }
 /* The tasks a line of typed words narrows a list to: holding(tasks, typed, names) answers those whose words hold every word
    typed, in any case. The words are read as a person reads them (core/words.js): a link is the name of the node it leads to

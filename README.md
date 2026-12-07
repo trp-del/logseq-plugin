@@ -2116,3 +2116,8 @@ The four things from the last look that you agreed to ("ok agree"):
 ### Fixed in 0.61.3
 
 Escape on a suggestion after a bullet's words now goes back to the bullet, selected, as it should; before, it did nothing and showed an error in the background. Found while answering the owner's question of how to take a suggestion without clicking (7 December 2026).
+
+### Fixed in 0.61.4
+
+- **A finished task's day is no longer red in Todo** (the owner, 7 December 2026: "it keeps dates red when they have been completed"). With Done ticked in Show, a done task whose day has passed showed it in red, in its row, opened, and as a red dot on the strip of time. Now its day is plain and its dot grey; grouped by day it stands under **Earlier**, the latest first, not under Overdue.
+- Tried in the real Logseq: fourteen made-up tasks, some done, grouped by page with the day at the start and at the end: the open ones past their day red, the done ones plain.
