@@ -2230,3 +2230,11 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 ### Fixed in 0.68.1
 
 - **To tidy no longer offers a Date property to a tag that already has a date and time property** (reported 7 December 2026: "saying date is on #email when I already have date and time property"). A property for a day and a time counts as one for the day.
+
+### Added in 0.69.0
+
+- **Not this, in To tidy** (asked for 7 December 2026: "how do you say no to something", then "yes build it"). Each box has Not this beside Cancel; a line with no button of its own shows Not this when the pointer is on it. The line goes and stays away in this graph. Everything said no to is listed last, under "Said no to", each with Bring back.
+- **The tag's properties on Tags can be put away** (asked: "allow the propertiy area hide/show"). Hide properties, beside In the sidebar, puts them away and the outline takes the whole width; Show properties brings them back. It is remembered.
+- **Move values… is in the row of actions on Properties** (asked: "the move value doesnt make sense on tag section and should only appear when items are tagged"). It is no longer at the top of the page, on Tags, or on a tag's right-click menu. Tick a property and it appears beside Rename, opening with that property as the one the values come out of.
+- **The Move values box no longer lets the outline slide beside it.** Open on Tags, it left room at its side, and the outline and the tag's properties were squeezed into it, one over the other.
+- **A tag's name in a narrow area breaks between words, never inside one**, with its count on the next line when it has to (it read "Insuranc e" with the properties put away).

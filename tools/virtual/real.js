@@ -288,12 +288,34 @@ const CHECKS = [
     const even = got.gaps.length > 1 && Math.max(...got.gaps) - Math.min(...got.gaps) <= 2 && Math.min(...got.gaps) >= 44;
     return (got.wide < 1100 || (even && Math.abs(got.end) <= 8)) || JSON.stringify(got);   // a narrow window keeps the least gap, and has nothing to share
   }],
+  ['on the Ontology page the tag’s properties are put away and brought back by a press beside In the sidebar, remembered on this Mac; Move values… is not on Tags, and on Properties it is in the row of actions once one property is ticked, opening with it as From', async (page, frame) => {
+    await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
+    await page.click('.lk-ontology .lk-onto-tabs [data-tab="tags"]'); await sleep(1200);
+    const state = () => page.evaluate(() => { const h = document.querySelector('.lk-ontology'), p = h.querySelector(':scope > .lk-onto-props'), b = h.querySelector(':scope > .lk-props-show'), rel = h.querySelector(':scope > .lk-rel').getBoundingClientRect();
+      return { shown: getComputedStyle(p).display !== 'none', word: b?.textContent || '', relW: Math.round(rel.width), values: [...h.querySelectorAll('button')].some(x => /Move values/.test(x.textContent) && x.offsetParent), kept: localStorage.getItem('lk.ontology-props-hidden') }; });
+    const a = await state();
+    await page.click('.lk-ontology > .lk-props-show'); await sleep(800); const b = await state();
+    await page.click('.lk-ontology > .lk-props-show'); await sleep(800); const c = await state();
+    await page.click('.lk-ontology .lk-onto-tabs [data-tab="props"]'); await sleep(1500);
+    const noShow = await page.evaluate(() => getComputedStyle(document.querySelector('.lk-ontology > .lk-props-show')).display === 'none');
+    const before = await page.evaluate(() => [...document.querySelectorAll('.lk-ontology button')].some(x => /Move values/.test(x.textContent) && x.offsetParent));
+    const name = await page.evaluate(() => { const row = document.querySelector('.lk-ontology .lk-rel .lk-trow[data-uuid]'), t = row?.querySelector(':scope > input.lk-tick'); t?.click(); return row?.querySelector('.lk-words, .lk-line')?.textContent.trim() || ''; }); await sleep(900);
+    const act = await page.evaluate(() => { const at = document.querySelector('.lk-onto-acts[data-on] [data-act="values"]'); return at ? !at.disabled : null; });
+    await page.evaluate(() => document.querySelector('.lk-onto-acts [data-act="values"]')?.click()); await sleep(1800);
+    const asked = await page.evaluate(() => document.querySelector('.lk-ontology .lk-ask.lk-moving [data-do="from"]')?.textContent.trim() || '');
+    await page.evaluate(() => document.querySelector('.lk-ontology .lk-ask.lk-moving [data-do="leave"]')?.click()); await sleep(600);
+    await page.evaluate(() => document.querySelector('.lk-onto-acts [data-act="clear"]')?.click()); await sleep(400);
+    await page.click('.lk-ontology .lk-onto-tabs [data-tab="tags"]'); await sleep(800);
+    const ok = a.shown && a.word === 'Hide properties' && !a.values && !b.shown && b.word === 'Show properties' && b.relW > a.relW + 200 && b.kept === 'true' && c.shown && c.kept === 'false'
+      && noShow && !before && act === true && !!name && asked === name;
+    return ok || JSON.stringify({ a, b, c, noShow, before, name, act, asked });
+  }],
   ['on the Ontology page a tag whose name is pressed has its properties at the right of the outline, which keeps its place; a property goes only at a second press', async (page, frame, shots) => {
     await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
     const before = await page.evaluate(() => { const el = document.querySelector('.lk-ontology > .lk-onto-props'); return !(el && el.querySelector('.lk-op-hint') && el.getBoundingClientRect().width > 200); });   // the list's place is kept, with a line that says what it is for
     const leftAt = () => page.evaluate(() => Math.round(document.querySelector('.lk-ontology .lk-list[data-face="tag"]:last-of-type').getBoundingClientRect().left)), restAt = await leftAt();
     const pick = name => page.evaluate(name => { const row = [...document.querySelectorAll('.lk-ontology .lk-list[data-face="tag"] .lk-row')].find(r => r.querySelector('.lk-words')?.innerText.trim() === name); row?.querySelector('.lk-line')?.focus(); return !!row; }, name);
-    const read = () => page.evaluate(() => { const el = document.querySelector('.lk-ontology.lk-has-props > .lk-onto-props'); if (!el) return null; const rel = document.querySelector('.lk-ontology > .lk-rel').getBoundingClientRect(), at = el.getBoundingClientRect(); return { title: el.querySelector('.lk-op-title').innerText, groups: [...el.querySelectorAll('.lk-op-group')].map(g => g.innerText), rows: [...el.querySelectorAll('.lk-op-name')].map(r => r.innerText), right: at.left >= rel.right - 1 && Math.abs(at.top - rel.top) < 60, wide: at.width }; });
+    const read = () => page.evaluate(() => { const el = document.querySelector('.lk-ontology.lk-has-props > .lk-onto-props'); if (!el) return null; const rel = document.querySelector('.lk-ontology > .lk-rel').getBoundingClientRect(), at = el.getBoundingClientRect(); return { title: el.querySelector('.lk-op-title').innerText, groups: [...el.querySelectorAll('.lk-op-group')].map(g => g.innerText), rows: [...el.querySelectorAll('.lk-op-name')].map(r => r.innerText), right: at.left >= rel.right - 1 && (Math.abs(at.top - rel.top) < 60 || (rel.top < 0 && at.top < 160)), wide: at.width }; });   // it stays in view as the page scrolls: below Logseq's header
     await page.locator('.lk-ontology .lk-list[data-face="tag"] .lk-row .lk-words:text-is("Bill payment")').first().click(); await sleep(1500);   // a press on the name selects, and stays on the page
     const found = await page.evaluate(() => !!document.querySelector('.lk-ontology')) && await leftAt() === restAt; const shown = await read();   // and the outline stayed where it was
     if (shots) await page.screenshot({ path: path.join(shots, 'ontology-props.png') });
@@ -669,6 +691,14 @@ const CHECKS = [
     const answer = async does => { await page.evaluate(does => document.querySelector(`.lk-tidy-list > .lk-ask [data-do="${does}"]`)?.click(), does); await sleep(800); };
     const asked = await press('Tags that may be one', N('Zreceipt')); await sleep(3000);
     const box = await boxNow(); await answer('leave');
+    // Not this puts a line away, listed last under Said no to, and Bring back brings it back (0.69.0)
+    const saidNo = await press('Properties that may be one', N('Zdue')); await sleep(3000);
+    const noBox = await page.evaluate(() => !!document.querySelector('.lk-tidy-list > .lk-ask [data-do="not"]'));
+    await answer('not'); await sleep(1500);
+    await page.evaluate(() => document.querySelector('.lk-tidy [data-more="not"]')?.click()); await sleep(300);
+    const afterNo = await read();
+    const backed = await page.evaluate(stamp => { const row = [...document.querySelectorAll('.lk-tidy-group[data-kind="not"] .lk-tidy-row')].find(r => r.textContent.includes(`Zdue ${stamp}`)); row?.querySelector('[data-back]')?.click(); return !!row; }, stamp); await sleep(8000);
+    const afterBack = await read();
     const movedUp = await press('Properties on the wrong tag', N('Zshared')); await sleep(3000);
     const moveBox = await boxNow(), notYet = await frame().evaluate(async ({ parent, sharedId }) => { PluginDoor.read.forget(); return !(await PluginDoor.read.gives(parent)).includes(sharedId); }, set);
     await answer('yes'); await sleep(2500);
@@ -685,10 +715,11 @@ const CHECKS = [
     const ok = has(before, 'Tags that may be one', new RegExp(`^Zreceipts? ${stamp} → Zreceipts? ${stamp} \\| Merge… \\| written another way`)) && has(before, 'Properties that may be one', new RegExp(`^Zdue( date)? ${stamp} → Zdue( date)? ${stamp} \\| Merge…`))
       && has(before, 'Properties on the wrong tag', new RegExp(`^Zshared ${stamp} → Zparent ${stamp} \\| Move… \\| on Zkid (one|two) ${stamp}, Zkid (one|two) ${stamp}: every tag under it$`)) && has(before, 'Properties on the wrong tag', new RegExp(`^Zonly ${stamp} → Zkid one ${stamp} \\| Move… \\| on Zparent ${stamp}: only its bullets fill it, 6 of 6$`))
       && has(before, 'Values that don’t fit', new RegExp(`^“Zshop ${stamp}” → Zkid two ${stamp} \\| Tag… \\| under Zpayee ${stamp}$`)) && has(before, 'Values that don’t fit', new RegExp(`^Zonly ${stamp} holds amounts \\| 6 of 6 values`))
+      && saidNo && noBox && !has(afterNo, 'Properties that may be one', /Zdue/) && has(afterNo, 'Said no to', new RegExp(`Zdue.* \\| Bring back \\| Properties that may be one$`)) && backed && has(afterBack, 'Properties that may be one', /Zdue/) && !has(afterBack, 'Said no to', /Zdue/)
       && asked && box?.shown && box.lines.length === 1 && box.after && movedUp && moveBox?.after && notYet && moveBox.lines.length === 3 && moveBox.lines[0] === `Zparent ${stamp} gives Zshared ${stamp}` && moveBox.lines.slice(1).every(l => l.endsWith(`and has it from Zparent ${stamp}`))
       && tagged && tagBox?.after && tagBox.lines.length === 1 && tagBox.lines[0] === `“Zshop ${stamp}” Zkid two ${stamp}` && after.onParent && !after.onKid && after.shopTags.includes(set.kid2) && !has(later, 'Properties on the wrong tag', new RegExp(`Zshared ${stamp}`))
       && history.length === 2 && !history.some(t => /no way back/.test(t)) && history.some(t => new RegExp(`Tagged \\| Zkid two ${stamp} \\| on 1 page under Zpayee ${stamp}`).test(t));
-    return ok || JSON.stringify({ before, box, movedUp, moveBox, notYet, tagged, tagBox, after, later, history });
+    return ok || JSON.stringify({ saidNo, noBox, afterNo, backed, afterBack, before, box, movedUp, moveBox, notYet, tagged, tagBox, after, later, history });
   }],
   ['the subtle changes: the dot while the keys are free and none while a bullet is written; a Done and a Canceled task neither faint nor crossed out, on the page and in the Relations of a page it mentions, a status named in the setting counted as done; Ontology’s tick boxes hidden until the pointer is on their column and its row of actions only once one is ticked; a long notice a narrow card at the bottom right', async (page, frame) => {
     const stamp = Date.now().toString(36), words = ['Zdone', 'Zcanceled', 'Zdoing'].map(w => `${w} task ${stamp} [[Zfade ${stamp}]]`);

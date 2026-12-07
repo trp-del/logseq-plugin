@@ -124,17 +124,18 @@ G.part({
   .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row:not([style*="--lk-depth: 0;"]) { background: ${G.outline.guides(18, G.outline.NARROW)} 0 0 / calc(var(--lk-depth, 0) * ${G.outline.NARROW}px - ${G.outline.NARROW - 19}px) 100% no-repeat; }
   .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line { margin-left: -8px; }
   .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line > .lk-bul { left: 0; }
-  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line { flex-wrap: wrap; row-gap: 0; }
-  .lk-ontology:not(.lk-map) .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line > .lk-words { flex: 1 1 min-content; overflow-wrap: normal; word-break: normal; }   /* a name is never cut nor broken inside a word: where its longest word cannot stand beside the count, the count goes to the next line (F249) */
+  .lk-ontology .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line { flex-wrap: wrap; row-gap: 0; }   /* on the page too: an area as narrow as this, with the tag's properties put away, broke a name inside a word (0.69.0) */
+  .lk-ontology .lk-list[data-face="tag"] > .lk-rows > .lk-row > .lk-line > .lk-words { flex: 1 1 min-content; overflow-wrap: normal; word-break: normal; }   /* a name is never cut nor broken inside a word: where its longest word cannot stand beside the count, the count goes to the next line (F249) */
 }
 .lk-page { padding: 0 0 48px; }
 .lk-page-title { font-size: var(--ls-page-title-size, 2rem); font-weight: 600; line-height: 1.25; margin: 0 0 18px; color: var(--lk-text); }
 .lk-map { --lk-ground: var(--lk-paper); padding-left: 10px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
 .lk-map > .lk-add { order: 1; flex: 1 1 180px; max-width: 362px; position: static; margin-left: 0; padding-left: 0; background: none; }   /* one line, no box: the same width as its underline */   /* on its own page the line that adds scrolls with the page */
-.lk-map > .lk-values { order: 2; margin: 0 0 12px auto; }   /* the two presses stand beside the line where there is room, under it where there is not: never over it (found by hand) */
-.lk-map > .lk-side { order: 3; margin-bottom: 12px; }
-.lk-map > :is(.lk-values, .lk-side) { font-size: var(--lk-line-size); }   /* the presses of one screen at one size: the row of actions' */
-.lk-map > .lk-ask { flex: 0 0 100%; min-width: 0; }
+.lk-map > .lk-props-show { order: 2; margin: 0 0 12px auto; font-size: var(--lk-line-size); }
+.lk-ontology:not([data-tab="tags"]) > .lk-props-show { display: none; }   /* the tag's properties stand on Tags only */
+.lk-map > .lk-side { order: 3; margin-bottom: 12px; font-size: var(--lk-line-size); }
+.lk-ontology:not([data-tab="tags"]) > .lk-side { margin-left: auto; }   /* beside the line where there is room, under it where there is not: never over it (found by hand); at the row of actions' size */
+.lk-map > .lk-ask { flex: 0 0 100%; min-width: 0; margin-right: max(0px, calc(100% - 420px)); }   /* a box takes its line to itself: narrower than the line, it left room beside it, and the outline and the tag's properties were squeezed into it, one over the other (the owner's picture, 7 December 2026) */
 .lk-map > .lk-rel { order: 6; flex: 0 0 100%; min-width: 0; }
 .lk-ontology > .lk-onto-props { display: none; }
 .lk-map.lk-has-props[data-tab="tags"] > .lk-rel { flex: 1 1 0; align-self: flex-start; }
@@ -177,7 +178,7 @@ G.part({
 .lk-ontology:is([data-tab="history"], [data-tab="tidy"]) > .lk-add { display: none; }   /* the one line to type in: New tag on Tags, Find a property on Properties */
 .lk-ontology .lk-trow > .lk-ask-gone { grid-column: 1 / -1; box-sizing: border-box; max-width: min(420px, 100cqi); position: sticky; left: 0; }
 .lk-ontology .lk-table { container-type: inline-size; }   /* what the question measures itself by: the room the table's box shows, past its tick boxes */   /* the question before a delete, under the whole of a table's row, and never wider than the room the table's box shows, nor carried out of it when the table scrolls sideways (F242 of the rundown) */
-.lk-ontology:is([data-tab="history"], [data-tab="tidy"]) > :is(.lk-values, .lk-side, .lk-rel, .lk-onto-acts, .lk-ask) { display: none; }
+.lk-ontology:is([data-tab="history"], [data-tab="tidy"]) > :is(.lk-side, .lk-rel, .lk-onto-acts, .lk-ask) { display: none; }
 .lk-ontology:not([data-tab="history"]) > .lk-history { display: none; }
 .lk-ontology:not([data-tab="tidy"]) > .lk-tidy { display: none; }
 /* To tidy: what does not hang together, each kind under its heading, the lines in a list with a hairline over it and under each
@@ -194,7 +195,9 @@ G.part({
 .lk-tidy-on { margin-left: 6px; color: var(--lk-quiet); font-size: var(--lk-small); }
 .lk-tidy-line { display: inline; padding: 2px 6px; margin: 0 -6px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-text); font: inherit; text-align: left; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }   /* a name that opens its page: the wash past its words, its place in the line as plain words */
 .lk-tidy-line:hover, .lk-tidy-line:focus-visible { background: var(--lk-wash); outline: none; }
-.lk-tidy .lk-tidy-make { flex: none; margin-left: auto; }   /* the press at the line's end, as in Ontology's row of actions */
+.lk-tidy .lk-tidy-make, .lk-tidy .lk-tidy-not { flex: none; margin-left: auto; }
+.lk-tidy .lk-tidy-not { opacity: 0; transition: opacity var(--lk-fade-show); }   /* Not this, where a line has no press of its own: under the pointer, as it is only acted on */
+.lk-tidy-row:is(:hover, :focus-within) > .lk-tidy-not { opacity: 1; }   /* the press at the line's end, as in Ontology's row of actions */
 .lk-tidy-more { display: block; width: 100%; box-sizing: border-box; min-height: 30px; padding: 3px 0; border: 0; border-bottom: 1px solid var(--lk-hair); background: none; color: var(--lk-quiet); font: inherit; font-size: var(--lk-small); text-align: left; cursor: pointer; }
 .lk-tidy-more:hover, .lk-tidy-more:focus-visible { color: var(--lk-text); outline: none; }
 .lk-tidy-list > .lk-ask { margin: 8px 0 12px; }   /* what a press would change opens under its line */
@@ -484,7 +487,11 @@ G.part({
       // owner, 4 December 2026: "make the transitions smoother"); what it says comes in softly when another tag is selected.
       const HINT = '<div class="lk-op-hint">Press a tag’s name to see its properties here.</div>';
       const propsOff = () => { if (propsEl.dataset.tag !== '') { propsEl.innerHTML = HINT; propsEl.dataset.tag = ''; } };
-      if (wide) { holder.classList.add('lk-has-props'); propsOff(); }
+      /* The list can be put away and brought back (the owner, 7 December 2026: "also allow the propertiy area hide/show"): a press
+         beside In the sidebar, remembered on this Mac; put away, the outline takes the whole width. */
+      const propsKept = G.touch.kept('lk.ontology-props-hidden', false);
+      const propsShow = on => { holder.classList.toggle('lk-has-props', on); const at = holder.querySelector(':scope > .lk-props-show'); if (at) { at.textContent = on ? 'Hide properties' : 'Show properties'; at.setAttribute('aria-pressed', String(on)); } };
+      if (wide) { propsShow(!propsKept.get()); propsOff(); }
       const soft = () => { propsEl.classList.remove('lk-op-fresh'); void propsEl.offsetWidth; propsEl.classList.add('lk-op-fresh'); };
       const propsOf = async () => {
         const id = wide ? ids.get(lit) : null, tag = id == null ? null : tagIndex.get(id), want = lit;
@@ -648,11 +655,12 @@ G.part({
         for (const row of tagRows) { if (!row.depth || !areas.length) areas.push([]); areas[areas.length - 1].push(row); }
         return areas.map(rows => ({ key: `ontology:area:${rows[0].uuid}`, kind: 'group', name: '', tag: '', face: 'tag', rows }));
       };
-      // What Ontology adds to a row's right-click menu. Move values… only where that part runs. The menu's Delete… is the shared one.
+      // What Ontology adds to a row's right-click menu. Move values… only on a property, and only where that part runs. The menu's Delete… is the shared one.
       const more = (row, at) => {
         const uuid = row.dataset.uuid, values = take => G.moving ? [{ word: 'Move values…', take }] : [];
         if (!isTag(row)) { const lines = values(async () => { const prop = [...(await G.read.properties()).values()].find(one => one.uuid.toLowerCase() === uuid); if (prop) G.moving?.ask(holder, { from: prop.ident }); }); return lines.length ? [{ gap: true }, ...lines] : []; }
-        return [{ gap: true }, ...values(async () => { const tag = [...(await G.read.tags()).values()].find(one => one.uuid === uuid); if (tag) G.moving?.ask(holder, { tag: { id: tag.id, title: tag.title } }); }),
+        // not on a tag (the owner, 7 December 2026: "the move value doesnt make sense on tag section")
+        return [{ gap: true },
           { word: 'Add child tag…', take: () => child(at, uuid) },
           { word: 'Move under…', take: () => under(at, [uuid]) },   // the same word and the same list as the row of actions
           ...((info.get(uuid)?.depth || 0) > 0 ? [{ word: 'Move to the top', take: () => move(uuid, '') }] : [])];
@@ -870,7 +878,7 @@ G.part({
         lastTick = uuid;
       };
       // ---- the row of actions: what the ticked rows can take, faint until it can be pressed
-      const ICON = { merge: 'arrow-merge', up: 'arrow-up', under: 'corner-down-right', rename: 'pencil', delete: 'trash' };
+      const ICON = { merge: 'arrow-merge', up: 'arrow-up', under: 'corner-down-right', rename: 'pencil', delete: 'trash', values: 'corner-down-right' };
       const press = (act, word, can, title = '', cls = '') => `<button type="button" class="lk-btn lk-low${cls}" data-act="${act}"${can ? '' : ' disabled'}${title ? ` title="${G.esc(title)}"` : ''}>${G.touch.icon(ICON[act], 16)}${G.esc(word)}</button>`;
       const bar = () => {
         const tab = holder.dataset.tab, set = pickedNow(), n = set.size;
@@ -881,7 +889,8 @@ G.part({
             + press('up', 'Move up a level', n > 0 && !top, n && top ? 'Already at the top' : '') + press('under', 'Move under…', n > 0)
             + press('rename', 'Rename', n === 1) + press('delete', 'Delete', n > 0, '', ' lk-going-btn');   // the library's red for a press that takes away
         } else if (tab === 'props') {
-          html = `<b class="lk-said">${n ? `${plural(n, 'property', 'properties')} picked` : 'Tick properties, then'}</b>` + press('merge', 'Merge…', n > 1, n > 1 ? '' : 'Tick two or more to merge them') + press('rename', 'Rename', n === 1);
+          html = `<b class="lk-said">${n ? `${plural(n, 'property', 'properties')} picked` : 'Tick properties, then'}</b>` + press('merge', 'Merge…', n > 1, n > 1 ? '' : 'Tick two or more to merge them') + press('rename', 'Rename', n === 1)
+            + (G.moving ? press('values', 'Move values…', n === 1, n === 1 ? '' : 'Tick one to move its values') : '');   // only in this row, once a property is ticked (the owner, 7 December 2026: "should only appear when items are tagged"); never on Tags
         }
         if (html && n) html += `<button type="button" class="lk-btn lk-low lk-pick-x" data-act="clear" aria-label="Let them go" title="Let them go">${G.touch.icon('x', 14)}</button>`;
         /* The row comes only once something is ticked, and goes when nothing is (the owner, 6 December 2026: "action bar of
@@ -1007,13 +1016,14 @@ G.part({
         else if (act === 'under') under(at, uuids);
         else if (act === 'rename') rename(uuids[0]);
         else if (act === 'delete') remove(uuids);
+        else if (act === 'values') G.read.properties().then(all => { const prop = [...all.values()].find(one => one.uuid.toLowerCase() === uuids[0]); if (prop) G.moving?.ask(holder, { from: prop.ident }); });
         else if (act === 'merge') (tab === 'props' ? mergeProps : mergeTags)(uuids).catch(error => G.write.refused('The merge could not be read', error, 'Nothing was changed.'));
       });
 
       // ---- a merge, said once before it is made (the owner, 24 November 2026, of the box before: "Confusing")
       /* The merge's box stands under the row of actions; asked from a line of To tidy, under that line (the box was hidden on that
          tab until 0.67.3, so Merge… there showed nothing). */
-      let askAt = null;
+      let askAt = null, askNot = null;
       const box = () => {
         let el = holder.querySelector('.lk-merge:not(.lk-gone)');
         if (!el) { el = doc.createElement('div'); el.className = 'lk-ask lk-merge'; }
@@ -1023,6 +1033,7 @@ G.part({
       };
       const ask = (html, keys) => {
         const el = box(), fresh = !el.dataset.asking; el.dataset.asking = 'merge'; el.innerHTML = html;
+        if (holder.dataset.tab === 'tidy' && askNot) { const no = askNot; el.querySelector('.lk-answers')?.insertAdjacentHTML('beforeend', '<button type="button" class="lk-btn lk-low" data-do="not">Not this</button>'); keys = { ...keys, not: () => { close(); no(); } }; }   // asked from To tidy: its line can be put away for good
         const rolled = fresh ? G.node.comes(el) : Promise.resolve();
         const close = () => { el.removeEventListener('keydown', onKey); el.onclick = null; delete el.dataset.asking; G.node.goes(el); };
         const onKey = event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } else if (event.key === 'Enter' && !event.target.matches('button')) { event.preventDefault(); keys.yes?.(); } };
@@ -1207,9 +1218,9 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       const TIDY = { empty: 'Tags no note holds', once: 'Tags one note holds', seldom: 'Properties seldom filled', never: 'Properties no note holds',
         wants: 'Properties your bullets keep saying', tagTwins: 'Tags that may be one', propTwins: 'Properties that may be one',
         places: 'Tags that may stand in the wrong place', moves: 'Properties on the wrong tag', misfits: 'Values that don’t fit',
-        same: 'Values that may be the same' };
+        same: 'Values that may be the same', not: 'Said no to' };
       // the kinds only to look at, after those with a press: four lines, and the rest at a press (the owner's yes to the layout)
-      const LOOK = new Set(['empty', 'once', 'seldom', 'never']), SHOWN = 4, opened = new Set();
+      const LOOK = new Set(['empty', 'once', 'seldom', 'never', 'not']), SHOWN = 4, opened = new Set();
       /* Values that may be the same (core/same.js; the owner, 7 December 2026: "build 3"): written another way, one letter off,
          shortened ("Amex"), or meaning nearly the same to the meaning model. */
       const WHY_SAME = { spelled: 'written another way', shortened: 'one shortened', meaning: 'alike in meaning', bullets: 'their bullets read alike' };
@@ -1219,6 +1230,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
          and at the line's end the press, as in Ontology's row of actions, which first opens a box with examples of what it changes. */
       const row = (say, why, act = '') => `<div class="lk-tidy-row"><span class="lk-tidy-say">${say}${why ? ` <span class="lk-tidy-on">${why}</span>` : ''}</span>${act}</div>`;
       const arrow = ' <span class="lk-tidy-to">→</span> ';
+      const notBy = (kind, i) => `<button type="button" class="lk-btn lk-low lk-tidy-not" data-not="${kind} ${i}">Not this</button>`;   // where a line has no press: under the pointer
       const mendBy = (icon, data, words) => `<button type="button" class="lk-btn lk-low lk-i-${icon} lk-tidy-make" ${data}>${words}</button>`;
       const quiet = words => `<span class="lk-tidy-quiet">${words}</span>`;
       const chip = (kind, title) => `<span class="lk-${kind}">${G.esc(title || '')}</span>`;
@@ -1288,11 +1300,11 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         moves: (one, i) => { const prop = schemaNow.props.get(one.ident), to = schemaNow.tags.get(one.to), from = one.from.map(id => schemaNow.tags.get(id)).filter(Boolean);
           return row(propSpan(prop) + arrow + tagSpan(to), one.way === 'up' ? `on ${from.map(tag => G.esc(tag.title)).join(', ')}: every tag under it` : `on ${G.esc(from[0]?.title || '')}: only its bullets fill it, ${one.n} of ${one.of}`, mendBy('move', `data-fit="moves ${i}"`, 'Move…')); },
         misfits: (one, i) => { const prop = schemaNow.props.get(one.ident), under = `under ${G.esc(prop?.title || '')}`;
-          if (one.way === 'kind') return row(propSpan(prop) + ` <span class="lk-tidy-quiet">holds ${one.kind === 'number' ? 'amounts' : 'days'}</span>`, `${one.n} of ${one.of} values · as a ${one.kind === 'number' ? 'number property they would add up' : 'date property they would sort'}`);
+          if (one.way === 'kind') return row(propSpan(prop) + ` <span class="lk-tidy-quiet">holds ${one.kind === 'number' ? 'amounts' : 'days'}</span>`, `${one.n} of ${one.of} values · as a ${one.kind === 'number' ? 'number property they would add up' : 'date property they would sort'}`, notBy('misfits', i));
           const range = one.range.map(id => schemaNow.tags.get(id)).filter(Boolean), lines = [];
           if (one.untagged.length) lines.push(range.length === 1 ? row(pages(one.untagged) + arrow + tagSpan(range[0]), under, mendBy('plus', `data-fit="misfits ${i}"`, 'Tag…'))
-            : row(pages(one.untagged), `${under} · without ${range.map(tag => G.esc(tag.title)).join(' or ')}`));
-          if (one.other.length) lines.push(row(pages(one.other), `${under} · pages of another kind`));
+            : row(pages(one.untagged), `${under} · without ${range.map(tag => G.esc(tag.title)).join(' or ')}`, notBy('misfits', i)));
+          if (one.other.length) lines.push(row(pages(one.other), `${under} · pages of another kind`, one.untagged.length ? '' : notBy('misfits', i)));
           return lines.join(''); },
       };
       // a kind under its heading, a hairline over its list and under each line, as in the Properties tab
@@ -1329,8 +1341,34 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
           for (const page of one.untagged) { await G.write.tag(page.uuid, range.uuid); made.steps++; made.at ||= page.uuid; made.puts.push({ tagged: page.uuid, with: range.uuid }); }
         });
       };
-      const tidyLine = (one, kind) => one.on ? row(propSpan(one) + ` ${quiet('on')} ` + tagSpan(one.on), `filled in ${one.n} of ${one.of}`)
-        : row(open_(one.uuid, chip(one.what === 'tag' ? 'tag' : 'prop', one.title)), kind === 'once' ? '1 bullet' : 'no bullets');
+      const tidyLine = (one, kind, i) => one.on ? row(propSpan(one) + ` ${quiet('on')} ` + tagSpan(one.on), `filled in ${one.n} of ${one.of}`, notBy(kind, i))
+        : row(open_(one.uuid, chip(one.what === 'tag' ? 'tag' : 'prop', one.title)), kind === 'once' ? '1 bullet' : 'no bullets', notBy(kind, i));
+      /* Not this (the owner, 7 December 2026: "how do you say no to something", then "yes build it"): a line put away stays away,
+         in this graph, on this Mac; the lines said no to are listed last, each with Bring back. A line is known by what it names,
+         by uuid, so it stays away however the list is read again. */
+      let nos = [];
+      const noKept = async () => G.touch.kept(`lk.tidy-not/${await graph()}`, []);
+      const sorted = (...uuids) => uuids.map(u => String(u || '').toLowerCase()).sort().join(' ');
+      const keyOf = (kind, one) => {
+        const tag = id => String(schemaNow.tags.get(id)?.uuid || id).toLowerCase();
+        if (kind === 'tagTwins' || kind === 'propTwins') return `${kind} ${sorted(one.go.uuid, one.keep.uuid)}`;
+        if (kind === 'same') return `same ${one.ident} ${sorted(one.go.uuid, one.keep.uuid)}`;
+        if (kind === 'places') return `places ${tag(one.tag)} ${tag(one.to)}`;
+        if (kind === 'moves') return `moves ${one.ident} ${one.way} ${tag(one.to)}`;
+        if (kind === 'misfits') return `misfits ${one.ident} ${one.way}`;
+        if (kind === 'wants') return `wants ${String(one.tag.uuid).toLowerCase()} ${one.type} ${String(one.title).toLowerCase()}`;
+        return `${kind} ${String(one.uuid || '').toLowerCase()}${one.on ? ` ${String(one.on.uuid || '').toLowerCase()}` : ''}`;
+      };
+      const unwanted = () => {
+        const no = new Set(nos.map(n => n.key)), keep = kind => one => !no.has(keyOf(kind, one));
+        wanted = wanted.filter(keep('wants')); sames = sames.filter(keep('same'));
+        for (const kind of Object.keys(hangs)) hangs[kind] = hangs[kind].filter(keep(kind));
+        tidyGroups = tidyGroups.map(g => ({ ...g, items: g.items.filter(keep(g.kind)) })).filter(g => g.items.length);
+      };
+      const sayNo = async (kind, one, said) => { const kept = await noKept(), key = keyOf(kind, one); nos = [...kept.get().filter(n => n.key !== key), { key, kind, said, at: Date.now() }]; kept.set(nos); unwanted(); drawTidy(); };
+      const bringBack = async i => { const kept = await noKept(), one = nos[i]; if (!one) return; nos = kept.get().filter(n => n.key !== one.key); kept.set(nos); await tidyNow(); };
+      const saidOn = el => { const say = el?.querySelector('.lk-tidy-say')?.cloneNode(true); say?.querySelector('.lk-tidy-on')?.remove(); return say ? say.textContent.replace(/\s+/g, ' ').trim() : ''; };
+      const noLine = (one, i) => row(G.esc(one.said), G.esc(TIDY[one.kind] || ''), `<button type="button" class="lk-btn lk-low lk-i-undo lk-tidy-make" data-back="${i}">Bring back</button>`);
       /* Before a press of To tidy writes anything, a box under its line shows what it would change, with examples, as the merge's
          box does (the owner, 7 December 2026: "are there example of what merge or move or tag would actually mean like elsewhere
          used in the ui", and "yes" to such a box for Move, Tag, Add and the value merge). Its first press does what the line's
@@ -1404,24 +1442,29 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         const fitsNow = await findFits(tags, pairs, props, byTag, held).catch(error => { console.error('Logseq Plugin: whether the tags and properties hang together could not be read', error?.message); return null; });
         if (tidy_.lkTurn !== turn) return;
         hangs = fitsNow || { tagTwins: [], propTwins: [], places: [], moves: [], misfits: [] }; schemaNow = { props, tags };
-        tidyGroups = groups; drawTidy();
+        nos = (await noKept()).get(); if (!Array.isArray(nos)) nos = [];
+        tidyGroups = groups; unwanted(); drawTidy();
       };
       // the kinds with a press first, then those only to look at (the owner's yes to the layout, 7 December 2026)
       let tidyGroups = [];
       const drawTidy = () => {
         tidy_.innerHTML = [fitGroup('tagTwins'), fitGroup('propTwins'), group('same', sames.map(sameLine), sames.length), fitGroup('places'), fitGroup('moves'), fitGroup('misfits'),
-          group('wants', wanted.map(wantLine), wanted.length), ...tidyGroups.map(g => group(g.kind, g.items.map(one => tidyLine(one, g.kind)), g.items.length))].join('') || '<div class="lk-none">Nothing to tidy.</div>';
+          group('wants', wanted.map(wantLine), wanted.length), ...tidyGroups.map(g => group(g.kind, g.items.map((one, i) => tidyLine(one, g.kind, i)), g.items.length)), group('not', nos.map(noLine), nos.length)].join('') || '<div class="lk-none">Nothing to tidy.</div>';
       };
       tidy_.addEventListener('click', event => {
         if (event.target.closest('.lk-ask')) return;   // the box answers its own presses
         const more = event.target.closest('[data-more]');
         if (more) { opened.add(more.dataset.more); drawTidy(); return; }
+        const back = event.target.closest('[data-back]');
+        if (back) { back.disabled = true; bringBack(Number(back.dataset.back)).catch(() => {}); return; }
+        const not = event.target.closest('[data-not]');
+        if (not) { const [kind, i] = not.dataset.not.split(' '), one = (kind === 'misfits' ? hangs.misfits : tidyGroups.find(g => g.kind === kind)?.items)?.[Number(i)]; if (one) sayNo(kind, one, saidOn(not.closest('.lk-tidy-row'))).catch(() => {}); return; }
         const pressed = event.target.closest('[data-fit], [data-want], [data-same]');
         if (pressed) {
           const [key, i] = pressed.dataset.fit ? pressed.dataset.fit.split(' ') : pressed.dataset.want ? ['wants', pressed.dataset.want] : ['same', pressed.dataset.same];
           const one = (key === 'wants' ? wanted : key === 'same' ? sames : hangs[key])?.[Number(i)];
           if (!one) return;
-          askAt = pressed.closest('.lk-tidy-row');
+          askAt = pressed.closest('.lk-tidy-row'); const said = saidOn(askAt); askNot = () => sayNo(key, one, said).catch(() => {});
           (key === 'tagTwins' || key === 'propTwins' ? mend(key, one) : look(key, one)).catch(error => G.write.refused('What it would change could not be read', error, 'Nothing was changed.'));
           return;
         }
@@ -1467,11 +1510,13 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       let offSide = null;
       if (wide) {   // the outline beside a page you are reading: one press away
         const side = doc.createElement('button'); side.type = 'button'; side.className = 'lk-btn lk-side'; side.textContent = 'In the sidebar';
-        const values = G.moving ? doc.createElement('button') : null;   // only where Move values runs
-        if (values) { values.type = 'button'; values.className = 'lk-btn lk-values'; values.textContent = 'Move values…'; }
-        const open = () => section.open(), ask_ = () => G.moving?.ask(holder, {});
-        side.addEventListener('click', open); values?.addEventListener('click', ask_); (holder.querySelector(':scope > .lk-add') || holder.firstElementChild).after(...(values ? [values, side] : [side]));
-        offSide = () => { side.removeEventListener('click', open); values?.removeEventListener('click', ask_); side.remove(); values?.remove(); };
+        // Move values… stood here on every tab until 0.69.0; it is in Properties' row of actions now
+        const open = () => section.open();
+        const shown = doc.createElement('button'); shown.type = 'button'; shown.className = 'lk-btn lk-props-show';
+        const flip = () => { const on = !holder.classList.contains('lk-has-props'); propsKept.set(!on); propsShow(on); lines(); };
+        side.addEventListener('click', open); shown.addEventListener('click', flip); (holder.querySelector(':scope > .lk-add') || holder.firstElementChild).after(shown, side);
+        propsShow(holder.classList.contains('lk-has-props'));
+        offSide = () => { side.removeEventListener('click', open); shown.removeEventListener('click', flip); side.remove(); shown.remove(); };
       }
       return () => { holder.removeEventListener('pointermove', onTickMove); holder.removeEventListener('pointerleave', onTickLeave); holder.removeAttribute('data-ticking'); for (const kind of ['mouseup', 'dragend']) doc.removeEventListener(kind, onLetGo, true); footOff(); sized?.disconnect(); offSide?.(); offRemoved(); field?.removeEventListener('input', onFind); field?.parentElement.removeEventListener('keydown', onFindKey, true); offAdd(); list.off(); listeners.delete(past); offTidy(); clearTimeout(tidyWait); };
     };
