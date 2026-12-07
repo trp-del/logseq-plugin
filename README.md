@@ -2140,3 +2140,10 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 ### Fixed in 0.62.1
 
 The hint under a bullet you're writing says "⌥↩ accepts all" (or "accepts it" for one), not "takes all" (the owner, 7 December 2026: "accepts all, not takes all").
+
+### Changed in 0.63.0
+
+- **The writing model is quicker** (the owner, 7 December 2026: "try making the writing model faster"). In the test Logseq a bullet took about 19 seconds; it now takes 2 to 9, by how many properties it could fill. It is asked only to choose among the values your words name (an amount, a day, a page whose name they hold), and decides at the first word-piece where they part instead of writing each out; the opening of its question is read once a day; and it is loaded while you write.
+- **It starts reading while you pause**, so what it finds often shows in the line under the words as you write, and is ready a moment after you leave the bullet (3 seconds in the test, where it was 10 to 15).
+- **A bullet it could fill nothing on is not read at all**, and **one value given to two properties** (the same day as Due and as Paid on) is offered under neither. A number inside a day ("Dec 3") is no longer offered as an amount.
+- Tried in the real Logseq on six made-up bills; its answers held, one date mistake of before is gone.

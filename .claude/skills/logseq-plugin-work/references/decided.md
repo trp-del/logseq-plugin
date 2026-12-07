@@ -117,3 +117,4 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   download of about 620 MB and reads a bullet in about ten seconds.
 - **Suggestions show while a bullet is written in**, under its words a second after the typing stops, and **Option-Return takes them all** without leaving the line (7 December 2026: "waiting till I am on the next bullet gets in the way of fluidity", "build the show-while-typing change with Option-Return"; built in 0.62.0). Tab stays Logseq's. The writing model still reads only a bullet left.
 - **Say "accept" a suggestion, not "take" it**, in what the plugin shows (7 December 2026: "accepts all, not takes all. that is weird english").
+- **The writing model reads while you pause**, and its suggestions join the line under the words (7 December 2026: "try making the writing model faster"; in 0.63.0). Not yet tried: the Mac's graphics chip (WebGPU), which needs another download of about 570 MB.

@@ -104,21 +104,21 @@ async function which(gathered, got, as = {}) {
    ten seconds), so it is read after the bullet is left, and what it finds joins the bullet's suggestions when it comes. */
 async function whole(gathered, taken) {
   const facts = gathered.facts, done = new Set([...facts.held, ...taken.map(v => v.ident)]), linked = new Set(gathered.ids.values());
-  const { text } = onPlain(facts, gathered.ids), lower = text.toLowerCase(), today = facts.day || G.days.number(new Date());
+  const { text } = onPlain(facts, gathered.ids), today = facts.day || G.days.number(new Date());
   const fits = (n, prop) => (n.tags || []).some(tag => { const up = G.tags.above(tag, facts.tagIndex); return (prop.range || []).some(id => up.has(id)); });
   const props = facts.props.filter(p => !done.has(p.ident) && !p.hidden && p.type !== 'checkbox').map(p => {
     if (facts.choices.has(p.ident)) return { ident: p.ident, title: p.title, kind: 'page', options: facts.choices.get(p.ident).map(c => ({ value: c.raw, label: c.text })) };
     if (p.type === 'node') return (p.range || []).length ? { ident: p.ident, title: p.title, kind: 'page', options: facts.names.filter(n => fits(n, p)).map(n => ({ value: n.id, label: n.name, linked: linked.has(n.id) })) } : null;
     return p.type === 'number' || p.type === 'date' ? { ident: p.ident, title: p.title, kind: p.type } : null;   // a property of free words is left to the rules: tried, 7 December 2026, it put "60 dollars" under Installment
   }).filter(p => p && (!p.options || p.options.length));
-  if (!props.length) return [];
-  // the pages it is shown as examples: those whose words the bullet holds first
-  const near = o => o.linked || o.label.toLowerCase().split(/[^a-z0-9]+/).some(w => w.length >= 4 && lower.includes(w)) ? 0 : 1;
-  const asked = props.map(p => p.options ? { ...p, choices: p.options.slice().sort((a, b) => near(a) - near(b)).slice(0, 12).map(o => o.label) } : p);
+  // asked only what it could be given and still be offered (core/writer.js candidates): none, and it is not asked at all
+  const asked = props.length ? G.writer.candidates({ text, today, props }) : [];
+  if (!asked.length) return [];
   const said = await G.writing.fill({ text, today, props: asked });
   if (!said) return [];
   const used = new Set(taken.map(v => String(v.value)));   // a value another property took already is not offered again
-  const found = G.writer.read(said, { text, today, props }).filter(v => !used.has(String(v.value)));
+  const read = G.writer.read(said, { text, today, props }), twice = new Set(read.map(v => String(v.value)).filter((v, i, all) => all.indexOf(v) !== i));
+  const found = read.filter(v => !used.has(String(v.value)) && !twice.has(String(v.value)));   // one value given to two properties (Due and Paid on): which is meant is not known, so neither
   G.writing.offered(found.length);
   return found.map(v => {
     const p = prop(facts, v.ident);
@@ -333,7 +333,7 @@ G.part({
     { key: 'formaliseFillOn', type: 'boolean', default: false, title: 'Fill from the menu', description: 'A line of the Auto-fill menu fills that empty property of the bullet, and the last line fills them all.' },
     { key: 'formaliseLikewiseOn', type: 'boolean', default: true, title: 'Suggest values like last time', description: 'An empty property is offered the value your earlier bullets of the same tag that read most like this one held, dashed after the words: which card, which account, who it is for. Offered only where your own notes show such a suggestion is right nine times in ten. Read on this Mac, with the model for suggesting tags.' },
     { key: 'formaliseWhichOn', type: 'boolean', default: true, title: 'Choose between two properties by meaning', description: 'A day, an amount or a page your words name that two empty properties could each take (Due or Paid, Amount or Fee) is offered under the one your bullets most like this one hold. Offered only where your own notes show it right nine times in ten.' },
-    { key: 'writingModel', type: 'enum', enumPicker: 'select', enumChoices: G.writing.CHOICES, default: G.writing.OFF, button: { word: 'Download', state: G.writing.button, run: G.writing.pick }, title: 'Writing model', description: 'Qwen3 reads each bullet you leave whole, as a sentence ("paid half the rent to Sam with Venmo yesterday"), and offers what it finds for the properties nothing else filled, dashed after the words; only what the words bear out. Downloaded once from Hugging Face (about 620 MB, kept on this Mac; nothing of your notes is sent). It takes about ten seconds a bullet, after you leave it, and lets go of its memory two minutes after.' },
+    { key: 'writingModel', type: 'enum', enumPicker: 'select', enumChoices: G.writing.CHOICES, default: G.writing.OFF, button: { word: 'Download', state: G.writing.button, run: G.writing.pick }, title: 'Writing model', description: 'Qwen3 reads each bullet you leave whole, as a sentence ("paid half the rent to Sam with Venmo yesterday"), and offers what it finds for the properties nothing else filled, dashed after the words; only what the words bear out. Downloaded once from Hugging Face (about 620 MB, kept on this Mac; nothing of your notes is sent). It is asked only to choose among the values your words name, and only for a bullet that has some; it starts reading when you pause, so what it finds often comes while you write and is ready when you leave. A few seconds a bullet; it lets go of its memory two minutes after.' },
     { key: 'formaliseTagsOn', type: 'boolean', default: true, title: 'Suggest tags by meaning', description: 'A bullet you leave with no tag is offered the tag whose notes it reads most like, after its words, dashed: a press puts it on, its × leaves it. Offered only where your own notes show such a suggestion is right nine times in ten; otherwise nothing. Read on this Mac.' },
     { key: 'meaningModel', type: 'enum', enumPicker: 'select', enumChoices: G.sense.CHOICES, default: G.sense.BUILT_IN, button: { word: 'Download', state: G.sense.button, run: G.sense.pickBetter }, title: 'Model for suggesting tags', description: 'Built in: comes with the plugin and is quick. EmbeddingGemma: picks the right tag more often, but is downloaded once from Hugging Face (about 215 MB, kept on this Mac; nothing of your notes is sent) and takes about ten times as long a note. It runs only while it is needed and lets go of its memory after five minutes. Once picked, it downloads at once, with a bar; the command “Auto-fill: is EmbeddingGemma downloaded?” tells whether it is in.' }],
   start(base) {
@@ -343,6 +343,24 @@ G.part({
     base.style('formalise', CSS + G.touch.HELD_PROPERTIES);
     const live = () => { const now = Date.now(), out = new Map(); for (const uuid of waiting.keys()) { const one = waiting.get(uuid); if (!one || now - one.at > DAYS30 || !one.items?.length) waiting.drop(uuid); else out.set(uuid, one); } return out; };
     let pending = live();
+    /* The writing model's reading of a bullet, kept by its words (a link read as its name, so a name made a link as the bullet
+       is left is the same words): begun in a pause while the bullet is written in, it is often done by the time it is left
+       (the owner, 7 December 2026: "try making the writing model faster"). One reading at a time; the last 20 kept. */
+    const reads = new Map();
+    let reading = false;
+    function readWhole(uuid, gathered, taken) {
+      const key = `${uuid}|${onPlain(gathered.facts, gathered.ids).text}`;
+      if (!reads.has(key)) {
+        if (reads.size >= 20) reads.delete(reads.keys().next().value);
+        reads.set(key, whole(gathered, taken).catch(error => { reads.delete(key); throw error; }));
+      }
+      return reads.get(key);
+    }
+    const readSoon = (uuid, gathered, taken) => {
+      if (reading || !G.writing.on()) return null;
+      reading = true;
+      return readWhole(uuid, gathered, taken).finally(() => { reading = false; });
+    };
     const save = (uuid, items) => { if (items.length) waiting.set(uuid, { at: pending.get(uuid)?.at || Date.now(), items }); else waiting.drop(uuid); pending = live(); draw(); };
     async function accept(uuid, i) {
       const items = [...(pending.get(uuid)?.items || [])], v = items[i];
@@ -494,7 +512,7 @@ G.part({
         if (n) tell(uuid, put);
         save(uuid, still);
         // read whole by the writing model, where it is picked: what it finds joins the suggestions when it comes
-        if (G.writing.on()) whole(found.gathered, [...got, ...still]).then(async items => {
+        if (G.writing.on()) readWhole(uuid, found.gathered, [...got, ...still]).then(async items => {
           if (!items.length || (await G.read.typed(uuid)) !== found.facts.kept) return;
           const now = pending.get(uuid)?.items || [], add = [];
           for (const v of items) if (!now.some(o => o.ident === v.ident) && !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`) && !(await G.read.under(uuid, v.ident)).held.length) add.push({ ident: v.ident, value: v.value, label: v.label, how: v.how, title: v.title, kind: v.kind });
@@ -542,6 +560,7 @@ G.part({
         gathered = await gather(uuid);
         if (!gathered) items = ((await guess(uuid).catch(() => [])) || []).filter(tag => !left.get(`${uuid}|${tag.ident}|${tag.value}`));
         else {
+          if (G.writing.on()) G.writing.warm();   // the writing model loaded while the bullet is written, ready by the time it is left
           const { got } = await decide(gathered);
           items = got.filter(v => !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`));
         }
@@ -550,6 +569,15 @@ G.part({
       typing.kept = gathered ? gathered.facts.kept : await G.read.typed(uuid);
       typing.items = items.map(({ ident, value, label, how, title, kind, with: beside }) => ({ ident, value, label, how, title, kind, ...(beside ? { with: beside } : {}) }));
       typingLine(uuid, typing.items);
+      // the writing model reads it meanwhile, where it is picked; what it finds joins the line if the words still stand
+      const kept = typing.kept;
+      if (gathered) readSoon(uuid, gathered, items)?.then(found => {
+        if (typing?.uuid !== uuid || typing.kept !== kept || !found.length) return;
+        const add = found.filter(v => !typing.items.some(o => o.ident === v.ident) && !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`));
+        if (!add.length) return;
+        typing.items = [...typing.items, ...add.map(({ ident, value, label, how, title, kind }) => ({ ident, value, label, how, title, kind }))];
+        typingLine(uuid, typing.items);
+      }).catch(error => console.error('Logseq Plugin: the writing model could not read the bullet being written', error?.message));
     }
     // Values taken while the bullet is written in: a step of Undo each; a tag taken first, then its properties from the same words.
     async function take(uuid, chosen) {

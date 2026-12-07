@@ -80,8 +80,9 @@ function decode(ids, c) {
 }
 const DAYS = (day) => { const s = String(day); return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`; };
 function ask({ text, today, props, think = false }) {
-  const lines = props.map(p => `- "${p.title}": ${p.kind === 'date' ? 'a day, as YYYY-MM-DD' : p.kind === 'number' ? 'a number' : p.kind === 'yes or no' ? 'true or false' : p.choices ? `one of ${p.choices.map(c => JSON.stringify(c)).join(', ')}` : p.kind === 'page' ? `the name of a page${p.pages?.length ? `, such as ${p.pages.slice(0, 12).map(n => JSON.stringify(n)).join(', ')}` : ''}` : 'a few words'}`);
-  return `<|im_start|>system\nYou fill in the properties of a note from its words. Answer with one JSON object and nothing else. Use only what the note says; leave out a property the note does not say.<|im_end|>\n<|im_start|>user\nToday is ${DAYS(today)}.\nNote: ${JSON.stringify(String(text))}\nProperties:\n${lines.join('\n')}<|im_end|>\n<|im_start|>assistant\n${think ? '' : '<think>\n\n</think>\n\n'}{\n`;
+  const among = p => p.values ? `, one of ${p.values.map(v => JSON.stringify(v)).join(', ')}` : '';
+  const lines = props.map(p => `- "${p.title}": ${p.kind === 'date' ? 'a day, as YYYY-MM-DD' + among(p) : p.kind === 'number' ? 'a number' + among(p) : p.kind === 'yes or no' ? 'true or false' : p.values ? `a page${among(p)}` : p.choices ? `one of ${p.choices.map(c => JSON.stringify(c)).join(', ')}` : p.kind === 'page' ? `the name of a page${p.pages?.length ? `, such as ${p.pages.slice(0, 12).map(n => JSON.stringify(n)).join(', ')}` : ''}` : 'a few words'}`);
+  return `<|im_start|>system\nYou fill in the properties of a note from its words. Answer with one JSON object and nothing else. Use only what the note says; give "" for a property the note does not say.<|im_end|>\n<|im_start|>user\nToday is ${DAYS(today)}.\nNote: ${JSON.stringify(String(text))}\nProperties:\n${lines.join('\n')}<|im_end|>\n<|im_start|>assistant\n${think ? '' : '<think>\n\n</think>\n\n'}{\n`;
 }
 function answer(raw) {
   const text = '{' + String(raw ?? '');
@@ -89,12 +90,29 @@ function answer(raw) {
   if (end < 0) return null;
   try { const got = JSON.parse(text.slice(0, end + 1)); return got && typeof got === 'object' && !Array.isArray(got) ? got : null; } catch (error) { return null; }
 }
-const keys = props => props.map(p => ({ title: p.title, quoted: p.kind !== 'number' }));
+// Where the question stops being the same for every bullet of a day: before the full stop after today (the stop and the line
+// after it are one piece of words, so the cut is before it), and the part before is read once and kept (ground/writer.js).
+const opening = prompt => { const at = String(prompt).indexOf('.\nNote: '); return at > 0 ? at : 0; };
+const keys = props => props.map(p => p.values ? { title: p.title, quoted: true, values: p.values } : { title: p.title, quoted: p.kind !== 'number' });
+/* What each property could be given and still be offered (read below holds the same): the amounts and numbers the words name,
+   the days they say, the pages and choices whose name, or a word of it, they hold. The model is asked to choose among these
+   only, and only for the properties that have any (the owner, 7 December 2026: "try making the writing model faster"): it
+   then decides at the first word-piece where the values part instead of writing each one out, and a bullet with nothing it
+   could fill is not read at all. facts as read takes them; answers the props that have values, each with values: [words]. */
+function candidates(facts) {
+  const text = String(facts.text ?? ''), lower = low(text), uniq = list => [...new Set(list)];
+  const found = X.dates(text, facts.today), days = uniq(found.map(d => DAYS(d.value)));
+  const numbers = uniq([...X.money(text).map(m => String(m.value)), ...plain(text, found).map(m => String(Number(m[0])))]);
+  const fits = o => lower.includes(low(o.label)) || low(o.label).split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !STOP.has(w)).some(w => new RegExp(`\\b${w}`).test(lower)) || o.linked;
+  return facts.props.map(p => ({ ...p, values: p.kind === 'number' ? numbers : p.kind === 'date' ? days : p.options ? uniq(p.options.filter(fits).map(o => o.label)) : [] })).filter(p => p.values.length);
+}
 const STOP = new Set(['the', 'and', 'for', 'from', 'with', 'bank', 'card', 'account', 'company', 'inc']);
 const low = text => String(text ?? '').toLowerCase();
+// The plain numbers of the words, those inside a day they say left out ("Dec 3" is no amount of 3).
+const plain = (text, days) => [...text.matchAll(/(?<![\w.])\d+(?:\.\d+)?(?![\w])/g)].filter(m => !days.some(d => m.index >= d.at && m.index < d.end));
 function read(said, facts) {
   const text = String(facts.text ?? ''), lower = low(text), out = [];
-  const numbers = new Set([...X.money(text).map(m => m.value), ...[...text.matchAll(/(?<![\w.])\d+(?:\.\d+)?(?![\w])/g)].map(m => Number(m[0]))]);
+  const numbers = new Set([...X.money(text).map(m => m.value), ...plain(text, X.dates(text, facts.today)).map(m => Number(m[0]))]);
   const days = new Set(X.dates(text, facts.today).map(d => d.value));
   for (const p of facts.props) {
     const raw = String(said?.[p.title] ?? '').trim();
@@ -112,7 +130,7 @@ function read(said, facts) {
   }
   return out;
 }
-const api = { compact, cutter, encode, decode, ask, answer, keys, read, DAYS };
+const api = { compact, cutter, encode, decode, ask, opening, answer, keys, candidates, read, DAYS };
 if (node) module.exports = api;
 else (root.PluginDoor ||= {}).writer = api;
 })(typeof window !== 'undefined' ? window : globalThis);

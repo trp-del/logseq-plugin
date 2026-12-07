@@ -11,6 +11,10 @@ test('the question leads the model, and its answer is read back', () => {
   const asked = W.ask({ text: 'x', today: 20261207, props });
   assert.ok(asked.includes('Today is 2026-12-07') && asked.endsWith('{\n'));
   assert.deepEqual(W.keys(props).map(k => k.quoted), [false, true, true, true]);
+  const asked2 = W.ask({ text: 'x', today: 20261207, props: [{ title: 'Paid', kind: 'date', values: ['2026-12-06'] }] });
+  assert.ok(asked2.includes('- "Paid": a day, as YYYY-MM-DD, one of "2026-12-06"'));
+  assert.equal(asked2.slice(0, W.opening(asked2)).endsWith('Today is 2026-12-07'), true, 'the same for every bullet of a day, up to the full stop');
+  assert.deepEqual(W.keys([{ title: 'Amount', kind: 'number', values: ['71'] }]), [{ title: 'Amount', quoted: true, values: ['71'] }]);
   assert.deepEqual(W.answer(' "Amount": 71 } trailing'), { Amount: 71 });
 });
 test('its words are cut as a byte-level BPE, and read back whole', () => {
@@ -18,4 +22,14 @@ test('its words are cut as a byte-level BPE, and read back whole', () => {
   assert.deepEqual(W.encode('ab ab<|im_end|>', c), [3, 4, 8]);
   assert.equal(W.decode([3, 4, 8], c), 'ab ab<|im_end|>');
   assert.equal(W.decode(W.encode('é', c), c), 'é');
+});
+test('the model is asked only what it could be given and still be offered (faster: the owner, 7 December 2026)', () => {
+  const facts = { text: 'Paid half the water bill from checking yesterday, $71', today: 20261207, props };
+  assert.deepEqual(W.candidates(facts).map(p => [p.title, p.values]), [['Amount', ['71']], ['Paid', ['2026-12-06']], ['Source', ['Everyday Checking']]]);
+  assert.deepEqual(W.candidates({ ...facts, text: 'Groceries' }), [], 'nothing it could fill: it is not asked');
+});
+test('a number inside a day is no amount', () => {
+  const facts = { text: 'Internet bill, paid Dec 3', today: 20261207, props };
+  assert.deepEqual(W.candidates(facts).map(p => [p.title, p.values]), [['Paid', ['2026-12-03']]]);
+  assert.deepEqual(W.read({ Amount: '3' }, facts), []);
 });
