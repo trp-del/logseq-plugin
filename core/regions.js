@@ -17,7 +17,8 @@
                              which opts.aim (0.9) of the offers on the person's own notes, each left out in turn, were its own
                              tag (Infinity where none), and on the notes left, the least lead of two over the third at which
                              that much of the pairs held its own tag; each null under opts.least (8) such offers. At most opts.most (400) notes are read so, spread over all of them, so a graph of
-                             thousands of notes is learned from in a second or two */
+                             thousands of notes is learned from in a second or two. opts.quiet: a label whose pick is
+                             no offer (a property left empty: nothing is offered then, so it is neither right nor wrong) */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
 const LEAST_NOTES = 3, NEAREST = 3;
@@ -89,11 +90,11 @@ function threshold(read, aim, least) {
 /* One tag is offered where nine in ten such offers were right on the person's notes. Two are offered, on the notes left where
    one is not, where nine in ten such pairs held the note's own tag. */
 function calibrate(R, opts = {}) {
-  const { aim = 0.9, least = 8, related, most = 400 } = opts, read = [], step = Math.max(1, R.notes.length / most);
+  const { aim = 0.9, least = 8, related, most = 400, quiet } = opts, read = [], step = Math.max(1, R.notes.length / most);
   for (let at = 0; at < R.notes.length; at += step) {
     const note = R.notes[Math.floor(at)], own = note.tags || [];
     const got = lead(nearest(note.vec, R, { leave: note }), related);
-    if (got) read.push({ lead: got.lead, right: own.includes(got.tag), pairLead: got.pairLead, pairRight: own.includes(got.tag) || !!got.next && own.includes(got.next.tag) });
+    if (got && got.tag !== quiet) read.push({ lead: got.lead, right: own.includes(got.tag), pairLead: got.pairLead, pairRight: own.includes(got.tag) || !!got.next && own.includes(got.next.tag) });
   }
   const one = threshold(read.map(r => ({ by: r.lead, right: r.right })), aim, least), bar = one ? one.at : Infinity;
   const pair = threshold(read.filter(r => r.lead < bar && r.pairLead >= 0).map(r => ({ by: r.pairLead, right: r.pairRight })), aim, least);

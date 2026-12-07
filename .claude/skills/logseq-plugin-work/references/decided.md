@@ -100,3 +100,8 @@ Waiting on the owner (ask at most one of these at a time, and only where it fits
 This file can fall behind: other sessions work here too. Before trusting it, look at the newest notes at the end of
 the README and the end of `HANDOFF.md`, and bring this file up to date if they say more.
 - EmbeddingGemma has a Download button beside its menu in Preferences, and picking it downloads at once (the owner, 6 December 2026: "there should be a button to download next to menu").
+- **A model helps with properties, five ways, all to be built without asking between them** (7 December 2026: "build 1",
+  then "after build 1, then proceed to build 2 thru 5. you don't need to ask me, just proceed through the whole process"):
+  1 values like last time (the bullets most like it), 2 the right property for a value that fits two, 3 values that mean
+  the same shown together to make one, 4 a writing model that reads a whole sentence (a download, like EmbeddingGemma),
+  5 a tag's properties suggested from what its bullets keep saying in words.

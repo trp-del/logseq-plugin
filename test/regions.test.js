@@ -63,3 +63,12 @@ test('the better model’s words are cut by merging the pair learned first, unkn
   assert.deepEqual(E.bpe('é', cut), [2, 11, 12, 1]);
   assert.deepEqual(E.bpe('ab'.repeat(10), cut, 5), [2, 8, 8, 8, 1], 'at most five in all');
 });
+test('a value held as last time: offered where the bullets most like it held it, nothing where they left the property empty (the owner: "build 1")', () => {
+  // bills: those like "bill" were paid by one card, those like "call" by another, those like "trip" left it empty
+  const label = { bill: 'card A', call: 'card B', trip: '∅' };
+  const regions = R.regions(notes(0.3).map(n => ({ ...n, tags: [label[n.tags[0]]] }))), bar = R.calibrate(regions, { quiet: '∅' });
+  assert.ok(bar && Number.isFinite(bar.lead), 'a lead is learned from the values offered');
+  assert.ok(bar.offered <= 12, 'a bullet whose nearest left it empty is no offer, right or wrong');
+  assert.equal(R.pick(unit([1, 0.05, 0, 0]), regions, { lead: bar.lead })?.tag, 'card A');
+  assert.equal(R.pick(unit([0, 0, 1, 0.05]), regions, { lead: bar.lead })?.tag, '∅', 'like the bullets that left it empty: nothing to offer');
+});

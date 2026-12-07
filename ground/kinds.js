@@ -9,6 +9,8 @@
                             read as if it had no tag where it is one of the notes (the Auto-fill test reads tagged bullets
                             so). While the notes are read anew after a change, the last reading answers; before the first one is
                             made, nothing (unless wait: the Auto-fill test waits), so a bullet left never waits minutes for it
+     kinds.built({ wait })  { R, model } or null: every note of the person's tags with its vector (core/regions.js R.notes:
+                            { id, text, tags, vec }), and the model that read them; as tagOf waits (ground/likewise.js reads these)
      kinds.warm()           builds it ahead, so the first bullet left does not wait */
 (function () {
 const G = window.PluginDoor, R = G.regions;
@@ -52,5 +54,5 @@ async function tagOf(id, text, opts = {}) {
   const got = R.pick(self, regions, bar, { leave, related });
   return got ? { ...got, model: model.name } : null;
 }
-G.kinds = { tagOf, warm: () => now().catch(error => console.error('Logseq Plugin: tags by meaning could not be made ready', error?.message)) };
+G.kinds = { tagOf, built: (opts = {}) => now(opts.wait !== false), warm: () => now().catch(error => console.error('Logseq Plugin: tags by meaning could not be made ready', error?.message)) };
 })();

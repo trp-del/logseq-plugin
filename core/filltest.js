@@ -96,11 +96,11 @@ function differ(a, b) {
 const HOW = { name: 'a page named or linked', money: 'a sum with its currency', number: 'a number without a currency', date: 'a day in the words', label: 'the property’s name and a colon', cue: 'a yes or no said',
   choice: 'a set choice named', id: 'an identifier', email: 'a mail address', habit: 'where earlier notes held that page', meaning: 'by meaning', last: 'what the last such note held',
   'near-parent': 'the note it is under', 'near-ancestor': 'a note further up', 'near-sibling': 'a note beside it', 'near-page': 'another note on the same page', 'near-linked': 'a page its words link',
-  'near-co-linked': 'another note linking the same page', 'near-journal': 'the journal day it is on', 'near-on page': 'the page it is on', alike: 'the notes most alike in meaning' };
+  'near-co-linked': 'another note linking the same page', 'near-journal': 'the journal day it is on', 'near-on page': 'the page it is on', alike: 'the notes most alike in meaning', likewise: 'what the bullets most like it held' };
 const pct = (n, of) => of ? `${Math.round(100 * n / of)}%` : 'none';
 const table = (heads, rows) => [`| ${heads.join(' | ')} |`, `|${heads.map((h, i) => i ? ' ---: ' : ' --- ').join('|')}|`, ...rows.map(row => `| ${row.join(' | ')} |`)].join('\n');
 function report(data) {
-  const { version = '', when = '', found = 0, checked = 0, unread = 0, values = 0, skipped = 0, other = 0, grammar = true, seconds = 0, modes = [], only = null, learned = null, tagged = null } = data || {};
+  const { version = '', when = '', found = 0, checked = 0, unread = 0, values = 0, skipped = 0, other = 0, grammar = true, seconds = 0, modes = [], only = null, learned = null, tagged = null, like = null } = data || {};
   const out = [];
   out.push('# Auto-fill, tested on my own notes', '');
   out.push(`Logseq Plugin ${version}, ${when}. Counts only: no words, no values and no names from the graph are in this report.`, '');
@@ -164,6 +164,15 @@ function report(data) {
       out.push(`Each way alone${tagged.model ? ` (by meaning: ${tagged.model === 'gemma' ? 'EmbeddingGemma' : 'the built-in model'})` : ' (by meaning: switched off)'}:`, '');
       out.push(table(['', 'By its words', 'By meaning'], [...rows.map(([word, key]) => [word, String(ways.words[key] || 0), String(ways.meaning[key] || 0)]), ['Of single tags suggested, its own', pct(ways.words.right, said(ways.words)), pct(ways.meaning.right, said(ways.meaning))]]), '');
     }
+  }
+  /* Values like last time (the owner, 7 December 2026: "build 1"): what the bullets most like each one held, offered where the
+     reading above left the property empty; like { on, offered, right, wrong, unknown, bullets }. */
+  if (like) {
+    out.push('## Values like last time', '');
+    if (!like.on) out.push('Switched off (Preferences, Auto-fill: “Suggest values like last time”).', '');
+    else out.push(`Where the reading above left a property empty, the value held by the bullets most like it (each bullet left out of what it teaches), offered as a suggestion only where my own bullets showed such an offer right nine times in ten.`, '',
+      table(['', 'Values', 'Share'], [['Suggested, the value I put there', like.right], ['Suggested, another value', like.wrong], ['Suggested, a property I left empty', like.unknown]].map(([word, n]) => [word, String(n), pct(n, like.offered)])), '',
+      `- On ${like.bullets} of the bullets read.`, '');
   }
   out.push('What this test cannot see: a value an earlier version of the plugin wrote and I never corrected counts as mine; notes written after a bullet teach its reading here, which they could not when it was written; and “Certain values”, which writes linked pages by itself, is not part of it.');
   return out.join('\n');

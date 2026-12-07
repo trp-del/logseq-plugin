@@ -33,6 +33,8 @@ G.part({
         let checked = 0, unread = 0, values = 0, skipped = 0, other = 0;
         const blankTally = () => ({ right: 0, near: 0, wrong: 0, none: 0, twoRight: 0, twoWrong: 0 }), tagIndex = await G.read.tags();
         const tagged = { read: 0, ...blankTally(), ways: { words: blankTally(), meaning: blankTally() }, model: G.on('formaliseTags') ? G.sense.forTags().name : null };
+        // values like last time (ground/likewise.js), read apart: offered where today's reading leaves the property empty
+        const like = { on: G.on('formaliseLikewise'), offered: 0, right: 0, wrong: 0, unknown: 0, bullets: 0 };
         const learning = [];   // each bullet's proposals and whether each is a value the person put there: in memory only, for this run
         for (const [i, one] of list.entries()) {
           if (i % 10 === 0) G.say(`Auto-fill test: reading bullet ${i + 1} of ${list.length}… Nothing is written.`, 'info', true, KEY);
@@ -45,6 +47,11 @@ G.part({
               daysSaid: G.extract.dates(String(facts.text), facts.day || today).map(found => found.value) };
             const asToday = await G.formalise.decide(gathered, { today: true, candidates: true });
             if (asToday.cands) learning.push({ bullet, cands: asToday.cands, labels: asToday.cands.map(v => T.labelOf(bullet, v)) });
+            if (like.on) {
+              const extra = (await G.formalise.likewise(gathered, asToday.got, { wait: true })).filter(v => !skip.has(v.ident));
+              if (extra.length) like.bullets++;
+              for (const v of extra) { like.offered++; const y = T.labelOf(bullet, v); if (y === 1) like.right++; else if (y === 0) like.wrong++; else like.unknown++; }
+            }
             const a = T.judge(bullet, asToday.got), b = T.judge(bullet, (await G.formalise.decide(gathered, { plain: true })).got);
             reader.add(a); plain.add(b);
             const d = T.differ(a, b); only.onlyA += d.onlyA; only.onlyB += d.onlyB;
@@ -81,7 +88,7 @@ G.part({
           learned = { title: 'Learned', used, rows: model.rows, write: model.write, offer: model.offer, bands: S.bands(scored), near, parts: partsOf(S, learning) };
         }
         const counts = reader.counts(), text = T.report({ version: (await G.touch.facts().catch(() => ({}))).version || '?', when: new Date().toISOString().slice(0, 10), found: all.length, checked, unread, values, skipped, other, grammar,
-          seconds: Math.round((Date.now() - began) / 1000), modes: [{ title: 'Sentence reader', counts }, { title: 'Plain rules alone', counts: plain.counts() }, ...(learned ? [{ title: 'Learned', counts: mode.counts() }] : [])], only, learned, tagged });
+          seconds: Math.round((Date.now() - began) / 1000), modes: [{ title: 'Sentence reader', counts }, { title: 'Plain rules alone', counts: plain.counts() }, ...(learned ? [{ title: 'Learned', counts: mode.counts() }] : [])], only, learned, tagged, like });
         const short = `${checked} bullets, ${values} properties you filled: ${counts.all.writtenRight} would have been written right, ${counts.all.writtenWrong} wrong; ${counts.all.suggestedRight} suggested right, ${counts.all.suggestedWrong} wrong.${learned ? learned.used ? ' Auto-fill now uses what it learned from them.' : ' What it learned did no better, so Auto-fill keeps its rules.' : ''}`;
         if (await G.touch.copy(text)) { G.say(`Auto-fill test: ${short} The counts are on the clipboard; paste them to a language model.`, 'success', false, KEY); return; }
         const saved = await G.touch.save(`logseq-plugin-autofill-test-${new Date().toISOString().slice(0, 10)}.md`, text, '');
