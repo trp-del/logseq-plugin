@@ -360,6 +360,38 @@ function follow(fn) {
 }
 // The nodes a list shows words of: its rows, and the bullets its mentions sit under (read again only when one of them may have changed, F88).
 const shownIn = state => (state.last?.[0] || []).flatMap(list => list.rows.flatMap(row => [row.uuid, ...(row.where || []).map(step => step.uuid), ...(row.under || []).map(step => step.uuid)])).filter(Boolean);
+/* A status chosen in a list keeps the list where it is (the owner's recording, 7 December 2026: Todo in the sidebar, with Logseq's
+   Search under it, went down to the sidebar's foot half a second after a status was set, from a task's circle or from the
+   circle in a task opened in place). What moves it was not seen in the test Logseq, so whatever it is, it is undone: from a
+   press on a circle, or anywhere in an opened row, for the next few seconds (a press in Logseq's own menu that it opens there
+   keeps them going) a jump of what scrolls the list farther than a row is put back. The person's own scrolling (the wheel, a
+   touch, a key, the scroll bar) ends it at once; a smaller change, as a row going or coming, is let be and taken as the new place. */
+function keepPlace(el) {
+  const doc = el.ownerDocument, view = doc.defaultView, FAR = 120, FOR = 3000;
+  let port = null, top = 0, until = 0;
+  const end = () => { if (port) port.removeEventListener('scroll', onScroll); port = null; until = 0; };
+  const onScroll = () => {
+    if (!port || Date.now() > until) return end();
+    const now = port.scrollTop;
+    if (Math.abs(now - top) > FAR) port.scrollTop = top; else top = now;
+  };
+  const start = target => {
+    const at = scroller(el);
+    if (port !== at) { end(); port = at; top = at.scrollTop; at.addEventListener('scroll', onScroll, { passive: true }); }
+    until = Date.now() + FOR;
+  };
+  const onDown = event => {
+    const target = event.target;
+    if (port && target === port) return end();   // the scroll bar: the person scrolls
+    if (el.contains(target) && target.closest?.('.lk-status, .lk-open')) return start(target);
+    if (port && Date.now() <= until && !el.contains(target) && (G.touch.floating(target) || target.closest?.('.lk-menu'))) until = Date.now() + FOR;   // a choice in the menu the press opened
+  };
+  const SCROLLS = /^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/;   // keys that scroll, pressed outside a menu and a field
+  const mine = event => { if (event.type !== 'keydown' || (SCROLLS.test(event.key) && !event.target.closest?.('.lk-menu, input, textarea, [contenteditable]') && !G.touch.floating(event.target))) end(); };
+  doc.addEventListener('pointerdown', onDown, true);
+  for (const type of ['wheel', 'touchmove', 'keydown']) doc.addEventListener(type, mine, true);
+  return () => { end(); doc.removeEventListener('pointerdown', onDown, true); for (const type of ['wheel', 'touchmove', 'keydown']) doc.removeEventListener(type, mine, true); };
+}
 function listing(el, read, opts = {}) {
   const state = { el, read, next: opts.next || null, all: new Set(), turn: 0, hits: 0, draft: null, ticks: opts.ticks || null, press: opts.press || null, leaves: opts.leaves || null, left: new Set(), rolls: false, dayStart: opts.dayStart || null, few: opts.few || 10, none: opts.none || '', add: !!opts.add, key: opts.key || null, more: opts.more || null, view: opts.view || null, last: null };
   state.redraw = () => { if (state.last && el.isConnected) draw(state, ...state.last); };
@@ -374,6 +406,7 @@ function listing(el, read, opts = {}) {
   const onHold = event => { const row = event.target.closest('.lk-row'); if (row?.parentElement?.closest('.lk-rel') !== el) return; state.hold = { key: row.dataset.key, after: row.previousElementSibling?.dataset.key ?? null, list: row.closest('.lk-list')?.dataset.key }; };
   const letGo = event => { if (!event.target.closest?.('.lk-menu')) state.hold = null; };
   el.addEventListener('lk-hold', onHold); el.addEventListener('pointerdown', letGo, true);
+  const offPlace = keepPlace(el);
   watchKeys(el.ownerDocument);
   offDigs ||= G.touch.digs((editor, uuid) => { const holder = editor.parentElement; if (!holder?.lkDig) return false; holder.lkDig(uuid); return true; });
   offChanged ||= follow(what => { for (const [one, s] of mounted) { if (!one.isConnected) mounted.delete(one); else if (!s.last || G.touch.mayShow(what, shownIn(s))) load(s); } });
@@ -384,7 +417,7 @@ function listing(el, read, opts = {}) {
       state.gone = true; state.turn++;   // a reading on its way is stopped: nothing of this list is drawn into what stands here next
       mounted.delete(el);
       for (const type of EVENTS) el.removeEventListener(type, onEvent);
-      el.removeEventListener('lk-closed', onClosed); el.removeEventListener('lk-hold', onHold); el.removeEventListener('pointerdown', letGo, true);
+      el.removeEventListener('lk-closed', onClosed); el.removeEventListener('lk-hold', onHold); el.removeEventListener('pointerdown', letGo, true); offPlace();
       for (const row of el.querySelectorAll('.lk-row[data-open]')) close(row);
       G.adding.drop(state, false);
       el.replaceChildren();
