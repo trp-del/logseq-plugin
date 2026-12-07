@@ -11,6 +11,8 @@
    come to it in the window's own order where no bullet is selected (where one is, Tab stays Logseq's, which indents it);
    Enter or Space fills it, Delete or Backspace leaves it, Left and Right go along the bullet's suggestions, Escape goes back
    to the bullet, selected. After a fill or a leave the keys stay on the next suggestion of that bullet.
+   While a bullet is written in, what leaving it would give stands on a line under its words (since 0.62.0; start(), "While a
+   bullet is written in"): Option-Return takes it all, and the keys stay in the words.
    The command "Auto-fill this bullet" lists all of it in a menu under the bullet's line (above it where the window has no
    room below), each line filling one; filling from it waits on "Fill from the menu".
    Safe by these rules: only empty properties, read again right before each write; only a bullet whose words were changed, and
@@ -116,7 +118,9 @@ async function whole(gathered, taken) {
   const said = await G.writing.fill({ text, today, props: asked });
   if (!said) return [];
   const used = new Set(taken.map(v => String(v.value)));   // a value another property took already is not offered again
-  return G.writer.read(said, { text, today, props }).filter(v => !used.has(String(v.value))).map(v => {
+  const found = G.writer.read(said, { text, today, props }).filter(v => !used.has(String(v.value)));
+  G.writing.offered(found.length);
+  return found.map(v => {
     const p = prop(facts, v.ident);
     return { ...v, how: 'writer', title: p.title, label: p.type === 'date' ? G.days.short(v.value) : v.label, kind: p.type === 'date' ? 'day' : p.type === 'node' || facts.choices.has(v.ident) ? 'ref' : p.type === 'number' ? 'number' : 'text' };
   });
@@ -317,11 +321,15 @@ const CSS = `
 .lk-fill { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; white-space: nowrap; }
 .lk-fill-value { font-size: var(--lk-line-size); color: var(--lk-text); }
 .lk-fill .lk-fill-undo { margin-left: -2px; }
-.lk-filled.lk-gone { opacity: 0; }`;
+.lk-filled.lk-gone { opacity: 0; }
+/* While the bullet is written in: the same suggestions on a line under its words, and the key that takes them, without a box. */
+.lk-typing { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; padding: 0 0 2px; user-select: none; animation: lk-typing-in .3s ease; }
+.lk-typing-key { font-size: var(--lk-small); color: var(--lk-off, var(--lk-quiet)); }
+@keyframes lk-typing-in { from { opacity: 0; } }`;
 G.part({
   key: 'formalise', title: 'Auto-fill', about: 'Fills a bullet\'s empty properties from its plain words (an amount, a day, a name). The command lists them; filling as you leave a bullet is a setting of its own.',
   settings: [
-    { key: 'formaliseAutoOn', type: 'boolean', default: true, title: 'Fill as I leave a bullet', description: 'What your words say plainly is written when you leave the bullet. What is less sure waits after the words as a suggestion, its value underlined with dashes: a press fills it, its × leaves it. A value just written has an arrow after it for a quarter of a minute that takes it back (Cmd-Z does too). Suggestions are kept on this Mac, not in the graph, for 30 days.' },
+    { key: 'formaliseAutoOn', type: 'boolean', default: true, title: 'Fill as I leave a bullet', description: 'What your words say plainly is written when you leave the bullet. What is less sure waits after the words as a suggestion, its value underlined with dashes: a press fills it, its × leaves it. A value just written has an arrow after it for a quarter of a minute that takes it back (Cmd-Z does too). While you write, the same stands under the words a second after you stop typing: a click takes one, Option-Return takes them all, and you write on. Suggestions are kept on this Mac, not in the graph, for 30 days.' },
     { key: 'formaliseFillOn', type: 'boolean', default: false, title: 'Fill from the menu', description: 'A line of the Auto-fill menu fills that empty property of the bullet, and the last line fills them all.' },
     { key: 'formaliseLikewiseOn', type: 'boolean', default: true, title: 'Suggest values like last time', description: 'An empty property is offered the value your earlier bullets of the same tag that read most like this one held, dashed after the words: which card, which account, who it is for. Offered only where your own notes show such a suggestion is right nine times in ten. Read on this Mac, with the model for suggesting tags.' },
     { key: 'formaliseWhichOn', type: 'boolean', default: true, title: 'Choose between two properties by meaning', description: 'A day, an amount or a page your words name that two empty properties could each take (Due or Paid, Amount or Fee) is offered under the one your bullets most like this one hold. Offered only where your own notes show it right nine times in ten.' },
@@ -448,7 +456,9 @@ G.part({
     const tell = (uuid, items) => { filled.set(uuid, { items, since: Date.now(), until: Date.now() + TOLD }); for (const ms of [300, 1300, TOLD - 1500, TOLD + 200]) setTimeout(draw, ms); };
     base.onStop(G.touch.watch(draw));
     const onLeft = async uuid => {
-      if (!G.on('formaliseAuto') || busy.has(uuid)) return;
+      if (!G.on('formaliseAuto')) return;
+      for (let i = 0; i < 50 && busy.has(uuid); i++) await new Promise(r => setTimeout(r, 100));   // values being taken while it was written in: done first
+      if (busy.has(uuid)) return;
       busy.add(uuid);
       try {
         await new Promise(r => setTimeout(r, 500));   // Sure values first, from the links
@@ -493,13 +503,103 @@ G.part({
       } catch (error) { console.error('Logseq Plugin: formalise could not read or fill the bullet just left', error?.message); }
       finally { busy.delete(uuid); }
     };
+    /* While a bullet is written in (the owner, 7 December 2026: "waiting till I am on the next bullet gets in the way of
+       fluidity", "build the show-while-typing change with Option-Return"): a second after the typing stops, what leaving the
+       bullet would give it (written by itself, or offered) stands on a line under its words, dashed, read again at each pause.
+       Option-Return takes all of it there and then, a press on one takes that one, its × leaves it; the writing goes on, the keys
+       stay in the words. Nothing is written without a press. A tag taken fills its properties from the same words, as when it
+       is pressed after the words. Where two tags are offered side by side, Option-Return takes neither: one is pressed. On
+       leaving, all goes on as before. The writing model reads only a bullet left (it takes ten seconds). */
+    let typing = null;   // { uuid, kept, items, at }: what stands under the words of the bullet being written in
+    const KEYS = /Mac/i.test(navigator.platform || navigator.userAgent) ? '⌥↩' : 'Alt-Enter';
+    function typingLine(uuid, items) {
+      const line = G.touch.writingLine(uuid);
+      if (!line) return;
+      const key = JSON.stringify(items.map(v => [v.ident, v.value]));
+      if (line.at?.dataset.key === key) return;
+      line.at?.remove();
+      if (!items.length) return;
+      const el = G.host().createElement('div');
+      el.className = 'lk-typing'; el.dataset.key = key;
+      const many = items.filter(v => v.kind !== 'tag' || items.filter(o => o.kind === 'tag').length < 2).length;
+      el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" role="button" title="Not written yet. Click to fill it; × leaves it."><span class="lk-pend-name">${G.esc(v.title)}:</span><span class="lk-pend-value">${G.esc(shown(v))}</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('') + (many ? `<span class="lk-typing-key">${KEYS} ${many > 1 ? 'takes all' : 'takes it'}</span>` : '');
+      const stop = event => { event.preventDefault(); event.stopPropagation(); };
+      for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // the words keep the keys
+      el.addEventListener('click', event => {
+        stop(event);
+        const x = event.target.closest('[data-x]'), chip = event.target.closest('[data-i]'), now = typing?.uuid === uuid ? typing : null;
+        if (!now) return;
+        if (x) { const v = now.items[Number(x.dataset.x)]; if (v) { left.set(`${uuid}|${v.ident}|${v.value}`, true); pressed(uuid, v, 0); now.items = now.items.filter(o => o !== v); typingLine(uuid, now.items); } }
+        else if (chip) take(uuid, [now.items[Number(chip.dataset.i)]].filter(Boolean));
+      }, true);
+      line.put(el);
+    }
+    async function preview(uuid) {
+      if (!G.on('formaliseAuto') || busy.has(uuid)) return;
+      const at = Date.now(); typing = { ...(typing?.uuid === uuid ? typing : { uuid, items: [] }), at };
+      let gathered = null, items = [];
+      try {
+        gathered = await gather(uuid);
+        if (!gathered) items = ((await guess(uuid).catch(() => [])) || []).filter(tag => !left.get(`${uuid}|${tag.ident}|${tag.value}`));
+        else {
+          const { got } = await decide(gathered);
+          items = got.filter(v => !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`));
+        }
+      } catch (error) { console.error('Logseq Plugin: Auto-fill could not read the bullet being written', error?.message); return; }
+      if (typing?.uuid !== uuid || typing.at !== at || (await G.touch.writingIn()) !== uuid) return;   // typed on, or left, meanwhile
+      typing.kept = gathered ? gathered.facts.kept : await G.read.typed(uuid);
+      typing.items = items.map(({ ident, value, label, how, title, kind, with: beside }) => ({ ident, value, label, how, title, kind, ...(beside ? { with: beside } : {}) }));
+      typingLine(uuid, typing.items);
+    }
+    // Values taken while the bullet is written in: a step of Undo each; a tag taken first, then its properties from the same words.
+    async function take(uuid, chosen) {
+      if (!chosen.length || busy.has(uuid)) return;
+      const now = typing;
+      if ((await G.read.typed(uuid)) !== now?.kept) { await preview(uuid); return; }   // the words changed since: read again first
+      busy.add(uuid);
+      let tagged = false;
+      try {
+        for (const v of [...chosen].sort((a, b) => (b.kind === 'tag') - (a.kind === 'tag'))) {
+          taking.add(`${uuid}|${v.ident}`);
+          try {
+            const made = await G.undo.after(uuid, one(uuid, v));
+            if (made) { written.set(`${uuid}|${v.ident}`, true); pressed(uuid, v, 1); if (v.kind === 'tag') tagged = true; console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}, taken while writing) on bullet ${uuid}`); }
+          } finally { taking.delete(`${uuid}|${v.ident}`); }
+        }
+        if (tagged) {   // its properties, from the same words, as a tag pressed after the words fills them
+          G.read.forget();
+          const found = await proposals(uuid);
+          for (const v of found?.got || []) if (!written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`) && !(await G.read.under(uuid, v.ident)).held.length) {
+            const made = await G.undo.after(uuid, one(uuid, v));
+            if (made) { written.set(`${uuid}|${v.ident}`, true); pressed(uuid, v, 1); }
+          }
+        }
+        const done = new Set(chosen.map(v => v.ident));
+        if (pending.has(uuid)) save(uuid, pending.get(uuid).items.filter(v => !done.has(v.ident) && !(tagged && v.kind === 'tag')));
+      } catch (error) { console.error('Logseq Plugin: formalise could not write a value', error?.message); G.say('Auto-fill: a value was refused. What was written stays; Undo takes it back.', 'warning'); }
+      finally { busy.delete(uuid); }
+      if (typing?.uuid === uuid) { typing.items = []; typingLine(uuid, []); preview(uuid); }
+    }
+    base.onStop(G.touch.paused(uuid => {
+      if (!uuid) { const was = typing; typing = null; if (was) G.touch.writingLine(was.uuid)?.at?.remove(); return; }
+      if (typing && typing.uuid !== uuid) { G.touch.writingLine(typing.uuid)?.at?.remove(); typing = null; }
+      preview(uuid);
+    }));
+    base.onStop(G.touch.key('alt+enter', () => {
+      const now = typing;
+      if (!now?.items.length || G.touch.busy() || !G.touch.writingLine(now.uuid)) return false;   // only in the words of the bullet the line stands under
+      const tags = now.items.filter(v => v.kind === 'tag'), chosen = tags.length > 1 ? now.items.filter(v => v.kind !== 'tag') : now.items;
+      if (!chosen.length) return false;
+      take(now.uuid, chosen);
+    }));
+    base.onStop(() => { for (const el of G.host().querySelectorAll('.lk-typing')) el.remove(); });
     base.onStop(G.touch.left(onLeft));
     soon(60000);   // learning again from what was done with the bullets left before, a minute after start
     // the meaning model and the verb dictionary loaded half a minute after start, so the first bullet left does not wait for them
     const warm = setTimeout(() => { G.sense.ready(); G.grammar().then(ok => ok && G.grammar.frames()); if (G.on('formaliseTags') || G.on('formaliseLikewise') || G.on('formaliseWhich')) G.kinds.warm(); }, 30000);
     base.onStop(() => G.sense.stop());
     base.onStop(() => clearTimeout(warm));
-    G.touch.command('lk-writer-model', 'Auto-fill: is Qwen3 downloaded?', () => G.writing.check());
+    G.touch.command('lk-writer-model', 'Auto-fill: is Qwen3 downloaded and running?', () => G.writing.check());
     base.onStop(() => G.writing.stop());
     G.touch.command('lk-better-model', 'Auto-fill: is EmbeddingGemma downloaded?', () => G.sense.check());
     G.touch.command('lk-formalise', 'Auto-fill this bullet’s properties', async () => {

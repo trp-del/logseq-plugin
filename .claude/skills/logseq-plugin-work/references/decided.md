@@ -53,7 +53,7 @@ Keep each entry to what was decided and why. No names or words from the owner's 
   place a bullet's properties show: "fix all five", in 0.61.1.)
 - **The number of empty properties goes with its tags**: right after them wherever they stand (under the words in the
   sidebar, after a page's tag path), its middle level with theirs (7 December 2026, "yes" to fixing both faults of the tag
-  test, in 0.61.6).
+  test, in 0.62.1).
 - **A property seldom filled on a tag is left out of a bullet's count of empty ones** (under 1 in 10 of the tag's
   notes, once it has 10), is said to be seldom filled on the tag, and is listed in Ontology's "To tidy" (6 December
   2026, "ok agree", in 0.51.0).
@@ -115,3 +115,4 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   5 a tag's properties suggested from what its bullets keep saying in words.
   All five built and released, 0.58.0 to 0.61.0 (7 December 2026). The writing model (4) is off unless picked: it is a
   download of about 620 MB and reads a bullet in about ten seconds.
+- **Suggestions show while a bullet is written in**, under its words a second after the typing stops, and **Option-Return takes them all** without leaving the line (7 December 2026: "waiting till I am on the next bullet gets in the way of fluidity", "build the show-while-typing change with Option-Return"; built in 0.62.0). Tab stays Logseq's. The writing model still reads only a bullet left.

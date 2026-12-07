@@ -53,6 +53,8 @@
      touch.addresses(base)    a web address held as plain text in a property's row said short, opened by Cmd-click
      touch.floating(el)       whether an element lies in one of Logseq's own menus, lists or windows
      touch.busy()             whether one of Logseq's own menus, lists or windows is open
+     touch.paused(fn, ms)     fn(uuid) once the words of the bullet being written in stand still for ms; fn(null) as writing stops
+     touch.writingLine(uuid)  { at, put(el) }: a line of the plugin's under the words of the bullet being written in, or null
      touch.left(fn)           fn(uuid, words) runs a moment after a bullet whose words changed stops being written in; words
                               are what its box held when it was left, as a person reads them (a link by its name, where
                               the graph keeps its id). Gives back what stops it. Only looks on: nothing of Logseq's editor is
@@ -1131,7 +1133,32 @@ function left(fn) {
   for (const type of now) doc.addEventListener(type, look, true);
   return () => { clearTimeout(timer); for (const type of types) doc.removeEventListener(type, soon, true); for (const type of now) doc.removeEventListener(type, look, true); };
 }
-const KEY_CODES = { '.': 'Period', ',': 'Comma' };
+/* While a bullet is written in (the owner, 7 December 2026: "waiting till I am on the next bullet gets in the way of
+   fluidity"). paused(fn, ms): fn(uuid) runs once the words of the bullet being written in have stood still for ms, each time
+   they change; fn(null) as no bullet is written in any more. Only looks on. writingLine(uuid): where a line of the plugin's
+   stands under the words of that bullet while it is written in, or null where it is not: { at, put(el) }. Logseq takes the
+   line away with its text box. */
+function paused(fn, ms = 1000) {
+  const doc = host();
+  let timer = 0, was = null;
+  const run = uuid => { try { fn(uuid); } catch (error) { console.error('Logseq Plugin: a pause in writing could not be read', error); } };
+  const onInput = event => {
+    const block = event.target?.tagName === 'TEXTAREA' ? event.target.closest('.ls-block[blockid]') : null;
+    if (!block) return;
+    const uuid = block.getAttribute('blockid').toLowerCase();
+    clearTimeout(timer); timer = setTimeout(() => { if (writing()?.closest('.ls-block[blockid]') === block) { was = uuid; run(uuid); } }, ms);
+  };
+  const onOut = () => setTimeout(() => { if (was && !writing()) { was = null; clearTimeout(timer); run(null); } }, 150);
+  doc.addEventListener('input', onInput, true); doc.addEventListener('focusout', onOut, true);
+  return () => { clearTimeout(timer); doc.removeEventListener('input', onInput, true); doc.removeEventListener('focusout', onOut, true); };
+}
+function writingLine(uuid) {
+  const box = writing(), block = box?.closest('.ls-block[blockid]');
+  if (!block || block.getAttribute('blockid').toLowerCase() !== String(uuid).toLowerCase()) return null;
+  const row = box.closest('.block-row'), holder = row?.parentElement;
+  return holder ? { at: holder.querySelector(':scope > .lk-typing'), put: el => row.after(el) } : null;
+}
+const KEY_CODES = { '.': 'Period', ',': 'Comma', enter: 'Enter' };
 function key(combo, fn) {
   const parts = combo.toLowerCase().split('+'), code = parts.pop(), want = { mod: parts.includes('mod'), shift: parts.includes('shift'), alt: parts.includes('alt') };
   const onKey = event => {
@@ -3854,5 +3881,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { progress, ready, finished, keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { paused, writingLine, progress, ready, finished, keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();
