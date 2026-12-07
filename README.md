@@ -2247,3 +2247,10 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 ### Changed in 0.69.2
 
 - **Not this is on every line of To tidy**, beside its button, when the pointer is on the line (reported 7 December 2026: "I cannot say no or not this for tags it views as similar"). Before, a line with a button had it only in the box the button opens.
+
+### Changed in 0.70.0
+
+To tidy makes fewer wrong suggestions (asked 7 December 2026: "what would help this understand the decision so it doesn't make mistake?", then "yes build 1 and 2"):
+
+- **Never across the top of your tree.** Two tags that sit under different top tags (one under a top tag for work, say, and one under a top tag for home) are no longer offered as one to merge, and a tag is no longer offered a move from one top branch into another. Your own split of the tree is taken as meant.
+- **Not this is remembered as a lesson.** Saying Not this to two tags offered as one also keeps away other pairs between the same two parent tags; saying it to a move keeps away moves of that tag's neighbours to the same place. Bring back, under "Said no to", undoes the lesson too.

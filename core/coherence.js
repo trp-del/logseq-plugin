@@ -16,6 +16,8 @@
                          like the notes of a tag outside its branch than like those of its parent and the tags beside it
                          (and of the tags under those); a tag at the top, more than like its own; to: the deepest such tag at least 2 in 5 of them read
                          like (or a tag above it). notes: [{ id, tags: [tag id], unit: unit vector }] (core/regions.js R.notes)
+     across(a, b, tags)  whether two tags stand under different tops of the person's tree (branches(id, tags) those tops)
+     taught({ tags, noPairs, noMoves })  what the lines said no to keep from being offered (below)
      placement({ tags, byTag, pairs, held })  [{ way, ident, from: [tag id], to: tag id, n?, of? }]:
                          'up'   every child tag of a tag (two at least) gives the property and the tag does not: given once on
                                 the tag, the children have it through it
@@ -39,6 +41,38 @@ function ownNodes(tags, pairs) {
 }
 function nodesUnder(id, tags, own) { const all = new Set(); for (const one of tagsCore.under(id, tags)) for (const n of own.get(one) || []) all.add(n); return all; }
 
+/* The person's own top split (the owner, 7 December 2026, "yes build 1", of: never suggest a merge or a move across your
+   top-level split; that split is a decision already made): a tag's branches are the tags at the top, with tags under them,
+   that it stands under (itself, where it is one). Two tags each under such a top, and no top in common, are across: never
+   offered as one, and neither moved under the other's branch. A tag at the top with nothing under it is not placed yet, so
+   it is across from nothing. */
+function branches(id, tags) {
+  const out = new Set();
+  for (const t of tagsCore.above(id, tags)) { const tag = tags.get(t); if (tag && !(tag.parents || []).some(p => tags.has(p)) && [...tags.values()].some(k => (k.parents || []).includes(t))) out.add(t); }
+  return out;
+}
+function across(a, b, tags) {
+  const x = branches(a, tags), y = branches(b, tags);
+  if (!x.size || !y.size) return false;
+  for (const t of x) if (y.has(t)) return false;
+  return true;
+}
+/* What a Not this teaches (the owner, 7 December 2026, "yes build 2"): two tags said not to be one keep the tags they stand
+   under apart, so two others under those same two are not offered as one either; a tag said not to go under a tag keeps the
+   tags beside it from going there, or under any tag below it. Only where it says something of the two sides: tags beside
+   each other, or at the top, teach only themselves (the line said no to stays away by itself).
+     taught({ tags, noPairs: [[tag id, tag id]], noMoves: [[tag id, to id]] })  { twin(a, b), move(tag, to) }: true where it
+                         is kept from being offered */
+function taught({ tags, noPairs = [], noMoves = [] } = {}) {
+  const ups = id => (tags.get(id)?.parents || []).filter(p => tags.has(p)), key = (a, b) => a < b ? `${a} ${b}` : `${b} ${a}`;
+  const pairs = new Set(), moves = new Set();
+  for (const [a, b] of noPairs) { pairs.add(key(a, b)); const x = ups(a), y = ups(b); if (x.some(p => y.includes(p))) continue; for (const p of x) for (const q of y) pairs.add(key(p, q)); }
+  for (const [tag, to] of noMoves) { moves.add(`${tag} ${to}`); for (const p of ups(tag)) moves.add(`${p} ${to}`); }
+  return {
+    twin: (a, b) => pairs.has(key(a, b)) || ups(a).some(p => ups(b).some(q => p !== q && pairs.has(key(p, q)))),
+    move: (tag, to) => [...tagsCore.above(to, tags)].some(t => moves.has(`${tag} ${t}`) || ups(tag).some(p => moves.has(`${p} ${t}`))),
+  };
+}
 // A name's words, every one kept: for tags and properties "Bank" and "Bank Account" are two things
 const allWords = title => String(title || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').split(/[^a-z0-9]+/).filter(Boolean);
 // Two tags whose bullets each read like the other's (misplaced both ways): not one under the other, but maybe one tag
@@ -52,9 +86,9 @@ function tagDoubles({ tags, pairs, vec, cosine, alike = [] } = {}) {
   if (!tags?.size) return [];
   const own = ownNodes(tags, pairs), list = [...tags.values()].map(tag => ({ id: tag.id, title: tag.title, uuid: tag.uuid, holders: own.get(tag.id) || new Set(), under: nodesUnder(tag.id, tags, own) }));
   // keep the one more bullets stand under, the tags below it counted; one above the other is a branch, not a double
-  const found = same.pairs(list.map(one => ({ ...one, holders: one.holders })), { vec, cosine, words: allWords, apart: (a, b) => !tagsCore.above(a.id, tags).has(b.id) && !tagsCore.above(b.id, tags).has(a.id) });
+  const found = same.pairs(list.map(one => ({ ...one, holders: one.holders })), { vec, cosine, words: allWords, apart: (a, b) => !tagsCore.above(a.id, tags).has(b.id) && !tagsCore.above(b.id, tags).has(a.id) && !across(a.id, b.id, tags) });
   const byId = new Map(list.map(one => [one.id, one])), used = new Set(found.flatMap(one => [one.keep.id, one.go.id]));
-  for (const [a, b] of alike) if (byId.has(a) && byId.has(b) && !used.has(a) && !used.has(b)) { found.push({ keep: byId.get(a), go: byId.get(b), why: 'bullets' }); used.add(a); used.add(b); }
+  for (const [a, b] of alike) if (byId.has(a) && byId.has(b) && !used.has(a) && !used.has(b) && !across(a, b, tags)) { found.push({ keep: byId.get(a), go: byId.get(b), why: 'bullets' }); used.add(a); used.add(b); }
   return found.map(({ keep, go, why }) => { const k = byId.get(keep.id), g = byId.get(go.id); return k.under.size >= g.under.size ? { keep: k, go: g, why } : { keep: g, go: k, why }; });
 }
 
@@ -106,7 +140,7 @@ function misplaced({ tags, notes } = {}) {
     // under a tag: alike its parent and the tags beside it (and theirs), its own branch left out, as a tag always reads like
     // itself; at the top: alike its own notes
     const own = tagsCore.under(id, tags), inside = parent ? [...sums.keys()].filter(t => home.has(t) && !own.has(t)) : [id];
-    const outside = [...sums.keys()].filter(t => !home.has(t) && !above.has(t) && count.get(t) >= 3);
+    const outside = [...sums.keys()].filter(t => !home.has(t) && !above.has(t) && count.get(t) >= 3 && !across(id, t, tags));   // within its own top branch
     if (!outside.length) continue;
     if (!inside.length) inside.push(id);   // nothing beside it to read like: its own notes
     const votes = new Map(), read = list.slice(0, PER_TAG);
@@ -175,7 +209,7 @@ function misfits({ tags, pairs, props, values, texts, isDay } = {}) {
   return out;
 }
 
-const api = { tagDoubles, propDoubles, misplaced, mutual, placement, misfits, stripped, AMOUNT };
+const api = { tagDoubles, propDoubles, misplaced, mutual, placement, misfits, stripped, AMOUNT, branches, across, taught };
 if (node) module.exports = api;
 else (root.PluginDoor ||= {}).coherence = api;
 })(typeof window !== 'undefined' ? window : globalThis);

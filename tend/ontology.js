@@ -1365,6 +1365,18 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         const no = new Set(nos.map(n => n.key)), keep = kind => one => !no.has(keyOf(kind, one));
         wanted = wanted.filter(keep('wants')); sames = sames.filter(keep('same'));
         for (const kind of Object.keys(hangs)) hangs[kind] = hangs[kind].filter(keep(kind));
+        /* What a Not this teaches (core/coherence.js taught; the owner, 7 December 2026, "yes build 2"): two tags said not to be
+           one keep the tags they stand under apart; a tag said not to go under a tag keeps the tags beside it from going there. */
+        const byUuid = new Map([...schemaNow.tags.values()].map(tag => [String(tag.uuid).toLowerCase(), tag.id])), idOf = uuid => byUuid.get(uuid);
+        const noPairs = [], noMoves = [];
+        for (const one of nos) { const [kind, ...rest] = String(one.key).split(' ');
+          if (kind === 'tagTwins' && idOf(rest[0]) != null && idOf(rest[1]) != null) noPairs.push([idOf(rest[0]), idOf(rest[1])]);
+          if (kind === 'places' && idOf(rest[0]) != null && idOf(rest[1]) != null) noMoves.push([idOf(rest[0]), idOf(rest[1])]); }
+        if (noPairs.length || noMoves.length) {
+          const t = G.coherence.taught({ tags: schemaNow.tags, noPairs, noMoves });
+          hangs.tagTwins = hangs.tagTwins.filter(one => !t.twin(one.go.id, one.keep.id));
+          hangs.places = hangs.places.filter(one => !t.move(one.tag, one.to));
+        }
         tidyGroups = tidyGroups.map(g => ({ ...g, items: g.items.filter(keep(g.kind)) })).filter(g => g.items.length);
       };
       const sayNo = async (kind, one, said) => { const kept = await noKept(), key = keyOf(kind, one); nos = [...kept.get().filter(n => n.key !== key), { key, kind, said, at: Date.now() }]; kept.set(nos); unwanted(); drawTidy(); };

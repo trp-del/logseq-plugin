@@ -26,8 +26,8 @@ test('two properties of one type that say the same once the type word is set asi
 
 const unit = (...xs) => { const l = Math.hypot(...xs); return Float32Array.from(xs, x => x / l); };
 test('a tag whose notes read like another branch is found, with the tag they read like', () => {
-  // Fruit (1) and Tools (2) at the top; Hammer (3) is under Fruit, but its notes read like those of Tools and its child Saw (4)
-  const tags = tagMap([[1, 'Fruit'], [2, 'Tools'], [3, 'Hammer', 1], [4, 'Saw', 2], [5, 'Apple', 1]]);
+  // Fruit (1) and Tools (2) under Things (9); Hammer (3) is under Fruit, but its notes read like those of Tools and its child Saw (4)
+  const tags = tagMap([[9, 'Things'], [1, 'Fruit', 9], [2, 'Tools', 9], [3, 'Hammer', 1], [4, 'Saw', 2], [5, 'Apple', 1]]);
   const notes = [];
   let id = 0;
   const add = (tag, ...v) => notes.push({ id: ++id, tags: [tag], unit: unit(...v) });
@@ -76,4 +76,25 @@ test('"Bank" and "Bank Account" are two tags; two tags whose bullets read like e
   assert.deepEqual(places, [{ tag: 1, to: 2 }]);
   const got = C.tagDoubles({ tags, pairs: [[3, 12], [3, 13], [4, 14]], alike });
   assert.deepEqual(got.map(p => `${p.go.title} > ${p.keep.title} ${p.why}`), ['Bills > Bill payment bullets']);
+});
+
+test('never across the top split: two tags under different tops are not one, nor moved over (the owner, 7 December 2026)', () => {
+  // Things (1) and Happenings (2) at the top, each with tags under it; Lone (7) at the top with nothing under it is not placed yet
+  const tags = tagMap([[1, 'Things'], [2, 'Happenings'], [3, 'Receipt', 1], [4, 'Payment', 2], [5, 'Bill', 1], [6, 'Bills', 2], [7, 'Lone'], [8, 'Lones', 1], [9, 'Paper', 1]]);
+  assert.ok(C.across(3, 4, tags) && !C.across(3, 9, tags) && !C.across(7, 3, tags) && C.across(1, 2, tags));
+  const got = C.tagDoubles({ tags, pairs: [[3, 10], [4, 11], [5, 12], [6, 13], [7, 14], [8, 15]], alike: [[3, 4]] });
+  assert.deepEqual(got.map(p => [p.go.title, p.keep.title].sort().join(' ~ ')), ['Lone ~ Lones']);
+  // a tag under Things whose notes read like those under Happenings is not offered a place there
+  const notes = []; let id = 0;
+  const add = (tag, ...v) => notes.push({ id: ++id, tags: [tag], unit: unit(...v) });
+  for (let i = 0; i < 6; i++) { add(9, 1, 0.1 * i, 0); add(4, 0, 1, 0.1 * i); add(6, 0.05, 1, 0.08 * i); add(3, 0.02, 1, 0.05 * i); }
+  assert.deepEqual(C.misplaced({ tags, notes }), []);
+});
+test('a Not this teaches: two tags not one keep the tags they stand under apart; a tag not to go under a tag keeps those beside it away too', () => {
+  const tags = tagMap([[1, 'Top'], [2, 'Documents', 1], [3, 'Events', 1], [4, 'Receipt', 2], [5, 'Bill payment', 3], [6, 'Invoice', 2], [7, 'Refund', 3], [8, 'Notes', 2], [9, 'Memo', 2]]);
+  const t = C.taught({ tags, noPairs: [[4, 5], [8, 9]], noMoves: [[6, 3]] });
+  assert.ok(t.twin(4, 5) && t.twin(6, 7), 'another document and another event: kept apart too');
+  assert.ok(t.twin(8, 9) && !t.twin(4, 6), 'two beside each other teach only themselves');
+  assert.ok(t.move(6, 3) && t.move(4, 3) && t.move(4, 7), 'a document under Events, or under a tag below it');
+  assert.ok(!t.move(7, 2) && !t.move(5, 2));
 });
