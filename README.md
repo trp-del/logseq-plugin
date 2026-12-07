@@ -2108,3 +2108,7 @@ The four things from the last look that you agreed to ("ok agree"):
 - **A property given a line of its own no longer splits the empty ones** when the P mark is pressed: the ones that hold a value first, then the ones on a line of their own, then the empty ones together.
 - **The gap after a value in words is the same as after any other** (it was 54 against 32), and a short word or a dash no longer stands in a box wider than itself.
 - Tried in the real Logseq on made-up bullets, each fault before and after.
+
+### Fixed in 0.61.2
+
+- **Showing every property with `p a` no longer makes the bullets under it hop.** Logseq draws that change in two steps, and between them the bullet has no properties at all; the plugin holds the bullet at its height meanwhile, but let go too soon where the second step came a little late, so the bullet stood a line short for a moment and the bullets under it went up and back. It now waits for the second step (the owner, 7 December 2026: "yes" to looking into the one check that still failed). Tried in the real Logseq: the bullet's height stays the same from the keys to the end, four runs in four.

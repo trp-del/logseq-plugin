@@ -2402,7 +2402,13 @@ function hiddenToggles(base) {
   let p = 0, armed = null;
   const STEADY = 'data-lk-steady', typing = () => !!doc.activeElement?.matches('textarea, input, [contenteditable="true"]');
   const free = () => { if (!armed) return; armed.stop?.(); view.clearTimeout(armed.timer); for (const [block] of armed.tall) if (block.hasAttribute(STEADY)) { block.removeAttribute(STEADY); block.style.removeProperty('min-height'); } armed = null; };
-  const quiet = () => { view.clearTimeout(armed.timer); armed.timer = view.setTimeout(free, Date.now() > armed.until ? 0 : 40); };
+  /* Between its two steps Logseq leaves a bullet with no rows at all, and the second step can come later than 40 ms after the
+     first (about 65 in the test Logseq, 7 December 2026): let go in between, the bullet stood a line short for a frame, the
+     bullets under it up and back (84, 60, 84), which is what the holding is there to spare. A held bullet that has a line of
+     properties and no rows is not done: it is waited for a little longer, still within the half second. */
+  const ROWS_AREA = ':scope > .ls-block-content-indent > .ls-block-properties', LINE = ':scope > .block-main-container .positioned-properties.block-below';
+  const whole = () => [...armed.tall.keys()].every(block => !block.hasAttribute(STEADY) || !block.isConnected || !block.querySelector(LINE) || !!block.querySelector(ROWS_AREA));
+  const quiet = () => { view.clearTimeout(armed.timer); armed.timer = view.setTimeout(free, Date.now() > armed.until ? 0 : whole() ? 40 : 160); };
   const heardToggle = changes => {
     if (!armed) return;
     let hit = false;
