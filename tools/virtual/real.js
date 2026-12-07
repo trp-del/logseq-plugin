@@ -825,6 +825,41 @@ const CHECKS = [
     await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.());
     return (before > 0 && held === before && wheeled < held) || JSON.stringify({ before, held, wheeled });
   }],
+  ['in a list of Relations with its days in front, a task with no day opened stands where its line stood: its dot, circle and words do not move', async (page, frame) => {
+    const stamp = Date.now().toString(36), a = `Zmove ${stamp}`, b = `Zmovebills ${stamp}`;
+    const ids = await page.evaluate(async ([a, b]) => { const api = window.logseq.api; for (const n of [a, b]) await api.create_page(n, {}, { redirect: false });
+      const j = await api.create_journal_page('2026-11-15').catch(() => null) || await api.get_page('Nov 15th, 2026');
+      const one = await api.append_block_in_page(j.uuid, `Zmove dated [[${a}]]`), two = await api.append_block_in_page(b, `Zmove undated [[${a}]]`); return [one.uuid, two.uuid]; }, [a, b]);
+    await frame().evaluate(async ids => { for (const u of ids) await PluginDoor.write.setStatus(u, 'Todo'); }, ids);
+    const before = await page.evaluate(() => localStorage.getItem('lk.views'));
+    await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('lk.views') || '{}'); v.mentions = { ...(v.mentions || {}), at: 'start' }; localStorage.setItem('lk.views', JSON.stringify(v)); });
+    await page.evaluate(async () => { await window.LSPluginCore.reload?.('logseq-plugin'); }); await sleep(8000);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), a); await sleep(3500); await page.mouse.move(5, 650); await sleep(500);
+    const at = (u, open) => page.evaluate(([u, open]) => { const r = document.querySelector(`.lk-rel .lk-row[data-uuid="${u}"]`); const x = s => { const e = r?.querySelector(s); return e ? Math.round(e.getBoundingClientRect().x) : null; };
+      return open ? [x('.lk-open .bullet-container'), x('.lk-open .block-left'), x('.lk-open .block-content')] : [x(':scope > .lk-line .lk-bul'), x(':scope > .lk-line .lk-status'), x(':scope > .lk-line .lk-words')]; }, [u, open]);
+    const shut = await at(ids[1], false);
+    const row = page.locator(`.lk-rel .lk-row[data-uuid="${ids[1]}"]`).first();
+    await row.locator('> .lk-line').hover(); await sleep(300); await row.locator('> .lk-fold').click(); await sleep(3000); await page.mouse.move(5, 650); await sleep(500);
+    const opened = await at(ids[1], true);
+    await page.evaluate(b => b == null ? localStorage.removeItem('lk.views') : localStorage.setItem('lk.views', b), before);
+    for (const u of ids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    for (const n of [a, b]) await page.evaluate(n => window.logseq.api.delete_page(n), n);
+    await page.evaluate(async () => { await window.LSPluginCore.reload?.('logseq-plugin'); }); await sleep(8000);
+    return (shut.every(v => v != null) && opened.every((v, i) => v != null && Math.abs(v - shut[i]) <= 1)) || JSON.stringify({ shut, opened });
+  }],
+  ['a task opened in a row of Relations shows Logseq’s Show hidden properties as the P mark and its dot only, no words', async (page, frame) => {
+    const stamp = Date.now().toString(36), a = `Ztog ${stamp}`;
+    const u = await page.evaluate(async a => { const api = window.logseq.api; await api.create_page(a, {}, { redirect: false });
+      const j = await api.create_journal_page('2026-11-15').catch(() => null) || await api.get_page('Nov 15th, 2026');
+      return (await api.append_block_in_page(j.uuid, `Ztog task [[${a}]]`)).uuid; }, a);
+    await frame().evaluate(async u => PluginDoor.write.setStatus(u, 'Done'), u); await sleep(1000);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), a); await sleep(3500); await page.mouse.move(5, 650); await sleep(400);
+    const row = page.locator(`.lk-rel .lk-row[data-uuid="${u}"]`).first();
+    await row.locator('> .lk-line').hover(); await sleep(300); await row.locator('> .lk-fold').click(); await sleep(3000); await page.mouse.move(5, 650); await sleep(600);
+    const got = await page.evaluate(u => { const t = document.querySelector(`.lk-rel .lk-row[data-uuid="${u}"] .lk-open [data-lk-hidden-toggle]`); if (!t) return { toggle: false }; const words = [...t.children].filter(c => c.getBoundingClientRect().width > 0).length; return { toggle: true, words, mark: getComputedStyle(t, '::after').display }; }, u);
+    await page.evaluate(u => window.logseq.api.remove_block(u), u); await page.evaluate(n => window.logseq.api.delete_page(n), a);
+    return (got.toggle && got.words === 0 && got.mark === 'block') || JSON.stringify(got);
+  }],
   ['an empty value before a bullet’s words (an empty Priority after a task’s circle) is not drawn: no dash, no room; one with a value still is', async page => {
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
     const got = await page.evaluate(() => {

@@ -21,6 +21,8 @@ Three things to read alongside it:
 
 - `CLAUDE.md` at the root: where work goes and when to release.
 - `references/decided.md` here: what the owner has decided. Read it before you propose anything. Add to it when they decide.
+- The `design-eye` skill here: how the owner, a designer, sees a screen, a picture or a page of ideas. Read it before
+  you design, polish or show them anything visual.
 - The `calm-computing` skill, if it is available: the design stance the plugin is built on. This skill is about how to
   work; that one is about what good looks like.
 

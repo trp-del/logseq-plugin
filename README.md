@@ -2177,6 +2177,16 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 - **Done and Canceled tasks are no longer faded** (the owner, 7 December 2026: "don't fade out done or completed todos"): on pages, in Todo, in Relations and in tables, a finished task looks like any other. The switch "Finished tasks faint" is gone from Preferences. A past day on a finished task still stays plain, not red.
 - Tried in the real Logseq: a Done and a Canceled task on a page, zoomed into, in the sidebar, in Relations and in Todo, all at full strength.
 
+### Fixed in 0.65.1
+
+- **A task opened in Relations no longer moves** (the owner, 7 December 2026: "the node moves"). With the days placed in front, a task with no day of its own slid a little to the right as it opened. Now its dot, circle and words stay where they were.
+- Tried in the real Logseq: shut and opened, the three stand within a pixel of where they were.
+
+### Fixed in 0.65.2
+
+- **No "Show hidden properties" words in a task opened in a list** (the owner, 7 December 2026: "dont put the text here"). Opened in a row of Relations or Todo, it shows only the P and its dot, as everywhere else.
+- Tried in the real Logseq: a task opened in Relations, the P and its dot and no words.
+
 ### Changed in 0.66.0
 
 - **Preferences is sorted by what you are doing** (the owner, 7 December 2026: "the current tabs aren't enough or they don't capture things"): Search and moving around, Writing, Tags, Properties, Tasks, Pages, Look, Deleting, import and export, Upkeep and other apps, then Hidden menu items. The Calm look no longer holds twenty-two switches on unrelated things: its main switch is under Look, and each of its other switches stands with what it changes (the red overdue date and the time spent under Tasks, how properties show under Properties, the dot for free keys under Search and moving around, a page's title, pictures and tables under Pages). Suggesting tags by meaning and its model are under Tags; the rest of Auto-fill is under Properties. A switch standing away from its feature waits while that feature is off, and says where it is.
