@@ -808,7 +808,7 @@ const CHECKS = [
     await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.());
     return (before > 0 && held === before && wheeled < held) || JSON.stringify({ before, held, wheeled });
   }],
-  ['a page in the right sidebar shows its properties without a press; hidden by hand with Logseq’s press under the pointer, they stay hidden, with Open properties on show, until opened again', async page => {
+  ['a page in the right sidebar shows its properties without a press; hidden by hand with Logseq’s press under the pointer, they stay hidden, with Open properties on show, until opened again, after a restart too', async page => {
     await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.()); await sleep(300);
     await page.evaluate(async n => window.logseq.api.open_in_right_sidebar((await window.logseq.api.get_page(n)).uuid), 'Plugin test: folded');
     await page.mouse.move(5, 300); await sleep(2500);
@@ -819,11 +819,17 @@ const CHECKS = [
     const hovered = await state();
     await page.locator(TOGGLE).first().click(); await sleep(3000); await page.mouse.move(5, 300); await sleep(500);
     const hid = await state();
+    // As after a restart: the plugin started again and the page opened afresh in the sidebar; still hidden.
+    await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.()); await page.evaluate(async () => { await window.LSPluginCore.reload?.('logseq-plugin'); }); await sleep(8000);
+    await page.evaluate(async n => window.logseq.api.open_in_right_sidebar((await window.logseq.api.get_page(n)).uuid), 'Plugin test: folded'); await sleep(2000);
+    if ((await state()).open) await page.evaluate(() => { const t = document.querySelector('#right-sidebar .sidebar-item.item-type-page .ls-sidebar-page-properties > div:first-child > button:only-child'); t?.click(); }); await sleep(2500);   // Logseq itself may draw them open after a reload: shut them as a restart would
+    const restarted = await state();
+    await page.mouse.move(head.x + 60, head.y + 60);
     await page.locator(TOGGLE).first().click(); await sleep(1500);
     const reopened = await state();
     await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.());
-    const ok = atRest.open && atRest.seen === '0' && hovered.seen === '1' && !hid.open && hid.seen === '1' && reopened.open;
-    return ok || JSON.stringify({ atRest, hovered, hid, reopened });
+    const ok = atRest.open && atRest.seen === '0' && hovered.seen === '1' && !hid.open && hid.seen === '1' && !restarted.open && reopened.open;
+    return ok || JSON.stringify({ atRest, hovered, hid, restarted, reopened });
   }],
   ['a page in the right sidebar has the plugin’s mark in its head, as Favorites and Recent do: a page the diamond, a property the P, a tag the #, and not Logseq’s picture', async (page, frame) => {
     await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.()); await sleep(300);

@@ -2161,3 +2161,8 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 - **The writing model runs on the Mac's graphics chip** (the owner, 7 December 2026: "yes try the graphics chip"). Where Logseq gives a graphics chip that can work in half-size numbers, as Apple's chips can, it runs there, on a copy of the model made for it (about 570 MB). Press **Download** beside "Writing model" in Preferences, Writing, once: until then it runs on the processor as before, and once the graphics chip has read its first bullet, the processor's copy (618 MB) is let go. Where the graphics chip cannot run it, the processor is used from then on, by itself.
 - The command "Auto-fill: is Qwen3 downloaded and running?" says which it runs on, and how many seconds a bullet takes.
 - Tried in the test Logseq: on a graphics chip made in software (slow there, for whether it works: same answers as on the processor), and the Mac's copy run on the processor (same answers). How fast it is on a Mac is not known until it is tried there.
+
+### Fixed in 0.64.1
+
+- **Properties you hid on a page in the sidebar stay hidden after Logseq restarts** (the owner, 7 December 2026: "make it remember hidden after restart too"). Which pages you hid is remembered on your Mac; opening their properties again forgets it.
+- Tried in the real Logseq: hidden, the plugin started again and the page opened afresh, still hidden; opened, then forgotten.

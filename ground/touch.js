@@ -3609,7 +3609,9 @@ function progress(words, share, under = '') {
    hand is left hidden until they open them again (the owner, 7 December 2026: "allow properties to hide though as option,
    just not be default"). Gives back what stops it. */
 function sidePages(within = SIDE_PAGE) {
-  const doc = host(), pressed = new WeakMap(), hidden = new Set();   // hidden: the pages whose properties the person hid
+  // hidden: the pages whose properties the person hid, remembered on this Mac across restarts (the owner, 7 December 2026:
+  // "make it remember hidden after restart too")
+  const doc = host(), pressed = new WeakMap(), hidden = keptParts('lk-side-hidden-properties', 500);
   const shut = box => box.children.length === 1 ? box.querySelector(':scope > div:first-child > button:only-child') : null;
   // The person's own press on Logseq's Hide or Open (ours are not trusted events): hiding is remembered for the page, opening forgets it.
   const onToggle = event => {
@@ -3617,7 +3619,7 @@ function sidePages(within = SIDE_PAGE) {
     const uuid = button && sidePage(button);
     if (!uuid) return;
     const box = button.closest('.ls-sidebar-page-properties');
-    if (shut(box)) hidden.delete(uuid); else hidden.add(uuid);
+    if (shut(box)) hidden.drop(uuid); else hidden.set(uuid, 1);
   };
   // What each page is, for the mark in its head: read once a page, from its ident (a tag's names a class, a property's a property).
   const kinds = new Map();
@@ -3643,7 +3645,7 @@ function sidePages(within = SIDE_PAGE) {
     const now = Date.now();
     for (const box of doc.querySelectorAll(`${within} .ls-sidebar-page-properties`)) {
       const press = shut(box), times = (pressed.get(box) || []).filter(at => now - at < 60000);
-      if (!press || times.length >= 2 || hidden.has(sidePage(box))) continue;
+      if (!press || times.length >= 2 || hidden.get(sidePage(box) || '-')) continue;
       pressed.set(box, [...times, now]); press.click();
     }
   });
