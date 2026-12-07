@@ -1056,6 +1056,23 @@ const CHECKS = [
     await page.keyboard.press('Escape'); await page.evaluate(([id, key]) => window.logseq.api.remove_block_property(id, key), [id, String(ident).replace(/^:/, '')]); await sleep(800);
     return (out.typing === 'ok' && out.after === out.before && out.shown === 0 && !out.error) || JSON.stringify(out);
   }],
+  ['the count of empty properties stands right after its bullet’s tags, its middle on theirs, on the page and in the sidebar (where tags under words too long for both took it along: it stayed at the top right)', async page => {
+    const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
+    const [[id]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]');
+    const where = root => page.evaluate(([root, id]) => { const b = document.querySelector(`${root} .ls-block[blockid="${id}"]`), n = b?.querySelector(':scope > .block-main-container .lk-empty-count'); if (!n) return 'no count'; const tag = [...b.querySelectorAll(':scope > .block-main-container .block-tags a.tag, :scope > .block-main-container .block-tags .lk-more, :scope > .block-main-container .block-tags :is(button, span):not(:has(*))')].filter(e => e.getClientRects().length && e.getBoundingClientRect().width > 0).sort((x, y) => x.getBoundingClientRect().right - y.getBoundingClientRect().right).pop(); if (!tag) return 'no tags'; const a = n.getBoundingClientRect(), t = tag.getBoundingClientRect(), gap = Math.round(a.left - t.right), off = Math.round((a.top + a.height / 2) - (t.top + t.height / 2)); return gap >= 0 && gap <= 12 && Math.abs(off) <= 3 ? 'ok' : `${gap} after the tags, ${off} off their middle`; }, [root, id]);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2500); await page.mouse.move(5, 5); await sleep(800);
+    const out = { page: await where('#main-content-container') };
+    try {   // words long enough that the sidebar puts the tags under them
+      await page.evaluate(id => window.logseq.api.update_block(id, 'Tagged bill test with words long enough'), id); await sleep(800);
+      await page.evaluate(id => window.logseq.api.open_in_right_sidebar(id), id); await sleep(2500);
+      out.under = await page.evaluate(id => { const b = document.querySelector(`#right-sidebar .ls-block[blockid="${id}"]`), w = b?.querySelector(':scope > .block-main-container .block-title-wrap, :scope > .block-main-container .block-content'), t = b?.querySelector(':scope > .block-main-container .block-tags'); return !!(w && t) && t.getBoundingClientRect().top >= w.getBoundingClientRect().bottom - 4; }, id);
+      out.sidebar = await where('#right-sidebar');
+    } finally {
+      await page.evaluate(() => { try { window.logseq.api.clear_right_sidebar_blocks(); } catch (e) { /* none */ } window.logseq.api.set_right_sidebar_visible(false); });
+      await page.evaluate(id => window.logseq.api.update_block(id, 'Tagged bill test'), id); await sleep(800);
+    }
+    return (out.page === 'ok' && out.sidebar === 'ok' && out.under) || JSON.stringify(out);
+  }],
   ['the count on a tagged task lists the task’s Priority, Scheduled and Deadline under Task, without counting them, and writes the one chosen; a task with no tag has no count', async page => {
     const q = x => page.evaluate(async x => window.logseq.api.datascript_query(x), x);
     const [[task]] = await q('[:find ?u :where [?b :block/title "Tagged bill test"] [?b :block/uuid ?u]]'), [[bare]] = await q('[:find ?u :where [?b :block/title "Parent with child"] [?b :block/uuid ?u]]');
