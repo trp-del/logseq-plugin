@@ -19,6 +19,7 @@ Keep each entry to what was decided and why. No names or words from the owner's 
 - **On the Ontology page a tag's properties always stand at the right of the outline**, never under it (4 December 2026; again 6 December 2026, fixed in 0.57.2: "it should always be on right").
 - **Key hints have no boxes around them**, except on the key sheet (4 December 2026).
 - **Work on icons was dropped.** Do not propose icon changes.
+- **A page's properties in the right sidebar open by themselves, and can be hidden**: Logseq's Hide shows under the pointer, and a page hidden by hand stays hidden until opened (7 December 2026, in 0.63.1: "allow properties to hide though as option, just not be default").
 - **A page in the right sidebar has the plugin's mark in its head** (diamond, P or #), as Favorites and Recent do, not Logseq's document picture (7 December 2026, asked by the owner, in 0.62.2: "Icon of pages in sidebar are docs, not diamonds").
 - **A short message is a small capsule at the bottom centre**, not Logseq's card at the top right (3, 6 and 27
   November 2026). **A long one is a narrow card at the bottom right** that stays longer; a failure stays until closed

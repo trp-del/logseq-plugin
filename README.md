@@ -2151,6 +2151,11 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 - **A bullet it could fill nothing on is not read at all**, and **one value given to two properties** (the same day as Due and as Paid on) is offered under neither. A number inside a day ("Dec 3") is no longer offered as an amount.
 - Tried in the real Logseq on six made-up bills; its answers held, one date mistake of before is gone.
 
+### Changed in 0.63.1
+
+- **A page's properties in the right sidebar can be hidden** (the owner, 7 December 2026: "allow properties to hide though as option, just not be default"). They still open by themselves, with nothing to press. With the pointer over the page, Logseq's "Hide properties" shows above them. Pressed, they stay hidden, with "Open properties" in their place, until you open them again.
+- Tried in the real Logseq: open at rest, hidden by a press, still hidden seconds later, open again by a press.
+
 ### Added in 0.64.0
 
 - **The writing model runs on the Mac's graphics chip** (the owner, 7 December 2026: "yes try the graphics chip"). Where Logseq gives a graphics chip that can work in half-size numbers, as Apple's chips can, it runs there, on a copy of the model made for it (about 570 MB). Press **Download** beside "Writing model" in Preferences, Writing, once: until then it runs on the processor as before, and once the graphics chip has read its first bullet, the processor's copy (618 MB) is let go. Where the graphics chip cannot run it, the processor is used from then on, by itself.
