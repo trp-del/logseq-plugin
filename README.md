@@ -2176,3 +2176,8 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 
 - **Done and Canceled tasks are no longer faded** (the owner, 7 December 2026: "don't fade out done or completed todos"): on pages, in Todo, in Relations and in tables, a finished task looks like any other. The switch "Finished tasks faint" is gone from Preferences. A past day on a finished task still stays plain, not red.
 - Tried in the real Logseq: a Done and a Canceled task on a page, zoomed into, in the sidebar, in Relations and in Todo, all at full strength.
+
+### Fixed in 0.65.1
+
+- **A task opened in Relations no longer moves** (the owner, 7 December 2026: "the node moves"). With the days placed in front, a task with no day of its own slid a little to the right as it opened. Now its dot, circle and words stay where they were.
+- Tried in the real Logseq: shut and opened, the three stand within a pixel of where they were.
