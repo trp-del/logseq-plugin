@@ -2137,9 +2137,12 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 
 - **The number of empty properties stays right after its tags.** Where a bullet's words leave no room and Logseq puts its tags on the next line (the sidebar, mostly), the number stayed alone at the top right, far from them. It now goes with the tags. On a tagged page it stood a little higher than the tag path at the right of the title, and further from it than one tag from the next; it is now level with the path, right after it. Where nothing moves the tags, it stands where it did. Found by a test of where tags show (the owner, 7 December 2026: "yes" to fixing both).
 
-### Fixed in 0.62.1
+- **The hint under a bullet you're writing says "⌥↩ accepts all" (or "accepts it" for one)**, not "takes all" (the owner, 7 December 2026: "accepts all, not takes all").
 
-The hint under a bullet you're writing says "⌥↩ accepts all" (or "accepts it" for one), not "takes all" (the owner, 7 December 2026: "accepts all, not takes all").
+### Changed in 0.62.2
+
+- **A page in the right sidebar has its mark in its head**, as in Favorites and Recent: a page the diamond, a property the P, a tag the #, where Logseq drew its document picture (the owner, 7 December 2026: "Icon of pages in sidebar are docs, not diamonds").
+- Tried in the real Logseq with a page, a property and a tag opened in the sidebar.
 
 ### Changed in 0.63.0
 

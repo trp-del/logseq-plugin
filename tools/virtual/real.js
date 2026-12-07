@@ -808,6 +808,19 @@ const CHECKS = [
     await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.());
     return (before > 0 && held === before && wheeled < held) || JSON.stringify({ before, held, wheeled });
   }],
+  ['a page in the right sidebar has the plugin’s mark in its head, as Favorites and Recent do: a page the diamond, a property the P, a tag the #, and not Logseq’s picture', async (page, frame) => {
+    await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.()); await sleep(300);
+    const names = await frame().evaluate(async () => { const prop = (await logseq.Editor.getAllProperties()).find(p => String(p.ident || '').startsWith(':user.property/')); return ['Plugin test: folded', prop?.title, 'Task']; });
+    for (const n of names) await page.evaluate(async n => window.logseq.api.open_in_right_sidebar((await window.logseq.api.get_page(n)).uuid), n);
+    await sleep(2500);
+    const seen = await page.evaluate(() => [...document.querySelectorAll('#right-sidebar .sidebar-item.item-type-page .sidebar-item-header .page-title')].map(t => {
+      const icon = t.querySelector('.icon-cp-container'), mark = getComputedStyle(t, '::before');
+      return { name: t.innerText.trim(), kind: t.dataset.lkKind, icon: !!icon && getComputedStyle(icon).display !== 'none', mark: mark.content !== 'none' && mark.width !== 'auto' && parseFloat(mark.width) > 0 };
+    }));
+    await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.());
+    const want = { 'Plugin test: folded': 'page', [names[1]]: 'property', Task: 'tag' };
+    return (seen.length === 3 && seen.every(one => want[one.name] === one.kind && !one.icon && one.mark)) || JSON.stringify(seen);
+  }],
   ['the Auto-fill test on my own notes reads each filled bullet as if empty and counts what it would have written: right, wrong, missed, a value under a property left empty, and leaves out a value the plugin wrote itself; counts only, nothing written', async (page, frame) => {
     const stamp = Date.now().toString(36), tagName = 'Zfill ' + stamp, words = ['paid $37 to Alex Rivera', 'paid $12 to Sam Chen', 'nothing to read here', 'paid $8 to Sam Chen', 'paid $55 to Alex Rivera'].map((w, i) => `Fill test ${'ABCDE'[i]} ${stamp}: ${w}`);
     const run = () => frame().evaluate(async () => { const G = PluginDoor, copy = G.touch.copy, say = G.say; let text = ''; G.touch.copy = async t => { text = t; return true; }; G.say = () => {};
