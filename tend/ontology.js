@@ -1189,10 +1189,15 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         seldom: ['Properties seldom filled', 'Filled in fewer than 1 in 10 of the tag’s notes. A bullet’s count of empty properties leaves them out; take one off the tag if it is not needed.'],
         never: ['Properties no note holds', 'Delete one, or keep it for later.'],
         wants: ['Properties your bullets keep saying', 'Most of the tag’s bullets write it in words, and the tag has no property for it. Add puts the property on the tag (one of that name where there is one); Auto-fill then fills it from the words of the bullets you leave.'],
+        tagTwins: ['Tags that may be one', 'Two names for one kind, never on one bullet together: Make one opens the merge, where you choose the name to keep.'],
+        propTwins: ['Properties that may be one', 'Two properties of one kind whose names say the same, never filled on one bullet together: Make one opens the merge, where you choose the name to keep.'],
+        places: ['Tags that may stand in the wrong place', 'Most of the tag’s bullets read more like those of a tag in another branch than like those of the tags beside it. Move puts it under that tag.'],
+        moves: ['Properties on the wrong tag', 'A property every tag under a tag gives belongs on that tag, and the tags under it have it through it; one only the bullets of one tag under it fill belongs on that one. Move puts it there.'],
+        misfits: ['Values that don’t fit', 'Pages held under a property whose values must have a tag, without it; or a text property whose values are amounts or days. Tag them gives those pages the tag.'],
         same: ['Values that may be the same', 'Two names for one thing under a property, never held together: Make one puts the first’s bullets under the second, and the first goes to the recycle bin. History takes it back.'] };
       /* Values that may be the same (core/same.js; the owner, 7 December 2026: "build 3"): written another way, one letter off,
          shortened ("Amex"), or meaning nearly the same to the meaning model. */
-      const WHY_SAME = { spelled: 'written another way', shortened: 'one shortened', meaning: 'alike in meaning' };
+      const WHY_SAME = { spelled: 'written another way', shortened: 'one shortened', meaning: 'alike in meaning', bullets: 'their bullets read alike' };
       const sameLine = (one, i) => `<div class="lk-tidy-same"><button type="button" class="lk-tidy-line" data-to="${G.esc(one.go.uuid)}"><span>${G.esc(one.go.title)}</span></button><span class="lk-tidy-arrow" aria-hidden="true">→</span><button type="button" class="lk-tidy-line" data-to="${G.esc(one.keep.uuid)}"><span>${G.esc(one.keep.title)}</span></button><span class="lk-tidy-on">under ${G.esc(one.prop?.title || 'a property')}, on ${one.go.holders.size} ${one.go.holders.size === 1 ? 'bullet' : 'bullets'}, the other on ${one.keep.holders.size}; ${WHY_SAME[one.why]}</span><button type="button" class="lk-btn lk-low lk-tidy-make" data-same="${i}">Make one</button></div>`;
       /* The properties a tag's bullets keep saying in words (core/wants.js; the owner, 7 December 2026: "build 5"). */
       const KIND = { number: 'a number', date: 'a day', node: 'a page' };
@@ -1226,6 +1231,69 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         await mergeNodes({ id: one.go.id, uuid: one.go.uuid, title: one.go.title }, { id: one.keep.id, uuid: one.keep.uuid, title: one.keep.title }, made);
         await G.write.remove(one.go.uuid, true); made.steps++; whole = true;
       }).then(() => { if (whole) G.say(`“${one.go.title}” is now “${one.keep.title}” on every bullet that held it. Ontology’s History takes it back.`, 'success'); }); };
+      /* Whether the tags and properties hang together (core/coherence.js; the owner, 7 December 2026: "i need help with
+         organizing and tidying ontology and properties and whether there is coherence", and all four ways when asked):
+         tags or properties that may be one, a tag that reads like another branch, a property on the wrong tag, values that
+         do not fit. Each line opens what it names, and its one button mends it (with History and the Undo arrow). */
+      let hangs = { tagTwins: [], propTwins: [], places: [], moves: [], misfits: [] }, schemaNow = { props: new Map(), tags: new Map() }, waitingKinds = false;
+      const findFits = async (tags, pairs, props, byTag, held) => {
+        const [values, texts] = await Promise.all([G.read.valuePages(), G.read.textValues()]), vecs = new Map(), list = [...tags.values()];
+        if (list.length && await G.sense.ready().catch(() => false)) { const got = await G.sense.vectors(list.map(t => t.title)); list.forEach((t, i) => { if (got[i]) vecs.set(t.id, got[i]); }); }
+        let built = await G.kinds.built({ wait: false }).catch(() => null);
+        if (!built && !waitingKinds) { waitingKinds = true; G.kinds.built({ wait: true }).then(got => { if (got) tidyNow().catch(() => {}); }, () => {}); }   // read once the notes' meanings are made
+        const C = G.coherence;
+        const { alike, places } = C.mutual(built ? C.misplaced({ tags, notes: built.R.notes }) : []);
+        return { tagTwins: C.tagDoubles({ tags, pairs, vec: id => vecs.get(id), cosine: G.embed.cosine, alike }), propTwins: C.propDoubles({ props, held }),
+          places, moves: C.placement({ tags, byTag, pairs, held }),
+          misfits: C.misfits({ tags, pairs, props, values, texts, isDay: text => !!G.days.typed(text) }) };
+      };
+      const tagSpan = tag => `<button type="button" class="lk-tidy-line" data-to="${G.esc(String(tag?.uuid || '').toLowerCase())}"><span class="lk-tag">${G.esc(tag?.title || '')}</span></button>`;
+      const propSpan = prop => `<button type="button" class="lk-tidy-line" data-to="${G.esc(String(prop?.uuid || '').toLowerCase())}"><span class="lk-prop">${G.esc(prop?.title || '')}</span></button>`;
+      const fitLines = {
+        tagTwins: (one, i) => `<div class="lk-tidy-same">${tagSpan(one.go)}<span class="lk-tidy-arrow" aria-hidden="true">→</span>${tagSpan(one.keep)}<span class="lk-tidy-on">on ${plural(one.go.under.size, 'bullet')}, the other on ${one.keep.under.size}; ${WHY_SAME[one.why]}</span><button type="button" class="lk-btn lk-low lk-tidy-make" data-fit="tagTwins ${i}">Make one</button></div>`,
+        propTwins: (one, i) => `<div class="lk-tidy-same">${propSpan(one.go)}<span class="lk-tidy-arrow" aria-hidden="true">→</span>${propSpan(one.keep)}<span class="lk-tidy-on">filled on ${plural(one.go.holders.size, 'bullet')}, the other on ${one.keep.holders.size}; ${WHY_SAME[one.why]}</span><button type="button" class="lk-btn lk-low lk-tidy-make" data-fit="propTwins ${i}">Make one</button></div>`,
+        places: (one, i) => { const tag = schemaNow.tags.get(one.tag), to = schemaNow.tags.get(one.to), up = G.tags.parent(tag, schemaNow.tags);
+          return `<div class="lk-tidy-same">${tagSpan(tag)}<span class="lk-tidy-on">${up ? `under ${G.esc(up.title)}` : 'at the top'}: ${one.n} of its ${one.of} bullets read more like ${G.esc(to?.title || '')}</span><button type="button" class="lk-btn lk-low lk-tidy-make" data-fit="places ${i}">Move under ${G.esc(to?.title || '')}</button></div>`; },
+        moves: (one, i) => { const prop = schemaNow.props.get(one.ident), to = schemaNow.tags.get(one.to), from = one.from.map(id => schemaNow.tags.get(id)).filter(Boolean);
+          const why = one.way === 'up' ? `on ${from.map(tag => G.esc(tag.title)).join(', ')}: every tag under ${G.esc(to?.title || '')} gives it` : `on ${G.esc(from[0]?.title || '')}: only bullets of ${G.esc(to?.title || '')} fill it (${one.n} of ${one.of})`;
+          return `<div class="lk-tidy-same">${propSpan(prop)}<span class="lk-tidy-on">${why}</span><button type="button" class="lk-btn lk-low lk-tidy-make" data-fit="moves ${i}">Move to ${G.esc(to?.title || '')}</button></div>`; },
+        misfits: (one, i) => { const prop = schemaNow.props.get(one.ident);
+          if (one.way === 'kind') return `<div class="lk-tidy-same">${propSpan(prop)}<span class="lk-tidy-on">a text property: ${one.n} of its ${one.of} values are ${one.kind === 'number' ? 'amounts' : 'days'}; ${one.kind === 'number' ? 'a number' : 'a date'} property would let them be added up and sorted</span></div>`;
+          const range = one.range.map(id => schemaNow.tags.get(id)).filter(Boolean), few = list => list.slice(0, 3).map(v => `“${G.esc(v.title)}”`).join(', ') + (list.length > 3 ? ` and ${list.length - 3} more` : '');
+          const said = [one.untagged.length ? `${plural(one.untagged.length, 'page')} without ${range.length === 1 ? `${G.esc(range[0].title)}` : 'its tag'}: ${few(one.untagged)}` : '', one.other.length ? `${plural(one.other.length, 'page')} of another kind: ${few(one.other)}` : ''].filter(Boolean).join('; ');
+          return `<div class="lk-tidy-same">${propSpan(prop)}<span class="lk-tidy-on">${said}</span>${one.untagged.length && range.length === 1 ? `<button type="button" class="lk-btn lk-low lk-tidy-make" data-fit="misfits ${i}">Tag them</button>` : ''}</div>`; },
+      };
+      const fitGroup = key => hangs[key].length ? `<div class="lk-tidy-group" data-kind="${key}"><div class="lk-tidy-head">${TIDY[key][0]}<span>${hangs[key].length}</span></div><div class="lk-tidy-why">${TIDY[key][1]}</div>${hangs[key].map(fitLines[key]).join('')}</div>` : '';
+      const identId = async ident => (await G.read.q(`[:find ?p :where [?p :db/ident :${ident}]]`))[0]?.[0];
+      const mend = (key, one) => {
+        if (key === 'tagTwins') return mergeTags([one.go.uuid, one.keep.uuid]);
+        if (key === 'propTwins') return mergeProps([one.go.uuid, one.keep.uuid]);
+        if (key === 'places') return once_('The tag could not be moved', async made => {
+          const { tags } = await fresh(), tag = tags.get(one.tag), to = tags.get(one.to);
+          if (!tag || !to) return;
+          const was = tag.parents.map(id => tags.get(id)?.uuid).filter(Boolean);
+          made.at = tag.uuid; made.said = () => [['', 'Moved '], ['tag', tag.title], ['', ' under '], ['tag', to.title]];
+          const steps = await G.write.moveTag(tag.uuid, to.uuid, was);
+          if (steps) { made.steps += steps; made.puts.push({ tag: tag.uuid, was, now: [to.uuid] }); }
+        });
+        if (key === 'moves') return once_('The property could not be moved', async made => {
+          const prop = schemaNow.props.get(one.ident), to = schemaNow.tags.get(one.to), id = await identId(one.ident);
+          if (!prop || !to || !id) return;
+          made.at = String(to.uuid).toLowerCase(); made.said = () => [['', 'Moved '], ['prop', prop.title], ['', ' to '], ['tag', to.title]];
+          const onTo = await G.read.gives(to.uuid);
+          if (!onTo.includes(id)) { await G.write.tagProperties(to.uuid, [...onTo, id]); made.steps++; }
+          for (const from of one.from.map(t => schemaNow.tags.get(t)).filter(Boolean)) {
+            const had = await G.read.gives(from.uuid);
+            if (had.includes(id)) { await G.write.tagProperties(from.uuid, had.filter(x => x !== id)); made.steps++; }
+          }
+        });
+        if (key === 'misfits') return once_('The pages could not all be tagged', async made => {
+          const range = schemaNow.tags.get(one.range[0]), prop = schemaNow.props.get(one.ident);
+          if (!range) return;
+          made.said = () => [['', 'Tagged '], ['', plural(made.steps, 'page')], ['', ' '], ['tag', range.title], ['', ' under '], ['prop', prop?.title || '']];
+          for (const page of one.untagged) { await G.write.tag(page.uuid, range.uuid); made.steps++; made.at ||= page.uuid; }
+        });
+      };
       const tidyLine = one => `<button type="button" class="lk-tidy-line" data-to="${G.esc(String(one.uuid).toLowerCase())}"><span class="lk-${one.what === 'tag' ? 'tag' : 'prop'}">${G.esc(one.title)}</span>${one.on ? `<span class="lk-tidy-on">on <span class="lk-tag">${G.esc(one.on.title)}</span>: filled in ${one.n} of ${one.of}</span>` : ''}</button>`;
       const tidyNow = async () => {
         if (holder.dataset.tab !== 'tidy') return;
@@ -1235,12 +1303,15 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         const groups = G.tags.tidy({ tags, pairs, byTag, props, held });
         wanted = await findWants(tags, props, byTag).catch(error => { console.error('Logseq Plugin: the properties bullets keep saying could not be read', error?.message); return []; });
         sames = await findSame(props).catch(error => { console.error('Logseq Plugin: values that may be the same could not be read', error?.message); return []; });
+        const fitsNow = await findFits(tags, pairs, props, byTag, held).catch(error => { console.error('Logseq Plugin: whether the tags and properties hang together could not be read', error?.message); return null; });
         if (tidy_.lkTurn !== turn) return;
+        hangs = fitsNow || { tagTwins: [], propTwins: [], places: [], moves: [], misfits: [] }; schemaNow = { props, tags };
+        const fit = ['tagTwins', 'propTwins'].map(fitGroup).join(''), fitMore = ['places', 'moves', 'misfits'].map(fitGroup).join('');
         const want = wanted.length ? `<div class="lk-tidy-group"><div class="lk-tidy-head">${TIDY.wants[0]}<span>${wanted.length}</span></div><div class="lk-tidy-why">${TIDY.wants[1]}</div>${wanted.map(wantLine).join('')}</div>` : '';
         const same = sames.length ? `<div class="lk-tidy-group"><div class="lk-tidy-head">${TIDY.same[0]}<span>${sames.length}</span></div><div class="lk-tidy-why">${TIDY.same[1]}</div>${sames.map(sameLine).join('')}</div>` : '';
-        tidy_.innerHTML = groups.length || same || want ? want + same + groups.map(g => `<div class="lk-tidy-group"><div class="lk-tidy-head">${TIDY[g.kind][0]}<span>${g.items.length}</span></div><div class="lk-tidy-why">${TIDY[g.kind][1]}</div>${g.items.map(tidyLine).join('')}</div>`).join('') : '<div class="lk-none">Nothing to tidy.</div>';
+        tidy_.innerHTML = groups.length || same || want || fit || fitMore ? fit + same + fitMore + want + groups.map(g => `<div class="lk-tidy-group"><div class="lk-tidy-head">${TIDY[g.kind][0]}<span>${g.items.length}</span></div><div class="lk-tidy-why">${TIDY[g.kind][1]}</div>${g.items.map(tidyLine).join('')}</div>`).join('') : '<div class="lk-none">Nothing to tidy.</div>';
       };
-      tidy_.addEventListener('click', event => { const adding = event.target.closest('[data-want]'); if (adding) { const one = wanted[Number(adding.dataset.want)]; if (one) { adding.disabled = true; addWant(one); } return; } const make = event.target.closest('[data-same]'); if (make) { const one = sames[Number(make.dataset.same)]; if (one) { make.disabled = true; makeOne(one); } return; } const to = event.target.closest('[data-to]')?.dataset.to; if (to) G.touch.open(to, event.shiftKey); });
+      tidy_.addEventListener('click', event => { const fitting = event.target.closest('[data-fit]'); if (fitting) { const [key, i] = fitting.dataset.fit.split(' '), one = hangs[key]?.[Number(i)]; if (one) { if (key !== 'tagTwins' && key !== 'propTwins') fitting.disabled = true; mend(key, one); } return; } const adding = event.target.closest('[data-want]'); if (adding) { const one = wanted[Number(adding.dataset.want)]; if (one) { adding.disabled = true; addWant(one); } return; } const make = event.target.closest('[data-same]'); if (make) { const one = sames[Number(make.dataset.same)]; if (one) { make.disabled = true; makeOne(one); } return; } const to = event.target.closest('[data-to]')?.dataset.to; if (to) G.touch.open(to, event.shiftKey); });
       let tidyWait = 0;
       const offTidy = G.touch.changed(() => { if (holder.dataset.tab !== 'tidy' || !holder.isConnected) return; clearTimeout(tidyWait); tidyWait = setTimeout(() => tidyNow().catch(() => {}), 600); });
       const past = async () => {

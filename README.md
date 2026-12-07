@@ -2191,3 +2191,13 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 
 - **Preferences is sorted by what you are doing** (the owner, 7 December 2026: "the current tabs aren't enough or they don't capture things"): Search and moving around, Writing, Tags, Properties, Tasks, Pages, Look, Deleting, import and export, Upkeep and other apps, then Hidden menu items. The Calm look no longer holds twenty-two switches on unrelated things: its main switch is under Look, and each of its other switches stands with what it changes (the red overdue date and the time spent under Tasks, how properties show under Properties, the dot for free keys under Search and moving around, a page's title, pictures and tables under Pages). Suggesting tags by meaning and its model are under Tags; the rest of Auto-fill is under Properties. A switch standing away from its feature waits while that feature is off, and says where it is.
 - Tried in the real Logseq: every Calm look switch stands once, with its picture; switched off there it still takes effect at once; with the Calm look off, its switches under Tasks say so.
+
+### Added in 0.67.0
+
+- **To tidy now checks whether your tags and properties hang together** (asked for 7 December 2026: "i need help with organizing and tidying ontology and properties and whether there is coherence"; all four ways). New groups on the Ontology page's To tidy:
+  - **Tags that may be one**: two names for one kind ("Ticket" and "Tickets", one letter off, shortened, alike in meaning, or two tags whose bullets read alike), never on one bullet together. Make one opens the merge.
+  - **Properties that may be one**: two properties of one kind whose names say the same once a word like "date" or "amount" is set aside ("Renews" and "Renews on"). Make one opens the merge.
+  - **Tags that may stand in the wrong place**: most of a tag's bullets read more like those of a tag in another branch than like those beside it. Move puts it under that tag.
+  - **Properties on the wrong tag**: a property every tag under a tag gives moves up to that tag; one only the bullets of one tag under it fill moves down to that one.
+  - **Values that don't fit**: pages held under a property that must have a tag, without it (Tag them gives it), and a text property whose values are amounts or days.
+  - Every press shows in History and the Undo arrow takes it back.

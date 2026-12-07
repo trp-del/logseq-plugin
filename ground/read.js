@@ -74,6 +74,7 @@
                               hidden: [the names of the hidden properties], seldom: [prop] }; a hidden property is never in
                               given, nor one seldom filled on the node's tags (core/tags.js seldom), which is in seldom
      read.usage()             (tag id, ident) -> { n, of }: how filled each property is on each tag (core/tags.js usage)
+     read.textValues()        ident -> [text]: the words held under each text property, each value once (core/coherence.js)
      read.schema()            { props: ident -> { ident, title, type, hidden, at, range: [tag id], many }, byTag: tag id -> [ident] }
                               hidden: the property is set to "Hide by default" in Logseq
                               at: where Logseq shows it, 'properties' | 'block-left' | 'block-right' | 'block-below'
@@ -181,6 +182,14 @@ const valuePages = () => once('value pages', async () => {
     one.holders.add(b);
   }
   return new Map([...out].map(([key, list]) => [key, [...list.values()]]));
+});
+// The words held under each text property (core/coherence.js misfits, values that do not fit): ident -> [text], each value
+// once. Kept until the graph changes.
+const textValues = () => once('text values', async () => {
+  const rows = await q(`[:find ?i ?v ?t :where [?p :block/tags :logseq.class/Property] [?p :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.property")] [(get-else $ ?p :logseq.property/type :default) ?ty] [(= ?ty :default)] [?b ?i ?v] [?v :block/title ?t] (not [?v :block/name _]) ${LIVE}]`);
+  const out = new Map();
+  for (const [ident, , t] of rows) { const key = bare(ident); (out.get(key) || out.set(key, []).get(key)).push(String(t)); }
+  return out;
 });
 // How filled each property is on each tag (core/tags.js usage): (tag id, ident) -> { n, of }, kept until the graph changes.
 const usage = () => once('usage', async () => { const [tagIndex, pairs, held] = await Promise.all([tags(), tagPairs(), holding()]); return G.tags.usage(tagIndex, pairs, held); });
@@ -1279,5 +1288,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { tagLinks, valuePages, finished, usage, filledBullets, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { tagLinks, valuePages, textValues, finished, usage, filledBullets, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();
