@@ -282,3 +282,7 @@ The owner asked how a model could help with properties; five ways were offered a
 ## 0.60.0 — A writing model, Qwen3 0.6B (7 December 2026)
 
 4: `core/writer.js` (byte-level BPE matching @huggingface/tokenizers on the test texts, the chat question with thinking off, `read` holding answers against the words) and `ground/writer.js` (download, worker with its own KV cache loop through vendored onnxruntime-web, one property at a time: the plugin writes each name, the model only the value). Qwen2.5 0.5B was tried first and took the year for an amount; Qwen3 0.6B did better. About 4–5 s to read the question and 10–15 s a bullet in the test Logseq (one thread). Properties of free words are left out: it put "60 dollars" under Installment. Next: 5.
+
+## 0.61.0 — Properties your bullets keep saying (7 December 2026)
+
+5: `core/wants.js` (amounts ≥ 1/2, days or one kind of linked page ≥ 2/5 of a tag's bullets, ten at least, where no property of the tag or a tag above it holds that kind; a node property with no range counts as holding any page), `ground/read.js tagLinks`, drawn first in To tidy with Add (`tend/ontology.js addWant`). All five ways of the owner's "how can we use a model to help with properties?" are now in (0.58.0 to 0.61.0). What remains unknown is how often each is right on the owner's notes: the Auto-fill test counts 1, 2 and 4 apart.

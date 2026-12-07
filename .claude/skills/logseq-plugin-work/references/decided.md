@@ -105,3 +105,5 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   1 values like last time (the bullets most like it), 2 the right property for a value that fits two, 3 values that mean
   the same shown together to make one, 4 a writing model that reads a whole sentence (a download, like EmbeddingGemma),
   5 a tag's properties suggested from what its bullets keep saying in words.
+  All five built and released, 0.58.0 to 0.61.0 (7 December 2026). The writing model (4) is off unless picked: it is a
+  download of about 620 MB and reads a bullet in about ten seconds.

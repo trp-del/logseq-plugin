@@ -1188,11 +1188,30 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         once: ['Tags one note holds', 'Merge one into a tag it is like, or keep it.'],
         seldom: ['Properties seldom filled', 'Filled in fewer than 1 in 10 of the tag’s notes. A bullet’s count of empty properties leaves them out; take one off the tag if it is not needed.'],
         never: ['Properties no note holds', 'Delete one, or keep it for later.'],
+        wants: ['Properties your bullets keep saying', 'Most of the tag’s bullets write it in words, and the tag has no property for it. Add puts the property on the tag (one of that name where there is one); Auto-fill then fills it from the words of the bullets you leave.'],
         same: ['Values that may be the same', 'Two names for one thing under a property, never held together: Make one puts the first’s bullets under the second, and the first goes to the recycle bin. History takes it back.'] };
       /* Values that may be the same (core/same.js; the owner, 7 December 2026: "build 3"): written another way, one letter off,
          shortened ("Amex"), or meaning nearly the same to the meaning model. */
       const WHY_SAME = { spelled: 'written another way', shortened: 'one shortened', meaning: 'alike in meaning' };
       const sameLine = (one, i) => `<div class="lk-tidy-same"><button type="button" class="lk-tidy-line" data-to="${G.esc(one.go.uuid)}"><span>${G.esc(one.go.title)}</span></button><span class="lk-tidy-arrow" aria-hidden="true">→</span><button type="button" class="lk-tidy-line" data-to="${G.esc(one.keep.uuid)}"><span>${G.esc(one.keep.title)}</span></button><span class="lk-tidy-on">under ${G.esc(one.prop?.title || 'a property')}, on ${one.go.holders.size} ${one.go.holders.size === 1 ? 'bullet' : 'bullets'}, the other on ${one.keep.holders.size}; ${WHY_SAME[one.why]}</span><button type="button" class="lk-btn lk-low lk-tidy-make" data-same="${i}">Make one</button></div>`;
+      /* The properties a tag's bullets keep saying in words (core/wants.js; the owner, 7 December 2026: "build 5"). */
+      const KIND = { number: 'a number', date: 'a day', node: 'a page' };
+      const wantLine = (one, i) => `<div class="lk-tidy-same"><button type="button" class="lk-tidy-line" data-to="${G.esc(String(one.tag.uuid).toLowerCase())}"><span class="lk-tag">${G.esc(one.tag.title)}</span></button><span class="lk-prop">${G.esc(one.title)}</span><span class="lk-tidy-on">${KIND[one.type]}${one.type === 'node' ? ` of ${G.esc(one.title)}` : ''}: ${one.n} of its ${one.of} bullets say ${one.type === 'number' ? 'an amount' : one.type === 'date' ? 'a day' : 'one'}${one.ident ? '; the property is there already' : ''}</span><button type="button" class="lk-btn lk-low lk-tidy-make" data-want="${i}">Add</button></div>`;
+      let wanted = [];
+      const findWants = async (tags, props, byTag) => {
+        const [notes, links] = await Promise.all([G.read.tagNotes(), G.read.tagLinks()]);
+        return G.wants.wants({ tags, notes: notes.map(n => ({ ...n, links: links.get(n.id) || [] })), byTag, props, today: G.days.number(new Date()) });
+      };
+      const addWant = one => { let whole = false; return once_('The property could not be added', async made => {
+        made.at = String(one.tag.uuid).toLowerCase();
+        made.said = () => [['', 'Added '], ['prop', one.title], ['', ' to '], ['tag', one.tag.title]];
+        let ident = one.ident;
+        if (!ident) { const got = await G.write.newProperty(one.title, one.type, false, one.range); made.steps += 1 + (one.range.length ? 1 : 0); ident = got.ident; }
+        const id = (await G.read.q(`[:find ?p :where [?p :db/ident :${ident}]]`))[0]?.[0], gives = await G.read.gives(one.tag.uuid);
+        if (!id) throw Object.assign(new Error(`“${one.title}” could not be read once made`), { plain: true });
+        if (!gives.includes(id)) { await G.write.tagProperties(one.tag.uuid, [...gives, id]); made.steps++; }
+        whole = true;
+      }).then(() => { if (whole) G.say(`${one.tag.title} has the property ${one.title} now: Auto-fill fills it from the words of the bullets you leave.`, 'success'); }); };
       let sames = [];
       const findSame = async props => {
         const values = await G.read.valuePages(), all = [...values.values()].flat(), vecs = new Map();
@@ -1214,12 +1233,14 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         const [tags, pairs, { props, byTag }, held] = await Promise.all([G.read.tags(), G.read.tagPairs(), G.read.schema(), G.read.holding()]);
         if (tidy_.lkTurn !== turn) return;
         const groups = G.tags.tidy({ tags, pairs, byTag, props, held });
+        wanted = await findWants(tags, props, byTag).catch(error => { console.error('Logseq Plugin: the properties bullets keep saying could not be read', error?.message); return []; });
         sames = await findSame(props).catch(error => { console.error('Logseq Plugin: values that may be the same could not be read', error?.message); return []; });
         if (tidy_.lkTurn !== turn) return;
+        const want = wanted.length ? `<div class="lk-tidy-group"><div class="lk-tidy-head">${TIDY.wants[0]}<span>${wanted.length}</span></div><div class="lk-tidy-why">${TIDY.wants[1]}</div>${wanted.map(wantLine).join('')}</div>` : '';
         const same = sames.length ? `<div class="lk-tidy-group"><div class="lk-tidy-head">${TIDY.same[0]}<span>${sames.length}</span></div><div class="lk-tidy-why">${TIDY.same[1]}</div>${sames.map(sameLine).join('')}</div>` : '';
-        tidy_.innerHTML = groups.length || same ? same + groups.map(g => `<div class="lk-tidy-group"><div class="lk-tidy-head">${TIDY[g.kind][0]}<span>${g.items.length}</span></div><div class="lk-tidy-why">${TIDY[g.kind][1]}</div>${g.items.map(tidyLine).join('')}</div>`).join('') : '<div class="lk-none">Nothing to tidy.</div>';
+        tidy_.innerHTML = groups.length || same || want ? want + same + groups.map(g => `<div class="lk-tidy-group"><div class="lk-tidy-head">${TIDY[g.kind][0]}<span>${g.items.length}</span></div><div class="lk-tidy-why">${TIDY[g.kind][1]}</div>${g.items.map(tidyLine).join('')}</div>`).join('') : '<div class="lk-none">Nothing to tidy.</div>';
       };
-      tidy_.addEventListener('click', event => { const make = event.target.closest('[data-same]'); if (make) { const one = sames[Number(make.dataset.same)]; if (one) { make.disabled = true; makeOne(one); } return; } const to = event.target.closest('[data-to]')?.dataset.to; if (to) G.touch.open(to, event.shiftKey); });
+      tidy_.addEventListener('click', event => { const adding = event.target.closest('[data-want]'); if (adding) { const one = wanted[Number(adding.dataset.want)]; if (one) { adding.disabled = true; addWant(one); } return; } const make = event.target.closest('[data-same]'); if (make) { const one = sames[Number(make.dataset.same)]; if (one) { make.disabled = true; makeOne(one); } return; } const to = event.target.closest('[data-to]')?.dataset.to; if (to) G.touch.open(to, event.shiftKey); });
       let tidyWait = 0;
       const offTidy = G.touch.changed(() => { if (holder.dataset.tab !== 'tidy' || !holder.isConnected) return; clearTimeout(tidyWait); tidyWait = setTimeout(() => tidyNow().catch(() => {}), 600); });
       const past = async () => {
