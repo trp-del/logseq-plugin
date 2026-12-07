@@ -112,3 +112,4 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   5 a tag's properties suggested from what its bullets keep saying in words.
   All five built and released, 0.58.0 to 0.61.0 (7 December 2026). The writing model (4) is off unless picked: it is a
   download of about 620 MB and reads a bullet in about ten seconds.
+- **Suggestions show while a bullet is written in**, under its words a second after the typing stops, and **Option-Return takes them all** without leaving the line (7 December 2026: "waiting till I am on the next bullet gets in the way of fluidity", "build the show-while-typing change with Option-Return"; built in 0.62.0). Tab stays Logseq's. The writing model still reads only a bullet left.

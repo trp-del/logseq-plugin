@@ -10,7 +10,7 @@
      writing.on()           whether it is picked
      writing.fill(facts)    { title: what it said } for the bullet, or null (not picked, not downloaded); facts as core/writer.js
                             ask takes them
-     writing.kept()         how many of its files are on this Mac (0 to 2); writing.download(); writing.check(); writing.button()
+     writing.kept()         how many of its files are on this Mac (0 to 2); writing.download(); writing.check() (says too what it did since Logseq started: writing.since(), writing.offered(n)); writing.button()
      writing.stop()         its worker ended */
 (function () {
 const G = window.PluginDoor, here = document.currentScript?.src || '';
@@ -133,16 +133,26 @@ const on = () => G.setting('writingModel') === ON && !failed;
 const kept = () => ask({ have: true });
 const download = () => fetching ||= ask({ get: true }).then(() => { failed = false; return true; }).finally(() => { fetching = null; });
 // The bullet read whole: only once the files are here (it never downloads on its own while a bullet is left).
+/* What it did since Logseq started, for the command that says whether it is downloaded (the owner, 7 December 2026: "how do I
+   measure it is even running?"): counts and times only, never words. */
+const done = { reads: 0, ms: 0, offered: 0, failed: 0, last: 0 };
 async function fill(facts) {
   if (!on() || fetching || await kept() !== PARTS) return null;
-  try { return await ask({ fill: { prompt: G.writer.ask(facts), keys: G.writer.keys(facts.props) } }); }
-  catch (error) { console.error('Logseq Plugin: the writing model could not read a bullet', error?.message); return null; }
+  const from = Date.now();
+  try { const said = await ask({ fill: { prompt: G.writer.ask(facts), keys: G.writer.keys(facts.props) } }); done.reads++; done.ms += Date.now() - from; done.last = Date.now(); return said; }
+  catch (error) { done.failed++; console.error('Logseq Plugin: the writing model could not read a bullet', error?.message); return null; }
+}
+const offered = n => { done.offered += n; };
+const ago = ms => ms < 90000 ? 'just now' : ms < 5400000 ? `${Math.round(ms / 60000)} minutes ago` : `${Math.round(ms / 3600000)} hours ago`;
+function since() {
+  if (!done.reads) return `It has not read a bullet since Logseq started${done.failed ? ` (${done.failed} ${done.failed === 1 ? 'try' : 'tries'} failed; the console says why)` : ''}. It reads a bullet a few seconds after you leave it, and only one with a tag that has a property nothing else filled: a page, a choice, an amount or a day.`;
+  return `Since Logseq started it read ${done.reads} ${done.reads === 1 ? 'bullet' : 'bullets'}, about ${Math.round(done.ms / done.reads / 1000)} seconds each, the last ${ago(Date.now() - done.last)}, and offered ${done.offered} ${done.offered === 1 ? 'value' : 'values'}${done.failed ? `; ${done.failed} failed (the console says why)` : ''}.`;
 }
 async function check() {
   const picked = G.setting('writingModel') === ON;
   let n;
   try { n = await kept(); } catch (error) { console.error('Logseq Plugin: whether Qwen3 is downloaded could not be read', error?.message); G.say('Whether Qwen3 is downloaded could not be read here. The console says why.', 'warning'); return; }
-  if (n === PARTS) { G.say(picked ? 'Qwen3 is downloaded (about 620 MB, kept on this Mac) and reads the bullets you leave.' : 'Qwen3 is downloaded (about 620 MB, kept on this Mac), but switched off: pick it under “Writing model” in Auto-fill’s settings.', 'success'); return; }
+  if (n === PARTS) { G.say(picked ? `Qwen3 is downloaded (about 620 MB, kept on this Mac) and switched on. ${since()}` : 'Qwen3 is downloaded (about 620 MB, kept on this Mac), but switched off: pick it under “Writing model” in Auto-fill’s settings.', 'success'); return; }
   if (!picked) { G.say('Qwen3 is not downloaded. Pick it under “Writing model” in Auto-fill’s settings and it downloads at once, with a bar.'); return; }
   return download().catch(error => console.error('Logseq Plugin: Qwen3 could not be downloaded', error?.message));
 }
@@ -156,5 +166,5 @@ async function pick() {
   return fetching || check();
 }
 logseq.onSettingsChanged?.((now, before) => { if (now?.writingModel === ON && before?.writingModel !== ON) check(); if (now?.writingModel !== ON && before?.writingModel === ON) stop(); });
-G.writing = { on, fill, kept, download, check, button, pick, stop, CHOICES, OFF, ON };
+G.writing = { on, fill, offered, since, kept, download, check, button, pick, stop, CHOICES, OFF, ON };
 })();

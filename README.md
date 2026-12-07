@@ -2116,3 +2116,9 @@ The four things from the last look that you agreed to ("ok agree"):
 ### Fixed in 0.61.3
 
 Escape on a suggestion after a bullet's words now goes back to the bullet, selected, as it should; before, it did nothing and showed an error in the background. Found while answering the owner's question of how to take a suggestion without clicking (7 December 2026).
+
+### Added in 0.62.0
+
+- **Suggestions while you write** (the owner, 7 December 2026: "waiting till I am on the next bullet gets in the way of fluidity", "build the show-while-typing change with Option-Return"). A second after you stop typing in a bullet, what leaving it would give it (filled by itself, or offered) stands on a line under its words, dashed, and changes as the words change. **Option-Return** takes them all at once and you write on; a click takes one, its × leaves it. A tag taken fills its properties from the same words. Where two tags are offered side by side, Option-Return takes neither: click the one that fits. Nothing is written without a press, and leaving the bullet works as before. The writing model still reads only a bullet you left, as it takes several seconds.
+- **Is the writing model running?** The command "Auto-fill: is Qwen3 downloaded and running?" now also says how many bullets it read since Logseq started, about how long each took, when the last was, and how many values it offered; where it read none, it says which bullets it reads.
+- Tried in the real Logseq on made-up bullets: a click on one, Option-Return on the rest, typing on, and leaving.

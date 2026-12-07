@@ -477,6 +477,30 @@ const CHECKS = [
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
     return (before === true && off === false && on === true && pane === 'Writing' && pane2 === 'Writing') || JSON.stringify({ before, off, on, pane, pane2 });
   }],
+  ['while a tagged bullet is written in, what it would get stands under its words; a press takes one, Option-Return the rest, and the writing goes on', async (page, frame) => {
+    const stamp = Date.now().toString(36), words = 'Typing check ' + stamp, errors = [];
+    const heard = error => errors.push(String(error?.message || error)); page.on('pageerror', heard);
+    await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const made = await page.evaluate(async words => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return (await window.logseq.api.insert_block(u, words, { sibling: true })).uuid; }, words); await sleep(800);
+    await page.evaluate(async u => { const [[t]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title "Bill payment"] [?b :block/tags ?c] [?c :db/ident :logseq.class/Tag] [?b :block/uuid ?u]]'); await window.logseq.api.add_block_tag(u, t); }, made); await sleep(1500);
+    const line = () => page.evaluate(() => [...document.querySelectorAll('.lk-typing .lk-pend')].map(el => el.innerText.replace(/\s+/g, ' ').replace(/ ×$/, '').trim()));
+    const held = () => frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid); return (await G.read.held([n.id])).get(n.id) || {}; }, made);
+    const until = async test => { for (let t = 0; t < 75; t++) { const got = await line(); if (test(got)) return got; await sleep(200); } return line(); };
+    await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' paid $45.10 to Streamly', { delay: 20 });
+    const shown = await until(got => got.length >= 2), before = await held();
+    if (shown.length) await page.click('.lk-typing .lk-pend >> nth=0'); await sleep(3000);
+    const one = await held(), rest = await line();
+    await page.keyboard.press('Alt+Enter'); await sleep(3000);
+    const all = await held(), writing = await frame().evaluate(() => PluginDoor.touch.writingIn());
+    await page.keyboard.type(' ok', { delay: 20 }); await sleep(1500);
+    const kept = await held(), text = await frame().evaluate(u => PluginDoor.read.typed(u), made);
+    page.off('pageerror', heard);
+    await page.keyboard.press('Escape'); await sleep(500); await page.evaluate(u => window.logseq.api.remove_block(u), made);
+    const ok = shown.some(s => /Charged by: Streamly/.test(s)) && shown.some(s => /Dollar Amount: 45.10/.test(s)) && !Object.keys(before).length
+      && Object.keys(one).length === 1 && rest.length === shown.length - 1 && all['Charged by'] && all['Dollar Amount'] && writing === made && kept['Dollar Amount'] && /ok$/.test(text) && !errors.length;
+    return ok || JSON.stringify({ shown, before, one, rest, all, writing, kept, text, errors });
+  }],
   ['a suggestion is reached by the keys: Escape goes back to the bullet, selected, and Enter fills it', async (page, frame) => {
     const stamp = Date.now().toString(36), words = 'Keys check ' + stamp, errors = [];
     const heard = error => errors.push(String(error?.message || error)); page.on('pageerror', heard);
