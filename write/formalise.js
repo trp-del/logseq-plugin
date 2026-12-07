@@ -329,7 +329,7 @@ const CSS = `
 G.part({
   key: 'formalise', title: 'Auto-fill', about: 'Fills a bullet\'s empty properties from its plain words (an amount, a day, a name). The command lists them; filling as you leave a bullet is a setting of its own.',
   settings: [
-    { key: 'formaliseAutoOn', type: 'boolean', default: true, title: 'Fill as I leave a bullet', description: 'What your words say plainly is written when you leave the bullet. What is less sure waits after the words as a suggestion, its value underlined with dashes: a press fills it, its × leaves it. A value just written has an arrow after it for a quarter of a minute that takes it back (Cmd-Z does too). While you write, the same stands under the words a second after you stop typing: a click takes one, Option-Return takes them all, and you write on. Suggestions are kept on this Mac, not in the graph, for 30 days.' },
+    { key: 'formaliseAutoOn', type: 'boolean', default: true, title: 'Fill as I leave a bullet', description: 'What your words say plainly is written when you leave the bullet. What is less sure waits after the words as a suggestion, its value underlined with dashes: a press fills it, its × leaves it. A value just written has an arrow after it for a quarter of a minute that takes it back (Cmd-Z does too). While you write, the same stands under the words a second after you stop typing: a click accepts one, Option-Return accepts them all, and you write on. Suggestions are kept on this Mac, not in the graph, for 30 days.' },
     { key: 'formaliseFillOn', type: 'boolean', default: false, title: 'Fill from the menu', description: 'A line of the Auto-fill menu fills that empty property of the bullet, and the last line fills them all.' },
     { key: 'formaliseLikewiseOn', type: 'boolean', default: true, title: 'Suggest values like last time', description: 'An empty property is offered the value your earlier bullets of the same tag that read most like this one held, dashed after the words: which card, which account, who it is for. Offered only where your own notes show such a suggestion is right nine times in ten. Read on this Mac, with the model for suggesting tags.' },
     { key: 'formaliseWhichOn', type: 'boolean', default: true, title: 'Choose between two properties by meaning', description: 'A day, an amount or a page your words name that two empty properties could each take (Due or Paid, Amount or Fee) is offered under the one your bullets most like this one hold. Offered only where your own notes show it right nine times in ten.' },
@@ -506,7 +506,7 @@ G.part({
     /* While a bullet is written in (the owner, 7 December 2026: "waiting till I am on the next bullet gets in the way of
        fluidity", "build the show-while-typing change with Option-Return"): a second after the typing stops, what leaving the
        bullet would give it (written by itself, or offered) stands on a line under its words, dashed, read again at each pause.
-       Option-Return takes all of it there and then, a press on one takes that one, its × leaves it; the writing goes on, the keys
+       Option-Return accepts all of it there and then (the hint says "accepts all": the owner, 7 December 2026, "accepts all, not takes all"), a press on one takes that one, its × leaves it; the writing goes on, the keys
        stay in the words. Nothing is written without a press. A tag taken fills its properties from the same words, as when it
        is pressed after the words. Where two tags are offered side by side, Option-Return takes neither: one is pressed. On
        leaving, all goes on as before. The writing model reads only a bullet left (it takes ten seconds). */
@@ -522,7 +522,7 @@ G.part({
       const el = G.host().createElement('div');
       el.className = 'lk-typing'; el.dataset.key = key;
       const many = items.filter(v => v.kind !== 'tag' || items.filter(o => o.kind === 'tag').length < 2).length;
-      el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" role="button" title="Not written yet. Click to fill it; × leaves it."><span class="lk-pend-name">${G.esc(v.title)}:</span><span class="lk-pend-value">${G.esc(shown(v))}</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('') + (many ? `<span class="lk-typing-key">${KEYS} ${many > 1 ? 'takes all' : 'takes it'}</span>` : '');
+      el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" role="button" title="Not written yet. Click to fill it; × leaves it."><span class="lk-pend-name">${G.esc(v.title)}:</span><span class="lk-pend-value">${G.esc(shown(v))}</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('') + (many ? `<span class="lk-typing-key">${KEYS} ${many > 1 ? 'accepts all' : 'accepts it'}</span>` : '');
       const stop = event => { event.preventDefault(); event.stopPropagation(); };
       for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // the words keep the keys
       el.addEventListener('click', event => {
