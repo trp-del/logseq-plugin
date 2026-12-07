@@ -180,28 +180,27 @@ G.part({
 .lk-ontology:is([data-tab="history"], [data-tab="tidy"]) > :is(.lk-values, .lk-side, .lk-rel, .lk-onto-acts, .lk-ask) { display: none; }
 .lk-ontology:not([data-tab="history"]) > .lk-history { display: none; }
 .lk-ontology:not([data-tab="tidy"]) > .lk-tidy { display: none; }
-/* To tidy: what the tags and properties say needs tidying, each kind under its own heading with why, each line a name to open. */
-.lk-tidy { display: grid; grid-template-columns: fit-content(34%) fit-content(42%) minmax(0, 1fr); column-gap: 20px; row-gap: 2px; align-items: baseline; max-width: 860px; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
+/* To tidy: what does not hang together, each kind under its heading, the lines in a list with a hairline over it and under each
+   line, as in the Properties tab (the owner, 7 December 2026, "yes" to that layout). */
+.lk-tidy { max-width: 860px; font-size: var(--lk-line-size); line-height: var(--lk-line-lead); }
 .lk-map > .lk-tidy { order: 7; flex: 0 0 100%; }
-.lk-tidy > .lk-none { grid-column: 1 / -1; }
-/* As History's days: a heading over each kind, one short grey line of why under it, the lines in one set of columns throughout */
-.lk-tidy-head { grid-column: 1 / -1; font-weight: 600; }
-.lk-tidy-head:not(:first-child) { margin-top: 18px; }
+.lk-tidy-group + .lk-tidy-group { margin-top: 22px; }
+.lk-tidy-head { margin: 0 0 6px; font-weight: 600; }
 .lk-tidy-head > span { margin-left: 6px; color: var(--lk-quiet); font-weight: 400; font-variant-numeric: tabular-nums; }
-.lk-tidy-why { grid-column: 1 / -1; margin-bottom: 4px; color: var(--lk-quiet); font-size: var(--lk-small); }
-.lk-tidy-row { display: contents; }
-.lk-tidy > .lk-ask { grid-column: 1 / -1; margin: 6px 0 12px; }   /* a merge asked from a line opens under it */
-.lk-tidy-what, .lk-tidy-do { min-width: 0; }
-.lk-tidy-line { display: inline-flex; gap: 10px; align-items: baseline; max-width: 100%; padding: 2px 6px; margin-left: -6px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-text); font: inherit; text-align: left; cursor: pointer; }
+.lk-tidy-list { border-top: 1px solid var(--lk-hair); }
+.lk-tidy-row { display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 30px; padding: 3px 0; border-bottom: 1px solid var(--lk-hair); }
+.lk-tidy-say { flex: 1; min-width: 0; }
+.lk-tidy-to, .lk-tidy-quiet { color: var(--lk-quiet); }
+.lk-tidy-on { margin-left: 6px; color: var(--lk-quiet); font-size: var(--lk-small); }
+.lk-tidy-line { display: inline; padding: 2px 6px; margin: 0 -6px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-text); font: inherit; text-align: left; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }   /* a name that opens its page: the wash past its words, its place in the line as plain words */
 .lk-tidy-line:hover, .lk-tidy-line:focus-visible { background: var(--lk-wash); outline: none; }
-/* the press: the same height as a name, its picture where the column begins */
-.lk-tidy .lk-tidy-make { display: inline-block; padding: 2px 8px; margin-left: -8px; white-space: normal; text-align: left; }   /* a block on the text's line, so its words share the names' baseline */
-.lk-tidy-quiet { color: var(--lk-quiet); }
-.lk-tidy-on { color: var(--lk-quiet); font-size: var(--lk-small); }
-.lk-tidy-on.lk-tidy-wide { grid-column: 2 / -1; }
+.lk-tidy .lk-tidy-make { flex: none; margin-left: auto; }   /* the press at the line's end, as in Ontology's row of actions */
+.lk-tidy-more { display: block; width: 100%; box-sizing: border-box; min-height: 30px; padding: 3px 0; border: 0; border-bottom: 1px solid var(--lk-hair); background: none; color: var(--lk-quiet); font: inherit; font-size: var(--lk-small); text-align: left; cursor: pointer; }
+.lk-tidy-more:hover, .lk-tidy-more:focus-visible { color: var(--lk-text); outline: none; }
+.lk-tidy-list > .lk-ask { margin: 8px 0 12px; }   /* what a press would change opens under its line */
 .lk-tidy .lk-tag { font-family: var(--lk-tag-face); --lk-kind: var(--lk-kind-tag); }
 .lk-tidy .lk-prop { --lk-kind: var(--lk-kind-property); }
-.lk-tidy :is(.lk-tidy-line, .lk-tidy-make) :is(.lk-tag, .lk-prop) { color: var(--lk-text); }   /* the names as dark as History's */
+.lk-tidy-say :is(.lk-tag, .lk-prop) { color: var(--lk-text); }   /* the names as dark as History's */
 .lk-tidy :is(.lk-tag, .lk-prop)::before { content: ""; display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; background: var(--lk-quiet); -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; }
 /* The row of actions: what the ticked rows can take, each press waiting faintly until it can be pressed (disabled). */
 .lk-onto-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; max-height: 120px; margin: 2px 0 10px; font-size: var(--lk-line-size); transition: opacity var(--lk-fade-show), max-height var(--lk-fade-show), margin var(--lk-fade-show), visibility 0s; }
@@ -224,8 +223,8 @@ G.part({
 .lk-list[data-face="tag"] .lk-row > .lk-rename { font-family: var(--lk-tag-face); }
 /* The merge, said once before it is made: the tags as tags, a few nodes as they will read. */
 .lk-ask .lk-tag { font-family: var(--lk-tag-face); }
-.lk-ask .lk-tag.lk-going { color: var(--lk-going); text-decoration: line-through; text-decoration-thickness: 1.5px; }   /* what goes, struck through in red, as anywhere a change is shown */
-.lk-ask .lk-tag.lk-coming { color: var(--lk-coming); }
+.lk-ask :is(.lk-tag, .lk-prop).lk-going { color: var(--lk-going); text-decoration: line-through; text-decoration-thickness: 1.5px; }   /* what goes, struck through in red, as anywhere a change is shown */
+.lk-ask :is(.lk-tag, .lk-prop).lk-coming { color: var(--lk-coming); }
 .lk-onto-acts > [data-act="merge"] svg { transform: rotate(180deg); }   /* two into one, downward, as the old mark had it */
 .lk-ask .lk-merge-node { text-decoration: underline; text-decoration-color: var(--lk-link); text-underline-offset: 3px; }
 .lk-map > .lk-ask { order: 5; }
@@ -1203,40 +1202,36 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
          properties seldom filled on a tag, properties no note holds. Each says why it is there; a press on a name opens its
          page (with Shift, in the sidebar), where it is merged, taken off or deleted as anywhere. Read again as the graph changes. */
       const tidy_ = holder.querySelector(':scope > .lk-tidy');
-      /* Each kind of To tidy: its heading and one short line of why (the owner, 7 December 2026: "improve the interface take
-         inspiration from other parts of ontology"; the press itself says what it does, as History says what was done). */
-      const TIDY = { empty: ['Tags no note holds', 'Nor any tag under them. Delete one, or keep it for later.'],
-        once: ['Tags one note holds', 'Merge one into a tag it is like, or keep it.'],
-        seldom: ['Properties seldom filled', 'In fewer than 1 in 10 of the tag’s bullets; a bullet’s count of empty properties leaves them out.'],
-        never: ['Properties no note holds', 'Delete one, or keep it for later.'],
-        wants: ['Properties your bullets keep saying', 'Written in words, with no property for it; once it is on the tag, Auto-fill fills it.'],
-        tagTwins: ['Tags that may be one', 'Never on one bullet together. Merge opens the merge, where you choose the name to keep.'],
-        propTwins: ['Properties that may be one', 'Of one kind, never filled on one bullet together. Merge opens the merge, where you choose the name to keep.'],
-        places: ['Tags that may stand in the wrong place', 'Most of their bullets read like those of a tag in another branch.'],
-        moves: ['Properties on the wrong tag', 'Every tag under a tag has it, or only the bullets of one tag under it fill it.'],
-        misfits: ['Values that don’t fit', 'Pages without the tag their property asks for, and words that are amounts or days.'],
-        same: ['Values that may be the same', 'Two names for one thing under a property, never on one bullet together.'] };
+      /* Each kind of To tidy, by its heading. The grey line of why under each went (the owner, 7 December 2026: "the grey
+         explanation lines under each heading are noise, remove them"): each line says its own why. */
+      const TIDY = { empty: 'Tags no note holds', once: 'Tags one note holds', seldom: 'Properties seldom filled', never: 'Properties no note holds',
+        wants: 'Properties your bullets keep saying', tagTwins: 'Tags that may be one', propTwins: 'Properties that may be one',
+        places: 'Tags that may stand in the wrong place', moves: 'Properties on the wrong tag', misfits: 'Values that don’t fit',
+        same: 'Values that may be the same' };
+      // the kinds only to look at, after those with a press: four lines, and the rest at a press (the owner's yes to the layout)
+      const LOOK = new Set(['empty', 'once', 'seldom', 'never']), SHOWN = 4, opened = new Set();
       /* Values that may be the same (core/same.js; the owner, 7 December 2026: "build 3"): written another way, one letter off,
          shortened ("Amex"), or meaning nearly the same to the meaning model. */
       const WHY_SAME = { spelled: 'written another way', shortened: 'one shortened', meaning: 'alike in meaning', bullets: 'their bullets read alike' };
-      /* A line of To tidy, in History's columns (the owner, 7 December 2026: "take inspiration from other parts of ontology"):
-         the thing, which opens its page; the press that mends it, with the picture of what History will then say (merge, move,
-         put on), or in grey what is the matter where nothing mends it at a press; and right after it, small and grey, why. */
-      // why stands right after the press (the owner, 7 December 2026: "the reasons on the right are too far from the names"), and
-      // where there is no press, right after the name
-      const row = (what, act, why) => `<div class="lk-tidy-row"><span class="lk-tidy-what">${what}</span>${act ? `<span class="lk-tidy-do">${act}</span><span class="lk-tidy-on">` : '<span class="lk-tidy-on lk-tidy-wide">'}${why}</span></div>`;
+      /* A line of To tidy, drawn with the plugin's own parts (the owner, 7 December 2026, "yes" to that layout, after "why did you
+         suddenly use a macos butoon where that is used nowhere in thi sui"): what changes, said once as "this → that", each name
+         opening its page; why right after it, small and grey (the owner: "the reasons on the right are too far from the names");
+         and at the line's end the press, as in Ontology's row of actions, which first opens a box with examples of what it changes. */
+      const row = (say, why, act = '') => `<div class="lk-tidy-row"><span class="lk-tidy-say">${say}${why ? ` <span class="lk-tidy-on">${why}</span>` : ''}</span>${act}</div>`;
+      const arrow = ' <span class="lk-tidy-to">→</span> ';
       const mendBy = (icon, data, words) => `<button type="button" class="lk-btn lk-low lk-i-${icon} lk-tidy-make" ${data}>${words}</button>`;
       const quiet = words => `<span class="lk-tidy-quiet">${words}</span>`;
       const chip = (kind, title) => `<span class="lk-${kind}">${G.esc(title || '')}</span>`;
       const open_ = (uuid, inner) => `<button type="button" class="lk-tidy-line" data-to="${G.esc(String(uuid || '').toLowerCase())}">${inner}</button>`;
-      const sameLine = (one, i) => row(open_(one.go.uuid, `“${G.esc(one.go.title)}”`), mendBy('merge', `data-same="${i}"`, `Merge into “${G.esc(one.keep.title)}”`), `under ${G.esc(one.prop?.title || 'a property')} · ${WHY_SAME[one.why]}`);
+      const sameLine = (one, i) => row(open_(one.go.uuid, `“${G.esc(one.go.title)}”`) + arrow + open_(one.keep.uuid, `“${G.esc(one.keep.title)}”`), `under ${G.esc(one.prop?.title || 'a property')} · ${WHY_SAME[one.why]}`, mendBy('merge', `data-same="${i}"`, 'Merge…'));
       /* The properties a tag's bullets keep saying in words (core/wants.js; the owner, 7 December 2026: "build 5"). */
       const KIND = { number: 'a number', date: 'a day', node: 'a page' };
-      const wantLine = (one, i) => row(open_(one.tag.uuid, chip('tag', one.tag.title)), mendBy('plus', `data-want="${i}"`, `Add ${chip('prop', one.title)}`), `${one.n} of ${one.of} bullets say ${one.type === 'number' ? 'an amount' : one.type === 'date' ? 'a day' : `a ${G.esc(one.title)}`}${one.ident ? ' · the property is there' : ''}`);
-      let wanted = [];
+      const wantLine = (one, i) => row(chip('prop', one.title) + arrow + tagSpan(one.tag), `${one.n} of ${one.of} bullets say ${one.type === 'number' ? 'an amount' : one.type === 'date' ? 'a day' : `a ${G.esc(one.title)}`}${one.ident ? ' · the property is there' : ''}`, mendBy('plus', `data-want="${i}"`, 'Add…'));
+      let wanted = [], wantNotes = [];
       const findWants = async (tags, props, byTag) => {
         const [notes, links] = await Promise.all([G.read.tagNotes(), G.read.tagLinks()]);
-        return G.wants.wants({ tags, notes: notes.map(n => ({ ...n, links: links.get(n.id) || [] })), byTag, props, today: G.days.number(new Date()) });
+        wantNotes = notes.map(n => ({ ...n, links: links.get(n.id) || [] }));   // the box before Add… shows a few of them
+        return G.wants.wants({ tags, notes: wantNotes, byTag, props, today: G.days.number(new Date()) });
       };
       const addWant = one => { let whole = false; return once_('The property could not be added', async made => {
         made.at = String(one.tag.uuid).toLowerCase();
@@ -1271,7 +1266,9 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         const [values, texts] = await Promise.all([G.read.valuePages(), G.read.textValues()]), vecs = new Map(), list = [...tags.values()];
         if (list.length && await G.sense.ready().catch(() => false)) { const got = await G.sense.vectors(list.map(t => t.title)); list.forEach((t, i) => { if (got[i]) vecs.set(t.id, got[i]); }); }
         let built = await G.kinds.built({ wait: false }).catch(() => null);
-        if (!built && !waitingKinds) { waitingKinds = true; G.kinds.built({ wait: true }).then(got => { if (got) tidyNow().catch(() => {}); }, () => {}); }   // read once the notes' meanings are made
+        // drawn again once the notes' meanings are made, and again after a change once they are read anew: until 0.68.0 only the
+        // first time, so a tag in the wrong place showed only if the bullets had not changed since
+        if (!waitingKinds) { waitingKinds = true; G.kinds.built({ wait: true }).then(got => { waitingKinds = false; if (got && got.R !== built?.R) tidyNow().catch(() => {}); }, () => { waitingKinds = false; }); }
         const C = G.coherence;
         const { alike, places } = C.mutual(built ? C.misplaced({ tags, notes: built.R.notes }) : []);
         return { tagTwins: C.tagDoubles({ tags, pairs, vec: id => vecs.get(id), cosine: G.embed.cosine, alike }), propTwins: C.propDoubles({ props, held }),
@@ -1281,23 +1278,27 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       const tagSpan = tag => open_(tag?.uuid, chip('tag', tag?.title));
       const propSpan = prop => open_(prop?.uuid, chip('prop', prop?.title));
       const both = (a, b, word) => a === b ? `${plural(a, word)} each` : `${a} and ${plural(b, word)}`;
-      const few = list => list.slice(0, 3).map(v => `“${G.esc(v.title)}”`).join(', ') + (list.length > 3 ? ` and ${list.length - 3} more` : '');
+      const few = list => list.slice(0, 3).map(v => `“${G.esc(v.title)}”`).join(', ') + (list.length > 3 ? ` and ${list.length - 3} more` : '');   // the property merge's box says values so too
+      const pages = list => list.slice(0, 3).map(v => open_(v.uuid, `“${G.esc(v.title)}”`)).join(', ') + (list.length > 3 ? ` <span class="lk-tidy-quiet">and ${list.length - 3} more</span>` : '');
       const fitLines = {
-        tagTwins: (one, i) => row(tagSpan(one.go), mendBy('merge', `data-fit="tagTwins ${i}"`, `Merge into ${chip('tag', one.keep.title)}`), `${WHY_SAME[one.why]} · ${both(one.go.under.size, one.keep.under.size, 'bullet')}`),
-        propTwins: (one, i) => row(propSpan(one.go), mendBy('merge', `data-fit="propTwins ${i}"`, `Merge into ${chip('prop', one.keep.title)}`), `${WHY_SAME[one.why]} · filled on ${both(one.go.holders.size, one.keep.holders.size, 'bullet')}`),
+        tagTwins: (one, i) => row(tagSpan(one.go) + arrow + tagSpan(one.keep), `${WHY_SAME[one.why]} · ${both(one.go.under.size, one.keep.under.size, 'bullet')}`, mendBy('merge', `data-fit="tagTwins ${i}"`, 'Merge…')),
+        propTwins: (one, i) => row(propSpan(one.go) + arrow + propSpan(one.keep), `${WHY_SAME[one.why]} · filled on ${both(one.go.holders.size, one.keep.holders.size, 'bullet')}`, mendBy('merge', `data-fit="propTwins ${i}"`, 'Merge…')),
         places: (one, i) => { const tag = schemaNow.tags.get(one.tag), to = schemaNow.tags.get(one.to), up = G.tags.parent(tag, schemaNow.tags);
-          return row(tagSpan(tag), mendBy('move', `data-fit="places ${i}"`, `Move under ${chip('tag', to?.title)}`), `${one.n} of ${one.of} bullets read like it${up ? `, not like ${G.esc(up.title)}` : ''}`); },
+          return row(tagSpan(tag) + arrow + `under ${tagSpan(to)}`, `${one.n} of ${one.of} bullets read like ${G.esc(to?.title || '')}’s${up ? `, not ${G.esc(up.title)}’s` : ''}`, mendBy('move', `data-fit="places ${i}"`, 'Move…')); },
         moves: (one, i) => { const prop = schemaNow.props.get(one.ident), to = schemaNow.tags.get(one.to), from = one.from.map(id => schemaNow.tags.get(id)).filter(Boolean);
-          return row(propSpan(prop), mendBy('move', `data-fit="moves ${i}"`, `Move to ${chip('tag', to?.title)}`), one.way === 'up' ? `on ${from.map(tag => G.esc(tag.title)).join(', ')}: every tag under it` : `on ${G.esc(from[0]?.title || '')}: only its bullets fill it, ${one.n} of ${one.of}`); },
-        misfits: (one, i) => { const prop = schemaNow.props.get(one.ident);
-          if (one.way === 'kind') return row(propSpan(prop), quiet(`Words that are ${one.kind === 'number' ? 'amounts' : 'days'}`), `${one.n} of ${one.of} values · as ${one.kind === 'number' ? 'a number' : 'a date'} property they would add up and sort`);
+          return row(propSpan(prop) + arrow + tagSpan(to), one.way === 'up' ? `on ${from.map(tag => G.esc(tag.title)).join(', ')}: every tag under it` : `on ${G.esc(from[0]?.title || '')}: only its bullets fill it, ${one.n} of ${one.of}`, mendBy('move', `data-fit="moves ${i}"`, 'Move…')); },
+        misfits: (one, i) => { const prop = schemaNow.props.get(one.ident), under = `under ${G.esc(prop?.title || '')}`;
+          if (one.way === 'kind') return row(propSpan(prop) + ` <span class="lk-tidy-quiet">holds ${one.kind === 'number' ? 'amounts' : 'days'}</span>`, `${one.n} of ${one.of} values · as a ${one.kind === 'number' ? 'number property they would add up' : 'date property they would sort'}`);
           const range = one.range.map(id => schemaNow.tags.get(id)).filter(Boolean), lines = [];
-          if (one.untagged.length) lines.push(row(propSpan(prop), range.length === 1 ? mendBy('plus', `data-fit="misfits ${i}"`, `Tag ${plural(one.untagged.length, 'page')} ${chip('tag', range[0].title)}`) : quiet(`${plural(one.untagged.length, 'page')} without its tag`), few(one.untagged)));
-          if (one.other.length) lines.push(row(one.untagged.length ? '' : propSpan(prop), quiet(`${plural(one.other.length, 'page')} of another kind`), few(one.other)));
+          if (one.untagged.length) lines.push(range.length === 1 ? row(pages(one.untagged) + arrow + tagSpan(range[0]), under, mendBy('plus', `data-fit="misfits ${i}"`, 'Tag…'))
+            : row(pages(one.untagged), `${under} · without ${range.map(tag => G.esc(tag.title)).join(' or ')}`));
+          if (one.other.length) lines.push(row(pages(one.other), `${under} · pages of another kind`));
           return lines.join(''); },
       };
-      const head = (key, n) => `<div class="lk-tidy-head" data-kind="${key}">${TIDY[key][0]}<span>${n}</span></div><div class="lk-tidy-why">${TIDY[key][1]}</div>`;
-      const fitGroup = key => hangs[key].length ? head(key, hangs[key].length) + hangs[key].map(fitLines[key]).join('') : '';
+      // a kind under its heading, a hairline over its list and under each line, as in the Properties tab
+      const group = (key, lines, n) => { if (!n) return ''; const all = !LOOK.has(key) || opened.has(key) || lines.length <= SHOWN + 1;
+        return `<div class="lk-tidy-group" data-kind="${key}"><div class="lk-tidy-head">${TIDY[key]}<span>${n}</span></div><div class="lk-tidy-list">${(all ? lines : lines.slice(0, SHOWN)).join('')}${all ? '' : `<button type="button" class="lk-tidy-more" data-more="${key}">${lines.length - SHOWN} more</button>`}</div></div>`; };
+      const fitGroup = key => group(key, hangs[key].map(fitLines[key]), hangs[key].length);
       const identId = async ident => (await G.read.q(`[:find ?p :where [?p :db/ident :${ident}]]`))[0]?.[0];
       const mend = (key, one) => {
         if (key === 'tagTwins') return mergeTags([one.go.uuid, one.keep.uuid]);
@@ -1328,9 +1329,72 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
           for (const page of one.untagged) { await G.write.tag(page.uuid, range.uuid); made.steps++; made.at ||= page.uuid; made.puts.push({ tagged: page.uuid, with: range.uuid }); }
         });
       };
-      const tidyLine = (one, kind) => row(open_(one.uuid, chip(one.what === 'tag' ? 'tag' : 'prop', one.title)), one.on ? quiet(`on ${chip('tag', one.on.title)}`) : '', one.on ? `filled in ${one.n} of ${one.of}` : kind === 'once' ? '1 bullet' : 'no bullets');
+      const tidyLine = (one, kind) => one.on ? row(propSpan(one) + ` ${quiet('on')} ` + tagSpan(one.on), `filled in ${one.n} of ${one.of}`)
+        : row(open_(one.uuid, chip(one.what === 'tag' ? 'tag' : 'prop', one.title)), kind === 'once' ? '1 bullet' : 'no bullets');
+      /* Before a press of To tidy writes anything, a box under its line shows what it would change, with examples, as the merge's
+         box does (the owner, 7 December 2026: "are there example of what merge or move or tag would actually mean like elsewhere
+         used in the ui", and "yes" to such a box for Move, Tag, Add and the value merge). Its first press does what the line's
+         press did before. */
+      const mark_ = (kind, title, how = '') => `<span class="lk-${kind}${how ? ` ${how}` : ''}">${G.esc(title || '')}</span>`;
+      const rowsOf = (list, more = 0) => list.length ? `<div class="lk-ask-rows">${list.map(line => `<div class="lk-ask-line">${line}</div>`).join('')}${more > 0 ? `<div class="lk-ask-more">and ${more} more</div>` : ''}</div>` : '';
+      const saidOf = async uuids => { const nodes = await G.read.byUuids(uuids), say = await wordsOf(nodes); return nodes.map(node => `<span class="lk-merge-node">${G.esc(say(node))}</span>`); };
+      const look = async (key, one) => {
+        const show = (head, rows, note, yes, run, other) => { const close = ask(`<div class="lk-ask-head">${head}</div>${rows}${note ? `<div class="lk-ask-note">${note}</div>` : ''}${answers(yes, true, other?.[0])}`, { yes: () => { close(); run(); }, ...(other ? { other: other[1] } : {}) }); };
+        const names_ = (kind, list, how) => list.map(title => mark_(kind, title, how)).join(' ');
+        if (key === 'places') {   // a tag under another: its bullets stand under the new branch, and take that branch's properties
+          const { tags } = await fresh(), tag = tags.get(one.tag), to = tags.get(one.to);
+          if (!tag || !to) return;
+          const { byTag } = await G.read.schema(), was = tag.parents.map(id => tags.get(id)).filter(Boolean), r = await G.read.reach(tag.id);
+          const given = ids => new Set([...ids].flatMap(id => byTag.get(id) || [])), before = given(G.tags.above(tag.id, tags)), after = given(new Set([tag.id, ...G.tags.above(to.id, tags)]));
+          const title = ident => schemaNow.props.get(ident)?.title || ident, gain = [...after].filter(i => !before.has(i)).map(title), lose = [...before].filter(i => !after.has(i)).map(title);
+          const parents = `${names_('tag', was.map(p => p.title), 'lk-going')} ${mark_('tag', to.title, 'lk-coming')}`;
+          const rows = (await saidOf(r.live.slice(0, 4))).map(words => `${words} ${mark_('tag', tag.title)} ${parents}`);
+          const props = `${gain.length ? ` · they get ${names_('prop', gain, 'lk-coming')}` : ''}${lose.length ? ` · they lose ${names_('prop', lose, 'lk-going')}, and what is filled in stays` : ''}`;
+          return show(`Move ${mark_('tag', tag.title)} under ${mark_('tag', to.title)}`, rowsOf(rows, r.live.length - rows.length),
+            `${plural(r.live.length, 'bullet')} keep ${mark_('tag', tag.title)}, which stands under ${mark_('tag', to.title)}${was.length ? ` in place of ${names_('tag', was.map(p => p.title))}` : ''}${props}`, 'Move', () => mend(key, one));
+        }
+        if (key === 'moves') {   // a property to another tag: the tags that give it, before and after
+          const prop = schemaNow.props.get(one.ident), to = schemaNow.tags.get(one.to), from = one.from.map(id => schemaNow.tags.get(id)).filter(Boolean);
+          if (!prop || !to) return;
+          const rows = [`${mark_('tag', to.title)} gives ${mark_('prop', prop.title, 'lk-coming')}`];
+          if (one.way === 'up') for (const kid of from) rows.push(`${mark_('tag', kid.title)} gives ${mark_('prop', prop.title, 'lk-going')} <span class="lk-ask-more">and has it from ${G.esc(to.title)}</span>`);
+          else {
+            const up = from[0], below = G.tags.under(to.id, schemaNow.tags), keeps = up ? [...G.tags.under(up.id, schemaNow.tags)].filter(id => id !== up.id && !below.has(id)) : [];   // the other tags under it, which had it from it
+            if (up) rows.push(`${mark_('tag', up.title)} gives ${mark_('prop', prop.title, 'lk-going')}`);
+            for (const id of keeps.slice(0, 3)) rows.push(`${mark_('tag', schemaNow.tags.get(id)?.title)} <span class="lk-ask-more">has it no more</span>`);
+            if (keeps.length > 3) rows.push(`<span class="lk-ask-more">and ${keeps.length - 3} more tags</span>`);
+          }
+          return show(`Move ${mark_('prop', prop.title)} to ${mark_('tag', to.title)}`, rowsOf(rows),
+            one.way === 'up' ? `The bullets of every tag under ${mark_('tag', to.title)} keep it and what is filled in` : `Only bullets of ${mark_('tag', to.title)} fill it, ${one.n} of ${one.of}; what is filled in stays`, 'Move', () => mend(key, one));
+        }
+        if (key === 'misfits') {   // the pages a property holds, given the tag it asks for
+          const range = schemaNow.tags.get(one.range[0]), prop = schemaNow.props.get(one.ident);
+          if (!range) return;
+          const rows = one.untagged.slice(0, 5).map(page => `<span class="lk-merge-node">“${G.esc(page.title)}”</span> ${mark_('tag', range.title, 'lk-coming')}`);
+          return show(`Tag ${plural(one.untagged.length, 'page')} ${mark_('tag', range.title)}`, rowsOf(rows, one.untagged.length - rows.length),
+            `Pages held under ${mark_('prop', prop?.title)}, which asks for ${mark_('tag', range.title)}`, 'Tag', () => mend(key, one));
+        }
+        if (key === 'same') {   // two values made one: the bullets holding the one that goes, and the links that point at it
+          let now = one;
+          const draw = async () => {
+            const r = await G.read.reach(now.go.id), held = r.held.filter(h => h.ident === now.ident), rows = (await saidOf(held.slice(0, 4).map(h => h.uuid))).map(words => `${words} ${mark_('value lk-going', `“${now.go.title}”`)} ${mark_('value lk-coming', `“${now.keep.title}”`)}`);
+            show(`Merge “${G.esc(now.go.title)}” into “${G.esc(now.keep.title)}”`, rowsOf(rows, held.length - rows.length),
+              `${plural(held.length, 'bullet')} under ${mark_('prop', now.prop?.title || 'a property')}${r.named.some(n => n.words.toLowerCase().includes(`[[${String(now.go.uuid).toLowerCase()}]]`)) ? ` · links to “${G.esc(now.go.title)}” will point to “${G.esc(now.keep.title)}”` : ''}`, 'Merge', () => makeOne(now),
+              ['Use the other name', () => { now = { ...now, go: now.keep, keep: now.go }; draw().catch(() => {}); }]);
+          };
+          return draw();
+        }
+        if (key === 'wants') {   // a property added to a tag: a few of its bullets and what Auto-fill would read from them
+          const today = G.days.number(new Date()), X = G.extract;
+          const says = note => one.type === 'number' ? X.money(note.text).find(m => !m.bare)?.label : one.type === 'date' ? X.dates(note.text, today)[0]?.label : (one.range.some(r => note.links.includes(r)) ? '' : null);
+          const mine = wantNotes.filter(note => note.tags.includes(one.tag.id) && says(note) != null), rows = mine.slice(0, 4).map(note => `<span class="lk-merge-node">${G.esc(note.text)}</span> ${mark_('prop', one.title, 'lk-coming')}${says(note) ? ` <span class="lk-coming">${G.esc(says(note))}</span>` : ''}`);
+          return show(`Add ${mark_('prop', one.title)} to ${mark_('tag', one.tag.title)}`, rowsOf(rows, mine.length - rows.length),
+            `${one.n} of ${one.of} bullets say it · Auto-fill fills it from their words${one.ident ? ` · the property ${mark_('prop', one.title)} is there already` : ''}`, 'Add', () => addWant(one));
+        }
+      };
       const tidyNow = async () => {
         if (holder.dataset.tab !== 'tidy') return;
+        if (tidy_.querySelector('.lk-ask[data-asking]')) { clearTimeout(tidyWait); tidyWait = setTimeout(() => tidyNow().catch(() => {}), 1500); return; }   // not drawn again under an open box
         const turn = (tidy_.lkTurn || 0) + 1; tidy_.lkTurn = turn;
         const [tags, pairs, { props, byTag }, held] = await Promise.all([G.read.tags(), G.read.tagPairs(), G.read.schema(), G.read.holding()]);
         if (tidy_.lkTurn !== turn) return;
@@ -1340,13 +1404,30 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         const fitsNow = await findFits(tags, pairs, props, byTag, held).catch(error => { console.error('Logseq Plugin: whether the tags and properties hang together could not be read', error?.message); return null; });
         if (tidy_.lkTurn !== turn) return;
         hangs = fitsNow || { tagTwins: [], propTwins: [], places: [], moves: [], misfits: [] }; schemaNow = { props, tags };
-        const fit = ['tagTwins', 'propTwins'].map(fitGroup).join(''), fitMore = ['places', 'moves', 'misfits'].map(fitGroup).join('');
-        const want = wanted.length ? head('wants', wanted.length) + wanted.map(wantLine).join('') : '';
-        const same = sames.length ? head('same', sames.length) + sames.map(sameLine).join('') : '';
-        const rest = groups.map(g => head(g.kind, g.items.length) + g.items.map(one => tidyLine(one, g.kind)).join('')).join('');
-        tidy_.innerHTML = fit + same + fitMore + want + rest || '<div class="lk-none">Nothing to tidy.</div>';
+        tidyGroups = groups; drawTidy();
       };
-      tidy_.addEventListener('click', event => { const fitting = event.target.closest('[data-fit]'); if (fitting) { const [key, i] = fitting.dataset.fit.split(' '), one = hangs[key]?.[Number(i)]; if (one) { if (key !== 'tagTwins' && key !== 'propTwins') fitting.disabled = true; else askAt = fitting.closest('.lk-tidy-row'); mend(key, one); } return; } const adding = event.target.closest('[data-want]'); if (adding) { const one = wanted[Number(adding.dataset.want)]; if (one) { adding.disabled = true; addWant(one); } return; } const make = event.target.closest('[data-same]'); if (make) { const one = sames[Number(make.dataset.same)]; if (one) { make.disabled = true; makeOne(one); } return; } const to = event.target.closest('[data-to]')?.dataset.to; if (to) G.touch.open(to, event.shiftKey); });
+      // the kinds with a press first, then those only to look at (the owner's yes to the layout, 7 December 2026)
+      let tidyGroups = [];
+      const drawTidy = () => {
+        tidy_.innerHTML = [fitGroup('tagTwins'), fitGroup('propTwins'), group('same', sames.map(sameLine), sames.length), fitGroup('places'), fitGroup('moves'), fitGroup('misfits'),
+          group('wants', wanted.map(wantLine), wanted.length), ...tidyGroups.map(g => group(g.kind, g.items.map(one => tidyLine(one, g.kind)), g.items.length))].join('') || '<div class="lk-none">Nothing to tidy.</div>';
+      };
+      tidy_.addEventListener('click', event => {
+        if (event.target.closest('.lk-ask')) return;   // the box answers its own presses
+        const more = event.target.closest('[data-more]');
+        if (more) { opened.add(more.dataset.more); drawTidy(); return; }
+        const pressed = event.target.closest('[data-fit], [data-want], [data-same]');
+        if (pressed) {
+          const [key, i] = pressed.dataset.fit ? pressed.dataset.fit.split(' ') : pressed.dataset.want ? ['wants', pressed.dataset.want] : ['same', pressed.dataset.same];
+          const one = (key === 'wants' ? wanted : key === 'same' ? sames : hangs[key])?.[Number(i)];
+          if (!one) return;
+          askAt = pressed.closest('.lk-tidy-row');
+          (key === 'tagTwins' || key === 'propTwins' ? mend(key, one) : look(key, one)).catch(error => G.write.refused('What it would change could not be read', error, 'Nothing was changed.'));
+          return;
+        }
+        const to = event.target.closest('[data-to]')?.dataset.to;
+        if (to) G.touch.open(to, event.shiftKey);
+      });
       let tidyWait = 0;
       const offTidy = G.touch.changed(() => { if (holder.dataset.tab !== 'tidy' || !holder.isConnected) return; clearTimeout(tidyWait); tidyWait = setTimeout(() => tidyNow().catch(() => {}), 600); });
       const past = async () => {
