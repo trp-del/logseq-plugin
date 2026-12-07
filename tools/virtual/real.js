@@ -699,6 +699,12 @@ const CHECKS = [
     const afterNo = await read();
     const backed = await page.evaluate(stamp => { const row = [...document.querySelectorAll('.lk-tidy-group[data-kind="not"] .lk-tidy-row')].find(r => r.textContent.includes(`Zdue ${stamp}`)); row?.querySelector('[data-back]')?.click(); return !!row; }, stamp); await sleep(8000);
     const afterBack = await read();
+    // and on the line itself, beside its press, for tags that may be one (0.69.2)
+    const lineNo = await page.evaluate(stamp => { const row = [...document.querySelectorAll('.lk-tidy-group[data-kind="tagTwins"] .lk-tidy-row')].find(r => r.textContent.includes(`Zreceipt ${stamp}`)), not = row?.querySelector('.lk-tidy-not + .lk-tidy-make')?.previousElementSibling; not?.click(); return !!not; }, stamp); await sleep(1500);
+    await page.evaluate(() => document.querySelector('.lk-tidy [data-more="not"]')?.click()); await sleep(300);
+    const afterLineNo = await read();
+    await page.evaluate(stamp => [...document.querySelectorAll('.lk-tidy-group[data-kind="not"] .lk-tidy-row')].find(r => r.textContent.includes(`Zreceipt ${stamp}`))?.querySelector('[data-back]')?.click(), stamp); await sleep(8000);
+    const afterLineBack = await read();
     const movedUp = await press('Properties on the wrong tag', N('Zshared')); await sleep(3000);
     const moveBox = await boxNow(), notYet = await frame().evaluate(async ({ parent, sharedId }) => { PluginDoor.read.forget(); return !(await PluginDoor.read.gives(parent)).includes(sharedId); }, set);
     await answer('yes'); await sleep(2500);
@@ -716,10 +722,11 @@ const CHECKS = [
       && has(before, 'Properties on the wrong tag', new RegExp(`^Zshared ${stamp} → Zparent ${stamp} \\| Move… \\| on Zkid (one|two) ${stamp}, Zkid (one|two) ${stamp}: every tag under it$`)) && has(before, 'Properties on the wrong tag', new RegExp(`^Zonly ${stamp} → Zkid one ${stamp} \\| Move… \\| on Zparent ${stamp}: only its bullets fill it, 6 of 6$`))
       && has(before, 'Values that don’t fit', new RegExp(`^“Zshop ${stamp}” → Zkid two ${stamp} \\| Tag… \\| under Zpayee ${stamp}$`)) && has(before, 'Values that don’t fit', new RegExp(`^Zonly ${stamp} holds amounts \\| 6 of 6 values`))
       && saidNo && noBox && !has(afterNo, 'Properties that may be one', /Zdue/) && has(afterNo, 'Said no to', new RegExp(`Zdue.* \\| Bring back \\| Properties that may be one$`)) && backed && has(afterBack, 'Properties that may be one', /Zdue/) && !has(afterBack, 'Said no to', /Zdue/)
+      && lineNo && !has(afterLineNo, 'Tags that may be one', /Zreceipt/) && has(afterLineNo, 'Said no to', /Zreceipt.* \| Bring back \| Tags that may be one$/) && has(afterLineBack, 'Tags that may be one', /Zreceipt/)
       && asked && box?.shown && box.lines.length === 1 && box.after && movedUp && moveBox?.after && notYet && moveBox.lines.length === 3 && moveBox.lines[0] === `Zparent ${stamp} gives Zshared ${stamp}` && moveBox.lines.slice(1).every(l => l.endsWith(`and has it from Zparent ${stamp}`))
       && tagged && tagBox?.after && tagBox.lines.length === 1 && tagBox.lines[0] === `“Zshop ${stamp}” Zkid two ${stamp}` && after.onParent && !after.onKid && after.shopTags.includes(set.kid2) && !has(later, 'Properties on the wrong tag', new RegExp(`Zshared ${stamp}`))
       && history.length === 2 && !history.some(t => /no way back/.test(t)) && history.some(t => new RegExp(`Tagged \\| Zkid two ${stamp} \\| on 1 page under Zpayee ${stamp}`).test(t));
-    return ok || JSON.stringify({ saidNo, noBox, afterNo, backed, afterBack, before, box, movedUp, moveBox, notYet, tagged, tagBox, after, later, history });
+    return ok || JSON.stringify({ saidNo, noBox, afterNo, backed, afterBack, lineNo, afterLineNo, afterLineBack, before, box, movedUp, moveBox, notYet, tagged, tagBox, after, later, history });
   }],
   ['the subtle changes: the dot while the keys are free and none while a bullet is written; a Done and a Canceled task neither faint nor crossed out, on the page and in the Relations of a page it mentions, a status named in the setting counted as done; Ontology’s tick boxes hidden until the pointer is on their column and its row of actions only once one is ticked; a long notice a narrow card at the bottom right', async (page, frame) => {
     const stamp = Date.now().toString(36), words = ['Zdone', 'Zcanceled', 'Zdoing'].map(w => `${w} task ${stamp} [[Zfade ${stamp}]]`);

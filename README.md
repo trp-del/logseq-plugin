@@ -2243,3 +2243,7 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 ### Changed in 0.69.1
 
 - **The "In the sidebar" button is gone from Ontology's page** (asked for 7 December 2026: "remove \"In the side\""). The command Ontology in the sidebar still opens it in the sidebar.
+
+### Changed in 0.69.2
+
+- **Not this is on every line of To tidy**, beside its button, when the pointer is on the line (reported 7 December 2026: "I cannot say no or not this for tags it views as similar"). Before, a line with a button had it only in the box the button opens.

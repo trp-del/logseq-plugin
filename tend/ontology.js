@@ -194,6 +194,7 @@ G.part({
 .lk-tidy-line { display: inline; padding: 2px 6px; margin: 0 -6px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-text); font: inherit; text-align: left; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }   /* a name that opens its page: the wash past its words, its place in the line as plain words */
 .lk-tidy-line:hover, .lk-tidy-line:focus-visible { background: var(--lk-wash); outline: none; }
 .lk-tidy .lk-tidy-make, .lk-tidy .lk-tidy-not { flex: none; margin-left: auto; }
+.lk-tidy .lk-tidy-not + .lk-tidy-make { margin-left: 0; }   /* Not this just before the line's own press */
 .lk-tidy .lk-tidy-not { opacity: 0; transition: opacity var(--lk-fade-show); }   /* Not this, where a line has no press of its own: under the pointer, as it is only acted on */
 .lk-tidy-row:is(:hover, :focus-within) > .lk-tidy-not { opacity: 1; }   /* the press at the line's end, as in Ontology's row of actions */
 .lk-tidy-more { display: block; width: 100%; box-sizing: border-box; min-height: 30px; padding: 3px 0; border: 0; border-bottom: 1px solid var(--lk-hair); background: none; color: var(--lk-quiet); font: inherit; font-size: var(--lk-small); text-align: left; cursor: pointer; }
@@ -1229,7 +1230,10 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       const row = (say, why, act = '') => `<div class="lk-tidy-row"><span class="lk-tidy-say">${say}${why ? ` <span class="lk-tidy-on">${why}</span>` : ''}</span>${act}</div>`;
       const arrow = ' <span class="lk-tidy-to">→</span> ';
       const notBy = (kind, i) => `<button type="button" class="lk-btn lk-low lk-tidy-not" data-not="${kind} ${i}">Not this</button>`;   // where a line has no press: under the pointer
-      const mendBy = (icon, data, words) => `<button type="button" class="lk-btn lk-low lk-i-${icon} lk-tidy-make" ${data}>${words}</button>`;
+      // a line with a press has Not this too, under the pointer before it (the owner, 7 December 2026: "I cannot say no or not
+      // this for tags it views as similar": it was only in the box the press opens)
+      const mendBy = (icon, data, words) => { const [, at, v] = data.match(/data-(fit|want|same)="([^"]*)"/) || [], [kind, i] = at === 'fit' ? v.split(' ') : [at === 'want' ? 'wants' : 'same', v];
+        return `${kind ? notBy(kind, i) : ''}<button type="button" class="lk-btn lk-low lk-i-${icon} lk-tidy-make" ${data}>${words}</button>`; };
       const quiet = words => `<span class="lk-tidy-quiet">${words}</span>`;
       const chip = (kind, title) => `<span class="lk-${kind}">${G.esc(title || '')}</span>`;
       const open_ = (uuid, inner) => `<button type="button" class="lk-tidy-line" data-to="${G.esc(String(uuid || '').toLowerCase())}">${inner}</button>`;
@@ -1456,7 +1460,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         const back = event.target.closest('[data-back]');
         if (back) { back.disabled = true; bringBack(Number(back.dataset.back)).catch(() => {}); return; }
         const not = event.target.closest('[data-not]');
-        if (not) { const [kind, i] = not.dataset.not.split(' '), one = (kind === 'misfits' ? hangs.misfits : tidyGroups.find(g => g.kind === kind)?.items)?.[Number(i)]; if (one) sayNo(kind, one, saidOn(not.closest('.lk-tidy-row'))).catch(() => {}); return; }
+        if (not) { const [kind, i] = not.dataset.not.split(' '), one = (kind === 'wants' ? wanted : kind === 'same' ? sames : hangs[kind] || tidyGroups.find(g => g.kind === kind)?.items)?.[Number(i)]; if (one) sayNo(kind, one, saidOn(not.closest('.lk-tidy-row'))).catch(() => {}); return; }
         const pressed = event.target.closest('[data-fit], [data-want], [data-same]');
         if (pressed) {
           const [key, i] = pressed.dataset.fit ? pressed.dataset.fit.split(' ') : pressed.dataset.want ? ['wants', pressed.dataset.want] : ['same', pressed.dataset.same];
