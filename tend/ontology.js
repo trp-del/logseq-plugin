@@ -189,6 +189,11 @@ G.part({
 .lk-tidy-line { display: flex; gap: 10px; align-items: baseline; width: 100%; padding: 2px 6px; margin-left: -6px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-text); font: inherit; text-align: left; cursor: pointer; }
 .lk-tidy-line:hover, .lk-tidy-line:focus-visible { background: var(--lk-wash); outline: none; }
 .lk-tidy-on { color: var(--lk-quiet); font-size: var(--lk-small); }
+.lk-tidy-same { display: flex; align-items: baseline; gap: 6px; }
+.lk-tidy-same > .lk-tidy-line { width: auto; flex: none; }
+.lk-tidy-same > .lk-tidy-on { flex: 1; min-width: 0; }
+.lk-tidy-arrow { color: var(--lk-quiet); }
+.lk-tidy-make { flex: none; }
 .lk-tidy .lk-tag { font-family: var(--lk-tag-face); --lk-kind: var(--lk-kind-tag); }
 .lk-tidy .lk-prop { --lk-kind: var(--lk-kind-property); }
 .lk-tidy :is(.lk-tag, .lk-prop)::before { content: ""; display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; background: var(--lk-quiet); -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; }
@@ -1182,7 +1187,26 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       const TIDY = { empty: ['Tags no note holds', 'Nor any tag under them. Delete one, or keep it for later.'],
         once: ['Tags one note holds', 'Merge one into a tag it is like, or keep it.'],
         seldom: ['Properties seldom filled', 'Filled in fewer than 1 in 10 of the tag’s notes. A bullet’s count of empty properties leaves them out; take one off the tag if it is not needed.'],
-        never: ['Properties no note holds', 'Delete one, or keep it for later.'] };
+        never: ['Properties no note holds', 'Delete one, or keep it for later.'],
+        same: ['Values that may be the same', 'Two names for one thing under a property, never held together: Make one puts the first’s bullets under the second, and the first goes to the recycle bin. History takes it back.'] };
+      /* Values that may be the same (core/same.js; the owner, 7 December 2026: "build 3"): written another way, one letter off,
+         shortened ("Amex"), or meaning nearly the same to the meaning model. */
+      const WHY_SAME = { spelled: 'written another way', shortened: 'one shortened', meaning: 'alike in meaning' };
+      const sameLine = (one, i) => `<div class="lk-tidy-same"><button type="button" class="lk-tidy-line" data-to="${G.esc(one.go.uuid)}"><span>${G.esc(one.go.title)}</span></button><span class="lk-tidy-arrow" aria-hidden="true">→</span><button type="button" class="lk-tidy-line" data-to="${G.esc(one.keep.uuid)}"><span>${G.esc(one.keep.title)}</span></button><span class="lk-tidy-on">under ${G.esc(one.prop?.title || 'a property')}, on ${one.go.holders.size} ${one.go.holders.size === 1 ? 'bullet' : 'bullets'}, the other on ${one.keep.holders.size}; ${WHY_SAME[one.why]}</span><button type="button" class="lk-btn lk-low lk-tidy-make" data-same="${i}">Make one</button></div>`;
+      let sames = [];
+      const findSame = async props => {
+        const values = await G.read.valuePages(), all = [...values.values()].flat(), vecs = new Map();
+        if (all.length && await G.sense.ready().catch(() => false)) { const got = await G.sense.vectors(all.map(v => v.title)); all.forEach((v, i) => { if (got[i]) vecs.set(v.id, got[i]); }); }
+        const out = [];
+        for (const [ident, list] of values) for (const one of G.same.pairs(list, { vec: id => vecs.get(id), cosine: G.embed.cosine })) out.push({ ...one, ident, prop: props.get(ident) });
+        return out;
+      };
+      const makeOne = one => { let whole = false; return once_('The two values could not be made one', async made => {
+        made.at = one.keep.uuid; made.why = LAST; made.back = [];
+        made.said = () => [['', 'Made one: '], ['', `“${one.go.title}”`], ['', ' into '], ['', `“${one.keep.title}”`]];
+        await mergeNodes({ id: one.go.id, uuid: one.go.uuid, title: one.go.title }, { id: one.keep.id, uuid: one.keep.uuid, title: one.keep.title }, made);
+        await G.write.remove(one.go.uuid, true); made.steps++; whole = true;
+      }).then(() => { if (whole) G.say(`“${one.go.title}” is now “${one.keep.title}” on every bullet that held it. Ontology’s History takes it back.`, 'success'); }); };
       const tidyLine = one => `<button type="button" class="lk-tidy-line" data-to="${G.esc(String(one.uuid).toLowerCase())}"><span class="lk-${one.what === 'tag' ? 'tag' : 'prop'}">${G.esc(one.title)}</span>${one.on ? `<span class="lk-tidy-on">on <span class="lk-tag">${G.esc(one.on.title)}</span>: filled in ${one.n} of ${one.of}</span>` : ''}</button>`;
       const tidyNow = async () => {
         if (holder.dataset.tab !== 'tidy') return;
@@ -1190,9 +1214,12 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         const [tags, pairs, { props, byTag }, held] = await Promise.all([G.read.tags(), G.read.tagPairs(), G.read.schema(), G.read.holding()]);
         if (tidy_.lkTurn !== turn) return;
         const groups = G.tags.tidy({ tags, pairs, byTag, props, held });
-        tidy_.innerHTML = groups.length ? groups.map(g => `<div class="lk-tidy-group"><div class="lk-tidy-head">${TIDY[g.kind][0]}<span>${g.items.length}</span></div><div class="lk-tidy-why">${TIDY[g.kind][1]}</div>${g.items.map(tidyLine).join('')}</div>`).join('') : '<div class="lk-none">Nothing to tidy.</div>';
+        sames = await findSame(props).catch(error => { console.error('Logseq Plugin: values that may be the same could not be read', error?.message); return []; });
+        if (tidy_.lkTurn !== turn) return;
+        const same = sames.length ? `<div class="lk-tidy-group"><div class="lk-tidy-head">${TIDY.same[0]}<span>${sames.length}</span></div><div class="lk-tidy-why">${TIDY.same[1]}</div>${sames.map(sameLine).join('')}</div>` : '';
+        tidy_.innerHTML = groups.length || same ? same + groups.map(g => `<div class="lk-tidy-group"><div class="lk-tidy-head">${TIDY[g.kind][0]}<span>${g.items.length}</span></div><div class="lk-tidy-why">${TIDY[g.kind][1]}</div>${g.items.map(tidyLine).join('')}</div>`).join('') : '<div class="lk-none">Nothing to tidy.</div>';
       };
-      tidy_.addEventListener('click', event => { const to = event.target.closest('[data-to]')?.dataset.to; if (to) G.touch.open(to, event.shiftKey); });
+      tidy_.addEventListener('click', event => { const make = event.target.closest('[data-same]'); if (make) { const one = sames[Number(make.dataset.same)]; if (one) { make.disabled = true; makeOne(one); } return; } const to = event.target.closest('[data-to]')?.dataset.to; if (to) G.touch.open(to, event.shiftKey); });
       let tidyWait = 0;
       const offTidy = G.touch.changed(() => { if (holder.dataset.tab !== 'tidy' || !holder.isConnected) return; clearTimeout(tidyWait); tidyWait = setTimeout(() => tidyNow().catch(() => {}), 600); });
       const past = async () => {
