@@ -808,6 +808,23 @@ const CHECKS = [
     await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.());
     return (before > 0 && held === before && wheeled < held) || JSON.stringify({ before, held, wheeled });
   }],
+  ['a page in the right sidebar shows its properties without a press; hidden by hand with Logseq’s press under the pointer, they stay hidden, with Open properties on show, until opened again', async page => {
+    await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.()); await sleep(300);
+    await page.evaluate(async n => window.logseq.api.open_in_right_sidebar((await window.logseq.api.get_page(n)).uuid), 'Plugin test: folded');
+    await page.mouse.move(5, 300); await sleep(2500);
+    const BOX = '#right-sidebar .sidebar-item.item-type-page .ls-sidebar-page-properties', TOGGLE = BOX + ' > div:first-child > button:only-child';
+    const state = () => page.evaluate(([box, toggle]) => { const b = document.querySelector(box), t = document.querySelector(toggle); return { open: !!b && b.children.length > 1, word: t?.innerText.trim(), seen: t ? getComputedStyle(t.parentElement).opacity : null }; }, [BOX, TOGGLE]);
+    const atRest = await state();
+    const head = await page.locator('#right-sidebar .sidebar-item.item-type-page').first().boundingBox(); await page.mouse.move(head.x + 60, head.y + 60); await sleep(500);
+    const hovered = await state();
+    await page.locator(TOGGLE).first().click(); await sleep(3000); await page.mouse.move(5, 300); await sleep(500);
+    const hid = await state();
+    await page.locator(TOGGLE).first().click(); await sleep(1500);
+    const reopened = await state();
+    await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.());
+    const ok = atRest.open && atRest.seen === '0' && hovered.seen === '1' && !hid.open && hid.seen === '1' && reopened.open;
+    return ok || JSON.stringify({ atRest, hovered, hid, reopened });
+  }],
   ['a page in the right sidebar has the plugin’s mark in its head, as Favorites and Recent do: a page the diamond, a property the P, a tag the #, and not Logseq’s picture', async (page, frame) => {
     await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.()); await sleep(300);
     const names = await frame().evaluate(async () => { const prop = (await logseq.Editor.getAllProperties()).find(p => String(p.ident || '').startsWith(':user.property/')); return ['Plugin test: folded', prop?.title, 'Task']; });

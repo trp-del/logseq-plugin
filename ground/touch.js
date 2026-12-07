@@ -3367,8 +3367,10 @@ ${ROWS}`,
 #right-sidebar .resizer { left: -3px !important; width: 7px !important; background: none !important; }
 #right-sidebar .resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 1px; background: var(--lk-hair); transition: background-color var(--lk-fade); }
 #right-sidebar .resizer:is(:hover, :active, :focus)::after { background: var(--lk-line); }
-/* A page in it: its name reads as the link it is; "Open properties" is pressed for the person and left out; no room is held
-   under its bullets (Logseq keeps 60px for them even when there is one). */
+/* A page in it: its name reads as the link it is; "Open properties" is pressed for the person; no room is held under its
+   bullets (Logseq keeps 60px for them even when there is one). Logseq's press to hide them comes under the pointer, and
+   once they are hidden by hand its "Open properties" stays on show (the owner, 7 December 2026: "allow properties to hide
+   though as option, just not be default"). */
 ${SIDE_PAGE} .sidebar-item-header .page-title > span:last-child { cursor: pointer; text-decoration: underline; text-decoration-color: var(--lk-link); text-decoration-thickness: var(--lk-link-width); text-underline-offset: 3px; }
 ${SIDE_PAGE} .sidebar-item-header .page-title > span:last-child:hover { text-decoration-color: currentColor; }
 /* Its head marks what it is as Favorites and Recent do, a page the diamond, a property the P, a tag the #, where Logseq drew its
@@ -3376,7 +3378,8 @@ ${SIDE_PAGE} .sidebar-item-header .page-title > span:last-child:hover { text-dec
    kind is read. */
 ${SIDE_PAGE} .sidebar-item-header .page-title[data-lk-kind] > .icon-cp-container { display: none !important; }
 ${G.look.kind(`${SIDE_PAGE} .sidebar-item-header .page-title[data-lk-kind]`)}
-${SIDE_PAGE} .ls-sidebar-page-properties > div:first-child:has(> button:only-child) { display: none !important; }
+${SIDE_PAGE} .ls-sidebar-page-properties:has(> :nth-child(2)) > div:first-child:has(> button:only-child) { opacity: 0; transition: opacity var(--lk-fade-show); }
+${SIDE_PAGE}:hover .ls-sidebar-page-properties > div:first-child:has(> button:only-child), ${SIDE_PAGE} .ls-sidebar-page-properties > div:first-child:has(> button:only-child):focus-within { opacity: 1; }
 ${SIDE_PAGE} .sidebar-panel-content .ls-page-blocks { min-height: 0 !important; }
 ${SIDE_PAGE} .sidebar-panel-content > .cp__page-inner-wrap { margin-bottom: 8px !important; }
 ${SIDE_PAGE} .ls-sidebar-page-properties > hr { display: none !important; }
@@ -3602,10 +3605,20 @@ function progress(words, share, under = '') {
 /* A page in the sidebar: its properties stand open, and its name in the section's head opens the page. Logseq draws the
    properties shut behind "Open properties", and shut again after the section is folded, opened or redrawn, so the press is
    made for the person whenever they are shut: never while one of Logseq's own lists or menus is open (a press would close the
-   list under a bullet being written), and at most twice a minute for one section. Gives back what stops it. */
+   list under a bullet being written), and at most twice a minute for one section. A page whose properties the person hid by
+   hand is left hidden until they open them again (the owner, 7 December 2026: "allow properties to hide though as option,
+   just not be default"). Gives back what stops it. */
 function sidePages(within = SIDE_PAGE) {
-  const doc = host(), pressed = new WeakMap();
+  const doc = host(), pressed = new WeakMap(), hidden = new Set();   // hidden: the pages whose properties the person hid
   const shut = box => box.children.length === 1 ? box.querySelector(':scope > div:first-child > button:only-child') : null;
+  // The person's own press on Logseq's Hide or Open (ours are not trusted events): hiding is remembered for the page, opening forgets it.
+  const onToggle = event => {
+    const button = event.isTrusted && event.target.closest?.(`${within} .ls-sidebar-page-properties > div:first-child > button:only-child`);
+    const uuid = button && sidePage(button);
+    if (!uuid) return;
+    const box = button.closest('.ls-sidebar-page-properties');
+    if (shut(box)) hidden.delete(uuid); else hidden.add(uuid);
+  };
   // What each page is, for the mark in its head: read once a page, from its ident (a tag's names a class, a property's a property).
   const kinds = new Map();
   const kindOf = uuid => {
@@ -3630,7 +3643,7 @@ function sidePages(within = SIDE_PAGE) {
     const now = Date.now();
     for (const box of doc.querySelectorAll(`${within} .ls-sidebar-page-properties`)) {
       const press = shut(box), times = (pressed.get(box) || []).filter(at => now - at < 60000);
-      if (!press || times.length >= 2) continue;
+      if (!press || times.length >= 2 || hidden.has(sidePage(box))) continue;
       pressed.set(box, [...times, now]); press.click();
     }
   });
@@ -3641,8 +3654,8 @@ function sidePages(within = SIDE_PAGE) {
     if (!uuid) return;
     event.preventDefault(); event.stopPropagation(); open(uuid, event.shiftKey);
   };
-  doc.addEventListener('click', onName, true);
-  return () => { off(); doc.removeEventListener('click', onName, true); for (const title of doc.querySelectorAll('.page-title[data-lk-kind]')) if (title.closest(SIDE_PAGE)) delete title.dataset.lkKind; };
+  doc.addEventListener('click', onName, true); doc.addEventListener('click', onToggle, true);
+  return () => { off(); doc.removeEventListener('click', onName, true); doc.removeEventListener('click', onToggle, true); for (const title of doc.querySelectorAll('.page-title[data-lk-kind]')) if (title.closest(SIDE_PAGE)) delete title.dataset.lkKind; };
 }
 /* Two pages side by side: Logseq's right sidebar shown as the right half of the main area, so the page there is a whole page of
    Logseq's own, written in as anywhere. While it is shown so (data-lk-split on the sidebar, data-lk-split-item on the one
