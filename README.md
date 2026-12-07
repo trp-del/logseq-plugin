@@ -2166,3 +2166,8 @@ Escape on a suggestion after a bullet's words now goes back to the bullet, selec
 
 - **Properties you hid on a page in the sidebar stay hidden after Logseq restarts** (the owner, 7 December 2026: "make it remember hidden after restart too"). Which pages you hid is remembered on your Mac; opening their properties again forgets it.
 - Tried in the real Logseq: hidden, the plugin started again and the page opened afresh, still hidden; opened, then forgotten.
+
+### Fixed in 0.64.2
+
+- **No dash after a task's circle when it is opened** (the owner, 7 December 2026: "bullets are acting inconsistent", "dash is priority"). An empty value that Logseq puts before a bullet's words, an empty Priority there, is no longer drawn: the opened task shows its dot and circle as the shut one does.
+- Tried in the real Logseq: an empty value before the words takes no room; the status circle still shows.

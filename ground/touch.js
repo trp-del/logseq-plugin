@@ -2774,6 +2774,10 @@ ${IN} :is(.property-panel-row-empty, .property-pair${WORDLESS}:not(:focus-within
 ${IN} .empty-value :is(.empty-text-btn, .ui__button) { opacity: 0; }
 ${IN} :is(${BLANK}) { position: relative; margin-left: 0 !important; }
 ${IN} :is(${BLANK})::after { content: "\\2013"; position: absolute; left: 0; top: 0; line-height: 24px; pointer-events: none; color: var(--lk-off); opacity: .6; }
+/* Before a bullet's words (and at its right end) an empty value is not drawn at all: there the status circle and the dot are
+   the marks, and an empty Priority stood after the circle as a dash once the task was opened (the owner, 7 December 2026: "bullets
+   are acting inconsistent", "dash is priority"). */
+${IN} .positioned-properties > :is(${BLANK}), ${IN} .positioned-properties > :has(> :is(${BLANK})) { display: none !important; }
 ${IN} ${VROWS}:is(:hover, :focus-within) :is(${BLANK})::after { color: var(--lk-text); opacity: 1; }
 ${IN} a.page-ref { color: var(--lk-text) !important; text-decoration: underline !important; text-decoration-color: var(--lk-link) !important; text-decoration-thickness: var(--lk-link-width) !important; text-underline-offset: 3px; }
 ${IN} a.page-ref:hover { text-decoration-color: currentColor !important; }

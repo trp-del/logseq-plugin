@@ -808,6 +808,18 @@ const CHECKS = [
     await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.());
     return (before > 0 && held === before && wheeled < held) || JSON.stringify({ before, held, wheeled });
   }],
+  ['an empty value before a bullet’s words (an empty Priority after a task’s circle) is not drawn: no dash, no room; one with a value still is', async page => {
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const got = await page.evaluate(() => {
+      const left = document.querySelector('#main-content-container .ls-block .block-left.positioned-properties');
+      if (!left) return 'no block-left';
+      const empty = document.createElement('div'); empty.className = 'property-value-inner empty-value'; empty.dataset.lkProbe = '1';
+      empty.innerHTML = '<button type="button" class="empty-text-btn">Empty</button>'; left.append(empty);
+      const w = empty.getBoundingClientRect().width, kept = [...left.children].filter(el => el !== empty).every(el => el.getBoundingClientRect().width > 0);
+      empty.remove(); return { w, kept };
+    });
+    return (got.w === 0 && got.kept) || JSON.stringify(got);
+  }],
   ['a page in the right sidebar shows its properties without a press; hidden by hand with Logseq’s press under the pointer, they stay hidden, with Open properties on show, until opened again, after a restart too', async page => {
     await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.()); await sleep(300);
     await page.evaluate(async n => window.logseq.api.open_in_right_sidebar((await window.logseq.api.get_page(n)).uuid), 'Plugin test: folded');
