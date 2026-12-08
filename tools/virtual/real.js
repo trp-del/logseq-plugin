@@ -1528,9 +1528,9 @@ const CHECKS = [
     const ok = JSON.stringify(opened) === JSON.stringify(['message://%3c1@mail%3e', 'https://example.org']) && !asked.some(u => /^(javascript|data):/.test(u)) && asked.includes('file:///etc/hosts');
     return ok || JSON.stringify({ opened, asked });
   })],
-  ['a tag deleted for good is copied first and comes back whole: its bullets by their ids, the nodes holding it, links in words, and no tag named by its id', (page, frame) => frame().evaluate(async () => {
+  ['a tag deleted for good is copied first and comes back whole: a tag of the person\'s own, its bullets by their ids, the nodes holding it, links in words, and no tag named by its id', (page, frame) => frame().evaluate(async () => {
     const E = logseq.Editor, q = s => logseq.DB.datascriptQuery(s), G = window.PluginDoor, name = 'Copy check ' + Date.now().toString(36);
-    const tag = await E.createTag(name), b = await E.appendBlockInPage(tag.uuid, 'On its page'), host = await E.createPage(name + ' host', {}, { redirect: false });
+    const tag = { uuid: await G.touch.makeTag(name) }, b = await E.appendBlockInPage(tag.uuid, 'On its page'), host = await E.createPage(name + ' host', {}, { redirect: false });
     const held = await E.appendBlockInPage(host.uuid, 'Holds it'); await E.addBlockTag(held.uuid, tag.uuid);
     const linked = await E.appendBlockInPage(host.uuid, 'Links [[' + tag.uuid + ']]'), inline = await E.appendBlockInPage(host.uuid, 'Inline #[[' + name + ']]');
     const words = async u => (await q('[:find ?t :where [?b :block/uuid #uuid "' + u + '"] [?b :block/title ?t]]'))[0]?.[0];
@@ -1540,11 +1540,12 @@ const CHECKS = [
     const done = await G.backup.restore(row.id);
     const holds = async u => (await q('[:find ?b :where [?b :block/uuid #uuid "' + u + '"] [?b :block/tags ?t] [?t :block/uuid #uuid "' + tag.uuid + '"]]')).length;
     const back = { bullet: await words(b.uuid), holds: await holds(held.uuid), link: await words(linked.uuid), inline: await words(inline.uuid) === inlineWas, inlineHolds: await holds(inline.uuid),
-      stray: (await q('[:find ?e :where [?e :block/name "' + tag.uuid + '"]]')).length };
+      stray: (await q('[:find ?e :where [?e :block/name "' + tag.uuid + '"]]')).length,
+      own: String((await q('[:find ?i :where [?t :block/uuid #uuid "' + tag.uuid + '"] [?t :db/ident ?i]]'))[0]?.[0] || '').replace(/^:/, '').startsWith('user.class/') };
     await G.backup.forget(row.id);
     // nothing of the check is left in the graph: the host page, and the tag (its second copy forgotten too)
     try { await E.deletePage(host.uuid); await G.write.remove(tag.uuid, true); const [again] = await G.backup.list(); if (again && again.title === row.title) await G.backup.forget(again.id); } catch (error) { /* left behind */ }
-    return (gone && row.title === `The tag “${name}”` && !done.failed.length && back.bullet === 'On its page' && back.holds === 1 && back.link === 'Links [[' + tag.uuid + ']]' && back.inline && back.inlineHolds === 1 && !back.stray) || JSON.stringify({ gone, row, done, back });
+    return (gone && row.title === `The tag “${name}”` && !done.failed.length && back.bullet === 'On its page' && back.holds === 1 && back.link === 'Links [[' + tag.uuid + ']]' && back.inline && back.inlineHolds === 1 && !back.stray && back.own) || JSON.stringify({ gone, row, done, back });
   })],
   ['an export is brought in safely: a page that stands gets only the bullets not on it, after its last; again brings nothing; a whole graph is refused; a thing Logseq calls invalid is named and mended', (page, frame) => frame().evaluate(async () => {
     const C = PluginDoor.carried, q = s => logseq.DB.datascriptQuery(s), name = 'Import check ' + Date.now().toString(36);

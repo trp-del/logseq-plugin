@@ -250,7 +250,9 @@ async function restore(id) {
     if (one.do === 'day') await step(one, async () => { madeAs({ uuid: await G.write.day(one.day) }, one.page, 'the journal'); });
     else if (one.do === 'page') await step(one, async () => {
       if (one.kind === 'journal') madeAs({ uuid: await G.write.day(one.day) }, one.page, `“${one.title}”`);
-      else if (one.kind === 'tag') madeAs(await E.createTag(one.title, { uuid: one.page }), one.page, `“${one.title}”`);
+      /* A tag made as the person's own (user.class/…), as G.touch.makeTag does: createTag made one that belonged to the plugin
+         (plugin.class/…), which Ontology, To tidy and every list of tags left out (found in the review of 8 December 2026). */
+      else if (one.kind === 'tag') madeAs(await E.createPage(one.title, {}, { customUUID: one.page, redirect: false, class: true }), one.page, `“${one.title}”`);
       else madeAs(await E.createPage(one.title, {}, { customUUID: one.page, redirect: false }), one.page, `“${one.title}”`);
     });
     else if (one.do === 'bullet') await step(one, async () => {

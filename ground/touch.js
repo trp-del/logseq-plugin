@@ -827,8 +827,10 @@ const glide = (() => {
   const blockIn = uuid => [...(main()?.querySelectorAll(`.ls-block[blockid="${uuid}"]`) || [])].find(block => !block.closest(ASIDE) && rowOf(block)) || null;
   // The line of steps above a focused bullet in the main view (never one inside a node opened in a list).
   const line = () => [...(main()?.querySelectorAll(STEPS) || [])].find(one => !one.closest(OURS)) || null;
-  // What view stands: whether a bullet is focused, and the view's first bullet.
-  const sign = () => `${!!line()}|${blocks().find(block => !block.closest(ASIDE) && rowOf(block))?.getAttribute('blockid') || ''}`;
+  /* What view stands: whether a bullet is focused, the view's first bullet, and the title of a page of the plugin's own (found in
+     the review of 8 December 2026: those hold no bullet, so going from one to another, Recycle list to Todo, looked like no
+     change, and the page left stayed over the new one for the whole wait, two seconds). */
+  const sign = () => `${!!line()}|${blocks().find(block => !block.closest(ASIDE) && rowOf(block))?.getAttribute('blockid') || ''}|${live()?.querySelector('.lk-page-title')?.textContent || ''}`;
   const route = () => /#\/page\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(win().location.hash)?.[1].toLowerCase() || null;
 
   // The view as it stands: where each block's row is on screen, and a still copy of the view for the fade.
