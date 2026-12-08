@@ -1617,6 +1617,24 @@ const CHECKS = [
   /* The owner's recording of 4 December 2026: the title of a day pressed in the scrolled journal vanished and came flying in from
      off screen, and Back showed an empty view and then the journal at its top. Read frame by frame: the title is never off its
      way between the two places, and no frame is empty. */
+  ['a word typed letter by letter in the quick Search is read at most three times, not once a letter (the readings piled up in Logseq and the last letter was answered seconds later), and the list shows only the answer to the whole word', async (page, frame) => {
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await sleep(300);
+    await frame().evaluate(() => { const R = window.PluginDoor.read, own = R.search; window.__lkSearched = []; R.__own = own; R.search = (...a) => { window.__lkSearched.push(a[0]); return own(...a); }; });
+    let asked = [], shown = [];
+    try {
+      await page.keyboard.press('Control+k'); await sleep(900);
+      await page.evaluate(() => { const pop = document.querySelector('.lk-search-pop'); window.__lkShown = []; window.__lkMo = new MutationObserver(() => { const t = [...pop.querySelectorAll('.lk-row > .lk-line')].map(e => e.textContent.trim()).join('|'); if (t && t !== window.__lkShown[window.__lkShown.length - 1]) window.__lkShown.push(t); }); window.__lkMo.observe(pop, { subtree: true, childList: true, characterData: true }); });
+      await page.keyboard.type('streamly', { delay: 40 }); await sleep(4000);
+      asked = await frame().evaluate(() => window.__lkSearched);
+      shown = await page.evaluate(() => { window.__lkMo.disconnect(); return window.__lkShown; });
+    } finally {
+      await frame().evaluate(() => { const R = window.PluginDoor.read; if (R.__own) { R.search = R.__own; delete R.__own; } });
+      await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await sleep(400);
+    }
+    const typedOnly = asked.filter(word => word);
+    return (typedOnly.length >= 1 && typedOnly.length <= 3 && typedOnly[typedOnly.length - 1] === 'streamly' && shown.length >= 1 && shown.every(list => /streamly/i.test(list))) || JSON.stringify({ asked, shown: shown.map(one => one.slice(0, 60)) });
+  }],
   ['words typed in a bullet gone back into soon after leaving it are kept: the link Auto-link names makes from the words left is not written over them', async page => {
     const PAGE_NAME = 'Plugin test: words kept ' + Date.now(), lost = [];
     await page.evaluate(async n => { await window.logseq.api.create_page(n, {}, { redirect: false }); }, PAGE_NAME);

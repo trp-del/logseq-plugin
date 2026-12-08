@@ -460,7 +460,16 @@ function related(el, uuid, from = '') {
   return { ...handle, off() { offDrags(); handle.off(); }, rows: () => total, day: () => view.own, find(words) { view.find = G.view.parse(words, D.number(new Date())); mounted.get(el)?.redraw(); } };
 }
 const lists = (el, uuid, from) => related(el, uuid, from).off;
-async function load(state) {
+/* One reading of a list at a time. Asked again while one is on its way (the quick Search, a letter typed), the list is read
+   once more after it, for what is asked by then: the readings asked in between are never made. Each went to Logseq, which
+   answers one question at a time, so letters typed faster than one reading took (0.7 s on a graph of 20,000 bullets) piled
+   readings up, and the words typed last were answered 2 to 3 seconds after the last letter (8 December 2026). */
+function load(state) {
+  if (state.loading) { state.queued = true; return state.loading; }
+  state.loading = (async () => { try { do { state.queued = false; await loadOnce(state); } while (state.queued && !state.gone); } finally { state.loading = null; } })();
+  return state.loading;
+}
+async function loadOnce(state) {
   if (state.gone) return;   // the list was taken off
   const turn = ++state.turn;
   try {
@@ -470,7 +479,7 @@ async function load(state) {
     // with its rows (Relations) is not asked it again.
     const unknown = made.flatMap(list => list.rows.filter(row => !row.linesRead).map(row => row.id));
     const [names, holds] = await Promise.all([G.read.names(made.flatMap(list => [...list.rows.flatMap(row => [...W.named(W.firstLine(row.words).line), ...(row.where || []).flatMap(step => W.named(String(step.words || '')))]), ...(list.derived ? [...list.derived.nodes.values()].flatMap(one => W.named(W.firstLine(one.words).line)) : [])])), G.read.withLines(unknown)]);   // a derived relation's nodes too: their links read as names, not as ellipses
-    if (turn !== state.turn || !state.el.isConnected) return;
+    if (turn !== state.turn || state.queued || !state.el.isConnected) return;   // a newer reading waits: only it is drawn
     for (const list of made) for (const row of list.rows) if (!row.linesRead) row.holds = holds.has(row.id);
     if (state.leaves && state.last && !(await finished(state, made, statuses, turn))) return;
     /* A row the person has open whose node no longer belongs to its list (they changed that in it) stays where it is; the list
