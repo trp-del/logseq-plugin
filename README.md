@@ -2290,3 +2290,10 @@ From the second, fuller pass of the review, 8 December 2026:
 - **A page of the plugin's own opens at once from another one.** Going from one to another (Recycle list to Todo, Todo to Ontology, Ontology to Untagged pages), the page left stayed on screen over the new one for two seconds. Now the new one shows as soon as it is drawn, in about a third of a second.
 - **A tag brought back from Deleted-page backups is a tag of your own again.** It came back as one that belonged to the plugin, so Ontology, To tidy and the lists of tags left it out. A tag brought back before this release still has that fault: delete it and bring it back again.
 - **The wheel over the key sheet scrolls only the sheet**, never the page or the sidebar under it.
+
+### Fixed in 0.70.7
+
+From a stress test asked for on 8 December 2026 ("rock solid"), run on a made-up graph of 2,700 pages and 20,000 bullets:
+
+- **Words you type are no longer lost when you go straight back into a bullet.** Left with a page's name in it, a bullet gets that name made a link (Auto-link names) a moment later. Gone back into within about a second, the words then typed could be written over by that link: in 5 of 16 tries on the large graph. Now the link is written only if the bullet still holds exactly what you left and you are not writing in it, checked right before the write; otherwise it waits until you next leave the bullet. The same holds for a web address made a link (Certain values).
+- **Opening a page costs less on a large graph.** While the page you left stays on screen until the new one is drawn, the plugin made the browser measure the whole page again on every small change Logseq made while drawing: about a third of a second each time a page was opened. It no longer does; the old page still stays exactly in place until the new one is ready.
