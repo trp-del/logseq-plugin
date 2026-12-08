@@ -1639,6 +1639,21 @@ const CHECKS = [
     }
     return (got.words.length >= 1 && got.most === 1 && got.words[got.words.length - 1] === 'streamly' && /streamly/i.test(shown)) || JSON.stringify({ ...got, shown: shown.slice(0, 120) });
   }],
+  ['what a list shows of forty nodes is read with five questions to Logseq at most, not ten (Logseq answers a plugin one at a time: ten took 0.4 s on a large graph), and a node on a journal page, a page, a task and a tagged node read as they are', async (page, frame) => {
+    const got = await frame().evaluate(async () => {
+      const R = window.PluginDoor.read;
+      const pick = async query => { try { return (await R.q(query)).map(row => row[0]); } catch (error) { throw new Error(query + ': ' + (error?.message || JSON.stringify(error))); } };
+      const ids = [...new Set([...(await pick('[:find ?b :where [?b :block/title "Tagged bill test"]]')), ...(await pick('[:find ?b :where [?b :block/title "Plugin test: folded"]]')),
+        ...(await pick('[:find ?b :where [?b :logseq.property/status] [?b :block/page]]')).slice(0, 5), ...(await pick('[:find ?b :where [?b :block/page ?p] [?p :block/journal-day]]')).slice(0, 10), ...(await pick('[:find ?b :where [?b :block/title] [?b :block/page]]')).slice(0, 30)])].slice(0, 40);
+      await R.describe(ids);   // what is kept (the tags' names, the properties) is in
+      let asked = 0; const ear = name => { if (name === 'datascriptQuery') asked++; }, ears = window.PluginDoor.clock.ears;   // each question to Logseq is timed by its name (ground/read.js q)
+      ears.add(ear);
+      let nodes; try { nodes = [...(await R.describe(ids)).values()]; } finally { ears.delete(ear); }
+      const bill = nodes.find(one => one.words === 'Tagged bill test'), folded = nodes.find(one => one.words === 'Plugin test: folded');
+      return { n: ids.length, asked, bill: bill && { tag: bill.tag, isPage: bill.isPage, made: bill.made > 0 }, page: folded && { isPage: folded.isPage, written: folded.written }, tasks: nodes.filter(one => one.status).length, onDays: nodes.filter(one => one.written > 20000000).length };
+    });
+    return (got.n >= 20 && got.asked >= 2 && got.asked <= 5 && !!got.bill?.tag && got.bill.isPage === false && got.bill.made && got.page?.isPage === true && got.page.written === 0 && got.tasks >= 1 && got.onDays >= 1) || JSON.stringify(got);
+  }],
   ['words typed in a bullet gone back into soon after leaving it are kept: the link Auto-link names makes from the words left is not written over them', async page => {
     const PAGE_NAME = 'Plugin test: words kept ' + Date.now(), lost = [];
     await page.evaluate(async n => { await window.logseq.api.create_page(n, {}, { redirect: false }); }, PAGE_NAME);

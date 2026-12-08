@@ -303,24 +303,52 @@ async function opened(to) {
   return { id: found.id, uuid: String(found.uuid).toLowerCase(), isPage, title: String(found.title || found.originalName || found.name || ''), kind: !isPage ? '' : /\.class\//.test(ident) ? 'tag' : /\.property\//.test(ident) ? 'property' : '' };
 }
 
-async function describe(ids, brief = false) {   // brief: no days or times, which are most of the questions
-  const unless = query => (brief ? Promise.resolve([]) : q(query));
+/* Four questions for any number of nodes, not ten (8 December 2026): Logseq answers a plugin one question at a time, so ten
+   small ones for forty nodes took 0.4 s on a graph of 20,000 bullets where each alone took 12 to 60 ms. Its words, name and
+   status are one question; its tags, with the change that put each on, another; when it was made and changed and the day it
+   is written on, a third; every day and time it holds, by the properties known to hold one (properties(), kept), the
+   fourth, and a fifth only where a day is held as a journal page. Brief asks the first two. */
+async function describe(ids, brief = false) {   // brief: no days or times
   const list = [...new Set(ids)].filter(isId), out = new Map();
   if (!list.length) return out;
   const these = among('?b', list);
-  const [titled, tagged, dated, written, status, pages, tags, ...moments] = await Promise.all([
-    q(`[:find ?b ?u ?t :where ${these} [?b :block/uuid ?u] [?b :block/title ?t] ${LIVE}]`),
+  /* Past some hundreds of nodes it turns round: a question that looks up several things for each node costs more than plain
+     questions of one thing each (measured on that graph: 4,000 nodes, 0.24 s joined against 0.15 s apart; 40 nodes, 35 ms
+     against 215 ms). So many nodes are asked about as before, a thing a question. */
+  const many = list.length > 500, apart = query => (many ? q(query) : []), unless = query => (brief ? Promise.resolve([]) : apart(query));
+  const [whole, tagged, tags, props, rest, ...plain] = await Promise.all([
+    many ? q(`[:find ?b ?u ?t :where ${these} [?b :block/uuid ?u] [?b :block/title ?t] ${LIVE}]`)
+      : q(`[:find ?b ?u ?t ?name ?s :in $ :where ${these} [?b :block/uuid ?u] [?b :block/title ?t] [(get-else $ ?b :block/name "") ?name] [(get-else $ ?b :logseq.property/status 0) ?s] ${LIVE}]`),
     q(`[:find ?b ?t ?tx :where ${these} [?b :block/tags ?t ?tx]]`),
-    unless(`[:find ?b ?attr ?day ?name :where ${these} [?prop :logseq.property/type :date] [?prop :db/ident ?attr] [?prop :block/title ?name] [?b ?attr ?d] [?d :block/journal-day ?day]]`),
-    unless(`[:find ?b ?day :where ${these} [?b :block/page ?p] [?p :block/journal-day ?day]]`),
-    q(`[:find ?b ?s :where ${these} [?b :logseq.property/status ?s]]`),
-    q(`[:find ?b :where ${these} [?b :block/name]]`),
     lineTags(),
-    Promise.all([unless(`[:find ?b ?c :where ${these} [?b :block/created-at ?c]]`), unless(`[:find ?b ?u :where ${these} [?b :block/updated-at ?u]]`)]),
-    unless(`[:find ?b ?attr ?v :where ${these} [(ground [:logseq.property/deadline :logseq.property/scheduled]) [?attr ...]] [?b ?attr ?v]]`).catch(() => []),
-    unless(`[:find ?b ?attr ?v ?name :where ${these} [?prop :logseq.property/type :datetime] [?prop :db/ident ?attr] [?prop :block/title ?name] [?b ?attr ?v]]`).catch(() => []),
+    brief ? null : properties(),
+    // ?p: the page a bullet is on; for a page, itself (get-else refuses the id 0 that a missing page would be), so its day is no day it is written on
+    brief || many ? [] : q(`[:find ?b ?c ?up ?p ?pday :in $ :where ${these} [(get-else $ ?b :block/created-at 0) ?c] [(get-else $ ?b :block/updated-at 0) ?up]
+      (or-join [?b ?p] [?b :block/page ?p] (and (not [?b :block/page]) [(identity ?b) ?p])) [(get-else $ ?p :block/journal-day 0) ?pday]]`),
+    apart(`[:find ?b ?s :where ${these} [?b :logseq.property/status ?s]]`),
+    apart(`[:find ?b :where ${these} [?b :block/name]]`),
+    unless(`[:find ?b ?day :where ${these} [?b :block/page ?p] [?p :block/journal-day ?day]]`),
+    unless(`[:find ?b ?c :where ${these} [?b :block/created-at ?c]]`),
+    unless(`[:find ?b ?u :where ${these} [?b :block/updated-at ?u]]`),
   ]);
-  const times = moments[0], dueRows = moments[1];
+  const titled = whole.map(([b, u, t]) => [b, u, t]);
+  const status = many ? plain[0] : whole.filter(row => row[4]).map(row => [row[0], row[4]]), pages = many ? plain[1] : whole.filter(row => row[3] !== '').map(([b]) => [b]);
+  const written = many ? plain[2] : rest.filter(row => row[4] && row[3] !== row[0]).map(row => [row[0], row[4]]);
+  const times = many ? [plain[3], plain[4]] : [rest.filter(row => row[1]).map(row => [row[0], row[1]]), rest.filter(row => row[2]).map(row => [row[0], row[2]])];
+  const dated = [], dueRows = [], timed0 = [];
+  if (!brief) {
+    const holds = new Map([...props.values()].filter(prop => prop.type === 'date' || prop.type === 'datetime').map(prop => [prop.ident, prop]));
+    const rows = await q(`[:find ?b ?attr ?v :where ${these} [(ground [:logseq.property/deadline :logseq.property/scheduled ${[...holds.keys()].map(ident => ':' + ident).join(' ')}]) [?attr ...]] [?b ?attr ?v]]`).catch(() => []);
+    const asDays = rows.filter(([, attr, v]) => holds.get(bare(attr))?.type === 'date' && isId(v) && v < STAMP).map(([, , v]) => v);
+    const days = asDays.length ? new Map(await q(`[:find ?d ?day :where ${among('?d', asDays)} [?d :block/journal-day ?day]]`)) : new Map();
+    for (const [b, attr, v] of rows) {
+      const prop = holds.get(bare(attr));
+      if (!prop) dueRows.push([b, attr, v]);
+      else if (prop.type === 'date') { if (days.has(v)) dated.push([b, attr, days.get(v), prop.title]); }
+      else timed0.push([b, attr, v, prop.title]);
+    }
+  }
+  const moments = [times, dueRows, timed0];
   /* A property that holds a day and a time is a date too, by the day its time falls on here (the owner's picture, 4 December
      2026: a list's Date offered only the journal day while every node held "Date & Time"; only properties of the kind Date
      were read). Its minute of that day goes with it, so that two of one day stand in the order of their hours (the owner,
