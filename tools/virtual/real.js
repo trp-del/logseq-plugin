@@ -600,6 +600,22 @@ const CHECKS = [
     for (const u of [made, thing]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
     return (String(kept).toLowerCase().includes(`visited [[${String(thing).toLowerCase()}]] today`) && own === name) || JSON.stringify({ kept, own, thing });
   }],
+  // Found in the review of 8 December 2026: a bullet with a tag typed in its words, and a page's name made a link on leaving it,
+  // got a second tag named by the first one's id (write/link.js, ground/write.js setWords).
+  ['a bullet with a new tag typed in its words keeps that one tag when it is left: no tag named by an id is made', async (page, frame) => {
+    const stamp = Date.now().toString(36), tagName = 'Zq' + stamp;
+    const idNamed = () => page.evaluate(() => window.logseq.api.datascript_query('[:find ?t :where [?p :block/name _] [?p :block/title ?t]]')).then(rows => rows.filter(([t]) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(t))).length), before = await idNamed();
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const made = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return (await window.logseq.api.insert_block(u, '', { sibling: true })).uuid; }); await sleep(800);
+    await page.evaluate(u => window.logseq.api.edit_block(u), made); await sleep(600);
+    await page.keyboard.type(`Water bill on Dec 2 #${tagName} paid`, { delay: 15 }); await sleep(400);
+    await page.keyboard.press('Escape'); await sleep(500); await page.keyboard.press('Escape'); await sleep(4000);
+    const tags = await page.evaluate(u => window.logseq.api.datascript_query(`[:find ?t :where [?b :block/uuid #uuid "${u}"] [?b :block/tags ?p] [?p :block/title ?t]]`), made);
+    const named = (await idNamed()) - before;
+    await page.evaluate(u => window.logseq.api.remove_block(u), made);
+    const tag = await page.evaluate(n => window.logseq.api.get_page(n), tagName); if (tag) await page.evaluate(u => window.logseq.api.delete_page(u), tagName);
+    return (tags.length === 1 && tags[0][0] === tagName && named === 0) || JSON.stringify({ tags, named });
+  }],
   ['an empty property that takes a node, pressed in the bullet\'s own row, opens the plugin\'s list, where typing finds the node and Enter sets it', async (page, frame) => {
     const stamp = Date.now().toString(36), words = 'Pick check ' + stamp;
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);

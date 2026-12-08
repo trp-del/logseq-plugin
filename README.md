@@ -2272,3 +2272,13 @@ To tidy makes fewer wrong suggestions (asked 7 December 2026: "what would help t
 ### Fixed in 0.70.4
 
 - **The lines from a chosen tag now move with the tags** when the properties come in or go (the owner's recording, 8 December 2026: "the lines don't move with the tags, there is a delay"). They stayed behind and jumped after; now they glide with the tags, and the tags keep their width while they move.
+
+### Fixed in 0.70.5
+
+From the review of the whole plugin, 8 December 2026:
+
+- **A bullet with a new tag typed in its words no longer gets a second tag named by a code.** When such a bullet was left and the plugin made a page's name in it a link (Auto-link names), it wrote the words back and Logseq read the tag as the name of a new tag: the bullet got a tag like "6b177abc-…" beside its own, and that tag showed in Ontology. Now Auto-link names leaves a bullet with a tag in its words as it is, and wherever else the plugin writes a bullet's words back (merging tags, Alfred), a tag is written by its name and checked after. A tag of this kind made before this release can be deleted from Ontology: it holds nothing of yours.
+- **Untagged pages says "S accept the suggested tag"**, not "take".
+- **Preferences shows each feature as it now is**: the graph switcher as the list it became, Calm look's properties in their own type beside their values as on a page, and Delete in red in the menus.
+- **The Writing model's words in Preferences have room**: its menu is no wider than a text field, so the words beside it are no longer squeezed into a narrow column.
+- **Diagnostics in Preferences no longer starts its description with its own name again.**

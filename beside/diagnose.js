@@ -9,7 +9,7 @@ const G = window.PluginDoor, R = G.report;
 const KEY = 'diagnose';
 const said = ({ problems, notes }, how) => `${how}: ${problems ? `${problems} problem${problems === 1 ? '' : 's'}` : 'no problem'}${notes ? `, ${notes} note${notes === 1 ? '' : 's'}` : ''} found. Paste it to a language model.`;
 G.part({
-  key: 'diagnose', title: 'Diagnostics', about: 'Diagnostics: one health check of the plugin, with what it costs Logseq, copied as a report to paste to a language model (command palette).',
+  key: 'diagnose', title: 'Diagnostics', about: 'One health check of the plugin, with what it costs Logseq, copied as a report to paste to a language model (command palette).',
   start(base) {
     const run = async () => {
       try {

@@ -327,9 +327,30 @@ G.write = {
       return { uuid: made, steps: tagged ? 3 : 2 };
     }, async () => { if (UUID.test(made) && await G.read.node(made)) await logseq.Editor.removeBlock(made); }));
   },
+  /* Logseq keeps a tag in a bullet's words by its id, #[[uuid]], but takes the same written back through updateBlock as a NAME:
+     the bullet got a second tag, a new one named by the id (found in the review of 8 December 2026, through Auto-link names,
+     write/link.js: every bullet with a tag in its words and a name made a link; tried in Logseq 2.0.4: "#[[<id of Bill
+     payment>]]" made a tag called by the id, "#[[Bill payment]]" put on Bill payment and was kept as its id). A link [[uuid]]
+     without # is read as the id it is. So each #[[uuid]] is written as #[[its name]]; where the name cannot be written
+     (unknown, or with brackets in it) nothing is written. */
   async setWords(uuid, words, { asRead = false } = {}) {
-    const at = sure(uuid), text = String(words ?? '');
-    return logseq.Editor.updateBlock(at, asRead ? await G.read.asKept(at, text) : text);
+    const at = sure(uuid), text = asRead ? await G.read.asKept(at, String(words ?? '')) : String(words ?? '');
+    const TAGGED = /#\[\[([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\]\]/gi;
+    const ids = [...new Set([...text.matchAll(TAGGED)].map(m => m[1].toLowerCase()))];
+    if (!ids.length) return logseq.Editor.updateBlock(at, text);
+    const names = new Map((await G.read.q(`[:find ?u ?t :where ${G.read.amongUuids('?u', ids)} [?n :block/uuid ?u] [?n :block/title ?t]]`)).map(([u, t]) => [String(u).toLowerCase(), String(t ?? '')]));
+    if (ids.some(id => !names.get(id) || /\[\[|\]\]/.test(names.get(id)))) throw no('The words were not written: a tag in them could not be written by its name');
+    await logseq.Editor.updateBlock(at, text.replace(TAGGED, (all, id) => `#[[${names.get(id.toLowerCase())}]]`));
+    /* A tag made a few seconds before (typed as a new #name in the bullet) was put on and taken off again a tenth of a second
+       later, even when written three seconds after the bullet was left; a tag some minutes old stays (Logseq 2.0.4, 8 December
+       2026). So the tags the words hold are looked at once things are still, and one taken off is put back. The words keep
+       #[[name]] as typed and show it as plain words until the bullet is written in again, which is why Auto-link names leaves a
+       bullet with a tag in its words alone (write/link.js). */
+    for (let look = 0; look < 2; look++) {
+      await new Promise(done => setTimeout(done, 400));
+      const on = new Set((await G.read.q(`[:find ?u :where [?b :block/uuid #uuid "${at}"] [?b :block/tags ?t] [?t :block/uuid ?u]]`)).map(([u]) => String(u).toLowerCase()));
+      for (const id of ids) if (!on.has(id)) await logseq.Editor.addBlockTag(at, id);
+    }
   },
   async addBullet(at, words, { under = false, page = false } = {}) {
     const text = String(words ?? '');

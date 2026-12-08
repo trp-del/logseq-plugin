@@ -36,6 +36,10 @@ G.part({
         const names = await pages();
         const [was, kept, node] = await Promise.all([G.read.asKept(uuid, left), G.read.typed(uuid), G.read.node(uuid)]);
         if (kept == null || was == null || String(kept).trim() !== String(was).trim() || !node) return;
+        /* Not a bullet with a tag in its words (found in the review of 8 December 2026): written back whole, such words gave the
+           bullet a second tag named by the tag's id, and written by the tag's name a tag made a moment before came off and the
+           words showed it as plain text (Logseq 2.0.4; ground/write.js setWords). Its names stay plain words. */
+        if (/#\[\[[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\]\]/i.test(kept)) return;
         const on = ((await G.read.where([node.id])).get(node.id) || [])[0];
         const out = G.sure.naming(kept, names, page => page === String(uuid).toLowerCase() || page === String(on?.uuid || '').toLowerCase() || !!written.get(`${uuid}|${page}`));
         if (!out || (await G.touch.writingIn()) === uuid) return;   // asked last, right before the write

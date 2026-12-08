@@ -27,12 +27,14 @@ const r = (...parts) => `<div class="lk-pv-r">${parts.join('')}</div>`;
 const t = words => `<span class="lk-pv-t">${words}</span>`, q = words => `<span class="lk-pv-q">${words}</span>`, k = words => `<kbd class="lk-pv-k">${words}</kbd>`;
 const dot = '<i class="lk-pv-dot"></i>', ring = '<i class="lk-pv-ring"></i>', chip = (words, more = '') => `<span class="lk-pv-chip${more}">${words}</span>`, btn = words => `<span class="lk-pv-btn">${words}</span>`;
 const out = words => `<s class="lk-pv-q">${words}</s>`, faint = words => `<span class="lk-pv-q lk-pv-faint">${words}</span>`, col = cell => `<span class="lk-pv-col">${cell}</span>`;
+// a property's name in the face it has on a page, its value beside it (as on the page, not at the far end)
+const prop = words => `<span class="lk-pv-q lk-pv-prop">${words}</span>`;
 const pop = (...rows) => `<div class="lk-pv-pop">${rows.join('')}</div>`, lit = (...parts) => `<div class="lk-pv-r lk-pv-lit">${parts.join('')}</div>`, in1 = '<i class="lk-pv-in"></i>', gap = '<i class="lk-pv-gap"></i>';
 const SKETCH = {
   search: () => pop(r(t('bank')), '<hr>', lit(q('#'), t('<b>Bank</b>'), q('Tag')), r(dot, t('Northwind <b>Bank</b>'), q('Bank')), r(dot, t('Everyday Checking'), q('Northwind <b>Bank</b>'))),
   todo: () => r(q('<b>Overdue</b>')) + r(dot, ring, t('Renew the car insurance'), gap, '<span class="lk-pv-red">Nov 30</span>') + r(q('<b>Any time</b>')) + r(dot, ring, t('Call the bank about the card')),
   split: () => `<div class="lk-pv-two"><div>${r(t('<b>Mortgage</b>'))}${r(dot, t('Paid in December'))}</div><div>${r(t('<b>Northwind Bank</b>'))}${r(dot, t('Everyday Checking'))}</div></div>` + r(k('⌘'), q('click a link: its page opens beside')),
-  graphs: () => pop(r(chip('Finance', ' lk-pv-on'), chip('Health'), chip('House'), chip('Work'))) + r(k('⌃'), k('Tab'), q('goes through your graphs')),
+  graphs: () => pop(lit(t('Finance')), r(t('Health')), r(t('House')), r(t('Work'))) + r(k('⌃'), k('Tab'), q('goes through your graphs')),
   glide: () => r(q('Bills / December'), q('↑')) + r(dot, t('Mortgage payment December')) + r(in1, dot, t('Paid from Everyday Checking')),
   keys: () => pop(r(q('<b>Moving around</b>')), r(t('Journals'), gap, k('g'), k('j')), r(t('Todo'), gap, k('g'), k('d')), r(t('Search'), gap, k('⌘K'))) + r(k('⌥'), q('held for a moment')),
   relations: () => r(q('Relations'), '<i class="lk-pv-rule"></i>') + r(q('⌄ <b>Billed by</b>')) + r(in1, dot, t('Electricity, November'), q('Bill payment')) + r(q('⌄ <b>Mentioned in</b>')) + r(in1, dot, t('Call about the card')),
@@ -55,8 +57,8 @@ const SKETCH = {
   backups: () => r(t('Old shopping list'), gap, q('kept 27 more days'), btn('Bring back')) + r(q('a copy is kept before every delete for good')),
   imports: () => r(chip('Health'), q('→'), chip('Finance', ' lk-pv-on')) + r(q('Preview:'), t('3 pages added'), q('· 1 already there')) + r(btn('Import')),
   export: () => r(t('Mortgage'), q('→'), chip('PDF'), chip('Markdown')),
-  calm: () => r(t('<b>Mortgage</b>')) + r(q('Amount'), gap, t('2410')) + r(q('Due'), gap, t('Dec 1')) + r(q('quiet names, no boxes or grey grounds')),
-  hidden: () => pop(r(t('Open in sidebar')), r('<s class="lk-pv-q">Copy block embed</s>', gap, q('hidden')), r(t('Delete'))),
+  calm: () => r(t('<b>Mortgage</b>')) + r(prop('Amount'), t('2410')) + r(prop('Due'), t('Dec 1')) + r(q('quiet names, no boxes or grey grounds')),
+  hidden: () => pop(r(t('Open in sidebar')), r('<s class="lk-pv-q">Copy block embed</s>', gap, q('hidden')), r('<span class="lk-pv-t lk-pv-red">Delete</span>')),
   update: () => r(k('u'), k('p'), q('→'), t('Logseq Plugin 0.21.0'), q('updated')),
   diagnose: () => r(q('✓'), t('settings are readable')) + r(q('✓'), t('28 parts started')) + r(btn('Copy report')),
   filltest: () => r(q('✓'), t('212 would be written right')) + r(q('×'), t('9 wrong')) + r(btn('Copy counts')),
@@ -66,7 +68,7 @@ const SKETCH = {
   'calm-search': () => pop(r(t('bank')), '<hr>', r(q('<b>Pages</b>'), q('2')), lit(q('◇'), t('Northwind <b>Bank</b>')), r(q('•'), t('Called the <b>bank</b> about the card'))),
   'calm-colors': () => pop(r(out('● ● ● ● ● ●'), gap, q('left out')), r(out('H1 &nbsp;H2 &nbsp;H3 &nbsp;H4'), gap, q('left out')), '<hr>', r(t('Open in sidebar')), r(t('Copy block ref'))),
   'calm-pictures': () => '<i class="lk-pv-img"></i>' + r('<span class="lk-pv-q" style="font-size:13px">The kitchen before the work</span>'),
-  'calm-floats': () => pop(lit(t('Open in sidebar')), r(t('Copy block ref')), r(t('Delete'))) + r(q('rounded, on glass, one soft shadow')),
+  'calm-floats': () => pop(lit(t('Open in sidebar')), r(t('Copy block ref')), r('<span class="lk-pv-t lk-pv-red">Delete</span>')) + r(q('rounded, on glass, one soft shadow')),
   'calm-bar': () => r(t('☰'), gap, out('Home'), out('←'), out('→'), out('Plugins'), t('···'), t('◫')),
   'calm-title': () => r('<span class="lk-pv-t" style="font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.015em">Mortgage</span>', gap, q('not'), '<span class="lk-pv-q" style="font-size:25px;line-height:1.2;font-weight:700">Mortgage</span>'),
   'calm-add': () => r(q('Amount'), t('2410')) + r(q('+ Add property'), gap, q('not'), btn('+ Add property')),
@@ -122,7 +124,7 @@ label.lk-set-row { cursor: pointer; }
 .lk-set-row.lk-set-off b { color: var(--lk-quiet); }
 .lk-set-row input[type=text] { flex: none; width: 11rem; max-width: 45%; padding: 3px 8px; border: 1px solid var(--lk-hair); border-radius: 6px; outline: 0; background: color-mix(in srgb, var(--lk-text) 4%, transparent); color: inherit; font: inherit; text-align: right; }
 .lk-set-row input[type=text]:focus { border-color: var(--lk-line); }
-.lk-set-row select { flex: none; max-width: 45%; padding: 3px 6px; border: 1px solid var(--lk-hair); border-radius: 6px; outline: 0; background: color-mix(in srgb, var(--lk-text) 4%, transparent); color: inherit; font: inherit; }
+.lk-set-row select { flex: none; max-width: min(11rem, 45%);   /* as wide as a text field: wider, a long choice squeezed the words beside it to a column a few words wide (review of 8 December 2026) */  padding: 3px 6px; border: 1px solid var(--lk-hair); border-radius: 6px; outline: 0; background: color-mix(in srgb, var(--lk-text) 4%, transparent); color: inherit; font: inherit; }
 .lk-set-row select:focus { border-color: var(--lk-line); }
 .lk-set-row > small { flex: none; margin: 0; }
 /* A choice of a few words: side by side, the chosen one lit, as the Mac's segmented control. */
@@ -143,6 +145,7 @@ label.lk-set-row { cursor: pointer; }
 .lk-set-loose > .lk-set-note + .lk-set-row { border-top: 1px solid var(--lk-hair); }   /* an option's sketch, under the option */
 .lk-pv.lk-pv-dim { opacity: .5; }
 .lk-pv-faint { opacity: .55; font-variant-numeric: tabular-nums; }
+.lk-pv-prop { flex: none; width: 5.5em; font-family: var(--lk-prop-face); font-size: .92em; }
 .lk-pv-col { flex: none; width: 4.5em; text-align: right; }
 .lk-pv-img { display: block; width: 92px; height: 46px; margin: 2px 0 3px; border-radius: 3px; outline: 1px solid var(--lk-hair); outline-offset: -1px; background: linear-gradient(160deg, color-mix(in srgb, var(--lk-text) 14%, transparent), color-mix(in srgb, var(--lk-text) 5%, transparent)); }
 .lk-pv-cap { padding: 2px 12px; border-radius: 999px; background: color-mix(in srgb, var(--lk-text) 82%, transparent); color: var(--lk-page, #fff); }
