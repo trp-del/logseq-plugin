@@ -2282,3 +2282,11 @@ From the review of the whole plugin, 8 December 2026:
 - **Preferences shows each feature as it now is**: the graph switcher as the list it became, Calm look's properties in their own type beside their values as on a page, and Delete in red in the menus.
 - **The Writing model's words in Preferences have room**: its menu is no wider than a text field, so the words beside it are no longer squeezed into a narrow column.
 - **Diagnostics in Preferences no longer starts its description with its own name again.**
+
+### Fixed in 0.70.6
+
+From the second, fuller pass of the review, 8 December 2026:
+
+- **A page of the plugin's own opens at once from another one.** Going from one to another (Recycle list to Todo, Todo to Ontology, Ontology to Untagged pages), the page left stayed on screen over the new one for two seconds. Now the new one shows as soon as it is drawn, in about a third of a second.
+- **A tag brought back from Deleted-page backups is a tag of your own again.** It came back as one that belonged to the plugin, so Ontology, To tidy and the lists of tags left it out. A tag brought back before this release still has that fault: delete it and bring it back again.
+- **The wheel over the key sheet scrolls only the sheet**, never the page or the sidebar under it.

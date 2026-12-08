@@ -321,3 +321,6 @@ Fixed: a bullet with a new tag typed in its words got a second tag named by a co
 proposals wait on the owner's answer by number (review page): 1 hide a page's empty properties as on bullets; 2 one plain word
 for "nodes"/"note"/"bullet" in Ontology; 3 Untagged pages' search as a line, like the others; 4 the Search key shown as ⌘⇧K and
 set by pressing it.
+A second, fuller pass the same day (0.70.6) fixed three more: plugin pages kept the page left on screen for two seconds, a tag
+brought back from Deleted-page backups was not the person's own, and the wheel went through the key sheet. Proposal 5: the key
+sheet's lines from Logseq in plain words like the plugin's own.
