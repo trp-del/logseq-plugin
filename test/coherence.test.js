@@ -98,3 +98,20 @@ test('a Not this teaches: two tags not one keep the tags they stand under apart;
   assert.ok(t.move(6, 3) && t.move(4, 3) && t.move(4, 7), 'a document under Events, or under a tag below it');
   assert.ok(!t.move(7, 2) && !t.move(5, 2));
 });
+
+test('two tags spelled alike but used for different things are not offered as one (the owner, 8 December 2026)', () => {
+  // Contact (1) and Contract (2) are one letter apart, but Contact's bullets are about people and Contract's about work; Invoice (3) and
+  // Invoices (4) are about the same; Note (5) and Notes (6) have one bullet each, too few to tell, so they are still offered
+  const tags = tagMap([[1, 'Contact'], [2, 'Contract'], [3, 'Invoice'], [4, 'Invoices'], [5, 'Note'], [6, 'Notes'], [7, 'Dog'], [8, 'Coffee'], [9, 'Garden']]);
+  const notes = [], pairs = []; let id = 100;
+  const add = (tag, ...v) => { notes.push({ id: ++id, tags: [tag], unit: unit(...v) }); pairs.push([tag, id]); };
+  for (let i = 0; i < 3; i++) {
+    add(1, 1, 0, 0, 0, 0, 0.1 * i); add(2, 0, 1, 0, 0, 0, 0.1 * i);
+    add(3, 0, 0, 1, 0, 0, 0.1 * i); add(4, 0, 0, 1, 0.1, 0, 0.1 * i);
+    add(7, 0, 0, 0, 1, 0, 0.1 * i); add(8, 0, 0, 0, 0, 1, 0.1 * i); add(9, 0.5, 0.5, 0, 0, 0, 1);
+  }
+  add(5, 1, 0, 0, 0, 0, 0); add(6, 0, 1, 0, 0, 0, 0);
+  const got = C.tagDoubles({ tags, pairs, notes }).map(p => [p.go.title, p.keep.title].sort().join(' ~ ')).sort();
+  assert.deepEqual(got, ['Invoice ~ Invoices', 'Note ~ Notes']);
+  assert.equal(C.tagDoubles({ tags, pairs }).length, 3, 'without the bullets read, the names alone decide');
+});

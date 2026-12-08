@@ -1285,7 +1285,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         if (!waitingKinds) { waitingKinds = true; G.kinds.built({ wait: true }).then(got => { waitingKinds = false; if (got && got.R !== built?.R) tidyNow().catch(() => {}); }, () => { waitingKinds = false; }); }
         const C = G.coherence;
         const { alike, places } = C.mutual(built ? C.misplaced({ tags, notes: built.R.notes }) : []);
-        return { tagTwins: C.tagDoubles({ tags, pairs, vec: id => vecs.get(id), cosine: G.embed.cosine, alike }), propTwins: C.propDoubles({ props, held }),
+        return { tagTwins: C.tagDoubles({ tags, pairs, vec: id => vecs.get(id), cosine: G.embed.cosine, alike, notes: built?.R.notes }), propTwins: C.propDoubles({ props, held }),
           places, moves: C.placement({ tags, byTag, pairs, held }),
           misfits: C.misfits({ tags, pairs, props, values, texts, isDay: text => !!G.days.typed(text) }) };
       };
@@ -1446,7 +1446,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       };
       const tidyNow = async () => {
         if (holder.dataset.tab !== 'tidy') return;
-        if (tidy_.querySelector('.lk-ask[data-asking]')) { clearTimeout(tidyWait); tidyWait = setTimeout(() => tidyNow().catch(() => {}), 1500); return; }   // not drawn again under an open box
+        if (tidyBusy()) { tidyLater(); return; }   // not drawn again under an open box
         const turn = (tidy_.lkTurn || 0) + 1; tidy_.lkTurn = turn;
         const [tags, pairs, { props, byTag }, held] = await Promise.all([G.read.tags(), G.read.tagPairs(), G.read.schema(), G.read.holding()]);
         if (tidy_.lkTurn !== turn) return;
@@ -1457,8 +1457,14 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         if (tidy_.lkTurn !== turn) return;
         hangs = fitsNow || { tagTwins: [], propTwins: [], places: [], moves: [], misfits: [] }; schemaNow = { props, tags };
         nos = (await noKept()).get(); if (!Array.isArray(nos)) nos = [];
+        if (tidyBusy()) { tidyLater(); return; }   // a box opened, or is being made, while this was read
         tidyGroups = groups; unwanted(); drawTidy();
       };
+      /* Not drawn again while a box is open under its line, nor while one is being made after a press: drawn then, the line went
+         and the box showed at the top of the page (found 8 December 2026). making: when the last press began (ten seconds at most). */
+      let making = 0;
+      const tidyBusy = () => !!tidy_.querySelector('.lk-ask[data-asking]') || Date.now() - making < 10000;
+      const tidyLater = () => { clearTimeout(tidyWait); tidyWait = setTimeout(() => tidyNow().catch(() => {}), 1500); };
       // the kinds with a press first, then those only to look at (the owner's yes to the layout, 7 December 2026)
       let tidyGroups = [];
       const drawTidy = () => {
@@ -1479,7 +1485,11 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
           const one = (key === 'wants' ? wanted : key === 'same' ? sames : hangs[key])?.[Number(i)];
           if (!one) return;
           askAt = pressed.closest('.lk-tidy-row'); const said = saidOn(askAt); askNot = () => sayNo(key, one, said).catch(() => {});
+          making = Date.now();
           (key === 'tagTwins' || key === 'propTwins' ? mend(key, one) : look(key, one)).catch(error => G.write.refused('What it would change could not be read', error, 'Nothing was changed.'));
+          // made once its box shows (or nothing came of the press)
+          const made = () => { if (tidy_.querySelector('.lk-ask[data-asking]') || Date.now() - making >= 10000) making = 0; else setTimeout(made, 150); };
+          setTimeout(made, 150);
           return;
         }
         const to = event.target.closest('[data-to]')?.dataset.to;

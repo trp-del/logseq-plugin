@@ -1,11 +1,13 @@
 /* Whether the tags and properties hang together (the owner, 7 December 2026: "i need help with organizing and tidying
    ontology and properties and whether there is coherence"; asked which, all four). Ontology's To tidy lists what these find,
    each line with the one press that mends it (tend/ontology.js). No Logseq here.
-     tagDoubles({ tags, pairs, vec, cosine })  [{ keep, go, why }]: two tags that may be one (core/same.js: written the same,
+     tagDoubles({ tags, pairs, vec, cosine, alike, notes })  [{ keep, go, why }]: two tags that may be one (core/same.js: written the same,
                          one letter apart, one the plural of the other, shortened, alike in meaning), never on one bullet
                          together and neither above the other. keep, go: { id, title, uuid, holders: Set of node ids }; keep
                          the one more bullets stand under. vec(id): the meaning of a tag's name, where known; alike: [[tag
-                         id, tag id]] two tags whose bullets read alike (mutual), why 'bullets'
+                         id, tag id]] two tags whose bullets read alike (mutual), why 'bullets'; notes: [{ tags, unit }] the
+                         bullets as the meaning model reads them: two tags whose bullets are about different things are not
+                         offered, however alike their names (usedApart)
      mutual(places)      { alike: [[tag id, tag id]], places }: of what misplaced found, two tags whose bullets each read like
                          the other's are taken out of places as alike: two names for one kind more likely than one under the other
      propDoubles({ props, held })  [{ keep, go, why }]: two properties of one type whose names say the same once the words
@@ -82,11 +84,40 @@ function mutual(places) {
   const twin = new Set(alike.flat());
   return { alike, places: (places || []).filter(one => !twin.has(one.tag)) };
 }
-function tagDoubles({ tags, pairs, vec, cosine, alike = [] } = {}) {
+/* Whether two tags are used for different things (the owner, 8 December 2026: "yes build the spelled-alike check", after a
+   trial on made-up tags in which the meaning of what two tags are used on told one from two for 20 of 24 pairs, and the names
+   alone could not: "Contact" and "Contract"). The middle of each tag's own bullets, as the meaning model reads them; two tags are
+   used apart where their middles are less alike than USED_ALIKE of all the pairs of tags in the graph are, so it holds for
+   either meaning model. Not known (never apart) where either tag has fewer than TWO bullets read, or the graph fewer than
+   ENOUGH such tags to compare with. */
+const USED_ALIKE = 0.8, TWO = 2, ENOUGH = 6, COMPARED = 300;
+function usedApart(tags, notes) {
+  const dims = notes?.find(n => n.unit)?.unit.length || 0, sums = new Map(), count = new Map();
+  for (const note of notes || []) {
+    if (!note.unit || note.unit.length !== dims) continue;
+    for (const tag of new Set(note.tags || [])) {
+      if (!tags.has(tag)) continue;
+      const sum = sums.get(tag) || sums.set(tag, new Float64Array(dims)).get(tag);
+      for (let d = 0; d < dims; d++) sum[d] += note.unit[d];
+      count.set(tag, (count.get(tag) || 0) + 1);
+    }
+  }
+  const mid = new Map();
+  for (const [tag, sum] of sums) { if (count.get(tag) < TWO) continue; let l = 0; for (let d = 0; d < dims; d++) l += sum[d] * sum[d]; l = Math.sqrt(l) || 1; mid.set(tag, Float64Array.from(sum, x => x / l)); }
+  if (mid.size < ENOUGH) return () => false;
+  const dot = (a, b) => { let x = 0; for (let d = 0; d < dims; d++) x += a[d] * b[d]; return x; };
+  const some = [...mid.values()].slice(0, COMPARED), all = [];
+  for (let i = 0; i < some.length; i++) for (let j = i + 1; j < some.length; j++) all.push(dot(some[i], some[j]));
+  all.sort((a, b) => a - b);
+  const bar = all[Math.min(all.length - 1, Math.floor(all.length * USED_ALIKE))];
+  return (a, b) => mid.has(a) && mid.has(b) && dot(mid.get(a), mid.get(b)) < bar;
+}
+function tagDoubles({ tags, pairs, vec, cosine, alike = [], notes } = {}) {
   if (!tags?.size) return [];
+  const apartInUse = usedApart(tags, notes);
   const own = ownNodes(tags, pairs), list = [...tags.values()].map(tag => ({ id: tag.id, title: tag.title, uuid: tag.uuid, holders: own.get(tag.id) || new Set(), under: nodesUnder(tag.id, tags, own) }));
   // keep the one more bullets stand under, the tags below it counted; one above the other is a branch, not a double
-  const found = same.pairs(list.map(one => ({ ...one, holders: one.holders })), { vec, cosine, words: allWords, apart: (a, b) => !tagsCore.above(a.id, tags).has(b.id) && !tagsCore.above(b.id, tags).has(a.id) && !across(a.id, b.id, tags) });
+  const found = same.pairs(list.map(one => ({ ...one, holders: one.holders })), { vec, cosine, words: allWords, apart: (a, b) => !tagsCore.above(a.id, tags).has(b.id) && !tagsCore.above(b.id, tags).has(a.id) && !across(a.id, b.id, tags) && !apartInUse(a.id, b.id) });
   const byId = new Map(list.map(one => [one.id, one])), used = new Set(found.flatMap(one => [one.keep.id, one.go.id]));
   for (const [a, b] of alike) if (byId.has(a) && byId.has(b) && !used.has(a) && !used.has(b) && !across(a, b, tags)) { found.push({ keep: byId.get(a), go: byId.get(b), why: 'bullets' }); used.add(a); used.add(b); }
   return found.map(({ keep, go, why }) => { const k = byId.get(keep.id), g = byId.get(go.id); return k.under.size >= g.under.size ? { keep: k, go: g, why } : { keep: g, go: k, why }; });
@@ -209,7 +240,7 @@ function misfits({ tags, pairs, props, values, texts, isDay } = {}) {
   return out;
 }
 
-const api = { tagDoubles, propDoubles, misplaced, mutual, placement, misfits, stripped, AMOUNT, branches, across, taught };
+const api = { usedApart, tagDoubles, propDoubles, misplaced, mutual, placement, misfits, stripped, AMOUNT, branches, across, taught };
 if (node) module.exports = api;
 else (root.PluginDoor ||= {}).coherence = api;
 })(typeof window !== 'undefined' ? window : globalThis);
