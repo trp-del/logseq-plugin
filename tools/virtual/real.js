@@ -304,7 +304,15 @@ const CHECKS = [
       return { middle: Math.round((x.left + y.right) / 2 - (box.left + parseFloat(css.paddingLeft) + box.right - parseFloat(css.paddingRight)) / 2), gap: Math.round(y.left - x.right), left: Math.round(x.left), beforeProps: getComputedStyle(p).display !== 'none' && y.right <= p.getBoundingClientRect().left }; });
     await page.click('.lk-ontology > .lk-props-show'); await sleep(900); const twoHidden = await areas();
     await page.click('.lk-ontology > .lk-props-show'); await sleep(900); const twoShown = await areas();
-    const two = Math.abs(twoHidden.middle) <= 2 && twoHidden.gap <= 241 && twoShown.beforeProps && twoShown.left < twoHidden.left;
+    // the lines from a chosen tag go with the areas as they glide, frame by frame (the owner's recording, 8 December 2026: "the
+    // lines don't move with the tags, there is a delay")
+    await page.evaluate(() => { const r = [...document.querySelectorAll('.lk-ontology .lk-rel > .lk-list[data-face="tag"] .lk-row')].find(r => r.querySelectorAll('.lk-row').length || r.nextElementSibling); r?.querySelector('.lk-line')?.focus(); }); await sleep(500);
+    const watch = () => page.evaluate(() => new Promise(ok => { const out = [], t0 = performance.now();
+      const tick = () => { const a = document.querySelector('.lk-ontology .lk-rel > .lk-list[data-face="tag"]').getBoundingClientRect().left, p = document.querySelector('.lk-ontology .lk-joins path'); if (p && p.ownerSVGElement.style.opacity !== '0') out.push(Math.round(p.getBoundingClientRect().left - a)); if (performance.now() - t0 < 700) requestAnimationFrame(tick); else ok(out); };
+      requestAnimationFrame(tick); }));
+    const glides = [];
+    for (let k = 0; k < 2; k++) { const w = watch(); await sleep(30); await page.click('.lk-ontology > .lk-props-show'); const got = await w; glides.push(got.length ? Math.max(...got) - Math.min(...got) : -1); glides.push(await page.evaluate(() => [...document.querySelectorAll('.lk-ontology .lk-rel > .lk-list[data-face="tag"]')].map(l => Math.round(l.getBoundingClientRect().left)).join('/'))); await sleep(500); }
+    const two = Math.abs(twoHidden.middle) <= 2 && twoHidden.gap <= 241 && twoShown.beforeProps && twoShown.left < twoHidden.left && glides.filter(d => typeof d === 'number').every(d => d >= 0 && d <= 2);
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="props"]'); await sleep(1500);
     const noShow = await page.evaluate(() => getComputedStyle(document.querySelector('.lk-ontology > .lk-props-show')).display === 'none');
     const before = await page.evaluate(() => [...document.querySelectorAll('.lk-ontology button')].some(x => /Move values/.test(x.textContent) && x.offsetParent));
@@ -317,7 +325,7 @@ const CHECKS = [
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="tags"]'); await sleep(800);
     const ok = a.shown && a.word === 'Hide properties' && !a.values && !a.side && !b.shown && b.word === 'Show properties' && b.relW > a.relW + 200 && b.kept === 'true' && c.shown && c.kept === 'false' && two
       && noShow && !before && act === true && !!name && asked === name;
-    return ok || JSON.stringify({ a, b, c, twoHidden, twoShown, noShow, before, name, act, asked });
+    return ok || JSON.stringify({ a, b, c, twoHidden, twoShown, glides, noShow, before, name, act, asked });
   }],
   ['on the Ontology page a tag whose name is pressed has its properties at the right of the outline, which keeps its place; a property goes only at a second press', async (page, frame, shots) => {
     await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);

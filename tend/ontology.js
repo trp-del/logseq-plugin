@@ -427,7 +427,7 @@ G.part({
         const view = doc.defaultView, px = value => parseFloat(value) || 0, css = view.getComputedStyle(rel), padL = px(css.paddingLeft), padR = px(css.paddingRight);
         const lists = rel.querySelectorAll(':scope > .lk-list[data-face="tag"]').length || 1, panel = holder.querySelector(':scope > .lk-onto-props'), beside = !!panel && view.getComputedStyle(panel).display !== 'none';
         const own = { flex: '', columnGap: '', justifyContent: '' };
-        let n;
+        let n, top = WIDE;
         /* Beside the properties (their width, or the last one they had): as many areas as fit before them, the room left over
            shared by the gaps between the areas and the gap before the properties. */
         const all = view.getComputedStyle(holder), between = px(all.columnGap), row = holder.getBoundingClientRect().width - px(all.borderLeftWidth) - px(all.borderRightWidth) - px(all.paddingLeft) - px(all.paddingRight) - 1;
@@ -440,7 +440,7 @@ G.part({
           const m = Math.max(1, Math.min(lists, Math.floor((inner + GAP) / (NARROW + GAP))));
           const each = Math.max(NARROW, Math.min(WIDE, (inner - (m - 1) * GAP) / m)), gap = Math.floor(Math.min(FAR, (span - m * each) / m));
           const width = padL + m * each + (m - 1) * gap + gap - between;
-          return { n: m, gap, flex: `0 0 ${Math.floor(css.boxSizing === 'border-box' ? width : width - padL - padR)}px` };
+          return { n: m, gap, each, flex: `0 0 ${Math.floor(css.boxSizing === 'border-box' ? width : width - padL - padR)}px` };
         };
         if (beside) {
           const at = besideOf(); n = at.n;
@@ -456,12 +456,15 @@ G.part({
           const each = Math.max(NARROW, Math.min(WIDE, (inner - (n - 1) * GAP) / n)), gap = n === there.n ? there.gap : n > 1 ? Math.floor(Math.min(FAR, (inner - n * each) / (n - 1))) : 0;
           if (n > 1 && gap >= GAP) own.columnGap = `${gap}px`;
           own.justifyContent = 'center';
+          if (n === there.n) top = Math.floor(there.each);   // as wide as beside them, so they only glide, the lines with them
         }
         for (const [name, value] of Object.entries(own)) if (rel.style[name] !== value) rel.style[name] = value;
-        const want = `repeat(${n}, minmax(${NARROW}px, ${WIDE}px))`;
+        const want = `repeat(${n}, minmax(${NARROW}px, ${top}px))`;
         if (rel.style.gridTemplateColumns !== want) rel.style.gridTemplateColumns = want;
       };
+      let glidingTill = 0;   // while the areas glide (the tag's properties coming or going), the lines are not drawn again where they end
       const lines = () => {
+        if (Date.now() < glidingTill) return;
         columns();
         rel.querySelector(':scope > .lk-joins')?.remove();
         const me = ids.get(lit);
@@ -1572,10 +1575,17 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
           const was = new Map(areas.map(l => [l, l.getBoundingClientRect()]));
           change();
           clearTimeout(gliding);
-          for (const l of areas) { const a = was.get(l), b = l.getBoundingClientRect(), dx = Math.round(a.left - b.left), dy = Math.round(a.top - b.top); l.style.transition = 'none'; l.style.transform = dx || dy ? `translate(${dx}px, ${dy}px)` : ''; }
+          const ways = new Set();
+          for (const l of areas) { const a = was.get(l), b = l.getBoundingClientRect(), dx = Math.round(a.left - b.left), dy = Math.round(a.top - b.top); ways.add(`${dx} ${dy}`); l.style.transition = 'none'; l.style.transform = dx || dy ? `translate(${dx}px, ${dy}px)` : ''; }
+          /* The lines between a tag and its kin in other areas go with them (the owner's recording, 8 December 2026: "the lines
+             don't move with the tags, there is a delay"): drawn where the areas end, they glide the same way; where the areas go
+             different ways, they are put away until the areas stand. */
+          glidingTill = Date.now() + 240;
+          const joins = rel.querySelector(':scope > .lk-joins');
+          if (joins) { joins.style.transition = 'none'; if (ways.size === 1) joins.style.transform = areas[0]?.style.transform || ''; else joins.style.opacity = '0'; }
           void rel.offsetWidth;
-          for (const l of areas) if (l.style.transform) { l.style.transition = 'transform .18s ease-out'; l.style.transform = ''; }
-          gliding = setTimeout(() => { for (const l of areas) l.style.transition = ''; lines(); }, 220);   // the lines between areas drawn again where they now stand
+          for (const l of [...areas, ...(joins && ways.size === 1 ? [joins] : [])]) if (l.style.transform) { l.style.transition = 'transform .18s ease-out'; l.style.transform = ''; }
+          gliding = setTimeout(() => { glidingTill = 0; for (const l of areas) l.style.transition = ''; lines(); }, 220);   // the lines between areas drawn again where they now stand
         };
         const settle = () => { clearTimeout(moving); moving = 0; if (holder.classList.contains('lk-props-going')) { holder.classList.remove('lk-props-going'); glide(() => { propsShow(false); lines(); }); } holder.classList.remove('lk-props-coming'); };
         const flip = () => {

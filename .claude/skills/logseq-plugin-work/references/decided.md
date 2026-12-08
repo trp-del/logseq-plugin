@@ -152,3 +152,6 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
 - **The tag's properties slide in from the right and out to it** (same day: "make the properties pane have motion as it comes
   in and out"; in 0.70.2): about 0.15 s, a fade and 16 pixels, only on the press, not when the page opens; none where the Mac
   asks for less motion.
+- **The lines from a chosen tag glide with the tags** (8 December 2026, the owner's recording: "the lines don't move with the
+  tags, there is a delay"; in 0.70.4): drawn where the tags end and moved with them frame by frame; the areas keep their width
+  while they glide, so only their place changes.

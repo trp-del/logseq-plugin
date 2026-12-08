@@ -2268,3 +2268,7 @@ To tidy makes fewer wrong suggestions (asked 7 December 2026: "what would help t
 ### Changed in 0.70.3
 
 - **On Tags, with the properties put away, the tags stand in the middle of the page** (the owner, 8 December 2026: "no they should be centered then can move to the left"), as far apart as beside the properties. When "Show properties" is pressed they glide to the left and the properties come in after them; "Hide properties" lets the properties go and the tags glide back to the middle.
+
+### Fixed in 0.70.4
+
+- **The lines from a chosen tag now move with the tags** when the properties come in or go (the owner's recording, 8 December 2026: "the lines don't move with the tags, there is a delay"). They stayed behind and jumped after; now they glide with the tags, and the tags keep their width while they move.
