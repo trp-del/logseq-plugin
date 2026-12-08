@@ -43,9 +43,10 @@
                                     made first
      write.newPage(name, tag)       a page of the person's own by this name, made if there is none, with a tag when one is
                                     given; answers its uuid. Where the tag is refused the refusal says the page was made
-     write.setWords(uuid, words, { asRead })  a bullet's words, written as typed: Logseq makes [[a name]] a link and #Name a
-                                    tag. asRead: the words were read from this bullet as a person reads them (read.outline):
-                                    every link and tag the bullet already holds is written back as the link it is
+     write.setWords(uuid, words, { asRead, onlyIf })  a bullet's words, written as typed: Logseq makes [[a name]] a link and
+                                    #Name a tag. asRead: the words were read from this bullet as a person reads them (read.outline):
+                                    every link and tag the bullet already holds is written back as the link it is. onlyIf: the
+                                    words the bullet must still hold, nobody writing in it, right before the write; else false
      write.addBullet(at, words, where)  a new bullet with these words: after the bullet at (the default), as its last bullet
                                     ({ under: true }), or at the end of the page at ({ page: true }); answers its uuid
      write.addFile(at, file, { under })  a file of this Mac (ground/touch.js file) put into the graph as Logseq itself puts
@@ -333,13 +334,20 @@ G.write = {
      payment>]]" made a tag called by the id, "#[[Bill payment]]" put on Bill payment and was kept as its id). A link [[uuid]]
      without # is read as the id it is. So each #[[uuid]] is written as #[[its name]]; where the name cannot be written
      (unknown, or with brackets in it) nothing is written. */
-  async setWords(uuid, words, { asRead = false } = {}) {
+  async setWords(uuid, words, { asRead = false, onlyIf = null } = {}) {
     const at = sure(uuid), text = asRead ? await G.read.asKept(at, String(words ?? '')) : String(words ?? '');
     const TAGGED = /#\[\[([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\]\]/gi;
     const ids = [...new Set([...text.matchAll(TAGGED)].map(m => m[1].toLowerCase()))];
-    if (!ids.length) return logseq.Editor.updateBlock(at, text);
+    /* onlyIf: the words the bullet held when the new ones were made from them. A part that writes on its own (on leaving a bullet)
+       gives them, and nothing is written unless the bullet still holds them and nobody is writing in it, asked right before
+       the write. Asked earlier, the person could go back in, type and leave in between, and the words made from the old ones
+       were written over what they had just typed (found 8 December 2026: lost in 5 of 16 tries, gone back into 0.3 to 0.8 s
+       after leaving, on a large graph). Answers false where nothing was written. */
+    const still = async () => onlyIf == null || ((await G.read.typed(at)) === onlyIf && (await G.touch.writingIn()) !== String(at).toLowerCase());
+    if (!ids.length) return (await still()) ? logseq.Editor.updateBlock(at, text) : false;
     const names = new Map((await G.read.q(`[:find ?u ?t :where ${G.read.amongUuids('?u', ids)} [?n :block/uuid ?u] [?n :block/title ?t]]`)).map(([u, t]) => [String(u).toLowerCase(), String(t ?? '')]));
     if (ids.some(id => !names.get(id) || /\[\[|\]\]/.test(names.get(id)))) throw no('The words were not written: a tag in them could not be written by its name');
+    if (!(await still())) return false;
     await logseq.Editor.updateBlock(at, text.replace(TAGGED, (all, id) => `#[[${names.get(id.toLowerCase())}]]`));
     /* A tag made a few seconds before (typed as a new #name in the bullet) was put on and taken off again a tenth of a second
        later, even when written three seconds after the bullet was left; a tag some minutes old stays (Logseq 2.0.4, 8 December

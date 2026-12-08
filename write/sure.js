@@ -23,7 +23,7 @@ G.part({
         if (G.on('sureLinks') && G.sure.addresses(left) != null) {   // only a bullet left with an address in its words is read for a link
           const was = await G.read.asKept(uuid, left), kept = await G.read.typed(uuid);
           const linked = G.sure.linking({ kept, left: was, writing: (await G.touch.writingIn()) === uuid });   // asked last, right before the write
-          if (linked != null) await G.write.setWords(uuid, linked);
+          if (linked != null) await G.write.setWords(uuid, linked, { onlyIf: kept });
         }
         const facts = await G.read.writing(uuid);
         // Once per bullet and property: what was written before and is empty now, the person took away.

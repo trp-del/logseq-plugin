@@ -324,3 +324,19 @@ set by pressing it.
 A second, fuller pass the same day (0.70.6) fixed three more: plugin pages kept the page left on screen for two seconds, a tag
 brought back from Deleted-page backups was not the person's own, and the wheel went through the key sheet. Proposal 5: the key
 sheet's lines from Logseq in plain words like the plugin's own.
+
+## Stress test of 8 December 2026 (0.70.7)
+
+The owner asked for "production ready" and chose "rock solid for me" (decided.md). Done in the test Logseq with the ontology
+graph, messy-graph.js, and a made-up large graph (2,700 pages, 20,000 bullets, 40 tags, 30 properties: a scratch script gave it
+to import_edn; not kept). Found and fixed: (1) Auto-link names (and Certain values' web links) wrote words made from the words
+left over words typed after going back into the bullet within about a second: 5 of 16 tries. `write.setWords` takes `onlyIf`,
+the words the bullet must still hold, nobody writing in it, asked right before the write. Real check "words typed in a bullet
+gone back into…". (2) `beside/glide.js settle` called `T.stay` on every change Logseq made while drawing a page; it read the
+view's scrollTop and forced a layout each time: 2.3 s of 8 page openings on the large graph, now 0.5 s. Real check "a page
+opened from the scrolled journal…". Looked at and left: the core readers took 4,000 hostile inputs (huge, nested, unicode)
+without a throw or a hang; the plugin's graph questions are each fast alone (10–20 ms) and only queue behind Logseq's own
+work after a page opens. Known, from test data, not faults: with messy-graph.js put in, "the count on a tagged task…" and
+"the count of empty properties leaves out a hidden property…" fail because ID becomes seldom filled on Bill payment (not
+counted, as decided 6 December); three checks ("a row of properties…", "the quick Search tells Return…", "properties that
+take a line of their own…") failed in the full run and passed alone.

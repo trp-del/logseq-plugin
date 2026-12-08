@@ -1617,6 +1617,41 @@ const CHECKS = [
   /* The owner's recording of 4 December 2026: the title of a day pressed in the scrolled journal vanished and came flying in from
      off screen, and Back showed an empty view and then the journal at its top. Read frame by frame: the title is never off its
      way between the two places, and no frame is empty. */
+  ['words typed in a bullet gone back into soon after leaving it are kept: the link Auto-link names makes from the words left is not written over them', async page => {
+    const PAGE_NAME = 'Plugin test: words kept ' + Date.now(), lost = [];
+    await page.evaluate(async n => { await window.logseq.api.create_page(n, {}, { redirect: false }); }, PAGE_NAME);
+    try {
+      await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), PAGE_NAME); await sleep(2000);
+      for (const gap of [300, 400, 500, 600, 700, 800, 300, 400, 500, 600]) {
+        const uuid = await page.evaluate(async n => (await window.logseq.api.append_block_in_page(n, '')).uuid, PAGE_NAME);
+        await page.evaluate(u => window.logseq.api.edit_block(u), uuid); await sleep(300);
+        await page.keyboard.type(`call metro water tomorrow ${gap}`, { delay: 8 });
+        await page.keyboard.press('Escape'); await sleep(gap);
+        await page.evaluate(u => window.logseq.api.edit_block(u, { pos: 100000 }), uuid); await sleep(120);
+        await page.keyboard.press('End'); await page.keyboard.type(' and more', { delay: 8 });
+        await page.keyboard.press('Escape'); await sleep(2000);
+        const words = await page.evaluate(async u => (await window.logseq.api.get_block(u))?.title || '', uuid);
+        if (!/ and more$/.test(words)) lost.push(`${gap}: ${words}`);
+      }
+    } finally { await page.evaluate(async n => { await window.logseq.api.delete_page(n); }, PAGE_NAME).catch(() => {}); }
+    return !lost.length || lost.join(' | ');
+  }],
+  ['a page opened from the scrolled journal: while the old view stands over the new one, the plugin does not ask where the view is scrolled on each change Logseq makes (each time made the browser lay out the whole page: a third of a second a page on a large graph), and the old view stays in its place in every frame', async page => {
+    await page.evaluate(() => window.logseq.api.push_state('all-journals')); await sleep(3000);
+    await page.evaluate(() => { document.getElementById('main-content-container').scrollTop = 500; }); await sleep(1000);
+    const link = await page.$('#main-content-container .page-ref'); if (!link) return 'no link in the journal';
+    await page.evaluate(() => {
+      const m = document.getElementById('main-content-container'), own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'), base = m.getBoundingClientRect().top;
+      const got = window.__lkReads = { reads: 0, frames: 0, off: 0 };
+      Object.defineProperty(m, 'scrollTop', { configurable: true, get() { if (m.querySelector(':scope > .lk-ghost')) got.reads++; return own.get.call(m); }, set(y) { own.set.call(m, y); } });
+      const tick = () => { const g = m.querySelector(':scope > .lk-ghost'); if (g) { got.frames++; if (Math.round(g.getBoundingClientRect().top - base) !== 0) got.off++; } if (performance.now() - got.t < 2000) requestAnimationFrame(tick); };
+      got.t = performance.now(); requestAnimationFrame(tick);
+    });
+    await link.click(); await sleep(2500);
+    const got = await page.evaluate(() => { delete document.getElementById('main-content-container').scrollTop; return window.__lkReads; });
+    // the cover's own scroll listener reads it once for each scroll; the changes of a page being drawn are many more
+    return (got.frames > 0 && got.off === 0 && got.reads <= 4) || JSON.stringify(got);
+  }],
   ['a day opened by its title in the scrolled journal: the title glides straight to the top, and Back shows the journal where it was, with no empty view between', async (page, frame) => {
     await frame().evaluate(async () => { const now = new Date(); for (let d = 0; d < 4; d++) await logseq.Editor.createJournalPage(new Date(now.getFullYear(), now.getMonth(), now.getDate() - d)); });
     await page.evaluate(() => window.logseq.api.push_state('all-journals')); await sleep(3500);

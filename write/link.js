@@ -43,7 +43,7 @@ G.part({
         const on = ((await G.read.where([node.id])).get(node.id) || [])[0];
         const out = G.sure.naming(kept, names, page => page === String(uuid).toLowerCase() || page === String(on?.uuid || '').toLowerCase() || !!written.get(`${uuid}|${page}`));
         if (!out || (await G.touch.writingIn()) === uuid) return;   // asked last, right before the write
-        await G.write.setWords(uuid, out.words);
+        if ((await G.write.setWords(uuid, out.words, { onlyIf: kept })) === false) return;   // changed since, or gone back into: linked when next left
         for (const page of out.linked) { written.set(`${uuid}|${page}`, 1); console.info(`Logseq Plugin: a name was made a link on bullet ${uuid}: page ${page}`); }
       } catch (error) { console.error('Logseq Plugin: a bullet’s names could not be linked', error); }
       finally { busy.delete(uuid); }

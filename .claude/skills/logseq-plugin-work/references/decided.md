@@ -155,3 +155,7 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
 - **The lines from a chosen tag glide with the tags** (8 December 2026, the owner's recording: "the lines don't move with the
   tags, there is a delay"; in 0.70.4): drawn where the tags end and moved with them frame by frame; the areas keep their width
   while they glide, so only their place changes.
+- **"Production ready" means rock solid for the owner, not ready for other people** (8 December 2026, asked "Turn this plugin
+  into a production ready product" and offered: ready for others (name, icon, guide, plugin store), rock solid for them, or
+  both; they chose "Rock solid for me"). So: use it hard in the test Logseq, on a large made-up graph, and fix what breaks,
+  slows down or loses words. No marketplace listing, renaming or welcome guide unless they ask.

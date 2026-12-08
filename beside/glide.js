@@ -76,7 +76,10 @@ G.part({
       const was = waiting; if (!was) return;
       const late = Date.now() - was.at > wait;
       if (late && !(was.home && T.has(was.uuid))) return letGo();
-      T.stay(was);
+      /* The old view is not put back in its place here: this runs on every change Logseq makes while it draws, and reading where
+         the view is scrolled made the browser lay out the whole page each time, several times a frame (on a page of 20,000
+         bullets in all, a third of a second each time a page was opened, 8 December 2026). The cover follows the view's scroll by
+         its own listener (T.cover), which the browser calls before it paints the frame. */
       /* The same page asked for again (Logseq draws nothing new): the old view, covering it, goes at once. Two views that are no
          page's (the journal, All pages) are the same only at the same address (0.42.2: it went at once between those too). */
       if (!was.focused && !was.home && T.route() === was.uuid && (was.uuid || T.address() === was.address) && !G.touch.unshown()) { waiting = null; unwatch?.(); unwatch = null; return T.uncover(was); }
