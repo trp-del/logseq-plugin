@@ -314,3 +314,10 @@ The owner: "yes try the graphics chip". `ground/writer.js` MODELS: gpu16 (`model
 ## 0.66.0 — Preferences sorted by what you are doing (7 December 2026)
 
 The owner: "lets reorganize the setting. the current tabs aren't enough or they don't capture things"; they said yes to the layout offered. `beside/settings.js` GROUPS may now name one option of a feature (a setting's key) as well as features: the option is drawn in that group (`loose`, a box `.lk-set-loose`, options of one feature in a row share it) and left out of its feature's box (`elsewhere`); while the feature is off its note says where the feature is. The side list is wider (15.5rem) so the longer names fit. Real checks: the Calm sketch check walks every group and asks each switch once; new "an option standing in another group…". Known, not ours: "properties that take a line of their own…" fails at rest (only Notes shows) with or without this change; not looked into.
+
+## Review of 8 December 2026 (0.70.5)
+
+Fixed: a bullet with a new tag typed in its words got a second tag named by a code when Auto-link names wrote it back. Four
+proposals wait on the owner's answer by number (review page): 1 hide a page's empty properties as on bullets; 2 one plain word
+for "nodes"/"note"/"bullet" in Ontology; 3 Untagged pages' search as a line, like the others; 4 the Search key shown as ⌘⇧K and
+set by pressing it.
