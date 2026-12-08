@@ -2264,3 +2264,7 @@ To tidy makes fewer wrong suggestions (asked 7 December 2026: "what would help t
 
 - **On Tags, putting the properties away no longer spreads the outline to the two edges of the page** (the owner's picture, 8 December 2026: "they are too far apart even though it is wide mode"). The tags stay where they stood beside the properties; only where more top tags fit once the properties are away does the outline use the room, and then still together at the left.
 - **The properties slide in from the right and out to it** when "Show properties" and "Hide properties" are pressed (asked the same day: "make the properties pane have motion as it comes in and out"), quickly, and not at all where the Mac is set to reduce motion.
+
+### Changed in 0.70.3
+
+- **On Tags, with the properties put away, the tags stand in the middle of the page** (the owner, 8 December 2026: "no they should be centered then can move to the left"), as far apart as beside the properties. When "Show properties" is pressed they glide to the left and the properties come in after them; "Hide properties" lets the properties go and the tags glide back to the middle.

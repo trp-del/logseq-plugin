@@ -144,10 +144,11 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   "yes build the spelled-alike check"; in 0.70.1): where both have two bullets or more and the meaning model has read them,
   a pair whose bullets are less alike than most pairs of tags in the graph is left out ("Contact" and "Contract"). With
   fewer bullets the names alone still decide.
-- **Putting the tag's properties away moves nothing else** (8 December 2026, of the Tags page with two top tags and the
-  properties put away: "they are too far apart even though it is wide mode", "it only goes wide if there multiple things";
-  in 0.70.2): the areas stand where they stood beside the properties; only where more areas fit once they are away do more
-  stand, still no gap wider than 240 and the row together at the left.
+- **With the tag's properties put away, the tags stand in the middle; they move to the left as the properties come in**
+  (8 December 2026, of the Tags page with two top tags: "they are too far apart even though it is wide mode", "it only goes
+  wide if there multiple things", then, of 0.70.2 where they stayed at the left: "no they should be centered then can move to
+  the left"; in 0.70.3): as far apart as beside the properties, never more than 240; they glide left as the properties come
+  in (these after them, so the two never cross) and back to the middle after the properties go.
 - **The tag's properties slide in from the right and out to it** (same day: "make the properties pane have motion as it comes
   in and out"; in 0.70.2): about 0.15 s, a fade and 16 pixels, only on the press, not when the page opens; none where the Mac
   asks for less motion.

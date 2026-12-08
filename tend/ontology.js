@@ -166,7 +166,7 @@ G.part({
    the properties pane have motion as it comes in and out"): only on the press, not when the page opens. */
 @keyframes lk-props-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 @keyframes lk-props-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(16px); } }
-.lk-map.lk-props-coming[data-tab="tags"] > .lk-onto-props { animation: lk-props-in .18s ease-out both; }
+.lk-map.lk-props-coming[data-tab="tags"] > .lk-onto-props { animation: lk-props-in .18s ease-out .1s both; }   /* after the areas have mostly gone left: at once, they faded in over the last area as it passed (found by recording) */
 .lk-map.lk-props-going[data-tab="tags"] > .lk-onto-props { animation: lk-props-out .14s ease-in both; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .lk-map > .lk-onto-props { animation: none !important; } }
 .lk-map > .lk-rel { display: grid; grid-template-columns: repeat(2, minmax(232px, 340px)); justify-content: space-between; gap: 56px 44px; align-items: start; padding: 26px 26px 0 20px; container-type: normal; }   /* one left edge: the title, the line that adds and the top tags' dots (the owner's marked page, 26 Nov) */   /* the columns are counted as the areas are drawn */
@@ -446,20 +446,16 @@ G.part({
           const at = besideOf(); n = at.n;
           if (at.gap >= GAP) { own.columnGap = `${at.gap}px`; own.justifyContent = 'start'; own.flex = at.flex; }
         } else {
-          /* The tag's properties put away: where as many areas fit as beside them, they stand where they stood, so putting them away
-             moves nothing; where more fit, more stand, no gap wider than FAR, the row together at the left (until 0.70.2 the areas
-             stood at the two edges of a wide page: the owner, 8 December 2026, "they are too far apart even though it is wide mode",
-             "it only goes wide if there multiple things"). */
+          /* The tag's properties put away: the areas in the middle of the page, as far apart as beside the properties, and they move
+             to the left as the properties come in (the owner, 8 December 2026: "they should be centered then can move to the left";
+             until 0.70.2 they stood at the two edges of a wide page, "they are too far apart even though it is wide mode", and in
+             0.70.2 where they stood beside the properties). Where more areas fit, more stand, no gap wider than FAR. */
+          if (rel.style.flex) rel.style.flex = '';   // its whole line, measured as such
           const inner = rel.clientWidth - padL - padR, there = besideOf();
           n = Math.max(1, Math.min(lists, Math.floor((inner + GAP) / (NARROW + GAP))));
-          if (n === there.n) {
-            if (there.gap >= GAP) { own.columnGap = `${there.gap}px`; own.justifyContent = 'start'; own.flex = there.flex; }
-            else { const width = row + 1 - panelWide - between; own.flex = `0 0 ${(css.boxSizing === 'border-box' ? width : width - padL - padR)}px`; }   // as wide as beside them
-          }
-          else {
-            const each = Math.max(NARROW, Math.min(WIDE, (inner - (n - 1) * GAP) / n)), gap = n > 1 ? Math.floor(Math.min(FAR, (inner - n * each) / (n - 1))) : 0;
-            if (n > 1 && gap >= GAP) { own.columnGap = `${gap}px`; own.justifyContent = 'start'; }
-          }
+          const each = Math.max(NARROW, Math.min(WIDE, (inner - (n - 1) * GAP) / n)), gap = n === there.n ? there.gap : n > 1 ? Math.floor(Math.min(FAR, (inner - n * each) / (n - 1))) : 0;
+          if (n > 1 && gap >= GAP) own.columnGap = `${gap}px`;
+          own.justifyContent = 'center';
         }
         for (const [name, value] of Object.entries(own)) if (rel.style[name] !== value) rel.style[name] = value;
         const want = `repeat(${n}, minmax(${NARROW}px, ${WIDE}px))`;
@@ -1567,12 +1563,25 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         /* In: shown at once and slides in. Out: slides out first, then put away (and the outline, where the page is narrow, takes
            the room). A second press while it moves finishes the first at once. */
         const still = () => doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let moving = 0;
-        const settle = () => { clearTimeout(moving); moving = 0; if (holder.classList.contains('lk-props-going')) { holder.classList.remove('lk-props-going'); propsShow(false); lines(); } holder.classList.remove('lk-props-coming'); };
+        let moving = 0, gliding = 0;
+        /* The areas glide from where they stood to where they stand (to the left as the properties come in, back to the middle as
+           they go), each by its own way where more or fewer fit on a row. */
+        const glide = change => {
+          const areas = [...rel.querySelectorAll(':scope > .lk-list[data-face="tag"]')];
+          if (still()) { change(); return; }
+          const was = new Map(areas.map(l => [l, l.getBoundingClientRect()]));
+          change();
+          clearTimeout(gliding);
+          for (const l of areas) { const a = was.get(l), b = l.getBoundingClientRect(), dx = Math.round(a.left - b.left), dy = Math.round(a.top - b.top); l.style.transition = 'none'; l.style.transform = dx || dy ? `translate(${dx}px, ${dy}px)` : ''; }
+          void rel.offsetWidth;
+          for (const l of areas) if (l.style.transform) { l.style.transition = 'transform .18s ease-out'; l.style.transform = ''; }
+          gliding = setTimeout(() => { for (const l of areas) l.style.transition = ''; lines(); }, 220);   // the lines between areas drawn again where they now stand
+        };
+        const settle = () => { clearTimeout(moving); moving = 0; if (holder.classList.contains('lk-props-going')) { holder.classList.remove('lk-props-going'); glide(() => { propsShow(false); lines(); }); } holder.classList.remove('lk-props-coming'); };
         const flip = () => {
           settle();
           const on = !holder.classList.contains('lk-has-props'); propsKept.set(!on);
-          if (on) { propsShow(true); lines(); if (!still()) { holder.classList.add('lk-props-coming'); moving = setTimeout(settle, 200); } return; }
+          if (on) { glide(() => { propsShow(true); lines(); }); if (!still()) { holder.classList.add('lk-props-coming'); moving = setTimeout(settle, 320); } return; }
           const at = holder.querySelector(':scope > .lk-props-show'); if (at) { at.textContent = 'Show properties'; at.setAttribute('aria-pressed', 'false'); }
           if (still()) { propsShow(false); lines(); return; }
           holder.classList.add('lk-props-going'); moving = setTimeout(settle, 150);
