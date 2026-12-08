@@ -514,6 +514,7 @@ G.part({
     const pop = (() => {
       const doc = G.host();
       let el = null, clear = null, back = null, last = null;   // where the keys were; the words left in the line, kept a while
+      const tall = G.touch.kept('lk.search-tall', 0);   // the height of the quick Search with its first list in
       const isOpen = () => !!el && el.isConnected && el.dataset.on === '1';
       const close = (how = {}) => {
         if (!el || el.dataset.on !== '1') return;
@@ -533,6 +534,9 @@ G.part({
           el = doc.createElement('div'); el.className = 'lk-section lk-search-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Search');
           doc.body.appendChild(el);
           doc.addEventListener('mousedown', outside, true);
+          /* The height kept is that of the list it opens with, the one of an empty line, whenever that list is drawn: where
+             letters were typed before the first list came (a large graph), the first drawing is not that list. */
+          el.addEventListener('lk-drawn', () => { if (el?.dataset.on === '1' && !el.querySelector('.lk-field')?.value && el.offsetHeight !== tall.get()) tall.set(el.offsetHeight); }, true);
         }
         el.dataset.on = '1';
         /* It does not show half drawn: it stays clear until the first list is in (at most 350 ms), then keeps that height as its least while
@@ -542,9 +546,17 @@ G.part({
         /* Shown at the latest after 350 ms, but the height it keeps is the first list's, whenever that comes: where the list came
            later than that (a busy moment), the box kept the height it had empty, and its bottom went down with the list and up
            again at the first letters (seen once in the full run of 4 December 2026: 353 high, then 132 after two letters). */
-        const show = () => { clearTimeout(wait); if (el && el.dataset.on === '1') el.style.opacity = ''; };
-        const drawn = () => { el?.removeEventListener('lk-drawn', drawn, true); show(); if (el && el.dataset.on === '1') el.style.minHeight = el.offsetHeight + 'px'; };
-        el.addEventListener('lk-drawn', drawn, true); wait = setTimeout(show, 350);
+        /* Where the first list comes later than that (a large graph: a second or more), the box is shown at the height its first
+           list had the last time, kept on this Mac, so it does not stand small and then grow under the eye (measured on a graph of
+           20,000 bullets, 8 December 2026: 95 high for a quarter of a second, then 353). */
+        const show = late => { clearTimeout(wait); if (!el || el.dataset.on !== '1') return; if (late === true && !el.style.minHeight && tall.get() > 0) el.style.minHeight = tall.get() + 'px'; el.style.opacity = ''; };
+        const drawn = () => {
+          el?.removeEventListener('lk-drawn', drawn, true); show();
+          if (!el || el.dataset.on !== '1') return;
+          const high = Math.max(el.offsetHeight, parseFloat(el.style.minHeight) || 0);
+          el.style.minHeight = high + 'px';
+        };
+        el.addEventListener('lk-drawn', drawn, true); wait = setTimeout(() => show(true), 350);
         try { clear = draw(el, 'quick') || null; } catch (error) { console.error('Logseq Plugin: Search could not be drawn', error); }
       };
       return { open, close, isOpen, recall: () => (last && Date.now() - last.at < 120000 ? last.words : ''), off() { close(); doc.removeEventListener('mousedown', outside, true); el?.remove(); el = null; } };

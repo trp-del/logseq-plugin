@@ -2297,3 +2297,10 @@ From a stress test asked for on 8 December 2026 ("rock solid"), run on a made-up
 
 - **Words you type are no longer lost when you go straight back into a bullet.** Left with a page's name in it, a bullet gets that name made a link (Auto-link names) a moment later. Gone back into within about a second, the words then typed could be written over by that link: in 5 of 16 tries on the large graph. Now the link is written only if the bullet still holds exactly what you left and you are not writing in it, checked right before the write; otherwise it waits until you next leave the bullet. The same holds for a web address made a link (Certain values).
 - **Opening a page costs less on a large graph.** While the page you left stays on screen until the new one is drawn, the plugin made the browser measure the whole page again on every small change Logseq made while drawing: about a third of a second each time a page was opened. It no longer does; the old page still stays exactly in place until the new one is ready.
+
+### Fixed in 0.70.8
+
+More from the stress test on a made-up graph of 20,000 bullets (the owner, 8 December 2026, asked whether to go on with speed on large graphs: "yes"):
+
+- **Search keeps up with your typing on a large graph.** Each letter typed started a reading of its own, and on a large graph one reading takes longer than the gap between two letters: they piled up, the list showed answers to half-typed words, and the answer to the whole word came 2 to 3 seconds after the last letter, sometimes not within 3.5. Now one reading runs at a time and the next is for the words as they stand by then, so the list goes straight to the answer for what you typed: 0.9 to 1.8 seconds after the last letter on that graph, at once on a small one. Every list of the plugin reads this way.
+- **The quick Search no longer opens small and then grows.** Where its first list came late (a large graph), the box showed 95 high for a moment and then jumped to its full height. It now opens at the height it had the last time, kept on this Mac; the very first time on a Mac it may still grow once.

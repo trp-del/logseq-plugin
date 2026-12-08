@@ -340,3 +340,16 @@ work after a page opens. Known, from test data, not faults: with messy-graph.js 
 "the count of empty properties leaves out a hidden property…" fail because ID becomes seldom filled on Bill payment (not
 counted, as decided 6 December); three checks ("a row of properties…", "the quick Search tells Return…", "properties that
 take a line of their own…") failed in the full run and passed alone.
+
+More the same day (0.70.8), the owner having said yes to going on with speed on large graphs. (3) `node/node.js load`: one
+reading of a list at a time; asked again meanwhile, it is read once more after, and a reading with a newer one waiting is not
+drawn. Before, the quick Search's letters each started `read.search` (0.4 s alone on the large graph, mostly `describe`'s ten
+questions) and they queued in Logseq. Real check "letters typed in the quick Search never have two readings…" (it slows
+read.search itself, so it fails without the change on a graph of any size). (4) `arrive/search.js`: the quick Search shown
+late (its 350 ms cap) takes the height its first list had last time (`lk.search-tall`); the check "the quick Search shows once
+drawn…" now opens it twice and asks for that height from the first frame (it passed falsely where the list came after its
+samples). Left: `read.describe` asks ten questions for 40 nodes (0.4 s on the large graph, 0.06 s brief); each alone is
+12–60 ms, the cost is Logseq answering one at a time, so fewer, joined questions would be the next gain. Logseq's window
+crashed once in a full run on the large graph (its db worker's log had grown to 1 GB from an invalid-block warning the Paste
+check provokes on purpose); not seen again after a restart. The full run on the large graph: 90 of 95, the five explained
+(two by messy-graph's data, three pass alone).
