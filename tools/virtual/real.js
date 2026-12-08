@@ -288,7 +288,7 @@ const CHECKS = [
     const even = got.gaps.length > 1 && Math.max(...got.gaps) - Math.min(...got.gaps) <= 2 && Math.min(...got.gaps) >= 44;
     return (got.wide < 1100 || (even && Math.abs(got.end) <= 8)) || JSON.stringify(got);   // a narrow window keeps the least gap, and has nothing to share
   }],
-  ['on the Ontology page the tag’s properties are put away and brought back by a press beside the line that adds, remembered on this Mac, with no In the sidebar press; Move values… is not on Tags, and on Properties it is in the row of actions once one property is ticked, opening with it as From', async (page, frame) => {
+  ['on the Ontology page the tag’s properties are put away and brought back by a press beside the line that adds, remembered on this Mac, two areas standing where they stood, together at the left, with no In the sidebar press; Move values… is not on Tags, and on Properties it is in the row of actions once one property is ticked, opening with it as From', async (page, frame) => {
     await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="tags"]'); await sleep(1200);
     const state = () => page.evaluate(() => { const h = document.querySelector('.lk-ontology'), p = h.querySelector(':scope > .lk-onto-props'), b = h.querySelector(':scope > .lk-props-show'), rel = h.querySelector(':scope > .lk-rel').getBoundingClientRect();
@@ -296,6 +296,14 @@ const CHECKS = [
     const a = await state();
     await page.click('.lk-ontology > .lk-props-show'); await sleep(800); const b = await state();
     await page.click('.lk-ontology > .lk-props-show'); await sleep(800); const c = await state();
+    // with only two top tags, put away or shown, the two areas stand where they stood, together at the left: until 0.70.2 they
+    // stood at the two edges of a wide page (the owner's picture, 8 December 2026, "they are too far apart even though it is wide mode")
+    await page.evaluate(() => [...document.querySelectorAll('.lk-ontology .lk-rel > .lk-list[data-face="tag"]')].slice(2).forEach(l => l.remove()));
+    const areas = () => page.evaluate(() => [...document.querySelectorAll('.lk-ontology .lk-rel > .lk-list[data-face="tag"]')].map(l => Math.round(l.getBoundingClientRect().left)));
+    await page.click('.lk-ontology > .lk-props-show'); await sleep(800); const twoHidden = await areas();
+    await page.click('.lk-ontology > .lk-props-show'); await sleep(800); const twoShown = await areas();
+    const twoGap = await page.evaluate(() => { const [x, y] = document.querySelectorAll('.lk-ontology .lk-rel > .lk-list[data-face="tag"]'); return Math.round(y.getBoundingClientRect().left - x.getBoundingClientRect().right); });
+    const two = twoHidden.length === 2 && twoHidden.every((x, i) => Math.abs(x - twoShown[i]) <= 1) && twoGap <= 241;
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="props"]'); await sleep(1500);
     const noShow = await page.evaluate(() => getComputedStyle(document.querySelector('.lk-ontology > .lk-props-show')).display === 'none');
     const before = await page.evaluate(() => [...document.querySelectorAll('.lk-ontology button')].some(x => /Move values/.test(x.textContent) && x.offsetParent));
@@ -306,9 +314,9 @@ const CHECKS = [
     await page.evaluate(() => document.querySelector('.lk-ontology .lk-ask.lk-moving [data-do="leave"]')?.click()); await sleep(600);
     await page.evaluate(() => document.querySelector('.lk-onto-acts [data-act="clear"]')?.click()); await sleep(400);
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="tags"]'); await sleep(800);
-    const ok = a.shown && a.word === 'Hide properties' && !a.values && !a.side && !b.shown && b.word === 'Show properties' && b.relW > a.relW + 200 && b.kept === 'true' && c.shown && c.kept === 'false'
+    const ok = a.shown && a.word === 'Hide properties' && !a.values && !a.side && !b.shown && b.word === 'Show properties' && b.relW > a.relW + 200 && b.kept === 'true' && c.shown && c.kept === 'false' && two
       && noShow && !before && act === true && !!name && asked === name;
-    return ok || JSON.stringify({ a, b, c, noShow, before, name, act, asked });
+    return ok || JSON.stringify({ a, b, c, twoHidden, twoShown, twoGap, noShow, before, name, act, asked });
   }],
   ['on the Ontology page a tag whose name is pressed has its properties at the right of the outline, which keeps its place; a property goes only at a second press', async (page, frame, shots) => {
     await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4500);

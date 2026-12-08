@@ -2259,3 +2259,8 @@ To tidy makes fewer wrong suggestions (asked 7 December 2026: "what would help t
 
 - **Tags spelled alike but used for different things are no longer offered as one** (asked 8 December 2026: "yes build the spelled-alike check"). Before suggesting that two tags one letter apart, or one the plural of the other, be merged, To tidy now looks at what their bullets are about: "Contact" on phone numbers and addresses and "Contract" on agreements stay two. Where a tag has only one bullet, the names alone still decide.
 - **A box from To tidy no longer shows at the top of the page.** When the list was drawn again just as a button was pressed, the box lost its line; the list now waits until the box is shown.
+
+### Fixed in 0.70.2
+
+- **On Tags, putting the properties away no longer spreads the outline to the two edges of the page** (the owner's picture, 8 December 2026: "they are too far apart even though it is wide mode"). The tags stay where they stood beside the properties; only where more top tags fit once the properties are away does the outline use the room, and then still together at the left.
+- **The properties slide in from the right and out to it** when "Show properties" and "Hide properties" are pressed (asked the same day: "make the properties pane have motion as it comes in and out"), quickly, and not at all where the Mac is set to reduce motion.

@@ -162,6 +162,13 @@ G.part({
 @keyframes lk-op-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .lk-op-fresh > * { animation: lk-op-in .2s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .lk-op-fresh > * { animation: none; } }
+/* The tag's properties come in from the right and go out to it, the outline standing still (the owner, 8 December 2026: "make
+   the properties pane have motion as it comes in and out"): only on the press, not when the page opens. */
+@keyframes lk-props-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes lk-props-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(16px); } }
+.lk-map.lk-props-coming[data-tab="tags"] > .lk-onto-props { animation: lk-props-in .18s ease-out both; }
+.lk-map.lk-props-going[data-tab="tags"] > .lk-onto-props { animation: lk-props-out .14s ease-in both; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .lk-map > .lk-onto-props { animation: none !important; } }
 .lk-map > .lk-rel { display: grid; grid-template-columns: repeat(2, minmax(232px, 340px)); justify-content: space-between; gap: 56px 44px; align-items: start; padding: 26px 26px 0 20px; container-type: normal; }   /* one left edge: the title, the line that adds and the top tags' dots (the owner's marked page, 26 Nov) */   /* the columns are counted as the areas are drawn */
 .lk-map > .lk-rel > .lk-list { container: lk-list / inline-size; min-width: 0; }
 .lk-joins { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
@@ -414,24 +421,45 @@ G.part({
          of the wide page: "give them enough space for lines but fix the imbalance"). No gap is wider than 240: with fewer
          areas than the page could hold, the row stays together at the left. */
       const GAP = 44, FAR = 240;
+      let panelWide = 300;   // the properties' width when last shown
       const columns = () => {
         if (!wide) return;
         const view = doc.defaultView, px = value => parseFloat(value) || 0, css = view.getComputedStyle(rel), padL = px(css.paddingLeft), padR = px(css.paddingRight);
         const lists = rel.querySelectorAll(':scope > .lk-list[data-face="tag"]').length || 1, panel = holder.querySelector(':scope > .lk-onto-props'), beside = !!panel && view.getComputedStyle(panel).display !== 'none';
         const own = { flex: '', columnGap: '', justifyContent: '' };
         let n;
-        if (beside) {
+        /* Beside the properties (their width, or the last one they had): as many areas as fit before them, the room left over
+           shared by the gaps between the areas and the gap before the properties. */
+        const all = view.getComputedStyle(holder), between = px(all.columnGap), row = holder.getBoundingClientRect().width - px(all.borderLeftWidth) - px(all.borderRightWidth) - px(all.paddingLeft) - px(all.paddingRight) - 1;
+        if (beside) panelWide = panel.getBoundingClientRect().width;
+        const besideOf = () => {
           /* Widths as drawn, to the fraction (clientWidth and offsetWidth round, half a pixel up at a width such as 1151.6, and then the
              properties went under the outline: the owner, 6 December 2026, "why are properties below. it should always be on right"),
              and a pixel to spare. */
-          const all = view.getComputedStyle(holder), between = px(all.columnGap), row = holder.getBoundingClientRect().width - px(all.borderLeftWidth) - px(all.borderRightWidth) - px(all.paddingLeft) - px(all.paddingRight) - 1;
-          const span = row - panel.getBoundingClientRect().width - padL, inner = span - padR - between;   // span: from the first area's left edge to the properties' rule
-          n = Math.max(1, Math.min(lists, Math.floor((inner + GAP) / (NARROW + GAP))));
-          const each = Math.max(NARROW, Math.min(WIDE, (inner - (n - 1) * GAP) / n)), gap = Math.floor(Math.min(FAR, (span - n * each) / n));
-          if (gap >= GAP) { const width = padL + n * each + (n - 1) * gap + gap - between; own.columnGap = `${gap}px`; own.justifyContent = 'start'; own.flex = `0 0 ${Math.floor(css.boxSizing === 'border-box' ? width : width - padL - padR)}px`; }
+          const span = row - panelWide - padL, inner = span - padR - between;   // span: from the first area's left edge to the properties' rule
+          const m = Math.max(1, Math.min(lists, Math.floor((inner + GAP) / (NARROW + GAP))));
+          const each = Math.max(NARROW, Math.min(WIDE, (inner - (m - 1) * GAP) / m)), gap = Math.floor(Math.min(FAR, (span - m * each) / m));
+          const width = padL + m * each + (m - 1) * gap + gap - between;
+          return { n: m, gap, flex: `0 0 ${Math.floor(css.boxSizing === 'border-box' ? width : width - padL - padR)}px` };
+        };
+        if (beside) {
+          const at = besideOf(); n = at.n;
+          if (at.gap >= GAP) { own.columnGap = `${at.gap}px`; own.justifyContent = 'start'; own.flex = at.flex; }
         } else {
-          const inner = rel.clientWidth - padL - padR;
+          /* The tag's properties put away: where as many areas fit as beside them, they stand where they stood, so putting them away
+             moves nothing; where more fit, more stand, no gap wider than FAR, the row together at the left (until 0.70.2 the areas
+             stood at the two edges of a wide page: the owner, 8 December 2026, "they are too far apart even though it is wide mode",
+             "it only goes wide if there multiple things"). */
+          const inner = rel.clientWidth - padL - padR, there = besideOf();
           n = Math.max(1, Math.min(lists, Math.floor((inner + GAP) / (NARROW + GAP))));
+          if (n === there.n) {
+            if (there.gap >= GAP) { own.columnGap = `${there.gap}px`; own.justifyContent = 'start'; own.flex = there.flex; }
+            else { const width = row + 1 - panelWide - between; own.flex = `0 0 ${(css.boxSizing === 'border-box' ? width : width - padL - padR)}px`; }   // as wide as beside them
+          }
+          else {
+            const each = Math.max(NARROW, Math.min(WIDE, (inner - (n - 1) * GAP) / n)), gap = n > 1 ? Math.floor(Math.min(FAR, (inner - n * each) / (n - 1))) : 0;
+            if (n > 1 && gap >= GAP) { own.columnGap = `${gap}px`; own.justifyContent = 'start'; }
+          }
         }
         for (const [name, value] of Object.entries(own)) if (rel.style[name] !== value) rel.style[name] = value;
         const want = `repeat(${n}, minmax(${NARROW}px, ${WIDE}px))`;
@@ -1536,7 +1564,19 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         /* Move values… stood here on every tab until 0.69.0; it is in Properties' row of actions now. In the sidebar stood here
            until 0.69.1 (the owner, 7 December 2026: "remove \"In the side\""): the command Ontology in the sidebar opens it there. */
         const shown = doc.createElement('button'); shown.type = 'button'; shown.className = 'lk-btn lk-props-show';
-        const flip = () => { const on = !holder.classList.contains('lk-has-props'); propsKept.set(!on); propsShow(on); lines(); };
+        /* In: shown at once and slides in. Out: slides out first, then put away (and the outline, where the page is narrow, takes
+           the room). A second press while it moves finishes the first at once. */
+        const still = () => doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let moving = 0;
+        const settle = () => { clearTimeout(moving); moving = 0; if (holder.classList.contains('lk-props-going')) { holder.classList.remove('lk-props-going'); propsShow(false); lines(); } holder.classList.remove('lk-props-coming'); };
+        const flip = () => {
+          settle();
+          const on = !holder.classList.contains('lk-has-props'); propsKept.set(!on);
+          if (on) { propsShow(true); lines(); if (!still()) { holder.classList.add('lk-props-coming'); moving = setTimeout(settle, 200); } return; }
+          const at = holder.querySelector(':scope > .lk-props-show'); if (at) { at.textContent = 'Show properties'; at.setAttribute('aria-pressed', 'false'); }
+          if (still()) { propsShow(false); lines(); return; }
+          holder.classList.add('lk-props-going'); moving = setTimeout(settle, 150);
+        };
         shown.addEventListener('click', flip); (holder.querySelector(':scope > .lk-add') || holder.firstElementChild).after(shown);
         propsShow(holder.classList.contains('lk-has-props'));
         offSide = () => { shown.removeEventListener('click', flip); shown.remove(); };
