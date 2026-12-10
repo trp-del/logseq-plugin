@@ -176,8 +176,10 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   be a simplified version"; in 0.71.0): OR and NOT in capitals only, a minus before a word, quotes for words together, no
   brackets. Mine, not theirs: the capitals rule, so "or" and "not" in a sentence stay words.
 - **To tidy** (same day: "To tidy really needs work"; in 0.71.0):
-  - the bullets a line is about unfold under it ("either as below you just unfold or to the right of a sidebar"; under the
-    line was built, the sidebar not);
+  - the bullets a line is about show in a panel at the right of the list, wider than the Tags page's ("either as below you
+    just unfold or to the right of a sidebar"; under the line was built first, in 0.71.0; asked which, the same day: "the side
+    panel could show much more bullets. go with that. the width can be bigger than the tags page since tidy up is just one
+    column"; in 0.72.0). Under the line only where there is no room beside the list: Ontology in the right sidebar;
   - every list has a press of its own where there is something to do ("Add the ability to act on sections like Tages one
     note holds and not just have Not this"): Delete… on unused and once-used tags and unused properties, Take off… on a
     property rarely filled in;

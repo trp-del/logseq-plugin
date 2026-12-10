@@ -389,3 +389,13 @@ four fail alone the same way on 0.70.8's code in this session's test Logseq, so 
 sketch under calm-notices), "a bullet’s properties stand one step apart…" (one gap of -504: the row wraps), "a page opened
 from the scrolled journal: while…" ("no link in the journal": today's journal in this fresh test graph has none).
 
+0.72.0, the same day: asked which way To tidy should show a line's bullets, the owner chose the panel at the right
+("the side panel could show much more bullets … the width can be bigger than the tags page"). `tend/ontology.js`: an
+`<aside class="lk-tidy-side">` beside `.lk-tidy`, outside what To tidy draws anew (a bullet opened in it stays open while the
+list changes); `chosen` is the one line it shows, `sideShow` / `sideShut`, `bulletsRead` shared with the under-the-line lists,
+which remain for the sidebar (`wide` false). Width `clamp(280px, 40%, 600px)`; the list takes the rest, and where it is under
+560 wide a line's why goes under its names (a container query on `.lk-tidy`). The real check "To tidy says what does not
+hang together…" asks for the panel on the page and the unfolding in the sidebar. That check and others leave Z… tags,
+properties and pages in the test graph when they fail part-way; four unused properties and more push a new one behind
+"more" in To tidy, which the check now presses.
+

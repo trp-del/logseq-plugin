@@ -213,6 +213,28 @@ button.lk-tidy-fold:hover, button.lk-tidy-fold:focus-visible { color: var(--lk-t
 .lk-tidy-fold svg { width: 14px; height: 14px; transition: transform var(--lk-fade); }
 .lk-tidy-fold[aria-expanded="true"] svg { transform: rotate(90deg); }
 .lk-tidy-under { padding: 2px 0 8px 14px; border-bottom: 1px solid var(--lk-hair); }
+/* On the page a line's bullets stand in a panel at the right, as a tag's properties do on Tags, and wider than there (the
+   owner, 10 December 2026: "the side panel could show much more bullets. go with that. the width can be bigger than the tags
+   page since tidy up is just one column"). The panel takes two fifths of the page, 280 at least and 600 at most (a tag's
+   properties take 300); the list keeps its full width where the window has room for both, so nothing in it moves as the
+   panel comes, and in a narrower window it takes what is left. In the sidebar the bullets stay under their line. */
+.lk-ontology > .lk-tidy-side { display: none; }
+.lk-map.lk-tidy-open[data-tab="tidy"] > .lk-tidy { flex: 1 1 0; min-width: 0; align-self: flex-start; }
+.lk-map.lk-tidy-open[data-tab="tidy"] > .lk-tidy-side { display: block; order: 7; flex: 0 0 clamp(280px, 40%, 600px); min-width: 0; box-sizing: border-box; align-self: flex-start; position: sticky; top: 12px; margin-left: 16px; padding: 0 0 10px 4px; border-left: 1px solid var(--lk-hair); font-size: var(--lk-line-size); max-height: calc(100vh - 120px); overflow-y: auto; }
+.lk-tidy-side-head { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; min-height: 30px; padding-left: 22px; }   /* its words on the edge of the lists' names under it, the room before them the lists' fold arrows' */
+.lk-tidy-side-say { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.lk-tidy-side-shut { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-quiet); cursor: pointer; }
+.lk-tidy-side-shut:hover, .lk-tidy-side-shut:focus-visible { color: var(--lk-text); background: var(--lk-wash); outline: none; }
+.lk-tidy-side-shut svg { width: 14px; height: 14px; }
+/* Where the list is narrow (beside the panel in a window that is not wide, or in the sidebar), a line's why goes under its
+   names, whole, where before it broke off after a word or two beside them. */
+.lk-tidy { container-type: inline-size; }
+@container (max-width: 560px) { .lk-tidy-say > .lk-tidy-on { display: block; margin-left: 0; } }
+.lk-tidy-row.lk-lit { background: var(--lk-wash); box-shadow: -6px 0 0 var(--lk-wash), 6px 0 0 var(--lk-wash); }   /* the line whose bullets the panel shows */
+.lk-map .lk-tidy-row.lk-lit .lk-tidy-fold { color: var(--lk-text); }
+.lk-map .lk-tidy-fold[aria-expanded="true"] svg { transform: none; }   /* on the page the arrow points at the panel, and stays so */
+.lk-map.lk-tidy-coming > .lk-tidy-side { animation: lk-props-in .18s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .lk-map > .lk-tidy-side { animation: none !important; } }
 .lk-tidy-under:empty { min-height: 28px; }
 .lk-tidy-slot:empty { display: none; }
 .lk-tidy-slot > .lk-ask { margin: 8px 0 12px; }
@@ -355,7 +377,7 @@ button.lk-tidy-fold:hover, button.lk-tidy-fold:focus-visible { color: var(--lk-t
       holder.classList.add('lk-ontology'); holder.classList.toggle('lk-map', wide);
       const place = wide ? 'page' : 'side';
       holder.dataset.tab = tabOf[place];
-      holder.innerHTML = `<div class="lk-onto-tabs" role="tablist"></div><div class="lk-onto-acts"></div><div class="lk-rel"></div><aside class="lk-onto-props" aria-label="The tag’s properties"></aside><div class="lk-tidy"></div><div class="lk-history"></div>`;
+      holder.innerHTML = `<div class="lk-onto-tabs" role="tablist"></div><div class="lk-onto-acts"></div><div class="lk-rel"></div><aside class="lk-onto-props" aria-label="The tag’s properties"></aside><div class="lk-tidy"></div><aside class="lk-tidy-side" aria-label="The line’s bullets"></aside><div class="lk-history"></div>`;
       const tabsEl = holder.firstElementChild, acts = tabsEl.nextElementSibling, history_ = holder.lastElementChild;
       /* A new tag is made at the top. A name that exists is shown instead of made twice: nothing was written, so the line that
          adds is answered no steps and sets no Undo arrow (an arrow there would take back the last change made anywhere). */
@@ -1273,11 +1295,12 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
          and at the line's end the press, as in Ontology's row of actions, which first opens a box with examples of what it changes. */
       const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg>';
       const itemOf = (kind, i) => (kind === 'wants' ? wanted : kind === 'same' ? sames : hangs[kind] || tidyGroups.find(g => g.kind === kind)?.items)?.[Number(i)];
-      const shown = new Set();   // the lines whose bullets show under them, by what the line names (keyOf)
+      const shown = new Set();   // the lines whose bullets show under them, by what the line names (keyOf): in the sidebar
+      let chosen = '';   // on the page: the one line whose bullets the panel at the right shows, by what it names
       // at: 'kind i' of a line that has bullets to show: the arrow before it, and under it the room for them while they show
       const row = (say, why, act = '', at = '') => {
-        const one = at ? itemOf(...at.split(' ')) : null, key = one && bulletsKnown(at.split(' ')[0], one) !== 0 ? keyOf(at.split(' ')[0], one) : '', open = !!key && shown.has(key);   // no arrow where the line is known to have no bullets
-        return `<div class="lk-tidy-row">${key ? `<button type="button" class="lk-tidy-fold" data-show="${at}" aria-expanded="${open}" aria-label="Its bullets" title="${open ? 'Hide its bullets' : 'Show its bullets'}">${CHEV}</button>` : '<span class="lk-tidy-fold"></span>'}<span class="lk-tidy-say">${say}${why ? ` <span class="lk-tidy-on">${why}</span>` : ''}</span>${act}</div>${open ? `<div class="lk-rel lk-tidy-under" data-under="${G.esc(key)}"></div>` : ''}`;
+        const one = at ? itemOf(...at.split(' ')) : null, key = one && bulletsKnown(at.split(' ')[0], one) !== 0 ? keyOf(at.split(' ')[0], one) : '', open = !!key && (wide ? chosen === key : shown.has(key));   // no arrow where the line is known to have no bullets
+        return `<div class="lk-tidy-row${open && wide ? ' lk-lit' : ''}">${key ? `<button type="button" class="lk-tidy-fold" data-show="${at}" data-key="${G.esc(key)}" aria-expanded="${open}" aria-label="Its bullets" title="${open ? 'Hide its bullets' : wide ? 'Show its bullets at the right' : 'Show its bullets'}">${CHEV}</button>` : '<span class="lk-tidy-fold"></span>'}<span class="lk-tidy-say">${say}${why ? ` <span class="lk-tidy-on">${why}</span>` : ''}</span>${act}</div>${open && !wide ? `<div class="lk-rel lk-tidy-under" data-under="${G.esc(key)}"></div>` : ''}`;
       };
       const arrow = ' <span class="lk-tidy-to">→</span> ';
       const notBy = (kind, i) => `<button type="button" class="lk-btn lk-low lk-tidy-not" data-not="${kind} ${i}">Not this</button>`;
@@ -1436,19 +1459,45 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         return kind === 'moves' ? among(one.ident, one.from) : kind === 'seldom' ? among(one.ident, [one.on.id]) : kind === 'places' ? tagBullets(one.tag).length : kind === 'once' ? tagBullets(one.id).length
           : kind === 'tagTwins' ? one.go.under.size + one.keep.under.size : kind === 'propTwins' ? one.go.holders.size + one.keep.holders.size : kind === 'misfits' && one.way === 'kind' ? filled(one.ident).length : null; };
       const unders = new Map();   // what shows under a line -> its list (G.node.listing)
-      const mountUnder = el => {
-        const key = el.dataset.under, at = el.previousElementSibling?.querySelector('[data-show]')?.dataset.show, [kind, i] = at ? at.split(' ') : [], one = at ? itemOf(kind, i) : null;
-        if (!one) return;
-        const read = async () => {
-          const out = [];
+      // The bullets of a line as lists that unfold in place. now(): the line as the list has it at that moment (it is read again as the graph changes).
+      const bulletsRead = (key, kind, now) => async () => {
+          const out = [], one = now();
+          if (!one) return out;
           for (const [n, list] of (await bulletsOf(kind, one)).entries()) {
             const nodes = (list.uuids ? await G.read.byUuids(list.uuids) : [...(await G.read.describe(list.ids)).values()]).filter(Boolean), sits = await G.read.where(nodes.filter(node => !node.isPage).map(node => node.id));
             out.push({ key: `tidy:${key}:${n}`, kind: 'group', name: list.name || '', tag: '', rows: nodes.map(node => ({ ...node, tagShown: true, dayShown: node.day, where: node.isPage ? [] : (sits.get(node.id) || []).filter(step => !step.day).slice(0, 2) })) });
           }
           return out.some(list => list.name) ? out : out.filter(list => list.rows.length);
-        };
-        unders.set(key, G.node.listing(el, read, { few: 5, none: 'No bullets' }));
       };
+      const mountUnder = el => {
+        const key = el.dataset.under, at = el.previousElementSibling?.querySelector('[data-show]')?.dataset.show, [kind, i] = at ? at.split(' ') : [], one = at ? itemOf(kind, i) : null;
+        if (!one) return;
+        unders.set(key, G.node.listing(el, bulletsRead(key, kind, () => one), { few: 5, none: 'No bullets' }));
+      };
+      /* The panel at the right of the page: one line's bullets at a time, twenty-five of each list before "Show more", the
+         panel scrolling by itself beside the list. It stands outside what To tidy draws anew, so a bullet opened in it stays
+         open while the list changes; it shuts with its ×, with a second press on the line's arrow, and when its line goes. */
+      const side_ = holder.querySelector(':scope > .lk-tidy-side');
+      let sideList = null;
+      const SHUT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      const lineOf = key => [...tidy_.querySelectorAll('.lk-tidy-fold[data-key]')].find(el => el.dataset.key === key) || null;
+      const sideShut = () => {
+        if (!chosen) return;
+        chosen = ''; sideList?.off(); sideList = null; side_.textContent = '';
+        holder.classList.remove('lk-tidy-open', 'lk-tidy-coming');
+      };
+      const sideShow = (key, kind, said) => {
+        const fresh = !chosen;
+        sideList?.off(); chosen = key;
+        side_.innerHTML = `<div class="lk-tidy-side-head"><span class="lk-tidy-side-say">${G.esc(said)}</span><button type="button" class="lk-tidy-side-shut" aria-label="Close" title="Close">${SHUT}</button></div><div class="lk-rel"></div>`;
+        side_.scrollTop = 0;
+        const now = () => { const at = lineOf(key)?.dataset.show; return at ? itemOf(...at.split(' ')) : null; };
+        sideList = G.node.listing(side_.lastElementChild, bulletsRead(key, kind, now), { few: 25, none: 'No bullets' });
+        holder.classList.add('lk-tidy-open');
+        if (fresh) { holder.classList.add('lk-tidy-coming'); setTimeout(() => holder.classList.remove('lk-tidy-coming'), 400); }   // it comes in from the right once; from line to line it only changes what it shows
+      };
+      side_.addEventListener('click', event => { if (event.target.closest('.lk-tidy-side-shut')) { const fold = lineOf(chosen); sideShut(); litLine(fold, false); tidyHtml = render(); } });
+      const litLine = (fold, on) => { if (!fold) return; fold.setAttribute('aria-expanded', String(on)); fold.title = on ? 'Hide its bullets' : wide ? 'Show its bullets at the right' : 'Show its bullets'; if (wide) fold.closest('.lk-tidy-row').classList.toggle('lk-lit', on); };
       const dropUnders = () => { for (const one of unders.values()) one.off(); unders.clear(); };
       /* Not this (the owner, 7 December 2026: "how do you say no to something", then "yes build it"): a line put away stays away,
          in this graph, on this Mac; the lines said no to are listed last, each with Bring back. A line is known by what it names,
@@ -1586,6 +1635,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         if (html === tidyHtml && tidy_.firstChild) return;
         dropUnders(); tidyHtml = html; tidy_.innerHTML = html;
         for (const el of tidy_.querySelectorAll('.lk-tidy-under')) mountUnder(el);
+        if (chosen && !lineOf(chosen)) { sideShut(); tidyHtml = render(); }   // its line went (mended, said no to, or no longer so)
       };
       tidy_.addEventListener('click', event => {
         if (event.target.closest('.lk-ask, .lk-tidy-under')) return;   // the box answers its own presses, and so do the bullets shown under a line
@@ -1594,9 +1644,16 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
           const [kind, i] = fold.dataset.show.split(' '), one = itemOf(kind, i), line = fold.closest('.lk-tidy-row');
           if (!one) return;
           const key = keyOf(kind, one);
+          if (wide) {   // on the page: in the panel at the right, one line at a time
+            const was = chosen;
+            if (was) litLine(lineOf(was), false);
+            if (was === key) sideShut(); else { sideShow(key, kind, saidOn(line)); litLine(fold, true); }
+            tidyHtml = render();
+            return;
+          }
           if (shown.delete(key)) { unders.get(key)?.off(); unders.delete(key); if (line.nextElementSibling?.matches('.lk-tidy-under')) line.nextElementSibling.remove(); }
           else { shown.add(key); const el = doc.createElement('div'); el.className = 'lk-rel lk-tidy-under'; el.dataset.under = key; line.after(el); mountUnder(el); }
-          fold.setAttribute('aria-expanded', String(shown.has(key))); fold.title = shown.has(key) ? 'Hide its bullets' : 'Show its bullets';
+          litLine(fold, shown.has(key));
           tidyHtml = render();
           return;
         }
@@ -1710,7 +1767,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         propsShow(holder.classList.contains('lk-has-props'));
         offSide = () => { shown.removeEventListener('click', flip); shown.remove(); };
       }
-      return () => { holder.removeEventListener('pointermove', onTickMove); holder.removeEventListener('pointerleave', onTickLeave); holder.removeAttribute('data-ticking'); for (const kind of ['mouseup', 'dragend']) doc.removeEventListener(kind, onLetGo, true); footOff(); sized?.disconnect(); offSide?.(); offRemoved(); field?.removeEventListener('input', onFind); field?.parentElement.removeEventListener('keydown', onFindKey, true); offAdd(); list.off(); listeners.delete(past); offTidy(); clearTimeout(tidyWait); };
+      return () => { dropUnders(); sideList?.off(); holder.removeEventListener('pointermove', onTickMove); holder.removeEventListener('pointerleave', onTickLeave); holder.removeAttribute('data-ticking'); for (const kind of ['mouseup', 'dragend']) doc.removeEventListener(kind, onLetGo, true); footOff(); sized?.disconnect(); offSide?.(); offRemoved(); field?.removeEventListener('input', onFind); field?.parentElement.removeEventListener('keydown', onFindKey, true); offAdd(); list.off(); listeners.delete(past); offTidy(); clearTimeout(tidyWait); };
     };
     const section = G.touch.section('lk-ontology', 'Ontology', holder => draw(holder, false), TREE);
     const page = G.touch.page('lk-ontology', 'Ontology', holder => draw(holder, true));
