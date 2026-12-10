@@ -29,7 +29,7 @@
 (function () {
 const G = window.PluginDoor, S = G.search, R = G.sentence;
 const LOOK = 'M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M21 21l-6 -6';   // a magnifier, as Logseq's own line icons are drawn
-const FEW = { kind: 3, value: 3, month: 4 };   // what a line of choices shows before its "more", as Find did
+const FEW = { kind: 3, value: 3, month: 4, op: 8 };   // what a line of choices shows before its "more", as Find did
 const QUICK = 10;   // the rows the quick Search (Cmd-K) shows: words only, no kinds, values or months
 const STEP = 120;   // the rows of a kind that are read for the list at a time; the rest wait behind the list's own Show more
 G.part({
@@ -134,6 +134,7 @@ G.part({
       const quick = mode === 'quick';   // Cmd-K: words only, a short flat list; the sidebar's Search does the rest
       const doc = holder.ownerDocument, win = doc.defaultView;
       holder.classList.add('lk-search');
+      G.inside.start();   // the words inside the graph's files, read in the background the first time (ground/inside.js)
       holder.innerHTML = '<div class="lk-add"><span class="lk-search-pieces" style="display:contents"></span><input class="lk-field" type="text" placeholder="" spellcheck="false" autocomplete="off" aria-label="Search"></div><div class="lk-search-read" hidden></div><div class="lk-time" hidden></div><div class="lk-search-choices" hidden></div><div class="lk-search-none" hidden>Nothing holds these words</div><div class="lk-rel" data-lk-brief="1"></div>' + (quick ? `<div class="lk-search-hint"><span>${told('␣')} commands</span><span>${told('⇧↩')} in sidebar</span><span>${told(journalKey + '↩')} to journal</span><span>${told(pageKey + '↩')} new page</span>${hint ? `<span>${hint} full search in the sidebar</span>` : ''}</div>` : '');
       const field = holder.querySelector('.lk-field'), piecesEl = holder.querySelector('.lk-search-pieces'), readEl = holder.querySelector('.lk-search-read'),
         timeEl = holder.querySelector('.lk-time'), choicesEl = holder.querySelector('.lk-search-choices'), noneEl = holder.querySelector('.lk-search-none'), rel = holder.querySelector('.lk-rel');
@@ -211,6 +212,19 @@ G.part({
         box.text = field.value; box.more.clear(); box.rolls = true; again(); field.focus();
       };
       const kindLine = (key, list, counts, tree) => ({ key, kind: 'kind', name: 'Kind', face: 'tag', tree, items: list.map(one => ({ label: one.tag.title, count: counts.get(one.tag.id) ?? one.count, depth: one.depth, take: takeAs({ kind: 'tag', tag: one.tag }, one.tag.title) })) });
+      /* type: and kind: (the owner, 10 December 2026: "when I type `type:` or `kind:` the file formats appear and I can type to
+         select one"): while one is being typed, the types or kinds of the graph's files stand as choices, most held first, those
+         the letters begin; the first is lit, and Tab or Enter (or a press) puts it in the line. The quick Search offers them too,
+         though it shows no kinds or values: they were asked for by typing. */
+      const takeOp = (op, word) => () => {
+        const now = S.fileOp(field.value) || op, text = field.value.slice(0, now.at) + `${now.key}:${word} `;
+        field.value = text; box.text = text; box.more.clear(); box.rolls = true; again(); field.focus(); field.setSelectionRange(text.length, text.length);
+      };
+      const opLine = async op => {
+        const items = S.fileChoices(op.key, op.typed, await G.read.allFiles()).map(one => ({ label: one.label, count: one.count, take: takeOp(op, one.word) }));
+        return items.length ? [{ key: 'op', kind: 'op', name: op.key === 'type' ? 'Type' : 'Kind', face: '', items }] : [];
+      };
+      const opNow = () => !tagOf() && !box.picks.length ? S.fileOp(box.text) : null;
       const valueLines = (nodes, taken) => {
         const { props, months } = S.choices(nodes), lines = [];
         for (const one of props) if (!taken.some(pick => pick.kind === 'value' && pick.prop === one.prop)) lines.push({ key: `v:${one.prop}`, kind: 'value', name: one.prop, face: 'prop', items: one.values.map(value => ({ label: value.label, count: value.count, take: takeAs({ kind: 'value', prop: one.prop, label: value.label }, value.label) })) });
@@ -232,13 +246,16 @@ G.part({
       // Of many rows the first are read (STEP of them, and STEP more at each Show more past them); how many wait is said with them.
       const placed = async (rows, tagShown, key = '') => {
         const some = rows.slice(0, box.upTo.get(key) || STEP), sits = await G.read.where(some.filter(node => !node.isPage).map(node => node.id));
-        const out = some.map(node => ({ ...node, tagShown, dayShown: node.day, where: node.isPage ? [] : (sits.get(node.id) || []).filter(step => !step.day).slice(0, 2) }));
+        // a file found by the words inside it says those words in the place of where it sits: the sidebar's two lines hold one or the other
+        const out = some.map(node => ({ ...node, tagShown, dayShown: node.day, where: node.isPage || (!quick && node.where === 'inside') ? [] : (sits.get(node.id) || []).filter(step => !step.day).slice(0, 2) }));
         out.waits = rows.length - some.length;
         return out;
       };
       // Plain words, no kind: Logseq's own search; what holds the words first, then what holds them in a value, said after its words.
-      const searched = async words => {
-        const nodes = await plain(await G.read.search(words, 80)), values = await G.read.values(nodes.map(node => node.id));
+      const searched = async typed => {
+        // type: and kind: ask for files only: Logseq's search is asked the other words, and not at all where every side asks for files
+        const words = typed.split(/\s+/).filter(word => !S.isOp(word)).join(' ').trim(), onlyFiles = S.ask(typed).groups.every(group => group.must.some(S.isOp));
+        const nodes = onlyFiles || !words ? [] : await plain(await G.read.search(words, 80)), values = await G.read.values(nodes.map(node => node.id));
         const all = nodes.map(node => ({ ...node, values: values.get(node.id) || [], shown: node.words, words: node.plain }));
         // One ranked list (core/search.js ranked; the owner, 2 December 2026): a page named so first, then a name that starts so, a
         // whole word, a value that holds it (said after the words), a line's words; what scores under S.LIKELY is less likely.
@@ -254,14 +271,23 @@ G.part({
            kind and type, use both"): "pdf", "documents", "pictures", "docx", with other words narrowing by the file's name, each
            side of an OR by itself. They come after a page named so and before lines. Every file found, by its name too, says
            what it is: its drawing in place of the bullet and its type after its name. */
-        const files = await G.read.allFiles(), types = new Set(files.map(file => file.type)), typeOf = new Map(files.map(file => [file.id, file.type])), asked = new Set();
-        for (const group of S.ask(words).groups) {
+        /* A file is found by the words written in it too (the owner, 10 December 2026: "Searching withing files would be good"):
+           its words are read once, in the background (ground/inside.js), and a file whose words hold every word asked comes
+           after the lines that hold them in their own words, the words around them said after its name. */
+        const files = await G.read.allFiles(), types = new Set(files.map(file => file.type)), fileOf = new Map(files.map(file => [file.id, file])), asked = new Set(), within = new Map();
+        const has = (file, word) => file.title.toLowerCase().includes(word) || G.inside.of(file).includes(word), inWords = (file, words) => words.some(word => G.inside.of(file).includes(word));
+        for (const group of S.ask(typed).groups) {
           const want = group.must.length ? S.fileAsk(group.must, types) : null;
-          if (want) for (const file of files) if (asked.size < 60 && S.fileFits(want, file) && !group.not.some(word => file.title.toLowerCase().includes(word))) asked.add(file.id);
+          if (want) {
+            for (const file of files) if (asked.size < 60 && S.fileFits(want, file, word => G.inside.of(file).includes(word)) && !group.not.some(word => has(file, word))) {
+              asked.add(file.id);
+              if (inWords(file, want.rest)) within.set(file.id, G.inside.near(file, want.rest));
+            }
+          } else if (group.must.length) for (const file of files) if (within.size < 60 && !within.has(file.id) && group.must.every(word => has(file, word)) && inWords(file, group.must) && !group.not.some(word => has(file, word))) within.set(file.id, G.inside.near(file, group.must));
         }
-        const fresh = [...asked].filter(id => !seen.has(id) && !through.some(one => one.id === id)), more = fresh.length ? await plain([...(await G.read.describe(fresh)).values()]) : [];
-        const filed = node => typeOf.has(node.id) ? { ...node, file: S.fileKind(typeOf.get(node.id)), tell: typeOf.get(node.id), asFile: asked.has(node.id) } : node;
-        return S.ranked([...all, ...through, ...more.map(one => ({ ...one, values: [], shown: one.words, words: one.plain }))].map(filed), words).map(({ asFile, ...node }) => ({ ...node, words: node.shown }));
+        const fresh = [...new Set([...asked, ...within.keys()])].filter(id => !seen.has(id) && !through.some(one => one.id === id)), more = fresh.length ? await plain([...(await G.read.describe(fresh)).values()]) : [];
+        const filed = node => fileOf.has(node.id) ? { ...node, file: S.fileKind(fileOf.get(node.id).type), tell: fileOf.get(node.id).type, asFile: asked.has(node.id), inside: within.get(node.id) || '' } : node;
+        return S.ranked([...all, ...through, ...more.map(one => ({ ...one, values: [], shown: one.words, words: one.plain }))].map(filed), words).map(({ asFile, inside, ...node }) => ({ ...node, words: node.shown }));
       };
       const readPieces = async () => {
         const text = box.text.trim(), tag = tagOf(), rest = box.picks.filter(pick => pick.kind !== 'tag'), want = S.tokens(text);
@@ -274,7 +300,9 @@ G.part({
           if (time) drawRead([time]);
           return { rows: await placed(asKept(got.rows), false, 'search:found'), near: await placed(asKept(got.near), false, 'search:near') };
         }
+        const op = opNow(), opLines = op ? await opLine(op) : [];
         if (quick) {   // the quick Search: Logseq's own answer, the nodes that hold the words in their own words, best first, a few
+          drawChoices(opLines, op ? [op.typed || opLines[0]?.items[0]?.label || ''] : []);
           if (!text) return { rows: await placed((await G.read.recent(8)).filter(Boolean), true), recent: true };
           // ranked as the sidebar's Search is, values and the nodes that point at a node named so among them (the owner, 2 December 2026)
           return { rows: await placed((await searched(text)).filter(node => node.score >= S.LIKELY).slice(0, QUICK), true) };
@@ -287,6 +315,7 @@ G.part({
           const recent = (await G.read.recent(8)).filter(Boolean);
           return { rows: await placed(recent, true), recent: true };
         }
+        if (op) { drawChoices(opLines, [op.typed || opLines[0]?.items[0]?.label || '']); return { rows: await placed(await searched(text), true) }; }
         const found = await searched(text), spelled = S.kinds(tags, text), among = S.kindsAmong(found.filter(node => node.score >= S.LIKELY)), titled = new Map([...tags.values()].map(one => [one.title, one]));
         const kinds = [...spelled.map(one => ({ tag: one })), ...among.filter(one => titled.has(one.title) && !spelled.some(s => s.title === one.title)).map(one => ({ tag: titled.get(one.title), count: one.count }))];
         drawChoices(kinds.length ? [kindLine('kinds', kinds, new Map(spelled.map(one => [one.id, counts.get(one.id) || 0])), false)] : [], want);
@@ -340,7 +369,7 @@ G.part({
       // One line, no ways to switch between (the owner, 26 November 2026: "one unified search like the original find"): words that
       // name a time together with something else, or a kind with something else, are read as a sentence; the rest as plain words.
       const asSentence = async () => {
-        if (quick || box.picks.length || !box.text.trim() || S.ask(box.text).bool) return false;   // OR, NOT, a minus or quotes: plain words, read as written
+        if (quick || box.picks.length || !box.text.trim() || S.ask(box.text).bool || S.tokens(box.text).some(S.isOp)) return false;   // type: and kind: are read as written too   // OR, NOT, a minus or quotes: plain words, read as written
         const [{ tags }, pages] = await Promise.all([kindCounts(), G.read.pageNames()]);
         const kinds = byNorm([...tags.values()], one => one.title);
         return R.sentenceLike(R.read(box.text, { kinds, pages: byNorm(pages.filter(page => !kinds.has(R.norm(page.title))), page => page.title), values: null }));
@@ -410,6 +439,7 @@ G.part({
         if (event.key === 'ArrowDown') { const line = first(); if (line) { event.preventDefault(); line.focus(); } return; }
         if (event.key === 'Enter' && event.altKey) { event.preventDefault(); make(); return; }   // a new page of the words
         if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); note(); return; }   // a bullet of the words in today's journal
+        if (event.key === 'Enter' && !event.shiftKey && box.lit && box.choices.some(line => line.kind === 'op') && S.fileOp(field.value)) { event.preventDefault(); take(box.lit); return; }   // type:p and Enter: type:pdf
         if (event.key === 'Enter') { const row = first()?.parentElement; if (row) { event.preventDefault(); G.touch.open(row.dataset.uuid, event.shiftKey); if (quick) pop.close({ opened: true }); } return; }
         if (event.key === 'Backspace' && !field.value && box.picks.length) { event.preventDefault(); box.picks.pop(); box.more.clear(); box.rolls = true; again(); return; }
         if (event.key === 'Escape') {
@@ -495,6 +525,7 @@ G.part({
       };
       const onKeyQuick = event => {
         // Tab and Shift-Tab walk the found lines as Down and Up do; the keys stay in the line (the keyboard review, 2 December 2026)
+        if (event.key === 'Tab' && !event.shiftKey && box.lit && box.choices.some(line => line.kind === 'op') && S.fileOp(field.value)) { event.preventDefault(); take(box.lit); return; }   // a type or kind being typed: Tab takes the lit one
         if (event.key === 'Tab' && !event.altKey && !event.metaKey && !event.ctrlKey) { event.preventDefault(); onKey({ key: event.shiftKey ? 'ArrowUp' : 'ArrowDown', shiftKey: false, altKey: false, metaKey: false, ctrlKey: false, target: event.target, preventDefault: () => {}, stopPropagation: () => {} }); return; }
         if (inCmd()) {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); cmdAt += event.key === 'ArrowDown' ? 1 : -1; if (cmdAt < 0) cmdAt = cmds.length - 1; else if (cmdAt >= cmds.length) cmdAt = 0; drawCmds(); return; }
@@ -620,7 +651,8 @@ G.part({
     base.onStop(() => { G.arrive = { ...(G.arrive || {}), search() {} }; });
     // Cmd-K opens the quick Search, centred; pressed again it closes.
     base.onStop(G.touch.key('mod+k', () => { if (pop.isOpen()) pop.close({ restore: true }); else focusQuick(); }));
-    base.onStop(G.touch.changed(() => kept.clear()));   // what is kept of a kind is forgotten; the list itself reads again at a change (node/node.js), once
+    base.onStop(G.touch.changed(() => kept.clear()));
+    base.onStop(G.inside.changed(() => { for (const one of boxes) if (one.holder.isConnected && one.text.trim()) one.again(); }));   // files read since: what they hold is found   // what is kept of a kind is forgotten; the list itself reads again at a change (node/node.js), once
   },
 });
 })();

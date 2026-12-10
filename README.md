@@ -2358,3 +2358,11 @@ The owner, 10 December 2026, asked which way To tidy should show a line's bullet
 The owner, 10 December 2026: "having a chevron at the left side seems like it would unfold. at something on the right side end".
 
 - **To tidy's press that shows a line's bullets stands at the line's right end**, after Not this: a small panel mark with how many bullets the line is about ("6"). It opens them in the panel at the right, lit while they show. The arrow at the left of each line is gone from the page; in the right sidebar, where the bullets do unfold under the line, it stays.
+
+### Added in 0.73.0
+
+The owner, 10 December 2026: "it would be nice though that when I type `type:` or `kind:` the file formats appear and I can type to select one. Searching withing files would be good. fix 4".
+
+- **Search finds files by the words inside them.** Type a word written in a PDF, a Word, Excel or PowerPoint file, a Pages, Numbers or Keynote file, an OpenDocument, RTF, EPUB, web page or plain text file: the file is found, after the lines that hold the word, with its type after its name and the words around it. Each file is read once, in the background, the first time Search is opened (a graph with many files takes a while the first time), and what was read is kept on this Mac, so later only new files are read. Nothing leaves the computer. PDFs are read with Logseq's own PDF reader.
+- **`type:` and `kind:` in Search offer the file types and kinds.** Type `type:` and the types your files are (pdf, docx, png…) stand under the line, the most used first; type letters to narrow them (`type:p` offers pdf, pages, png), and Tab or Return takes the lit one. `kind:` offers pictures, documents, videos, audio and other. Once taken, only files of that type or kind are found, and other words narrow them by name or by the words inside: `type:pdf lease`. In the quick Search too.
+- **Every To tidy line says how many bullets it is about**, at its right end, "Pages missing the tag their property expects" too, which said nothing.

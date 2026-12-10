@@ -195,4 +195,19 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   under an emptied bullet: "Suggestion does dissappear", read as "does not", and "Esc does not clear"; in 0.71.0): gone at
   once when the bullet is emptied, and when it is left by Escape, Return or a press elsewhere. Escape still leaves the
   bullet as in Logseq; it was not made a key of the suggestion's own (mine: ask before changing what Escape does).
-
+- **Text properties that hold numbers or dates stay as they are in To tidy, with only Not this** (10 December 2026, asked
+  whether a button to turn such a property into a number or date property was wanted: "this is fine if text properties do
+  this"). Do not build that button unless asked.
+- **Every To tidy line's press at its right end says how many bullets** (same day: "fix 4", after "Pages missing the tag
+  their property expects" showed none; in 0.73.0).
+- **In Search, `type:` and `kind:` offer the graph's file types and kinds** (same day: "when I type `type:` or `kind:` the
+  file formats appear and I can type to select one"; in 0.73.0): most held first, letters narrow them, the first is lit, Tab
+  or Enter or a press takes it; then only files of it are found, other words narrowing by name or by the words inside. Kinds
+  are pictures, documents, videos, audio, other. The quick Search offers them too (mine: they were asked for by typing, so
+  the rule that the quick Search shows no kinds or values does not stand in their way).
+- **Search finds files by the words inside them** (same day: "Searching withing files would be good"; in 0.73.0): PDFs
+  (with Logseq's own PDF reader), Word, Excel, PowerPoint, OpenDocument, Pages, Numbers, Keynote, RTF, EPUB, HTML and plain
+  text. Each file is read once, in the background, when Search is first opened, and kept on the Mac; nothing leaves it. A
+  file found so comes after the lines that hold the words, its type after its name, then the words around them (in the
+  sidebar in place of the page it sits on: two lines hold one or the other). Not measured on the owner's graph: how long the
+  first reading takes, and how well Pages files read (no Pages file could be made here to try).

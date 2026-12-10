@@ -1460,18 +1460,20 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         if (kind === 'moves') { const mine = new Set(one.from.flatMap(tagBullets)); return [{ name: '', ids: filled(one.ident).filter(id => mine.has(id)) }]; }
         if (kind === 'misfits') {
           if (one.way === 'kind') return [{ name: '', ids: filled(one.ident) }];
-          const pagesNow = new Set([...one.untagged, ...one.other].map(page => page.id));
-          return [{ name: '', ids: [...new Set((await G.read.q(`[:find ?b ?v :where [?b :${one.ident} ?v]]`)).filter(([, v]) => pagesNow.has(v)).map(([b]) => b))] }];
+          return [{ name: '', ids: misfitHolders(one) }];
         }
         if (kind === 'wants') return [{ name: '', ids: wantNotes.filter(note => note.tags.includes(one.tag.id) && wantSays(one, note) != null).map(note => note.id) }];
         if (kind === 'once') return [{ name: '', ids: tagBullets(one.id) }];
         if (kind === 'seldom') { const mine = new Set(tagBullets(one.on.id)); return [{ name: '', ids: filled(one.ident).filter(id => mine.has(id)) }]; }
         return [];
       };
+      // the bullets that hold the pages a property expects another tag of: each page read with the bullets that hold it (read.valuePages)
+      const misfitHolders = one => [...new Set([...one.untagged, ...one.other].flatMap(page => [...(page.holders || [])]))];
       // how many bullets a line has to show, where that is known without asking the graph (null where it is not)
       const bulletsKnown = (kind, one) => { const filled = ident => facts.held.get(ident) || [], among = (ident, tags) => { const mine = new Set(tags.flatMap(tagBullets)); return filled(ident).filter(id => mine.has(id)).length; };
         return kind === 'moves' ? among(one.ident, one.from) : kind === 'seldom' ? among(one.ident, [one.on.id]) : kind === 'places' ? tagBullets(one.tag).length : kind === 'once' ? tagBullets(one.id).length
-          : kind === 'tagTwins' ? one.go.under.size + one.keep.under.size : kind === 'propTwins' ? one.go.holders.size + one.keep.holders.size : kind === 'misfits' && one.way === 'kind' ? filled(one.ident).length : null; };
+          : kind === 'tagTwins' ? one.go.under.size + one.keep.under.size : kind === 'propTwins' ? one.go.holders.size + one.keep.holders.size : kind === 'misfits' ? (one.way === 'kind' ? filled(one.ident).length : misfitHolders(one).length)
+          : kind === 'same' ? (one.go.holders?.size || 0) + (one.keep.holders?.size || 0) : kind === 'wants' ? wantNotes.filter(note => note.tags.includes(one.tag.id) && wantSays(one, note) != null).length : null; };   // every line its count at the line's end (the owner, 10 December 2026: "fix 4")
       const unders = new Map();   // what shows under a line -> its list (G.node.listing)
       // The bullets of a line as lists that unfold in place. now(): the line as the list has it at that moment (it is read again as the graph changes).
       const bulletsRead = (key, kind, now) => async () => {

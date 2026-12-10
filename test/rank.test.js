@@ -62,3 +62,37 @@ test('a file is asked for by its kind in a plain word or by a type the graph hol
   assert.ok(fits('files', { type: 'zip', title: 'a' }) && fits('photo of sam'.replace(' of', ''), { type: 'png', title: 'Sam at the lake' }));
   assert.strictEqual(S.score({ words: 'scan', asFile: true }, 'pdf').where, 'file');
 });
+
+// type: and kind: (the owner, 10 December 2026: "when I type `type:` or `kind:` the file formats appear and I can type to select one")
+test('type: and kind: being typed are read at the end of the line, not once a space follows', () => {
+  assert.deepStrictEqual(S.fileOp('invoice type:p'), { key: 'type', typed: 'p', at: 8 });
+  assert.deepStrictEqual(S.fileOp('kind:'), { key: 'kind', typed: '', at: 0 });
+  assert.strictEqual(S.fileOp('type:pdf '), null);
+  assert.strictEqual(S.fileOp('typed words'), null);
+  assert.ok(S.isOp('TYPE:pdf') && S.isOp('kind:') && !S.isOp('type') && !S.isOp('note:pdf'));
+});
+test('type: offers the types the graph holds, most first, those the letters begin; kind: the kinds', () => {
+  const files = [{ type: 'pdf' }, { type: 'pdf' }, { type: 'png' }, { type: 'pages' }, { type: 'zip' }, { type: 'mp4' }];
+  assert.deepStrictEqual(S.fileChoices('type', '', files).map(one => `${one.word} ${one.count}`), ['pdf 2', 'mp4 1', 'pages 1', 'png 1', 'zip 1']);
+  assert.deepStrictEqual(S.fileChoices('type', 'p', files).map(one => one.word), ['pdf', 'pages', 'png']);
+  assert.deepStrictEqual(S.fileChoices('kind', '', files).map(one => `${one.word} ${one.count}`), ['documents 3', 'other 1', 'pictures 1', 'videos 1']);
+  assert.deepStrictEqual(S.fileChoices('kind', 'doc', files).map(one => one.word), ['documents']);
+});
+test('type: and kind: find files only: of that type, of a type it begins, of that kind; the other words narrow by name or by the words inside', () => {
+  const types = new Set(['pdf', 'png', 'pages', 'zip']), fits = (words, file, inside) => S.fileFits(S.fileAsk(words, types), file, inside);
+  assert.strictEqual(S.fileAsk('type:pdf', types).only, true);
+  assert.ok(fits('type:pdf', { type: 'pdf', title: 'Lease' }) && !fits('type:pdf', { type: 'png', title: 'Lease' }));
+  assert.ok(fits('type:p', { type: 'pages', title: 'Lease' }) && fits('type:p', { type: 'png', title: 'x' }) && !fits('type:p', { type: 'zip', title: 'x' }));
+  assert.ok(fits('kind:documents', { type: 'pages', title: 'x' }) && !fits('kind:documents', { type: 'png', title: 'x' }));
+  assert.ok(fits('kind:other', { type: 'zip', title: 'x' }) && !fits('kind:other', { type: 'pdf', title: 'x' }));
+  assert.ok(fits('type:', { type: 'zip', title: 'x' }) && fits('kind:', { type: 'png', title: 'x' }));
+  assert.ok(fits('type:pdf lease', { type: 'pdf', title: 'Lease 2026' }) && !fits('type:pdf lease', { type: 'pdf', title: 'Invoice' }));
+  assert.ok(fits('type:pdf walnut', { type: 'pdf', title: 'Invoice' }, word => word === 'walnut'));
+});
+test('a file whose own words hold the words is found as a half-found line, and says the words around them; its name holding them is better', () => {
+  const file = (title, inside) => line('f', title, { inside });
+  assert.deepStrictEqual(score(file('Invoice 12', '…for the walnut cabinet…'), 'walnut'), { score: 45, where: 'inside', value: '…for the walnut cabinet…' });
+  assert.equal(score(file('Walnut cabinet', '…walnut…'), 'walnut').score, 60);
+  assert.equal(score({ uuid: 'f', words: 'Invoice', asFile: true, inside: '…walnut…' }, 'walnut').value, '…walnut…');
+  assert.ok(45 >= LIKELY);
+});

@@ -37,7 +37,11 @@
                                 recordings; files for all of them) or a type the graph holds a file of (docx, pages, png; pdf
                                 always; with a dot before it, any type known). null where no word asks, else { kinds: Set, types: Set, rest:
                                 [the other words] }. fileFits(ask, { type, title }): of a type said, else of a kind said (a type
-                                said narrows its own kind: "documents pages" is the Pages documents), its name holding the rest
+                                said narrows its own kind: "documents pages" is the Pages documents), its name holding the rest, or,
+                                given inside(word), the file's own words. type:pdf and kind:documents ask for files only (only:
+                                true); half typed, the types or kinds they begin. fileOp(text): the type: or kind: being typed at
+                                the end, { key, typed, at }, or null. fileChoices(key, typed, files): what it offers, [{ word,
+                                label, count }], most held first. isOp(word): whether a word is one of them
    A node: { uuid, words, tag, day, values: [name], held: { prop: [words] } } (words as plain text). */
 (function (root) {
 const D = typeof module !== 'undefined' && module.exports ? require('./days.js') : root.PluginDoor.days;
@@ -155,8 +159,15 @@ function marks(text, words) {
 const LIKELY = 30;
 const SLIP = typeof module !== 'undefined' && module.exports ? require('./extract.js').slips : (root.PluginDoor.extract || {}).slips;
 const wordsOf = text => String(text == null ? '' : text).toLowerCase().split(/[^a-z0-9\u00c0-\uffff]+/).filter(Boolean);
+/* A file the words asked for by its kind or type (fileAsk): after a page named so, before a line. A file whose own words hold
+   them (node.inside, the words around them as read) is found as a line half found is, unless its name holds them better;
+   either says the words around them after its name. */
 function score(node, words) {
-  if (node.asFile) return { score: 75, where: 'file' };   // a file the words asked for by its kind or type (fileAsk): after a page named so, before a line
+  if (node.asFile) return { score: 75, where: 'file', ...(node.inside ? { value: node.inside } : {}) };
+  const got = scoreWords(node, words);
+  return node.inside && got.score < 45 ? { score: 45, where: 'inside', value: node.inside } : got;
+}
+function scoreWords(node, words) {
   const asked = ask(words);
   if (!asked.bool) return scorePlain(node, words);
   const own = String(node.words || '').toLowerCase().replace(/\s+/g, ' '), values = (node.values || []).map(value => String(value).toLowerCase()), has = term => own.includes(term) || values.some(value => value.includes(term));
@@ -239,23 +250,50 @@ const fileKind = type => TYPE_KIND.get(String(type == null ? '' : type).toLowerC
 // the plain words that ask for a kind, one of them or many ("picture", "pictures"); files and attachments ask for every kind
 const FILE_WORDS = new Map(Object.entries({ '': 'files attachments', image: 'pictures images photos', doc: 'documents docs', video: 'videos movies', audio: 'recordings sounds' })
   .flatMap(([kind, words]) => words.split(' ').flatMap(word => [[word, kind], [word.slice(0, -1), kind]])).concat([['audio', 'audio']]));
+/* type: and kind: (the owner, 10 December 2026: "when I type `type:` or `kind:` the file formats appear and I can type to
+   select one"): type:pdf a file of that type, kind:documents of that kind, kind:other a file of no kind named; type:p and
+   kind:doc, half typed, any type or kind they begin; type: and kind: alone every file. Only files are found with them. */
+const KIND_WORD = { image: 'pictures', doc: 'documents', video: 'videos', audio: 'audio', file: 'other' };
+const OP = /^(type|kind):(\S*)$/;
+const isOp = word => OP.test(String(word).toLowerCase());
+function fileOp(text) {
+  const raw = String(text == null ? '' : text);
+  if (/\s$/.test(raw)) return null;
+  const word = raw.split(/\s+/).pop(), got = OP.exec(word.toLowerCase());
+  return got ? { key: got[1], typed: got[2].replace(/^\./, ''), at: raw.length - word.length } : null;
+}
+// What type: or kind: offers, from the files the graph holds: [{ word, label, count }], most first, those the letters begin.
+function fileChoices(key, typed, files) {
+  const counts = new Map();
+  for (const file of files || []) { const type = String(file.type || '').toLowerCase(), word = key === 'type' ? type : KIND_WORD[fileKind(type)]; if (word) counts.set(word, (counts.get(word) || 0) + 1); }
+  const want = String(typed || '').toLowerCase();
+  return [...counts].filter(([word]) => word.startsWith(want)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([word, count]) => ({ word, label: word, count }));
+}
 function fileAsk(words, types = new Set()) {
-  const kinds = new Set(), named = new Set(), rest = []; let any = false;
+  const kinds = new Set(), named = new Set(), starts = [], rest = []; let any = false, only = false;
   for (const word of Array.isArray(words) ? words : tokens(words)) {
-    const bare = word.replace(/^\./, ''), dotted = bare !== word;
-    if (!dotted && FILE_WORDS.has(word)) { any = true; if (FILE_WORDS.get(word)) kinds.add(FILE_WORDS.get(word)); }
+    const bare = word.replace(/^\./, ''), dotted = bare !== word, op = OP.exec(word);
+    if (op) {
+      any = true; only = true;
+      const value = op[2].replace(/^\./, '');
+      if (op[1] === 'type' && value) starts.push(value);
+      else if (op[1] === 'kind' && value) { const of = Object.entries(KIND_WORD).filter(([, w]) => w.startsWith(value)).map(([kind]) => kind).concat(FILE_WORDS.get(value) ? [FILE_WORDS.get(value)] : []); if (value === 'files' || value === 'file') continue; for (const kind of of.length ? of : ['none']) kinds.add(kind); }
+    }
+    else if (!dotted && FILE_WORDS.has(word)) { any = true; if (FILE_WORDS.get(word)) kinds.add(FILE_WORDS.get(word)); }
     else if (bare === 'pdfs') { any = true; named.add('pdf'); }
     else if (bare && (types.has(bare) || bare === 'pdf' || (dotted && TYPE_KIND.has(bare)))) { any = true; named.add(bare); }
     else rest.push(word);
   }
-  return any ? { kinds, types: named, rest } : null;
+  return any ? { kinds, types: named, starts, rest, only } : null;
 }
-function fileFits(asked, file) {
-  const type = String(file.type || '').toLowerCase(), kind = fileKind(type), name = String(file.title || '').toLowerCase();
-  const of = asked.types.has(type) || (asked.kinds.has(kind) && ![...asked.types].some(one => fileKind(one) === kind)) || (!asked.kinds.size && !asked.types.size);
-  return of && asked.rest.every(word => name.includes(word));
+// inside(word): whether the file's own words hold the word (read from the file, read.fileWords), where they were read
+function fileFits(asked, file, inside) {
+  const type = String(file.type || '').toLowerCase(), kind = fileKind(type), name = String(file.title || '').toLowerCase(), starts = asked.starts || [];
+  const typeSaid = asked.types.has(type) || starts.some(one => type.startsWith(one));
+  const of = typeSaid || (asked.kinds.has(kind) && ![...asked.types].some(one => fileKind(one) === kind) && !starts.some(one => fileKind(one) === kind)) || (!asked.kinds.size && !asked.types.size && !starts.length);
+  return of && asked.rest.every(word => name.includes(word) || !!inside?.(word));
 }
-const api = { tokens, ask, wanted, kinds, narrow, rank, choices, holds, kindsAmong, within, taken, marks, score, ranked, index, LIKELY, fileKind, fileAsk, fileFits, FILE_TYPES };
+const api = { tokens, ask, wanted, kinds, narrow, rank, choices, holds, kindsAmong, within, taken, marks, score, ranked, index, LIKELY, fileKind, fileAsk, fileFits, fileOp, fileChoices, isOp, FILE_TYPES };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).search = api;
 })(typeof window !== 'undefined' ? window : globalThis);

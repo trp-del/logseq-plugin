@@ -148,6 +148,8 @@
      touch.file(path)         a file of this Mac read whole: { path, name, title, type, size, bytes, sum } (title and type as
                               Logseq names a file's node: the name without its ending, the ending in small letters; sum: the
                               checksum Logseq keeps of a file). Refuses with "<name> could not be read"
+     touch.pdfText(bytes)     a PDF's words, page after page, read by Logseq's own PDF reader (pdf.js, in its window); null where
+                              it is not there
      touch.fileInto(uuid, file, { show, taken, patience })   a file handed to an empty bullet as a paste, which is how Logseq
                               itself takes a file (its plugin API has no call that makes a file's node). The bullet is opened in
                               Logseq's own box first; where it is not on screen, the page show is, for that moment, and the
@@ -783,6 +785,24 @@ async function file(path) {
   if (!digest) throw cannot();
   const sum = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
   return { path: at, name, title: ending ? name.slice(0, dot) : name, type: ending.toLowerCase(), size: bytes.byteLength, bytes, sum };
+}
+/* A PDF's words, for Search (the owner, 10 December 2026: "Searching withing files would be good"). Logseq shows a PDF with
+   pdf.js, which it loads into its window (pdfjsLib, 4.2 in Logseq 2.0.4, its worker beside it): the same reader is asked
+   here, so nothing is added to the plugin for it. The bytes are copied into the window's own kind of array. */
+async function pdfText(bytes, most = 200000) {
+  const win = host().defaultView, lib = win.pdfjsLib;
+  if (!lib?.getDocument) return null;
+  const task = lib.getDocument({ data: new win.Uint8Array(bytes), isEvalSupported: false, stopAtErrors: false });
+  const doc = await task.promise;
+  let out = '';
+  try {
+    for (let n = 1; n <= doc.numPages && out.length < most; n++) {
+      const page = await doc.getPage(n), got = await page.getTextContent();
+      out += got.items.map(item => (item.str || '') + (item.hasEOL ? '\n' : '')).join('') + '\n';
+      page.cleanup?.();
+    }
+  } finally { await Promise.resolve(doc.destroy?.()).catch(() => {}); }
+  return out;
 }
 /* A file handed to an empty bullet, as Logseq itself takes a file. Its plugin API has no call that makes a file's node; its own
    editor does, on a paste (frontend/handler/paste.cljs and editor/assets.cljs, 2.0.2): the file is copied into the graph's
@@ -3959,5 +3979,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { paused, writingLine, progress, ready, finished, keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { paused, writingLine, progress, ready, finished, keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, pdfText, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

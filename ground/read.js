@@ -65,7 +65,7 @@
                               bullets with none; the tags of the bullets that link each of those nodes
      read.bulletNames()       the bullets holding one of the person's tags, by their words: [{ uuid, title }]
      read.pageNames()         every page of the person's own by name, journal days left out: [{ id, uuid, title }]
-     read.allFiles()          every file in the graph: [{ id, type, title }], newest first
+     read.allFiles()          every file in the graph: [{ id, uuid, type, title }], newest first
      read.folded(uuids)       what each folded node holds under it: uuid -> { task, done, image, doc, video, file, due, bare } (tasks
                               open and done at any depth, files right under it, the nearest day an open task is due; bare:
                               true where unfolding it would show nothing, no bullet under it and no property drawn under it)
@@ -446,7 +446,7 @@ async function search(words, limit = 40, brief = false) {
 let filesKept = null;
 async function allFiles() {
   if (filesKept && Date.now() - filesKept.at < 4000) return filesKept.list;
-  const list = (await q(`[:find ?b ?type ?t :where [?b :logseq.property.asset/type ?type] [?b :block/title ?t] ${LIVE}]`)).map(([id, type, title]) => ({ id, type: bare(type).toLowerCase(), title: String(title) })).sort((a, b) => b.id - a.id);
+  const list = (await q(`[:find ?b ?type ?t ?u :where [?b :logseq.property.asset/type ?type] [?b :block/title ?t] [?b :block/uuid ?u] ${LIVE}]`)).map(([id, type, title, uuid]) => ({ id, uuid: String(uuid), type: bare(type).toLowerCase(), title: String(title) })).sort((a, b) => b.id - a.id);
   filesKept = { at: Date.now(), list };
   return list;
 }

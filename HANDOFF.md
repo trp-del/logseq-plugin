@@ -399,3 +399,23 @@ hang together…" asks for the panel on the page and the unfolding in the sideba
 properties and pages in the test graph when they fail part-way; four unused properties and more push a new one behind
 "more" in To tidy, which the check now presses.
 
+
+0.73.0, the same day: "it would be nice though that when I type `type:` or `kind:` the file formats appear and I can type to
+select one. Searching withing files would be good. fix 4" (and To tidy's "Text properties that hold numbers or dates" with
+only Not this is fine as it is: "this is fine if text properties do this").
+- Fix 4: `tend/ontology.js` `bulletsKnown` counts every line (misfits through `misfitHolders`, 'same' and 'wants' too), so
+  each line's press at its right end has its number; the real check "To tidy says what does not hang together…" asks for one
+  on a line of each list.
+- `type:` / `kind:`: `core/search.js` `fileOp`, `fileChoices`, `isOp`, and `fileAsk` reads them (`starts` for a half-typed
+  type, `only`). `arrive/search.js` draws a line of choices named Type or Kind (`opLine`, kind 'op') while one is typed at the
+  end of the line, in both Searches; Tab and Enter take the lit one (`takeOp`); such words are never read as a sentence, and
+  Logseq's search is not asked them (`searched`: every OR side with one asks for files only).
+- Inside files: `core/filewords.js` reads words out of bytes (zip pieces through an inflate handed in, XML, RTF, old Word's
+  runs, Snappy for Apple's `.iwa`); `ground/touch.js` `pdfText` uses Logseq's own pdf.js (`pdfjsLib` in its window);
+  `ground/inside.js` reads each file of the graph once, from `<graph folder>/assets/<uuid>.<type>`, in the background when
+  Search opens, and keeps the words in IndexedDB (`logseq-plugin-inside`, under the file's uuid). `searched` finds a file whose
+  words hold the words of an OR side (`within`), scored 45 (`core/search.js` score, `node.inside`), the words around them as
+  its why; a file's type now stands before its why (`node/line.js`). In the sidebar such a row leaves out where it sits (the
+  two-line clamp otherwise cut the quote with a second "…"). Real check "Search finds a file by the words inside it…" adds a
+  made-up PDF and Word file (`madePdf`, `madeDocx` in `tools/virtual/real.js`) and takes them away. Not tried: a real Pages,
+  Numbers or Keynote file (none can be made here); how long the first reading takes on a large graph.

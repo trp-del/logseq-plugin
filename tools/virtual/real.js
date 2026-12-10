@@ -6,6 +6,28 @@ const path = require('node:path'), ROOT = path.resolve(__dirname, '..', '..');
 const arg = (name, fallback) => { const at = process.argv.indexOf(name); return at > 0 ? process.argv[at + 1] : fallback; };
 const { PAGE, FOLDED } = require('./real-seed.js');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Made-up files for the checks of Search inside files: a PDF of one line, and a Word file of one paragraph (a zip of its XML).
+const madePdf = text => {
+  const stream = `BT /F1 14 Tf 72 720 Td (${text}) Tj ET`, objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>', `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  let out = '%PDF-1.4\n'; const at = [];
+  objs.forEach((one, i) => { at.push(out.length); out += `${i + 1} 0 obj\n${one}\nendobj\n`; });
+  const x = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map(n => String(n).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`;
+  return Buffer.from(out, 'latin1');
+};
+const madeDocx = text => {
+  const zlib = require('node:zlib'), pieces = { '[Content_Types].xml': '<Types/>', 'word/document.xml': `<w:document><w:body><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:body></w:document>` }, parts = [], central = [];
+  let at = 0;
+  for (const [name, words] of Object.entries(pieces)) {
+    const raw = Buffer.from(words), packed = zlib.deflateRawSync(raw), n = Buffer.from(name), local = Buffer.alloc(30), head = Buffer.alloc(46);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(8, 8); local.writeUInt32LE(packed.length, 18); local.writeUInt32LE(raw.length, 22); local.writeUInt16LE(n.length, 26);
+    head.writeUInt32LE(0x02014b50, 0); head.writeUInt16LE(8, 10); head.writeUInt32LE(packed.length, 20); head.writeUInt32LE(raw.length, 24); head.writeUInt16LE(n.length, 28); head.writeUInt32LE(at, 42);
+    parts.push(local, n, packed); central.push(head, n); at += 30 + n.length + packed.length;
+  }
+  const cd = Buffer.concat(central), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(2, 8); end.writeUInt16LE(2, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(at, 16);
+  return Buffer.concat([...parts, cd, end]);
+};
 // The pointer brought to the end of a bullet's words and left there: where the mark of empty properties comes (only near its own
 // place, since the owner's recording of 4 December 2026).
 const CHECKS = [
@@ -167,6 +189,52 @@ const CHECKS = [
       && has('child NOT parent', '- The child') && !has('child NOT parent', '- Parent with child') && only('"with child"', '- Parent with child')
       && got['bill -tagged'].length > 0 && !has('bill -tagged', '- Tagged bill test') && has('tagged bill', '- Tagged bill test');
     return ok || JSON.stringify({ got, mark });
+  }],
+  ['Search finds a file by the words inside it (a PDF, a Word file), the words around them said after its name; type: and kind: offer the graph’s types and kinds, letters narrow them, Tab or Enter takes the lit one, and then only files of it are found, in the quick Search too', async (page, frame) => {
+    const fs = require('node:fs'), os = require('node:os'), stamp = Date.now().toString(36), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lk-inside-')), word = `quokka${stamp}`;
+    fs.writeFileSync(path.join(dir, `Zlease ${stamp}.pdf`), madePdf(`The lease of the ${word} flat ends in May`));
+    fs.writeFileSync(path.join(dir, `Zminutes ${stamp}.docx`), madeDocx(`Minutes: the ${word} committee met on Friday`));
+    const name = `Zfiles ${stamp}`;
+    await page.evaluate(n => window.logseq.api.create_page(n, {}, { redirect: false }), name); await sleep(1500);
+    const added = await frame().evaluate(async ({ dir, stamp, name }) => {
+      const G = window.PluginDoor, out = [], page = await window.logseq.Editor.getPage(name);
+      for (const file of [`Zlease ${stamp}.pdf`, `Zminutes ${stamp}.docx`]) { try { out.push((await G.write.addFile(page.uuid, await G.touch.file(`${dir}/${file}`))).uuid); } catch (error) { out.push(String(error.message || error)); } }
+      await G.inside.start(); return out;
+    }, { dir, stamp, name });
+    await page.keyboard.press('Escape'); await sleep(500);
+    await frame().evaluate(() => window.PluginDoor.touch.commands().find(c => c.name === 'lk-search-side').run()); await sleep(2000);
+    const side = '#right-sidebar .lk-search', field = page.locator(`${side} .lk-field`);
+    const seen = (where = side) => page.evaluate(where => ({
+      value: document.querySelector(`${where} .lk-field`)?.value,
+      line: [...document.querySelectorAll(`${where} .lk-search-choices .lk-choice-line`)].filter(l => !l.closest('[hidden]')).map(l => ({ name: l.querySelector('.lk-choice-name')?.textContent || '', items: [...l.querySelectorAll('.lk-choice')].map(b => b.firstChild.textContent + (b.classList.contains('lit') ? '*' : '')) })),
+      rows: [...document.querySelectorAll(`${where} .lk-rel .lk-row > .lk-line`)].map(line => { const words = line.querySelector('.lk-words').cloneNode(true); words.querySelectorAll('.lk-sits, .lk-tag').forEach(e => e.remove()); return (line.querySelector('.lk-bul')?.dataset.lkFile || '-') + ' ' + words.textContent.replace(/\s+/g, ' ').trim(); }),
+    }), where);
+    const typed = async words => { await field.fill(words); await sleep(2200); return seen(); };
+    const inside = await typed(word);
+    const types = await typed('type:'), d = await typed('type:d');
+    await field.press('Tab'); await sleep(2200); const tabbed = await seen();
+    const kinds = await typed('kind:doc');
+    await field.press('Enter'); await sleep(2200); const entered = await seen();
+    const both = await typed(`type:pdf ${word}`);
+    await field.fill(''); await sleep(600); await page.keyboard.press('Escape');
+    await page.evaluate(async () => { try { await window.logseq.api.set_right_sidebar_visible(false); } catch (e) { /* as it stands */ } }); await sleep(800);
+    await page.keyboard.press('Control+k'); await sleep(1200);
+    const pop = '.lk-search-pop[data-on="1"]';
+    await page.keyboard.type('type:p', { delay: 40 }); await sleep(1500); const quick = await seen(pop);
+    await page.keyboard.press('Tab'); await sleep(1500); const quickTab = await seen(pop);
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await sleep(500);
+    await page.evaluate(n => window.logseq.api.delete_page(n), name).catch(() => {}); await sleep(1000);
+    fs.rmSync(dir, { recursive: true, force: true });
+    const lease = row => row.startsWith(`doc Zlease ${stamp} pdf `) && row.includes(word), minutes = row => row.startsWith(`doc Zminutes ${stamp} docx `) && row.includes(word);   // its type right after its name, then the words
+    const typeLine = types.line[0] || {}, typeWords = (typeLine.items || []).map(item => item.replace('*', ''));
+    const ok = inside.rows.some(lease) && inside.rows.some(minutes)
+      && typeLine.name === 'Type' && ['pdf', 'docx', 'txt', 'png', 'mp4'].every(t => typeWords.includes(t)) && /\*$/.test(typeLine.items[0])
+      && JSON.stringify(d.line.map(l => l.items)) === JSON.stringify([['docx*']])
+      && tabbed.value === 'type:docx ' && !tabbed.line.length && tabbed.rows.length >= 1 && tabbed.rows.every(row => /docx$/.test(row))
+      && JSON.stringify(kinds.line) === JSON.stringify([{ name: 'Kind', items: ['documents*'] }]) && entered.value === 'kind:documents ' && entered.rows.length >= 3 && entered.rows.every(row => row.startsWith('doc '))
+      && both.rows.length === 1 && lease(both.rows[0])
+      && quick.line.length === 1 && quick.line[0].items.map(i => i.replace('*', '')).includes('pdf') && quick.line[0].items.includes('pdf*') && quickTab.value === 'type:pdf ' && quickTab.rows.length >= 1 && quickTab.rows.every(row => /pdf$/.test(row));
+    return ok || JSON.stringify({ added, inside, types, d, tabbed, kinds, entered, both, quick, quickTab });
   }],
   ['a node opened in place in the sidebar’s Search is a preview: the node without its Relations, at most 320 high', async (page, frame) => {
     await frame().evaluate(() => window.PluginDoor.touch.commands().find(c => c.name === 'lk-search-side').run()); await sleep(2000);
@@ -779,6 +847,8 @@ const CHECKS = [
       const a = list.getBoundingClientRect(), b = side.getBoundingClientRect();
       return { words: [...side.querySelectorAll('.lk-row .lk-words')].map(w => w.textContent.replace(/\s+/g, ' ').trim()), head: side.querySelector('.lk-tidy-side-say')?.textContent || '', right: b.left >= a.right && Math.abs(b.top - a.top) < 4, wide: Math.round(b.width), lit: !!row?.classList.contains('lk-lit'), under: document.querySelectorAll('.lk-map .lk-tidy-under').length,
         atEnd: (() => { const press = row?.querySelector('[data-show]')?.getBoundingClientRect(), not = row?.querySelector('.lk-tidy-not')?.getBoundingClientRect(); return !!press && !!not && press.left >= not.right - 1 && !row.querySelector('.lk-tidy-fold'); })(), count: row?.querySelector('[data-show]')?.textContent.trim() || '' }; }, stamp);
+    // every line's press says how many bullets, a page missing its tag too (the owner, 10 December 2026: "fix 4")
+    const counts = await page.evaluate(stamp => ['misfits', 'kinds', 'tagTwins', 'propTwins'].map(kind => [...document.querySelectorAll(`.lk-map .lk-tidy-group[data-kind="${kind}"] .lk-tidy-row`)].find(r => r.textContent.includes(stamp))?.querySelector('[data-show]')?.textContent.trim() || ''), stamp);
     const folded = await foldOf(); await sleep(2500);
     const bullets = await underNow();
     await foldOf(); await sleep(600);
@@ -797,7 +867,7 @@ const CHECKS = [
     const delAsked = await page.evaluate(stamp => { const row = [...document.querySelectorAll('.lk-map .lk-tidy-group[data-kind="never"] .lk-tidy-row')].find(r => r.textContent.includes(`Zshared ${stamp}`)); row?.querySelector('[data-del]')?.click(); return !!row; }, stamp); await sleep(2500);
     const delBox = await page.evaluate(() => { const box = document.querySelector('.lk-tidy-slot > .lk-ask-gone'); return box ? { words: box.querySelector('.lk-ask-head')?.textContent || '', after: box.parentElement.previousElementSibling?.matches('.lk-tidy-row') || false } : null; });
     await page.evaluate(() => document.querySelector('.lk-tidy-slot > .lk-ask-gone [data-do="no"]')?.click()); await sleep(800);
-    const shown = atRest === 1 && folded && bullets?.words.some(w => w.startsWith(`Zone ${stamp}`)) && bullets.words.some(w => w.startsWith(`Ztwo ${stamp}`)) && bullets.head.includes(`Zreceipt ${stamp}`) && bullets.right && bullets.wide >= 280 && bullets.lit && !bullets.under && bullets.atEnd && bullets.count === '2' && putAway === null && sideUnder?.some(w => w.startsWith(`Zone ${stamp}`)) && delAsked && delBox?.after && delBox.words.includes(`Zshared ${stamp}`);
+    const shown = atRest === 1 && folded && bullets?.words.some(w => w.startsWith(`Zone ${stamp}`)) && bullets.words.some(w => w.startsWith(`Ztwo ${stamp}`)) && bullets.head.includes(`Zreceipt ${stamp}`) && bullets.right && bullets.wide >= 280 && bullets.lit && !bullets.under && bullets.atEnd && bullets.count === '2' && counts.every(n => /^[1-9]\d*$/.test(n)) && putAway === null && sideUnder?.some(w => w.startsWith(`Zone ${stamp}`)) && delAsked && delBox?.after && delBox.words.includes(`Zshared ${stamp}`);
     const press = (head, words) => page.evaluate(([head, words]) => { for (const g of document.querySelectorAll('.lk-tidy-group')) if (g.querySelector('.lk-tidy-head').innerText.startsWith(head)) for (const r of g.querySelectorAll('.lk-tidy-row')) if (r.innerText.includes(words)) { const b = r.querySelector('.lk-tidy-make'); if (b) { b.click(); return true; } } return false; }, [head, words]);
     // each press first opens a box under its line, with what it changes (the merge's was hidden on this tab until 0.67.3; Move, Tag
     // and Add wrote at once until 0.68.0)
@@ -840,7 +910,7 @@ const CHECKS = [
       && asked && box?.shown && box.lines.length === 1 && box.after && movedUp && moveBox?.after && notYet && moveBox.lines.length === 3 && moveBox.lines[0] === `Zparent ${stamp} gives Zshared ${stamp}` && moveBox.lines.slice(1).every(l => l.endsWith(`and has it from Zparent ${stamp}`))
       && tagged && tagBox?.after && tagBox.lines.length === 1 && tagBox.lines[0] === `“Zshop ${stamp}” Zkid two ${stamp}` && after.onParent && !after.onKid && after.shopTags.includes(set.kid2) && !has(later, 'Properties that may belong on another tag', new RegExp(`Zshared ${stamp}`))
       && history.length === 2 && !history.some(t => /no way back/.test(t)) && history.some(t => new RegExp(`Tagged \\| Zkid two ${stamp} \\| on 1 page under Zpayee ${stamp}`).test(t)) && shown;
-    return ok || JSON.stringify({ atRest, folded, bullets, putAway, sideUnder, delAsked, delBox, saidNo, noBox, afterNo, backed, afterBack, lineNo, afterLineNo, afterLineBack, before, box, movedUp, moveBox, notYet, tagged, tagBox, after, later, history });
+    return ok || JSON.stringify({ atRest, counts, folded, bullets, putAway, sideUnder, delAsked, delBox, saidNo, noBox, afterNo, backed, afterBack, lineNo, afterLineNo, afterLineBack, before, box, movedUp, moveBox, notYet, tagged, tagBox, after, later, history });
   }],
   ['the subtle changes: the dot while the keys are free and none while a bullet is written; a Done and a Canceled task neither faint nor crossed out, on the page and in the Relations of a page it mentions, a status named in the setting counted as done; Ontology’s tick boxes hidden until the pointer is on their column and its row of actions only once one is ticked; a long notice a narrow card at the bottom right', async (page, frame) => {
     const stamp = Date.now().toString(36), words = ['Zdone', 'Zcanceled', 'Zdoing'].map(w => `${w} task ${stamp} [[Zfade ${stamp}]]`);
