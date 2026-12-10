@@ -552,6 +552,28 @@ const CHECKS = [
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
     return (before === true && off === false && on === true && pane === 'Writing' && pane2 === 'Writing') || JSON.stringify({ before, off, on, pane, pane2 });
   }],
+  ['what stands under the words of a bullet being written goes with them: when the words are all deleted, at Escape, and at Return into the next bullet (the owner, 10 December 2026: "Esc does not clear")', async (page, frame) => {
+    await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const lines = () => page.evaluate(() => document.querySelectorAll('.lk-typing').length);
+    const until = async n => { for (let t = 0; t < 40; t++) { if (await lines() === n) return true; await sleep(200); } return false; };
+    const got = {}, made = [];
+    for (const how of ['deleted', 'escape', 'return']) {
+      const words = `Line ${how} ${Date.now().toString(36)}`;
+      const uuid = await page.evaluate(async words => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return (await window.logseq.api.insert_block(u, words, { sibling: true })).uuid; }, words); made.push(uuid); await sleep(800);
+      await page.evaluate(async u => { const [[t]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title "Bill payment"] [?b :block/tags ?c] [?c :db/ident :logseq.class/Tag] [?b :block/uuid ?u]]'); await window.logseq.api.add_block_tag(u, t); }, uuid); await sleep(1500);
+      await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' paid $45.10 to Streamly', { delay: 20 });
+      const shown = await until(1);
+      if (how === 'deleted') { await page.keyboard.press('Control+A'); await sleep(200); await page.keyboard.press('Backspace'); }
+      else await page.keyboard.press(how === 'escape' ? 'Escape' : 'Enter');
+      const gone = await until(0), still = await frame().evaluate(() => PluginDoor.touch.writingIn());
+      got[how] = { shown, gone, writing: how === 'escape' ? !still : how === 'deleted' ? still === uuid : !!still && still !== uuid };
+      if (how === 'return' && still && still !== uuid) made.push(still);
+      await page.keyboard.press('Escape'); await sleep(500);
+    }
+    for (const uuid of made) await page.evaluate(u => window.logseq.api.remove_block(u), uuid); await sleep(500);
+    return Object.values(got).every(one => one.shown && one.gone && one.writing) || JSON.stringify(got);
+  }],
   ['while a tagged bullet is written in, what it would get stands under its words; a press takes one, Option-Return the rest, and the writing goes on', async (page, frame) => {
     const stamp = Date.now().toString(36), words = 'Typing check ' + stamp, errors = [];
     const heard = error => errors.push(String(error?.message || error)); page.on('pageerror', heard);

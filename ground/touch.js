@@ -1157,22 +1157,38 @@ function left(fn) {
 }
 /* While a bullet is written in (the owner, 7 December 2026: "waiting till I am on the next bullet gets in the way of
    fluidity"). paused(fn, ms): fn(uuid) runs once the words of the bullet being written in have stood still for ms, each time
-   they change; fn(null) as no bullet is written in any more. Only looks on. writingLine(uuid): where a line of the plugin's
-   stands under the words of that bullet while it is written in, or null where it is not: { at, put(el) }. Logseq takes the
-   line away with its text box. */
+   they change; fn(null) as no bullet is written in any more, or another one is. Only looks on. writingLine(uuid): where a line of the plugin's
+   stands under the words of that bullet while it is written in, or null where it is not: { at, put(el) }. Logseq does not
+   take the line away with its text box (seen 10 December 2026: it stood on under a bullet left by Escape or Return), so
+   whoever puts one takes it away at fn(null). */
 function paused(fn, ms = 1000) {
   const doc = host();
-  let timer = 0, was = null;
+  let timer = 0, was = null, seen = null;   // was: the bullet fn last heard of. seen: the text box last looked at, and the words it then held
   const run = uuid => { try { fn(uuid); } catch (error) { console.error('Logseq Plugin: a pause in writing could not be read', error); } };
-  const onInput = event => {
-    const block = event.target?.tagName === 'TEXTAREA' ? event.target.closest('.ls-block[blockid]') : null;
-    if (!block) return;
-    const uuid = block.getAttribute('blockid').toLowerCase();
-    clearTimeout(timer); timer = setTimeout(() => { if (writing()?.closest('.ls-block[blockid]') === block) { was = uuid; run(uuid); } }, ms);
+  const boxOf = target => target?.tagName === 'TEXTAREA' && target.closest('.ls-block[blockid]') ? target : null;
+  const changed = box => {
+    const block = box.closest('.ls-block[blockid]'), uuid = block.getAttribute('blockid').toLowerCase();
+    seen = [box, box.value];
+    clearTimeout(timer); timer = setTimeout(() => { if (writing()?.closest('.ls-block[blockid]') === block) { was = uuid; run(uuid); } }, box.value.trim() ? ms : 0);   // emptied: said at once, there is nothing to wait for
   };
-  const onOut = () => setTimeout(() => { if (was && !writing()) { was = null; clearTimeout(timer); run(null); } }, 150);
-  doc.addEventListener('input', onInput, true); doc.addEventListener('focusout', onOut, true);
-  return () => { clearTimeout(timer); doc.removeEventListener('input', onInput, true); doc.removeEventListener('focusout', onOut, true); };
+  const onInput = event => { const box = boxOf(event.target); if (box) changed(box); };
+  /* Logseq changes the words itself on some keys and the browser then says nothing (the owner, 10 December 2026, of a
+     suggestion still standing under a bullet they had emptied: all the words selected and deleted come with no "input", nor
+     does a bracket Logseq closes). So after each key the box is read too, and told from the words it held when last looked at. */
+  const onKey = event => {
+    const box = boxOf(event.target);
+    if (!box) return;
+    if (seen?.[0] !== box) { seen = [box, box.value]; return; }
+    if (seen[1] !== box.value) changed(box);
+  };
+  // No bullet written in any more, or another one (Return makes the next bullet and the keys go straight into it): said as the writing stopping.
+  const onMove = event => {
+    const box = event.type === 'focusin' ? boxOf(event.target) : null;
+    if (box && seen?.[0] !== box) seen = [box, box.value];
+    setTimeout(() => { if (!was) return; const now = writing(); if (now?.closest('.ls-block[blockid]')?.getAttribute('blockid').toLowerCase() === was) return; was = null; if (!now) clearTimeout(timer); run(null); }, 150);
+  };
+  doc.addEventListener('input', onInput, true); doc.addEventListener('keyup', onKey, true); doc.addEventListener('focusout', onMove, true); doc.addEventListener('focusin', onMove, true);
+  return () => { clearTimeout(timer); doc.removeEventListener('input', onInput, true); doc.removeEventListener('keyup', onKey, true); doc.removeEventListener('focusout', onMove, true); doc.removeEventListener('focusin', onMove, true); };
 }
 function writingLine(uuid) {
   const box = writing(), block = box?.closest('.ls-block[blockid]');

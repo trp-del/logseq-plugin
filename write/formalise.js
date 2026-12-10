@@ -554,6 +554,8 @@ G.part({
     }
     async function preview(uuid) {
       if (!G.on('formaliseAuto') || busy.has(uuid)) return;
+      // No words, no line (the owner, 10 December 2026, of a suggestion that stayed under a bullet they had emptied): there is nothing to read.
+      if (!(G.touch.writing()?.value || '').trim()) { typing = { uuid, items: [], at: Date.now() }; typingLine(uuid, []); return; }
       const at = Date.now(); typing = { ...(typing?.uuid === uuid ? typing : { uuid, items: [] }), at };
       let gathered = null, items = [];
       try {
@@ -608,9 +610,13 @@ G.part({
       finally { busy.delete(uuid); }
       if (typing?.uuid === uuid) { typing.items = []; typingLine(uuid, []); preview(uuid); }
     }
+    /* The line goes with the writing (the owner, 10 December 2026: "Esc does not clear"): as the bullet is left, by Escape, by
+       Return into the next bullet or by a press elsewhere, every such line is taken out of the page here. Before, it was asked
+       for through the bullet being written in, which by then is none, so nothing was taken away and the line stood on. */
+    const noLines = () => { for (const el of G.host().querySelectorAll('.lk-typing')) el.remove(); };
     base.onStop(G.touch.paused(uuid => {
-      if (!uuid) { const was = typing; typing = null; if (was) G.touch.writingLine(was.uuid)?.at?.remove(); return; }
-      if (typing && typing.uuid !== uuid) { G.touch.writingLine(typing.uuid)?.at?.remove(); typing = null; }
+      if (!uuid) { typing = null; noLines(); return; }
+      if (typing && typing.uuid !== uuid) { typing = null; noLines(); }
       preview(uuid);
     }));
     base.onStop(G.touch.key('alt+enter', () => {
@@ -620,7 +626,7 @@ G.part({
       if (!chosen.length) return false;
       take(now.uuid, chosen);
     }));
-    base.onStop(() => { for (const el of G.host().querySelectorAll('.lk-typing')) el.remove(); });
+    base.onStop(noLines);
     base.onStop(G.touch.left(onLeft));
     soon(60000);   // learning again from what was done with the bullets left before, a minute after start
     // the meaning model and the verb dictionary loaded half a minute after start, so the first bullet left does not wait for them

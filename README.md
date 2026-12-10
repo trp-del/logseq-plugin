@@ -2317,3 +2317,30 @@ More from the stress test on a made-up graph of 20,000 bullets (the owner, 8 Dec
 
 - **Search keeps up with your typing on a large graph.** Each letter typed started a reading of its own, and on a large graph one reading takes longer than the gap between two letters: they piled up, the list showed answers to half-typed words, and the answer to the whole word came 2 to 3 seconds after the last letter, sometimes not within 3.5. Now one reading runs at a time and the next is for the words as they stand by then, so the list goes straight to the answer for what you typed: 0.9 to 1.8 seconds after the last letter on that graph, at once on a small one. Every list of the plugin reads this way.
 - **The quick Search no longer opens small and then grows.** Where its first list came late (a large graph), the box showed 95 high for a moment and then jumped to its full height. It now opens at the height it had the last time, kept on this Mac; the very first time on a Mac it may still grow once.
+
+### Added in 0.71.0
+
+Asked for by the owner on 10 December 2026:
+
+- **Search finds files.** Type what kind of file it is, or its type, or both: **files**, **pictures**, **documents**, **videos**, **audio**, or **pdf**, **docx**, **pages**, **png**, **mp4** and so on ("add ability to search for files in search, as simple as `pdf` or kind and type, use both"). "documents" covers every kind of document, PDFs among them; "documents pages" only Pages files. Other words narrow by the file's name: "pdf invoice". Each file's row has a small drawing of its kind where the bullet is, and its type after its name. In the quick Search and in the sidebar's.
+- **OR, NOT and quotes in Search**, a simple version ("add boolean search … it can be a simplified version"). `rent OR loan` finds either; `rent -draft`, or `rent NOT draft`, leaves out what holds "draft"; `"car loan"` finds the two words together. OR and NOT count only in capitals, so "or" and "not" in a sentence stay plain words. No brackets.
+- **The left sidebar: a right-click on a row opens Logseq's list of what the top rows show**, at the pointer, with Ontology and Todo in it ("remove the show / hide button above Journals. Just have a right click"). The button that faded in over Journals is gone.
+- **To tidy shows the bullets a line is about.** A line with bullets behind it has a small arrow at its left: a press unfolds them under the line, another puts them away ("show the bullets you are referencing … below you just unfold").
+- **Every line of To tidy that can be acted on has a press**: Tags used only once, Unused tags and Unused properties have **Delete…**, Properties rarely filled in has **Take off…** (the property comes off the tag; bullets that filled it in keep what they hold). "Text properties that hold numbers or dates" still has only Not this: turning a text property into a number or date one is not built.
+- **To tidy asks before it changes anything, and says what it did.** Each press opens a box under its line that says what will change; after yes, the message at the bottom says what was done and that History takes it back. Not this says where the line went.
+- **Nothing in To tidy waits for the pointer** ("don't have things appear on hover. always have them"): Not this and each line's press are always on show.
+
+### Changed in 0.71.0
+
+The owner, 10 December 2026:
+
+- **A day of two figures fits in the left sidebar.** "10" before Journals stood as 1 over 0; it is now on one line, a little smaller.
+- **No arrow before what a folded bullet says is under it** ("remove the arrow").
+- **One drawing for every document, a PDF too: a rectangle with ¶** ("combine pdf and documents into one icon. rectangle with p for paragraph"). The word "PDF" is gone. **A video is a play triangle alone.** A picture and any other file have small drawings in the same line. A text, Word, Pages, spreadsheet or slides file counts as a document; before, only a PDF was told apart from "a file".
+- **To tidy's headings say what they list.** "Tags that may stand in the wrong place" is **Tags that may belong under another tag**; "Properties your bullets keep saying" is **Properties worth adding to a tag**; "Values that don’t fit" was two things and is now two lists, **Pages missing the tag their property expects** (a page is held under a property that expects pages of one tag, and does not have that tag) and **Text properties that hold numbers or dates**; and **Possible duplicate tags**, **Possible duplicate properties**, **Properties that may belong on another tag**, **Unused tags**, **Tags used only once**, **Properties rarely filled in**, **Unused properties**. The reasons after each line are in plainer words too ("nearly the same spelling", "filled in on 1 of its 11 bullets").
+
+### Fixed in 0.71.0
+
+Reported by the owner, 10 December 2026, with a picture of a suggestion standing under an empty bullet ("Esc does not clear"):
+
+- **A suggestion under the words you are writing goes when it should.** It stayed under the bullet after you deleted all its words, after Escape, and after Return had taken you to the next bullet. Now it goes at once when the bullet is emptied, and as you leave the bullet by any way. A bullet with no words gets no suggestion.

@@ -374,3 +374,18 @@ was tried only in the unit checks. The check "a property seldom filled…" now r
 them in the test graph, and they showed under Unused properties). A page deleted in the test graph stays in its Recycle under
 its name, and `createPage` with that name hands back the deleted one: scripts that make pages need new names each time.
 
+The same day, a second report (a suggestion under an emptied bullet; "Esc does not clear"), in 0.71.0 too. Three causes:
+`touch.paused` heard only the browser's "input", and Logseq changes the words itself on some keys with no such event (all
+selected and deleted; a bracket it closes), so the line was never read again: it now reads the box after each key too.
+`paused` said the writing had stopped only when no bullet was written in, not when the keys went into the next bullet. And
+`write/formalise.js` took the line away through `touch.writingLine`, which answers null once the bullet is left, so nothing
+was removed (the comment said Logseq takes the line away with its text box; it does not). Real check "what stands under the
+words of a bullet being written goes with them…" (fails on the code before).
+
+The full run of the real checks before 0.71.0: 91 of 99 passed; four of the eight pass alone ("a row of properties…", "the
+quick Search tells Return…", "properties that take a line of their own…", "in a list of Relations with its days in front…");
+four fail alone the same way on 0.70.8's code in this session's test Logseq, so not from this work, and not looked into:
+"on the Ontology page the tag’s properties are put away…", "each switch of the Calm look stands once in Preferences…" (no
+sketch under calm-notices), "a bullet’s properties stand one step apart…" (one gap of -504: the row wraps), "a page opened
+from the scrolled journal: while…" ("no link in the journal": today's journal in this fresh test graph has none).
+

@@ -186,3 +186,8 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
     plugin's own pages, and ask before hiding a control behind hover anywhere new;
   - headings in everyday words ("Language needs to be clearer"; they asked "What does values that don't fit mean?"): say
     what the list holds, as "Possible duplicate tags", "Tags that may belong under another tag", never a figure of speech.
+- **What is suggested under the words being written goes with the writing** (10 December 2026, a picture of a suggestion
+  under an emptied bullet: "Suggestion does dissappear", read as "does not", and "Esc does not clear"; in 0.71.0): gone at
+  once when the bullet is emptied, and when it is left by Escape, Return or a press elsewhere. Escape still leaves the
+  bullet as in Logseq; it was not made a key of the suggestion's own (mine: ask before changing what Escape does).
+
