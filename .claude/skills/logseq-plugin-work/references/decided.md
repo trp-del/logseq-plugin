@@ -211,3 +211,5 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   file found so comes after the lines that hold the words, its type after its name, then the words around them (in the
   sidebar in place of the page it sits on: two lines hold one or the other). Not measured on the owner's graph: how long the
   first reading takes, and how well Pages files read (no Pages file could be made here to try).
+- **The popup Search's hints include the key to the sidebar's Search, on the one line with the others** (10 December 2026,
+  after asking which key it is: "can you add that to the the other shortcut hints"; in 0.73.1): "⌘⇧K full search".

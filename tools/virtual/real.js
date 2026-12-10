@@ -1439,8 +1439,13 @@ const CHECKS = [
     await page.keyboard.press('Control+Shift+y'); await sleep(1800); const first = await on();
     await page.keyboard.press('Control+Shift+y'); await sleep(1800); const second = await on();
     const listed = await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-search-side')?.key || '');
+    // the quick Search tells the key among its other hints, on their one line (the owner, 10 December 2026: "can you add that to the the other shortcut hints")
+    await page.keyboard.press('Escape'); await page.keyboard.press('Control+k'); await sleep(1500);
+    const hints = await page.evaluate(() => [...document.querySelectorAll('.lk-search-pop[data-on="1"] .lk-search-hint > span')].map(span => [span.innerText.trim(), Math.round(span.getBoundingClientRect().top)]));
+    await page.keyboard.press('Escape'); await sleep(400);
     await frame().evaluate(() => logseq.updateSettings({ searchKey: '' }));   // back to none
-    return (!before && first && !second && listed === '⌘⇧Y') || JSON.stringify({ before, first, second, listed });
+    const told = hints.find(([words]) => /Y\s+full search$/.test(words)), oneLine = hints.length > 1 && hints.every(([, top]) => top === hints[0][1]);
+    return (!before && first && !second && listed === '⌘⇧Y' && told && oneLine) || JSON.stringify({ before, first, second, listed, hints });
   }],
   ['Cmd-3 on several selected bullets makes each a heading, Cmd-0 clears them', async page => {
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000);

@@ -2366,3 +2366,9 @@ The owner, 10 December 2026: "it would be nice though that when I type `type:` o
 - **Search finds files by the words inside them.** Type a word written in a PDF, a Word, Excel or PowerPoint file, a Pages, Numbers or Keynote file, an OpenDocument, RTF, EPUB, web page or plain text file: the file is found, after the lines that hold the word, with its type after its name and the words around it. Each file is read once, in the background, the first time Search is opened (a graph with many files takes a while the first time), and what was read is kept on this Mac, so later only new files are read. Nothing leaves the computer. PDFs are read with Logseq's own PDF reader.
 - **`type:` and `kind:` in Search offer the file types and kinds.** Type `type:` and the types your files are (pdf, docx, png…) stand under the line, the most used first; type letters to narrow them (`type:p` offers pdf, pages, png), and Tab or Return takes the lit one. `kind:` offers pictures, documents, videos, audio and other. Once taken, only files of that type or kind are found, and other words narrow them by name or by the words inside: `type:pdf lease`. In the quick Search too.
 - **Every To tidy line says how many bullets it is about**, at its right end, "Pages missing the tag their property expects" too, which said nothing.
+
+### Changed in 0.73.1
+
+The owner, 10 December 2026, asked which key goes from the popup Search to the sidebar's, then: "can you add that to the the other shortcut hints".
+
+- **The popup Search's hints now say the key to the sidebar's Search** (⌘⇧K at first, or the one set in the plugin's settings) as "⌘⇧K full search", on the one line with the others. It was there as a longer line of its own under them, easy to miss and on a small window cut off. The words typed go along to the sidebar's Search.
