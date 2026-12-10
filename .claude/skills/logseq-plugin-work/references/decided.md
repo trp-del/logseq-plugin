@@ -180,6 +180,9 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
     just unfold or to the right of a sidebar"; under the line was built first, in 0.71.0; asked which, the same day: "the side
     panel could show much more bullets. go with that. the width can be bigger than the tags page since tidy up is just one
     column"; in 0.72.0). Under the line only where there is no room beside the list: Ontology in the right sidebar;
+    the press for it stands at the line's right end, never as a chevron at the left (same day: "having a chevron at the left
+    side seems like it would unfold. at something on the right side end"; in 0.72.1): a panel's mark and the count. A
+    chevron at the left means "unfolds here", and is used only where it does (the sidebar);
   - every list has a press of its own where there is something to do ("Add the ability to act on sections like Tages one
     note holds and not just have Not this"): Delete… on unused and once-used tags and unused properties, Take off… on a
     property rarely filled in;

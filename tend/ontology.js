@@ -231,8 +231,11 @@ button.lk-tidy-fold:hover, button.lk-tidy-fold:focus-visible { color: var(--lk-t
 .lk-tidy { container-type: inline-size; }
 @container (max-width: 560px) { .lk-tidy-say > .lk-tidy-on { display: block; margin-left: 0; } }
 .lk-tidy-row.lk-lit { background: var(--lk-wash); box-shadow: -6px 0 0 var(--lk-wash), 6px 0 0 var(--lk-wash); }   /* the line whose bullets the panel shows */
-.lk-map .lk-tidy-row.lk-lit .lk-tidy-fold { color: var(--lk-text); }
-.lk-map .lk-tidy-fold[aria-expanded="true"] svg { transform: none; }   /* on the page the arrow points at the panel, and stays so */
+.lk-tidy-peek { flex: none; display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; min-width: 52px; height: 26px; margin: 0 -6px 0 0; padding: 0 8px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-quiet); font: inherit; font-variant-numeric: tabular-nums; }   /* at the line's end, after Not this: the panel at the right, with how many bullets it holds */
+button.lk-tidy-peek { cursor: pointer; }
+button.lk-tidy-peek:hover, button.lk-tidy-peek:focus-visible { color: var(--lk-text); background: var(--lk-wash); outline: none; }
+.lk-tidy-peek svg { flex: none; width: 15px; height: 15px; }
+.lk-tidy-row.lk-lit .lk-tidy-peek { color: var(--lk-text); }
 .lk-map.lk-tidy-coming > .lk-tidy-side { animation: lk-props-in .18s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .lk-map > .lk-tidy-side { animation: none !important; } }
 .lk-tidy-under:empty { min-height: 28px; }
@@ -1293,6 +1296,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
          suddenly use a macos butoon where that is used nowhere in thi sui"): what changes, said once as "this → that", each name
          opening its page; why right after it, small and grey (the owner: "the reasons on the right are too far from the names");
          and at the line's end the press, as in Ontology's row of actions, which first opens a box with examples of what it changes. */
+      const PANEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14.5 4.5v15"/></svg>';
       const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg>';
       const itemOf = (kind, i) => (kind === 'wants' ? wanted : kind === 'same' ? sames : hangs[kind] || tidyGroups.find(g => g.kind === kind)?.items)?.[Number(i)];
       const shown = new Set();   // the lines whose bullets show under them, by what the line names (keyOf): in the sidebar
@@ -1300,7 +1304,17 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       // at: 'kind i' of a line that has bullets to show: the arrow before it, and under it the room for them while they show
       const row = (say, why, act = '', at = '') => {
         const one = at ? itemOf(...at.split(' ')) : null, key = one && bulletsKnown(at.split(' ')[0], one) !== 0 ? keyOf(at.split(' ')[0], one) : '', open = !!key && (wide ? chosen === key : shown.has(key));   // no arrow where the line is known to have no bullets
-        return `<div class="lk-tidy-row${open && wide ? ' lk-lit' : ''}">${key ? `<button type="button" class="lk-tidy-fold" data-show="${at}" data-key="${G.esc(key)}" aria-expanded="${open}" aria-label="Its bullets" title="${open ? 'Hide its bullets' : wide ? 'Show its bullets at the right' : 'Show its bullets'}">${CHEV}</button>` : '<span class="lk-tidy-fold"></span>'}<span class="lk-tidy-say">${say}${why ? ` <span class="lk-tidy-on">${why}</span>` : ''}</span>${act}</div>${open && !wide ? `<div class="lk-rel lk-tidy-under" data-under="${G.esc(key)}"></div>` : ''}`;
+        const say_ = `<span class="lk-tidy-say">${say}${why ? ` <span class="lk-tidy-on">${why}</span>` : ''}</span>`;
+        /* On the page the press that shows the line's bullets stands at the line's right end, a panel opening at the right
+           with how many bullets there are (the owner, 10 December 2026: "having a chevron at the left side seems like it would
+           unfold. at something on the right side end"). In the sidebar the bullets do unfold under the line: the arrow at the
+           left stays there. A line with no bullets has the same room empty, so Not this stands in one column. */
+        if (wide) {
+          const n = one ? bulletsKnown(at.split(' ')[0], one) : null;
+          const peek = key ? `<button type="button" class="lk-tidy-peek" data-show="${at}" data-key="${G.esc(key)}" aria-expanded="${open}" aria-label="Its bullets" title="${open ? 'Hide its bullets' : 'Show its bullets at the right'}">${PANEL}${n ? `<span>${n}</span>` : ''}</button>` : '<span class="lk-tidy-peek"></span>';
+          return `<div class="lk-tidy-row${open ? ' lk-lit' : ''}">${say_}${act}${peek}</div>`;
+        }
+        return `<div class="lk-tidy-row">${key ? `<button type="button" class="lk-tidy-fold" data-show="${at}" data-key="${G.esc(key)}" aria-expanded="${open}" aria-label="Its bullets" title="${open ? 'Hide its bullets' : 'Show its bullets'}">${CHEV}</button>` : '<span class="lk-tidy-fold"></span>'}${say_}${act}</div>${open ? `<div class="lk-rel lk-tidy-under" data-under="${G.esc(key)}"></div>` : ''}`;
       };
       const arrow = ' <span class="lk-tidy-to">→</span> ';
       const notBy = (kind, i) => `<button type="button" class="lk-btn lk-low lk-tidy-not" data-not="${kind} ${i}">Not this</button>`;
@@ -1480,7 +1494,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       const side_ = holder.querySelector(':scope > .lk-tidy-side');
       let sideList = null;
       const SHUT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-      const lineOf = key => [...tidy_.querySelectorAll('.lk-tidy-fold[data-key]')].find(el => el.dataset.key === key) || null;
+      const lineOf = key => [...tidy_.querySelectorAll('[data-show][data-key]')].find(el => el.dataset.key === key) || null;
       const sideShut = () => {
         if (!chosen) return;
         chosen = ''; sideList?.off(); sideList = null; side_.textContent = '';

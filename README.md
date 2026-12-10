@@ -877,10 +877,10 @@ with the same four tabs: your tags as an outline, each under the tag it sits und
 what it is: Possible duplicate tags, Possible duplicate properties, Properties worth adding to a tag, Tags that may belong
 under another tag, Properties that may belong on another tag, Pages missing the tag their property expects, Text properties
 that hold numbers or dates, Unused tags, Tags used only once, Properties rarely filled in ("Parking on Visit: filled in on 1 of
-its 11 bullets"), Unused properties, and last Said no to. A line with bullets behind it has an arrow at its left: on the page
-it opens them in a panel at the right of the list (since 0.72.0; two fifths of the page, 280 at least and 600 at most, one
-line's bullets at a time, twenty-five of each list before Show more, shut by its × or the arrow again), in the sidebar it
-unfolds them under the line; every line shows its press and **Not this** at rest, nothing waits for the pointer; a press that
+its 11 bullets"), Unused properties, and last Said no to. A line with bullets behind it has, on the page, a press at its right end
+after Not this, a panel's mark with how many bullets (since 0.72.1), which opens them in a panel at the right of the list (since 0.72.0; two fifths of the page, 280 at least and 600 at most, one
+line's bullets at a time, twenty-five of each list before Show more, shut by its × or the same press again); in the sidebar an arrow
+at the line's left unfolds them under it; every line shows its press and **Not this** at rest, nothing waits for the pointer; a press that
 changes something (Merge…, Move…, Add…, Tag…, Take off…, Delete…) first opens a box under its line that says what will
 change, and the message at the bottom says what was done and that History takes it back. A press on a name opens its page. A tag's properties at the right of the page say "seldom" after
 the count of one seldom filled there, its name faint.
@@ -2352,3 +2352,9 @@ Reported by the owner, 10 December 2026, with a picture of a suggestion standing
 The owner, 10 December 2026, asked which way To tidy should show a line's bullets: "the side panel could show much more bullets. go with that. the width can be bigger than the tags page since tidy up is just one column".
 
 - **To tidy shows a line's bullets in a panel at the right.** Press the arrow at the left of a line: the line is lit and its bullets open beside the list, in a panel that scrolls by itself, twenty-five of each list before "Show more". Another line's arrow shows that line's bullets instead; the × at the panel's top, or the same arrow again, shuts it. The panel is wider than the one on Tags: two fifths of the page, up to 600. In a wide window the list keeps its width and nothing in it moves; in a narrower one the list takes what is left, and each line's reason goes under its names so it reads whole. In 0.71.0 the bullets unfolded under the line; they still do in the right sidebar, where there is no room beside the list.
+
+### Changed in 0.72.1
+
+The owner, 10 December 2026: "having a chevron at the left side seems like it would unfold. at something on the right side end".
+
+- **To tidy's press that shows a line's bullets stands at the line's right end**, after Not this: a small panel mark with how many bullets the line is about ("6"). It opens them in the panel at the right, lit while they show. The arrow at the left of each line is gone from the page; in the right sidebar, where the bullets do unfold under the line, it stays.
