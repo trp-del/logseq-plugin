@@ -250,7 +250,18 @@ G.part({
           const found = await plain([...(await G.read.describe(holders)).values()]), held = await G.read.values(found.map(one => one.id));
           for (const one of found) through.push({ ...one, values: held.get(one.id) || [], shown: one.words, words: one.plain });
         }
-        return S.ranked([...all, ...through], words).map(node => ({ ...node, words: node.shown }));
+        /* Files asked for by their kind or type (the owner, 10 December 2026: "search for files in search, as simple as `pdf` or
+           kind and type, use both"): "pdf", "documents", "pictures", "docx", with other words narrowing by the file's name, each
+           side of an OR by itself. They come after a page named so and before lines. Every file found, by its name too, says
+           what it is: its drawing in place of the bullet and its type after its name. */
+        const files = await G.read.allFiles(), types = new Set(files.map(file => file.type)), typeOf = new Map(files.map(file => [file.id, file.type])), asked = new Set();
+        for (const group of S.ask(words).groups) {
+          const want = group.must.length ? S.fileAsk(group.must, types) : null;
+          if (want) for (const file of files) if (asked.size < 60 && S.fileFits(want, file) && !group.not.some(word => file.title.toLowerCase().includes(word))) asked.add(file.id);
+        }
+        const fresh = [...asked].filter(id => !seen.has(id) && !through.some(one => one.id === id)), more = fresh.length ? await plain([...(await G.read.describe(fresh)).values()]) : [];
+        const filed = node => typeOf.has(node.id) ? { ...node, file: S.fileKind(typeOf.get(node.id)), tell: typeOf.get(node.id), asFile: asked.has(node.id) } : node;
+        return S.ranked([...all, ...through, ...more.map(one => ({ ...one, values: [], shown: one.words, words: one.plain }))].map(filed), words).map(({ asFile, ...node }) => ({ ...node, words: node.shown }));
       };
       const readPieces = async () => {
         const text = box.text.trim(), tag = tagOf(), rest = box.picks.filter(pick => pick.kind !== 'tag'), want = S.tokens(text);
@@ -329,7 +340,7 @@ G.part({
       // One line, no ways to switch between (the owner, 26 November 2026: "one unified search like the original find"): words that
       // name a time together with something else, or a kind with something else, are read as a sentence; the rest as plain words.
       const asSentence = async () => {
-        if (quick || box.picks.length || !box.text.trim()) return false;
+        if (quick || box.picks.length || !box.text.trim() || S.ask(box.text).bool) return false;   // OR, NOT, a minus or quotes: plain words, read as written
         const [{ tags }, pages] = await Promise.all([kindCounts(), G.read.pageNames()]);
         const kinds = byNorm([...tags.values()], one => one.title);
         return R.sentenceLike(R.read(box.text, { kinds, pages: byNorm(pages.filter(page => !kinds.has(R.norm(page.title))), page => page.title), values: null }));
@@ -362,7 +373,7 @@ G.part({
       const list = G.node.listing(rel, read, { few: 8, dayStart, more, next: group => { box.upTo.set(group.key, (box.upTo.get(group.key) || STEP) + STEP); again(); }, press: (row, event) => { G.touch.open(row.dataset.uuid, event.shiftKey); if (quick) pop.close({ opened: true }); return true; },
         key: (row, event) => { if (event.key !== 'Enter') return false; G.touch.open(row.dataset.uuid, event.shiftKey); if (quick) pop.close({ opened: true }); return true; } });
       // Every typed word found in a row is marked, by the list's own marker (G.node.hit), in the one look of every list.
-      const mark = () => { const want = box.sentence ? box.want || [] : S.tokens(box.text); for (const words of rel.querySelectorAll('.lk-line > .lk-words')) G.node.hit(words, want); };
+      const mark = () => { const want = box.sentence ? box.want || [] : S.wanted(box.text); for (const words of rel.querySelectorAll('.lk-line > .lk-words')) G.node.hit(words, want); };
       rel.addEventListener('lk-drawn', mark);
       // The row Enter opens, marked: the first, or the one the arrows (quick Search) or the pointer moved to.
       const rows = () => [...rel.querySelectorAll('.lk-row > .lk-line')].filter(line => !line.parentElement.parentElement.closest('.lk-row'));

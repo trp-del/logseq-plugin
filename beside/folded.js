@@ -1,31 +1,33 @@
 /* BESIDE: what a folded bullet holds, said after its words while it is folded, small and grey, as before the rebuild (0.5.17; the
    owner chose it back on 26 November 2026). Only what asks something of you (the owner, 24 November 2026: "just do tasks and
    assets and due dates. nothing more"): an open circle with the number of unfinished tasks under it at any depth, or done of all
-   ("1/3") once some are done, the circle ticked when all are; the pictures, PDFs and other files right under it, each an icon with
-   its number; the nearest day an unfinished task is due ("due Oct 19", "was due Oct 12" once passed). A ↳ leads it.
+   ("1/3") once some are done, the circle ticked when all are; the pictures, documents, videos and other files right under it, each an icon with
+   its number; the nearest day an unfinished task is due ("due Oct 19", "was due Oct 12" once passed). Nothing leads it (the
+   owner, 10 December 2026: "Remove the arrow"; a ↳ did), and the files are the plugin's own small drawings (look.file): a
+   document, a PDF among them, a rectangle with the paragraph mark; a video the play triangle.
    A folded bullet that holds nothing unfolding would show (no bullet under it, only empty or hidden properties) is marked bare,
    and is drawn as one not folded (touch.FOLDED). */
 (function () {
 const G = window.PluginDoor, D = G.days;
 const due = (day, today = D.number(new Date())) => day === today ? 'due today' : `${day < today ? 'was due' : 'due'} ${D.short(day, today)}`;
-const shows = held => held && (held.task || held.done || held.image || held.pdf || held.video || held.file || held.due);
+const shows = held => held && (held.task || held.done || held.image || held.doc || held.video || held.file || held.due);
 const said = held => {
   const words = [];
   if (held.done) words.push(`${held.done} of ${held.task + held.done} tasks under it done`); else if (held.task) words.push(`${held.task} unfinished ${held.task === 1 ? 'task' : 'tasks'} under it`);
   if (held.image) words.push(`${held.image} ${held.image === 1 ? 'picture' : 'pictures'}`);
-  if (held.pdf) words.push(`${held.pdf} ${held.pdf === 1 ? 'PDF' : 'PDFs'}`);
+  if (held.doc) words.push(`${held.doc} ${held.doc === 1 ? 'document' : 'documents'}`);
   if (held.video) words.push(`${held.video} ${held.video === 1 ? 'video' : 'videos'}`);
   if (held.file) words.push(`${held.file} ${held.file === 1 ? 'file' : 'files'}`);
   if (held.due) words.push(due(held.due));
   return words.join(' · ');
 };
 function html(held) {
-  const pair = (name, n) => `<span class="lk-pair">${G.touch.icon(name, 14)}<span>${n}</span></span>`, parts = ['<span class="lk-lead" aria-hidden="true">↳</span>'];
+  const pair = (name, n) => `<span class="lk-pair">${G.touch.icon(name, 14)}<span>${n}</span></span>`, parts = [];
   if (held.done) parts.push(pair(held.task ? 'circle' : 'circle-check', `${held.done}/${held.task + held.done}`)); else if (held.task) parts.push(pair('circle', held.task));
   // The pictures, PDFs, videos and other files right under it are one: each kind's icon, side by side, then all of them counted
-  const kinds = [['image', 'photo'], ['pdf', 'file-type-pdf'], ['video', 'video'], ['file', 'file']].filter(([key]) => held[key]), total = kinds.reduce((sum, [key]) => sum + held[key], 0);
-  if (total) parts.push(`<span class="lk-pair lk-assets">${kinds.map(([, name]) => G.touch.icon(name, 14)).join('')}<span>${total}</span></span>`);
-  if (held.due) parts.push(`${parts.length > 1 ? '<span class="lk-sep" aria-hidden="true">·</span>' : ''}<span>${G.esc(due(held.due))}</span>`);
+  const kinds = ['image', 'doc', 'video', 'file'].filter(key => held[key]), total = kinds.reduce((sum, key) => sum + held[key], 0);
+  if (total) parts.push(`<span class="lk-pair lk-assets">${kinds.map(key => G.look.file(key, 14)).join('')}<span>${total}</span></span>`);
+  if (held.due) parts.push(`${parts.length ? '<span class="lk-sep" aria-hidden="true">·</span>' : ''}<span>${G.esc(due(held.due))}</span>`);
   return parts.join('');
 }
 G.part({

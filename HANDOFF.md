@@ -353,3 +353,24 @@ samples). Left: `read.describe` asks ten questions for 40 nodes (0.4 s on the la
 crashed once in a full run on the large graph (its db worker's log had grown to 1 GB from an invalid-block warning the Paste
 check provokes on purpose); not seen again after a restart. The full run on the large graph: 90 of 95, the five explained
 (two by messy-graph's data, three pass alone).
+
+## The owner's list of 10 December 2026 (0.71.0)
+
+Five asks in one message, all built (decided.md has their words). (1) Left sidebar, `ground/touch.js sideNav`: Logseq's press
+over the top rows is kept in the page but unseen (`CALM.left`), and a right-click on a row moves the press's box under the
+pointer (position fixed, no size) and presses it, so Logseq's own list opens there; the box goes back once the list is shut
+(Logseq keeps the list anchored to the press while it is open, so putting it back at once sent the list to the corner). A day
+of two figures: 11px, nowrap (`ground/look.js`). (2) Folded note, `beside/folded.js`: no ↳; drawings from `G.look.file(kind)`
+(image, doc, video, audio, file); `core/search.js fileKind` says which types are which; a PDF is a doc. (3) Search finds
+files: `ground/read.js allFiles`, `core/search.js fileAsk / fileFits`, joined in `arrive/search.js searched`, so both Searches
+have it; a file's row has `data-lk-file` on its bullet (`node/line.js`). Other words narrow by the file's name only, not by
+what the file says inside. (4) OR / NOT / minus / quotes: `core/search.js ask`, read by `narrow`, `score` and `index.find`;
+with OR or NOT typed the words are never read as a sentence. (5) To tidy, `tend/ontology.js`: new headings (`TIDY`), `misfits`
+split in two lists, a fold arrow per line with its bullets under it (`bulletsOf`, `mountUnder`), Take off… (`mend('seldom')`),
+Delete… (the shared red question, in a slot under the line), Not this at rest, a bottom message after each change.
+Left: "Text properties that hold numbers or dates" has only Not this (changing a property's kind is not built); the owner's
+other way of showing a line's bullets, in a sidebar "like in tag outline", was not built; no PDF in the test graph, so "pdf"
+was tried only in the unit checks. The check "a property seldom filled…" now removes its three test properties (it left
+them in the test graph, and they showed under Unused properties). A page deleted in the test graph stays in its Recycle under
+its name, and `createPage` with that name hands back the deleted one: scripts that make pages need new names each time.
+

@@ -18,7 +18,8 @@ Keep each entry to what was decided and why. No names or words from the owner's 
 - **An overdue date is red**: in Todo the library's red, on pages a softer red, and never on a finished task (6 December 2026, in 0.54.0: "yes go ahead, softer red").
 - **On the Ontology page a tag's properties always stand at the right of the outline**, never under it (4 December 2026; again 6 December 2026, fixed in 0.57.2: "it should always be on right").
 - **Key hints have no boxes around them**, except on the key sheet (4 December 2026).
-- **Work on icons was dropped.** Do not propose icon changes.
+- **Work on icons was dropped.** Do not propose icon changes. (The owner themselves asked for new file drawings on 10 December 2026, below; the rule stands
+  for proposals of yours.)
 - **A page's properties in the right sidebar open by themselves, and can be hidden**: Logseq's Hide shows under the pointer, and a page hidden by hand stays hidden until opened, after a restart too (7 December 2026, in 0.63.1 and 0.64.1: "allow properties to hide though as option, just not be default", "make it remember hidden after restart too").
 - **A page in the right sidebar has the plugin's mark in its head** (diamond, P or #), as Favorites and Recent do, not Logseq's document picture (7 December 2026, asked by the owner, in 0.62.2: "Icon of pages in sidebar are docs, not diamonds").
 - **A short message is a small capsule at the bottom centre**, not Logseq's card at the top right (3, 6 and 27
@@ -128,7 +129,7 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
 - **The merge box says "Use the other name"**, not "Keep the other name" (7 December 2026: "add Use the other name"; in 0.67.4), and says what happens to links in words: "links to # A will point to # B", not "links to the tag follow" (asked "What does links to the tag follow mean?").
 - **To tidy is a list in the plugin's own parts** (7 December 2026: "yes" to the mock-up drawn with Ontology's own buttons and the Properties tab's thin rules; in 0.68.0): no grey line of why under a heading; each line says the change once as "this → that" with its reason small and grey right after it, and the press at the line's end; the kinds with a press first, those only to look at after, four lines each until "more" is pressed.
 - **Every press in To tidy first shows what it would change** (7 December 2026: "yes" to "Shall I give Move, Tag and the value merge the same kind of box, with examples of what changes"; in 0.68.0): Move…, Tag…, Add… and the value's Merge… open a box under their line with examples, as the tags' merge box does, and write nothing until its first button.
-- **Not this, in To tidy** (7 December 2026: "how do you say no to something", then "yes build it"; in 0.69.0): each box has Not this beside Cancel, and every line shows Not this under the pointer, beside its button where it has one (since 0.69.2: "I cannot say no or not this for tags it views as similar"). What was said no to stays away in that graph and is listed last under "Said no to", each with Bring back.
+- **Not this, in To tidy** (7 December 2026: "how do you say no to something", then "yes build it"; in 0.69.0): each box has Not this beside Cancel, and every line shows Not this, beside its button where it has one (under the pointer until 10 December 2026, at rest since: see below) (since 0.69.2: "I cannot say no or not this for tags it views as similar"). What was said no to stays away in that graph and is listed last under "Said no to", each with Bring back.
 - **The tag's properties on Tags can be put away** (7 December 2026: "also allow the propertiy area hide/show"; in 0.69.0): a press "Hide properties" / "Show properties" beside the line that adds, remembered on that Mac.
 - **Move values… only in Properties' row of actions** (7 December 2026: "the move value doesnt mske sense on tag section and should only appear when items are tagged", pointing at the row of actions; in 0.69.0): not at the top of the page, not on Tags nor on a tag's right-click; it shows once a property is ticked, and opens with that property as From.
 - **No "In the sidebar" press on Ontology's page** (7 December 2026: "remove \"In the side\""; in 0.69.1): the command Ontology in the sidebar still opens it there.
@@ -159,3 +160,29 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   into a production ready product" and offered: ready for others (name, icon, guide, plugin store), rock solid for them, or
   both; they chose "Rock solid for me"). So: use it hard in the test Logseq, on a large made-up graph, and fix what breaks,
   slows down or loses words. No marketplace listing, renaming or welcome guide unless they ask.
+- **The left sidebar's list of what the top rows show opens by a right-click on a row; its button is gone** (10 December
+  2026: "remove the show / hide button above Journals. Just have a right click button on the items that show the exact same
+  menu as in screenshot"; in 0.71.0). It is Logseq's own list, opened at the pointer, Ontology and Todo in it. This replaces
+  the button that faded in under the pointer (28 November).
+- **A day of two figures before Journals is smaller, on one line** (same day: "double digit dats extend. just make them
+  smaller to fit vertically").
+- **What a folded bullet says is under it: no arrow; one drawing for every document, a PDF too, a rectangle with ¶; a video
+  a play triangle alone** (same day: "Remove the arrow", "have video as just play button", then, after asking for five
+  proposals each for a PDF and a document icon: "actuallu combine pdf and documents into one icon. rectangle with p for
+  paragraph"; in 0.71.0). No word "PDF". The same drawings mark files in Search.
+- **Search finds files by kind and by type, both together** (same day: "as simple as `pdf` or kind and type, use both. for
+  documents, you can do documents which would cover all or you can be more specific like pages or docx"; in 0.71.0).
+- **Search has a simplified OR / NOT / quotes** (same day: "Add boolean search. tell me how complicated this would be. it can
+  be a simplified version"; in 0.71.0): OR and NOT in capitals only, a minus before a word, quotes for words together, no
+  brackets. Mine, not theirs: the capitals rule, so "or" and "not" in a sentence stay words.
+- **To tidy** (same day: "To tidy really needs work"; in 0.71.0):
+  - the bullets a line is about unfold under it ("either as below you just unfold or to the right of a sidebar"; under the
+    line was built, the sidebar not);
+  - every list has a press of its own where there is something to do ("Add the ability to act on sections like Tages one
+    note holds and not just have Not this"): Delete… on unused and once-used tags and unused properties, Take off… on a
+    property rarely filled in;
+  - each press asks first in a box under its line, and the bottom message says what was done ("Have confirmation of actions");
+  - nothing waits for the pointer ("don't have things appear on hover. always have them"): take this as a rule for the
+    plugin's own pages, and ask before hiding a control behind hover anywhere new;
+  - headings in everyday words ("Language needs to be clearer"; they asked "What does values that don't fit mean?"): say
+    what the list holds, as "Possible duplicate tags", "Tags that may belong under another tag", never a figure of speech.

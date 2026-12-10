@@ -201,9 +201,21 @@ G.part({
 .lk-tidy-line { display: inline; padding: 2px 6px; margin: 0 -6px; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-text); font: inherit; text-align: left; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }   /* a name that opens its page: the wash past its words, its place in the line as plain words */
 .lk-tidy-line:hover, .lk-tidy-line:focus-visible { background: var(--lk-wash); outline: none; }
 .lk-tidy .lk-tidy-make, .lk-tidy .lk-tidy-not { flex: none; margin-left: auto; }
-.lk-tidy .lk-tidy-not + .lk-tidy-make { margin-left: 0; }   /* Not this just before the line's own press */
-.lk-tidy .lk-tidy-not { opacity: 0; transition: opacity var(--lk-fade-show); }   /* Not this, where a line has no press of its own: under the pointer, as it is only acted on */
-.lk-tidy-row:is(:hover, :focus-within) > .lk-tidy-not { opacity: 1; }   /* the press at the line's end, as in Ontology's row of actions */
+.lk-tidy .lk-tidy-make + .lk-tidy-not { margin-left: 0; }   /* the line's own press, then Not this at the line's end, both always on show (the owner, 10 December 2026: "don't have things appear on hover. always have them"; Not this came under the pointer before) */
+.lk-tidy .lk-tidy-not { color: var(--lk-quiet); }
+.lk-tidy .lk-tidy-make.lk-del { padding: 4px 12px; }
+/* The arrow before a line shows the bullets the line is about, under it (the owner, 10 December 2026: "show the bullets you are
+   referencing … as below you just unfold"): always on show, the thin arrow of every list, turned down while they show. A line
+   with no bullets to show keeps the arrow's room, so the names stand on one edge. */
+.lk-tidy-fold { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 24px; margin: 0 -8px 0 -4px; padding: 0; border: 0; border-radius: var(--lk-corner); background: none; color: var(--lk-quiet); }
+button.lk-tidy-fold { cursor: pointer; }
+button.lk-tidy-fold:hover, button.lk-tidy-fold:focus-visible { color: var(--lk-text); background: var(--lk-wash); outline: none; }
+.lk-tidy-fold svg { width: 14px; height: 14px; transition: transform var(--lk-fade); }
+.lk-tidy-fold[aria-expanded="true"] svg { transform: rotate(90deg); }
+.lk-tidy-under { padding: 2px 0 8px 14px; border-bottom: 1px solid var(--lk-hair); }
+.lk-tidy-under:empty { min-height: 28px; }
+.lk-tidy-slot:empty { display: none; }
+.lk-tidy-slot > .lk-ask { margin: 8px 0 12px; }
 .lk-tidy-more { display: block; width: 100%; box-sizing: border-box; min-height: 30px; padding: 3px 0; border: 0; border-bottom: 1px solid var(--lk-hair); background: none; color: var(--lk-quiet); font: inherit; font-size: var(--lk-small); text-align: left; cursor: pointer; }
 .lk-tidy-more:hover, .lk-tidy-more:focus-visible { color: var(--lk-text); outline: none; }
 .lk-tidy-list > .lk-ask { margin: 8px 0 12px; }   /* what a press would change opens under its line */
@@ -948,6 +960,7 @@ G.part({
         }
         if (failed) G.write.refused(what, failed, (made.steps > 0 || made.back?.length) && made.undo && !failed.left ? 'What was written before that stays: the Undo arrow takes it back.' : '');
         busy = false; acts.removeAttribute('data-busy'); G.read.forget(); list.again();
+        return made.steps > 0 && !failed;   // whether it was written whole: To tidy then says so
       };
       // The words of a line of History for several things, the last of them only begun where a write was refused part of the way.
       const partly = (verb, done, part, kind, tail) => !done.length && !part ? null : [['', `${verb} `], ...names(done, kind), ...(part ? [['', done.length ? ' and part of ' : 'part of '], [kind, part]] : []), ...tail];
@@ -1032,7 +1045,7 @@ G.part({
          menu: the red question under the first ticked row that is drawn counts what truly goes. What follows a delete, however
          it was started, is heard below (G.ask.removed): the ticks go and the list is read again. */
       const remove = uuids => { const row = uuids.map(uuid => rel.querySelector(`:is(.lk-rows > .lk-row, .lk-trow)[data-uuid="${uuid}"]`)).find(Boolean); if (row) G.ask.remove(row, uuids); };
-      const offRemoved = G.ask.removed(() => { clear(); G.read.forget(); list.again(); });
+      const offRemoved = G.ask.removed(({ gone }) => { clear(); G.read.forget(); list.again(); if (holder.dataset.tab === 'tidy' && holder.isConnected && gone?.length) G.say(`Deleted ${gone.join(', ')}.`, 'success'); });
       acts.addEventListener('click', event => {
         const at = event.target.closest('[data-act]');
         if (!at || at.disabled || busy) return;
@@ -1053,7 +1066,7 @@ G.part({
       const box = () => {
         let el = holder.querySelector('.lk-merge:not(.lk-gone)');
         if (!el) { el = doc.createElement('div'); el.className = 'lk-ask lk-merge'; }
-        if (holder.dataset.tab === 'tidy' && askAt?.isConnected) { if (el.previousElementSibling !== askAt) askAt.after(el); }
+        if (holder.dataset.tab === 'tidy' && askAt?.isConnected) { const after = askAt.nextElementSibling?.matches('.lk-tidy-under') ? askAt.nextElementSibling : askAt; if (el.previousElementSibling !== after) after.after(el); }   // under the line, and under its bullets where they show
         else if (el.parentElement !== holder) acts.after(el);
         return el;
       };
@@ -1241,33 +1254,44 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       const tidy_ = holder.querySelector(':scope > .lk-tidy');
       /* Each kind of To tidy, by its heading. The grey line of why under each went (the owner, 7 December 2026: "the grey
          explanation lines under each heading are noise, remove them"): each line says its own why. */
-      const TIDY = { empty: 'Tags no note holds', once: 'Tags one note holds', seldom: 'Properties seldom filled', never: 'Properties no note holds',
-        wants: 'Properties your bullets keep saying', tagTwins: 'Tags that may be one', propTwins: 'Properties that may be one',
-        places: 'Tags that may stand in the wrong place', moves: 'Properties on the wrong tag', misfits: 'Values that don’t fit',
-        same: 'Values that may be the same', not: 'Said no to' };
+      /* The headings in everyday words (the owner, 10 December 2026: "Language needs to be clearer. Things like 'Tags that may
+         stand in the wrong place' should be something clearer. What does values that don't fit mean?"). "Values that don’t fit"
+         was two things, now each under its own heading: pages held under a property that asks for a tag they lack (misfits),
+         and a text property whose values are all amounts or all days (kinds). */
+      const TIDY = { empty: 'Unused tags', once: 'Tags used only once', seldom: 'Properties rarely filled in', never: 'Unused properties',
+        wants: 'Properties worth adding to a tag', tagTwins: 'Possible duplicate tags', propTwins: 'Possible duplicate properties',
+        places: 'Tags that may belong under another tag', moves: 'Properties that may belong on another tag', misfits: 'Pages missing the tag their property expects',
+        kinds: 'Text properties that hold numbers or dates', same: 'Possible duplicate values', not: 'Said no to' };
       // the kinds only to look at, after those with a press: four lines, and the rest at a press (the owner's yes to the layout)
       const LOOK = new Set(['empty', 'once', 'seldom', 'never', 'not']), SHOWN = 4, opened = new Set();
       /* Values that may be the same (core/same.js; the owner, 7 December 2026: "build 3"): written another way, one letter off,
          shortened ("Amex"), or meaning nearly the same to the meaning model. */
-      const WHY_SAME = { spelled: 'written another way', shortened: 'one shortened', meaning: 'alike in meaning', bullets: 'their bullets read alike' };
+      const WHY_SAME = { spelled: 'nearly the same spelling', shortened: 'one is a short form of the other', meaning: 'similar meaning', bullets: 'used on similar bullets' };
       /* A line of To tidy, drawn with the plugin's own parts (the owner, 7 December 2026, "yes" to that layout, after "why did you
          suddenly use a macos butoon where that is used nowhere in thi sui"): what changes, said once as "this → that", each name
          opening its page; why right after it, small and grey (the owner: "the reasons on the right are too far from the names");
          and at the line's end the press, as in Ontology's row of actions, which first opens a box with examples of what it changes. */
-      const row = (say, why, act = '') => `<div class="lk-tidy-row"><span class="lk-tidy-say">${say}${why ? ` <span class="lk-tidy-on">${why}</span>` : ''}</span>${act}</div>`;
+      const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg>';
+      const itemOf = (kind, i) => (kind === 'wants' ? wanted : kind === 'same' ? sames : hangs[kind] || tidyGroups.find(g => g.kind === kind)?.items)?.[Number(i)];
+      const shown = new Set();   // the lines whose bullets show under them, by what the line names (keyOf)
+      // at: 'kind i' of a line that has bullets to show: the arrow before it, and under it the room for them while they show
+      const row = (say, why, act = '', at = '') => {
+        const one = at ? itemOf(...at.split(' ')) : null, key = one && bulletsKnown(at.split(' ')[0], one) !== 0 ? keyOf(at.split(' ')[0], one) : '', open = !!key && shown.has(key);   // no arrow where the line is known to have no bullets
+        return `<div class="lk-tidy-row">${key ? `<button type="button" class="lk-tidy-fold" data-show="${at}" aria-expanded="${open}" aria-label="Its bullets" title="${open ? 'Hide its bullets' : 'Show its bullets'}">${CHEV}</button>` : '<span class="lk-tidy-fold"></span>'}<span class="lk-tidy-say">${say}${why ? ` <span class="lk-tidy-on">${why}</span>` : ''}</span>${act}</div>${open ? `<div class="lk-rel lk-tidy-under" data-under="${G.esc(key)}"></div>` : ''}`;
+      };
       const arrow = ' <span class="lk-tidy-to">→</span> ';
-      const notBy = (kind, i) => `<button type="button" class="lk-btn lk-low lk-tidy-not" data-not="${kind} ${i}">Not this</button>`;   // where a line has no press: under the pointer
-      // a line with a press has Not this too, under the pointer before it (the owner, 7 December 2026: "I cannot say no or not
-      // this for tags it views as similar": it was only in the box the press opens)
-      const mendBy = (icon, data, words) => { const [, at, v] = data.match(/data-(fit|want|same)="([^"]*)"/) || [], [kind, i] = at === 'fit' ? v.split(' ') : [at === 'want' ? 'wants' : 'same', v];
-        return `${kind ? notBy(kind, i) : ''}<button type="button" class="lk-btn lk-low lk-i-${icon} lk-tidy-make" ${data}>${words}</button>`; };
+      const notBy = (kind, i) => `<button type="button" class="lk-btn lk-low lk-tidy-not" data-not="${kind} ${i}">Not this</button>`;
+      // a line's own press, which first opens a box that says what it would change, then Not this (the owner, 7 December 2026:
+      // "I cannot say no or not this for tags it views as similar"); both always on show since 10 December 2026
+      const mendBy = (icon, data, words) => { const [, at, v] = data.match(/data-(fit|want|same|off|del)="([^"]*)"/) || [], [kind, i] = at === 'want' ? ['wants', v] : at === 'same' ? ['same', v] : v.split(' ');
+        return `<button type="button" class="${icon === 'bin' ? 'lk-del' : `lk-btn lk-low lk-i-${icon}`} lk-tidy-make" ${data}>${words}</button>${kind ? notBy(kind, i) : ''}`; };
       const quiet = words => `<span class="lk-tidy-quiet">${words}</span>`;
       const chip = (kind, title) => `<span class="lk-${kind}">${G.esc(title || '')}</span>`;
       const open_ = (uuid, inner) => `<button type="button" class="lk-tidy-line" data-to="${G.esc(String(uuid || '').toLowerCase())}">${inner}</button>`;
-      const sameLine = (one, i) => row(open_(one.go.uuid, `“${G.esc(one.go.title)}”`) + arrow + open_(one.keep.uuid, `“${G.esc(one.keep.title)}”`), `under ${G.esc(one.prop?.title || 'a property')} · ${WHY_SAME[one.why]}`, mendBy('merge', `data-same="${i}"`, 'Merge…'));
+      const sameLine = (one, i) => row(open_(one.go.uuid, `“${G.esc(one.go.title)}”`) + arrow + open_(one.keep.uuid, `“${G.esc(one.keep.title)}”`), `under ${G.esc(one.prop?.title || 'a property')} · ${WHY_SAME[one.why]}`, mendBy('merge', `data-same="${i}"`, 'Merge…'), `same ${i}`);
       /* The properties a tag's bullets keep saying in words (core/wants.js; the owner, 7 December 2026: "build 5"). */
       const KIND = { number: 'a number', date: 'a day', node: 'a page' };
-      const wantLine = (one, i) => row(chip('prop', one.title) + arrow + tagSpan(one.tag), `${one.n} of ${one.of} bullets say ${one.type === 'number' ? 'an amount' : one.type === 'date' ? 'a day' : `a ${G.esc(one.title)}`}${one.ident ? ' · the property is there' : ''}`, mendBy('plus', `data-want="${i}"`, 'Add…'));
+      const wantLine = (one, i) => row(chip('prop', one.title) + arrow + tagSpan(one.tag), `${one.n} of ${one.of} bullets mention ${one.type === 'number' ? 'an amount' : one.type === 'date' ? 'a day' : `a ${G.esc(one.title)}`}${one.ident ? ' · the property exists already' : ''}`, mendBy('plus', `data-want="${i}"`, 'Add…'), `wants ${i}`);
       let wanted = [], wantNotes = [];
       const findWants = async (tags, props, byTag) => {
         const [notes, links] = await Promise.all([G.read.tagNotes(), G.read.tagLinks()]);
@@ -1322,37 +1346,47 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       const few = list => list.slice(0, 3).map(v => `“${G.esc(v.title)}”`).join(', ') + (list.length > 3 ? ` and ${list.length - 3} more` : '');   // the property merge's box says values so too
       const pages = list => list.slice(0, 3).map(v => open_(v.uuid, `“${G.esc(v.title)}”`)).join(', ') + (list.length > 3 ? ` <span class="lk-tidy-quiet">and ${list.length - 3} more</span>` : '');
       const fitLines = {
-        tagTwins: (one, i) => row(tagSpan(one.go) + arrow + tagSpan(one.keep), `${WHY_SAME[one.why]} · ${both(one.go.under.size, one.keep.under.size, 'bullet')}`, mendBy('merge', `data-fit="tagTwins ${i}"`, 'Merge…')),
-        propTwins: (one, i) => row(propSpan(one.go) + arrow + propSpan(one.keep), `${WHY_SAME[one.why]} · filled on ${both(one.go.holders.size, one.keep.holders.size, 'bullet')}`, mendBy('merge', `data-fit="propTwins ${i}"`, 'Merge…')),
+        tagTwins: (one, i) => row(tagSpan(one.go) + arrow + tagSpan(one.keep), `${WHY_SAME[one.why]} · ${both(one.go.under.size, one.keep.under.size, 'bullet')}`, mendBy('merge', `data-fit="tagTwins ${i}"`, 'Merge…'), `tagTwins ${i}`),
+        propTwins: (one, i) => row(propSpan(one.go) + arrow + propSpan(one.keep), `${WHY_SAME[one.why]} · filled in on ${both(one.go.holders.size, one.keep.holders.size, 'bullet')}`, mendBy('merge', `data-fit="propTwins ${i}"`, 'Merge…'), `propTwins ${i}`),
         places: (one, i) => { const tag = schemaNow.tags.get(one.tag), to = schemaNow.tags.get(one.to), up = G.tags.parent(tag, schemaNow.tags);
-          return row(tagSpan(tag) + arrow + `under ${tagSpan(to)}`, `${one.n} of ${one.of} bullets read like ${G.esc(to?.title || '')}’s${up ? `, not ${G.esc(up.title)}’s` : ''}`, mendBy('move', `data-fit="places ${i}"`, 'Move…')); },
+          return row(tagSpan(tag) + arrow + `under ${tagSpan(to)}`, `${one.n} of its ${one.of} bullets read like the bullets of ${G.esc(to?.title || '')}${up ? `, not of ${G.esc(up.title)}` : ''}`, mendBy('move', `data-fit="places ${i}"`, 'Move…'), `places ${i}`); },
         moves: (one, i) => { const prop = schemaNow.props.get(one.ident), to = schemaNow.tags.get(one.to), from = one.from.map(id => schemaNow.tags.get(id)).filter(Boolean);
-          return row(propSpan(prop) + arrow + tagSpan(to), one.way === 'up' ? `on ${from.map(tag => G.esc(tag.title)).join(', ')}: every tag under it` : `on ${G.esc(from[0]?.title || '')}: only its bullets fill it, ${one.n} of ${one.of}`, mendBy('move', `data-fit="moves ${i}"`, 'Move…')); },
-        misfits: (one, i) => { const prop = schemaNow.props.get(one.ident), under = `under ${G.esc(prop?.title || '')}`;
-          if (one.way === 'kind') return row(propSpan(prop) + ` <span class="lk-tidy-quiet">holds ${one.kind === 'number' ? 'amounts' : 'days'}</span>`, `${one.n} of ${one.of} values · as a ${one.kind === 'number' ? 'number property they would add up' : 'date property they would sort'}`, notBy('misfits', i));
-          const range = one.range.map(id => schemaNow.tags.get(id)).filter(Boolean), lines = [];
-          if (one.untagged.length) lines.push(range.length === 1 ? row(pages(one.untagged) + arrow + tagSpan(range[0]), under, mendBy('plus', `data-fit="misfits ${i}"`, 'Tag…'))
-            : row(pages(one.untagged), `${under} · without ${range.map(tag => G.esc(tag.title)).join(' or ')}`, notBy('misfits', i)));
-          if (one.other.length) lines.push(row(pages(one.other), `${under} · pages of another kind`, one.untagged.length ? '' : notBy('misfits', i)));
+          return row(propSpan(prop) + arrow + tagSpan(to), one.way === 'up' ? `every tag under it has it: ${from.map(tag => G.esc(tag.title)).join(', ')}` : `it is on ${G.esc(from[0]?.title || '')}, but only bullets tagged ${G.esc(to?.title || '')} fill it in, ${one.n} of ${one.of}`, mendBy('move', `data-fit="moves ${i}"`, 'Move…'), `moves ${i}`); },
+        misfits: (one, i) => { const prop = schemaNow.props.get(one.ident), under = `held under ${G.esc(prop?.title || '')}`, at = `misfits ${i}`;
+          if (one.way === 'kind') return row(propSpan(prop), `${one.n} of its ${one.of} values are ${one.kind === 'number' ? 'amounts · as a number property they could be added up' : 'dates · as a date property they could be sorted'}`, notBy('misfits', i), at);
+          const range = one.range.map(id => schemaNow.tags.get(id)).filter(Boolean), lines = [], asks = range.map(tag => G.esc(tag.title)).join(' or ');
+          if (one.untagged.length) lines.push(range.length === 1 ? row(pages(one.untagged) + arrow + tagSpan(range[0]), `${under}, which expects pages tagged ${asks}`, mendBy('plus', `data-fit="misfits ${i}"`, 'Tag…'), at)
+            : row(pages(one.untagged), `${under}, which expects pages tagged ${asks}`, notBy('misfits', i), at));
+          if (one.other.length) lines.push(row(pages(one.other), `${under}, which expects pages tagged ${asks} · these have another tag`, one.untagged.length ? '' : notBy('misfits', i), one.untagged.length ? '' : at));
           return lines.join(''); },
       };
       // a kind under its heading, a hairline over its list and under each line, as in the Properties tab
       const group = (key, lines, n) => { if (!n) return ''; const all = !LOOK.has(key) || opened.has(key) || lines.length <= SHOWN + 1;
         return `<div class="lk-tidy-group" data-kind="${key}"><div class="lk-tidy-head">${TIDY[key]}<span>${n}</span></div><div class="lk-tidy-list">${(all ? lines : lines.slice(0, SHOWN)).join('')}${all ? '' : `<button type="button" class="lk-tidy-more" data-more="${key}">${lines.length - SHOWN} more</button>`}</div></div>`; };
       const fitGroup = key => group(key, hangs[key].map(fitLines[key]), hangs[key].length);
+      // "Values that don’t fit" under two plain headings: pages missing a tag (misfits), text that is numbers or dates (kinds)
+      const misfitGroup = key => { const lines = hangs.misfits.map((one, i) => (one.way === 'kind') === (key === 'kinds') ? fitLines.misfits(one, i) : '').filter(Boolean); return group(key, lines, lines.length); };
       const identId = async ident => (await G.read.q(`[:find ?p :where [?p :db/ident :${ident}]]`))[0]?.[0];
       const mend = (key, one) => {
         if (key === 'tagTwins') return mergeTags([one.go.uuid, one.keep.uuid]);
         if (key === 'propTwins') return mergeProps([one.go.uuid, one.keep.uuid]);
-        if (key === 'places') return once_('The tag could not be moved', async made => {
+        /* Each change says that it was made, in the message at the bottom (the owner, 10 December 2026: "Have confirmation of
+           actions"): the line it was pressed on goes from the list, which alone did not say whether it was done or put away. */
+        const done = words => ok => { if (ok) G.say(`${words} Ontology’s History takes it back.`, 'success'); };
+        if (key === 'seldom') return once_('The property could not be taken off', async made => {
+          const id = await identId(one.ident), had = await G.read.gives(one.on.uuid);
+          made.at = String(one.on.uuid).toLowerCase(); made.said = () => [['', 'Took '], ['prop', one.title], ['', ' off '], ['tag', one.on.title]];
+          if (id && had.includes(id)) { await G.write.tagProperties(one.on.uuid, had.filter(x => x !== id)); made.steps++; made.puts.push({ gives: one.on.uuid, prop: id, on: false }); }
+        }).then(done(`${one.title} is off ${one.on.title}; what was filled in stays.`));
+        if (key === 'places') { const tagNow = schemaNow.tags.get(one.tag), toNow = schemaNow.tags.get(one.to); return once_('The tag could not be moved', async made => {
           const { tags } = await fresh(), tag = tags.get(one.tag), to = tags.get(one.to);
           if (!tag || !to) return;
           const was = tag.parents.map(id => tags.get(id)?.uuid).filter(Boolean);
           made.at = tag.uuid; made.said = () => [['', 'Moved '], ['tag', tag.title], ['', ' under '], ['tag', to.title]];
           const steps = await G.write.moveTag(tag.uuid, to.uuid, was);
           if (steps) { made.steps += steps; made.puts.push({ tag: tag.uuid, was, now: [to.uuid] }); }
-        });
-        if (key === 'moves') return once_('The property could not be moved', async made => {
+        }).then(done(`${tagNow?.title || 'The tag'} stands under ${toNow?.title || 'its new tag'} now.`)); }
+        if (key === 'moves') { const propNow = schemaNow.props.get(one.ident), toNow = schemaNow.tags.get(one.to); return once_('The property could not be moved', async made => {
           const prop = schemaNow.props.get(one.ident), to = schemaNow.tags.get(one.to), id = await identId(one.ident);
           if (!prop || !to || !id) return;
           made.at = String(to.uuid).toLowerCase(); made.said = () => [['', 'Moved '], ['prop', prop.title], ['', ' to '], ['tag', to.title]];
@@ -1362,16 +1396,60 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
             const had = await G.read.gives(from.uuid);
             if (had.includes(id)) { await G.write.tagProperties(from.uuid, had.filter(x => x !== id)); made.steps++; made.puts.push({ gives: from.uuid, prop: id, on: false }); }
           }
-        });
-        if (key === 'misfits') return once_('The pages could not all be tagged', async made => {
+        }).then(done(`${propNow?.title || 'The property'} is on ${toNow?.title || 'its new tag'} now.`)); }
+        if (key === 'misfits') { const rangeNow = schemaNow.tags.get(one.range[0]); return once_('The pages could not all be tagged', async made => {
           const range = schemaNow.tags.get(one.range[0]), prop = schemaNow.props.get(one.ident);
           if (!range) return;
           made.said = () => [['', 'Tagged '], ['tag', range.title], ['', ' on '], ['', plural(made.steps, 'page')], ['', ' under '], ['prop', prop?.title || '']];
           for (const page of one.untagged) { await G.write.tag(page.uuid, range.uuid); made.steps++; made.at ||= page.uuid; made.puts.push({ tagged: page.uuid, with: range.uuid }); }
-        });
+        }).then(done(`${plural(one.untagged.length, 'page')} tagged ${rangeNow?.title || ''}.`)); }
       };
-      const tidyLine = (one, kind, i) => one.on ? row(propSpan(one) + ` ${quiet('on')} ` + tagSpan(one.on), `filled in ${one.n} of ${one.of}`, notBy(kind, i))
-        : row(open_(one.uuid, chip(one.what === 'tag' ? 'tag' : 'prop', one.title)), kind === 'once' ? '1 bullet' : 'no bullets', notBy(kind, i));
+      /* Every kind has a press of its own, not only Not this (the owner, 10 December 2026: "Add the ability to act on sections
+         like Tags one note holds and not just have 'Not this'"): an unused tag or property, and a tag used once, Delete… (the
+         one shared delete, with its red question); a property rarely filled in on a tag, Take off… that tag. */
+      const tidyLine = (one, kind, i) => one.on ? row(propSpan(one) + ` ${quiet('on')} ` + tagSpan(one.on), `filled in on ${one.n} of its ${one.of} bullets`, mendBy('minus', `data-off="${kind} ${i}"`, 'Take off…'), `${kind} ${i}`)
+        : row(open_(one.uuid, chip(one.what === 'tag' ? 'tag' : 'prop', one.title)), kind === 'once' ? 'on 1 bullet' : kind === 'empty' ? 'on no bullet' : 'not filled in anywhere', mendBy('bin', `data-del="${kind} ${i}"`, 'Delete…'), kind === 'once' ? `${kind} ${i}` : '');
+      /* The bullets a line is about, shown under it at a press on its arrow: [{ name, ids | uuids }], one list, or two with a
+         name each where the line sets two things side by side. */
+      let facts = { pairs: [], held: new Map() };
+      const tagBullets = id => { const under = G.tags.under(id, schemaNow.tags); return [...new Set(facts.pairs.filter(([tag]) => under.has(tag)).map(([, node]) => node))]; };
+      const wantSays = (one, note) => { const X = G.extract, today = G.days.number(new Date()); return one.type === 'number' ? X.money(note.text).find(m => !m.bare)?.label : one.type === 'date' ? X.dates(note.text, today)[0]?.label : (one.range.some(r => note.links.includes(r)) ? '' : null); };
+      const bulletsOf = async (kind, one) => {
+        const filled = ident => facts.held.get(ident) || [];
+        if (kind === 'tagTwins') return [one.go, one.keep].map(tag => ({ name: tag.title, ids: [...tag.under] }));
+        if (kind === 'propTwins') return [one.go, one.keep].map(prop => ({ name: prop.title, ids: [...prop.holders] }));
+        if (kind === 'same') return Promise.all([one.go, one.keep].map(async value => ({ name: `“${value.title}”`, uuids: (await G.read.reach(value.id)).held.filter(h => h.ident === one.ident).map(h => h.uuid) })));
+        if (kind === 'places') return [{ name: '', ids: tagBullets(one.tag) }];
+        if (kind === 'moves') { const mine = new Set(one.from.flatMap(tagBullets)); return [{ name: '', ids: filled(one.ident).filter(id => mine.has(id)) }]; }
+        if (kind === 'misfits') {
+          if (one.way === 'kind') return [{ name: '', ids: filled(one.ident) }];
+          const pagesNow = new Set([...one.untagged, ...one.other].map(page => page.id));
+          return [{ name: '', ids: [...new Set((await G.read.q(`[:find ?b ?v :where [?b :${one.ident} ?v]]`)).filter(([, v]) => pagesNow.has(v)).map(([b]) => b))] }];
+        }
+        if (kind === 'wants') return [{ name: '', ids: wantNotes.filter(note => note.tags.includes(one.tag.id) && wantSays(one, note) != null).map(note => note.id) }];
+        if (kind === 'once') return [{ name: '', ids: tagBullets(one.id) }];
+        if (kind === 'seldom') { const mine = new Set(tagBullets(one.on.id)); return [{ name: '', ids: filled(one.ident).filter(id => mine.has(id)) }]; }
+        return [];
+      };
+      // how many bullets a line has to show, where that is known without asking the graph (null where it is not)
+      const bulletsKnown = (kind, one) => { const filled = ident => facts.held.get(ident) || [], among = (ident, tags) => { const mine = new Set(tags.flatMap(tagBullets)); return filled(ident).filter(id => mine.has(id)).length; };
+        return kind === 'moves' ? among(one.ident, one.from) : kind === 'seldom' ? among(one.ident, [one.on.id]) : kind === 'places' ? tagBullets(one.tag).length : kind === 'once' ? tagBullets(one.id).length
+          : kind === 'tagTwins' ? one.go.under.size + one.keep.under.size : kind === 'propTwins' ? one.go.holders.size + one.keep.holders.size : kind === 'misfits' && one.way === 'kind' ? filled(one.ident).length : null; };
+      const unders = new Map();   // what shows under a line -> its list (G.node.listing)
+      const mountUnder = el => {
+        const key = el.dataset.under, at = el.previousElementSibling?.querySelector('[data-show]')?.dataset.show, [kind, i] = at ? at.split(' ') : [], one = at ? itemOf(kind, i) : null;
+        if (!one) return;
+        const read = async () => {
+          const out = [];
+          for (const [n, list] of (await bulletsOf(kind, one)).entries()) {
+            const nodes = (list.uuids ? await G.read.byUuids(list.uuids) : [...(await G.read.describe(list.ids)).values()]).filter(Boolean), sits = await G.read.where(nodes.filter(node => !node.isPage).map(node => node.id));
+            out.push({ key: `tidy:${key}:${n}`, kind: 'group', name: list.name || '', tag: '', rows: nodes.map(node => ({ ...node, tagShown: true, dayShown: node.day, where: node.isPage ? [] : (sits.get(node.id) || []).filter(step => !step.day).slice(0, 2) })) });
+          }
+          return out.some(list => list.name) ? out : out.filter(list => list.rows.length);
+        };
+        unders.set(key, G.node.listing(el, read, { few: 5, none: 'No bullets' }));
+      };
+      const dropUnders = () => { for (const one of unders.values()) one.off(); unders.clear(); };
       /* Not this (the owner, 7 December 2026: "how do you say no to something", then "yes build it"): a line put away stays away,
          in this graph, on this Mac; the lines said no to are listed last, each with Bring back. A line is known by what it names,
          by uuid, so it stays away however the list is read again. */
@@ -1406,10 +1484,10 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         }
         tidyGroups = tidyGroups.map(g => ({ ...g, items: g.items.filter(keep(g.kind)) })).filter(g => g.items.length);
       };
-      const sayNo = async (kind, one, said) => { const kept = await noKept(), key = keyOf(kind, one); nos = [...kept.get().filter(n => n.key !== key), { key, kind, said, at: Date.now() }]; kept.set(nos); unwanted(); drawTidy(); };
+      const sayNo = async (kind, one, said) => { const kept = await noKept(), key = keyOf(kind, one); nos = [...kept.get().filter(n => n.key !== key), { key, kind, said, at: Date.now() }]; kept.set(nos); shown.delete(key); unwanted(); drawTidy(); G.say('Put away under “Said no to”, at the end of To tidy.'); };
       const bringBack = async i => { const kept = await noKept(), one = nos[i]; if (!one) return; nos = kept.get().filter(n => n.key !== one.key); kept.set(nos); await tidyNow(); };
       const saidOn = el => { const say = el?.querySelector('.lk-tidy-say')?.cloneNode(true); say?.querySelector('.lk-tidy-on')?.remove(); return say ? say.textContent.replace(/\s+/g, ' ').trim() : ''; };
-      const noLine = (one, i) => row(G.esc(one.said), G.esc(TIDY[one.kind] || ''), `<button type="button" class="lk-btn lk-low lk-i-undo lk-tidy-make" data-back="${i}">Bring back</button>`);
+      const noLine = (one, i) => row(G.esc(one.said), G.esc(TIDY[one.kind === 'misfits' && / kind$/.test(one.key) ? 'kinds' : one.kind] || ''), `<button type="button" class="lk-btn lk-low lk-i-undo lk-tidy-make" data-back="${i}">Bring back</button>`);
       /* Before a press of To tidy writes anything, a box under its line shows what it would change, with examples, as the merge's
          box does (the owner, 7 December 2026: "are there example of what merge or move or tag would actually mean like elsewhere
          used in the ui", and "yes" to such a box for Move, Tag, Add and the value merge). Its first press does what the line's
@@ -1463,9 +1541,13 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
           };
           return draw();
         }
+        if (key === 'seldom') {   // a property taken off a tag: the bullets of the tag that fill it in keep what they hold
+          const [list] = await bulletsOf('seldom', one), some = [...(await G.read.describe(list.ids.slice(0, 4))).values()].map(node => node.uuid), rows = (await saidOf(some)).map(words => `${words} ${mark_('prop', one.title)} <span class="lk-ask-more">stays filled in</span>`);
+          return show(`Take ${mark_('prop', one.title)} off ${mark_('tag', one.on.title)}`, rowsOf(rows, list.ids.length - rows.length),
+            `${one.n} of ${plural(one.of, 'bullet')} tagged ${mark_('tag', one.on.title)} fill it in; they keep what is filled in. Other bullets of ${mark_('tag', one.on.title)} no longer show it as empty.`, 'Take off', () => mend(key, one));
+        }
         if (key === 'wants') {   // a property added to a tag: a few of its bullets and what Auto-fill would read from them
-          const today = G.days.number(new Date()), X = G.extract;
-          const says = note => one.type === 'number' ? X.money(note.text).find(m => !m.bare)?.label : one.type === 'date' ? X.dates(note.text, today)[0]?.label : (one.range.some(r => note.links.includes(r)) ? '' : null);
+          const says = note => wantSays(one, note);
           const mine = wantNotes.filter(note => note.tags.includes(one.tag.id) && says(note) != null), rows = mine.slice(0, 4).map(note => `<span class="lk-merge-node">${G.esc(note.text)}</span> ${mark_('prop', one.title, 'lk-coming')}${says(note) ? ` <span class="lk-coming">${G.esc(says(note))}</span>` : ''}`);
           return show(`Add ${mark_('prop', one.title)} to ${mark_('tag', one.tag.title)}`, rowsOf(rows, mine.length - rows.length),
             `${one.n} of ${one.of} bullets say it · Auto-fill fills it from their words${one.ident ? ` · the property ${mark_('prop', one.title)} is there already` : ''}`, 'Add', () => addWant(one));
@@ -1482,7 +1564,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
         sames = await findSame(props).catch(error => { console.error('Logseq Plugin: values that may be the same could not be read', error?.message); return []; });
         const fitsNow = await findFits(tags, pairs, props, byTag, held).catch(error => { console.error('Logseq Plugin: whether the tags and properties hang together could not be read', error?.message); return null; });
         if (tidy_.lkTurn !== turn) return;
-        hangs = fitsNow || { tagTwins: [], propTwins: [], places: [], moves: [], misfits: [] }; schemaNow = { props, tags };
+        hangs = fitsNow || { tagTwins: [], propTwins: [], places: [], moves: [], misfits: [] }; schemaNow = { props, tags }; facts = { pairs, held };
         nos = (await noKept()).get(); if (!Array.isArray(nos)) nos = [];
         if (tidyBusy()) { tidyLater(); return; }   // a box opened, or is being made, while this was read
         tidyGroups = groups; unwanted(); drawTidy();
@@ -1490,26 +1572,54 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       /* Not drawn again while a box is open under its line, nor while one is being made after a press: drawn then, the line went
          and the box showed at the top of the page (found 8 December 2026). making: when the last press began (ten seconds at most). */
       let making = 0;
-      const tidyBusy = () => !!tidy_.querySelector('.lk-ask[data-asking]') || Date.now() - making < 10000;
+      const tidyBusy = () => !!tidy_.querySelector('.lk-ask[data-asking], .lk-ask-gone') || Date.now() - making < 10000;
       const tidyLater = () => { clearTimeout(tidyWait); tidyWait = setTimeout(() => tidyNow().catch(() => {}), 1500); };
       // the kinds with a press first, then those only to look at (the owner's yes to the layout, 7 December 2026)
       let tidyGroups = [];
+      /* Drawn anew only where what it says changed: the bullets shown under a line, and a bullet opened among them, stay as they
+         are while the graph changes round them (a bullet written in there is such a change). */
+      let tidyHtml = null;
+      const render = () => [fitGroup('tagTwins'), fitGroup('propTwins'), group('same', sames.map(sameLine), sames.length), fitGroup('places'), fitGroup('moves'), misfitGroup('misfits'), misfitGroup('kinds'),
+        group('wants', wanted.map(wantLine), wanted.length), ...tidyGroups.map(g => group(g.kind, g.items.map((one, i) => tidyLine(one, g.kind, i)), g.items.length)), group('not', nos.map(noLine), nos.length)].join('') || '<div class="lk-none">Nothing to tidy.</div>';
       const drawTidy = () => {
-        tidy_.innerHTML = [fitGroup('tagTwins'), fitGroup('propTwins'), group('same', sames.map(sameLine), sames.length), fitGroup('places'), fitGroup('moves'), fitGroup('misfits'),
-          group('wants', wanted.map(wantLine), wanted.length), ...tidyGroups.map(g => group(g.kind, g.items.map((one, i) => tidyLine(one, g.kind, i)), g.items.length)), group('not', nos.map(noLine), nos.length)].join('') || '<div class="lk-none">Nothing to tidy.</div>';
+        const html = render();
+        if (html === tidyHtml && tidy_.firstChild) return;
+        dropUnders(); tidyHtml = html; tidy_.innerHTML = html;
+        for (const el of tidy_.querySelectorAll('.lk-tidy-under')) mountUnder(el);
       };
       tidy_.addEventListener('click', event => {
-        if (event.target.closest('.lk-ask')) return;   // the box answers its own presses
+        if (event.target.closest('.lk-ask, .lk-tidy-under')) return;   // the box answers its own presses, and so do the bullets shown under a line
+        const fold = event.target.closest('[data-show]');
+        if (fold) {   // the line's bullets, shown under it and put away again, the rest of the list left as it stands
+          const [kind, i] = fold.dataset.show.split(' '), one = itemOf(kind, i), line = fold.closest('.lk-tidy-row');
+          if (!one) return;
+          const key = keyOf(kind, one);
+          if (shown.delete(key)) { unders.get(key)?.off(); unders.delete(key); if (line.nextElementSibling?.matches('.lk-tidy-under')) line.nextElementSibling.remove(); }
+          else { shown.add(key); const el = doc.createElement('div'); el.className = 'lk-rel lk-tidy-under'; el.dataset.under = key; line.after(el); mountUnder(el); }
+          fold.setAttribute('aria-expanded', String(shown.has(key))); fold.title = shown.has(key) ? 'Hide its bullets' : 'Show its bullets';
+          tidyHtml = render();
+          return;
+        }
+        const del = event.target.closest('[data-del]');
+        if (del) {   // the one shared delete: its red question, under the line, counts what goes
+          const [kind, i] = del.dataset.del.split(' '), one = itemOf(kind, i), line = del.closest('.lk-tidy-row');
+          if (!one) return;
+          let slot = line.nextElementSibling?.matches('.lk-tidy-slot') ? line.nextElementSibling : null;
+          if (!slot) { slot = doc.createElement('div'); slot.className = 'lk-tidy-slot'; line.after(slot); }
+          making = Date.now();
+          G.ask.remove(slot, [String(one.uuid).toLowerCase()]).finally(() => { making = 0; });
+          return;
+        }
         const more = event.target.closest('[data-more]');
         if (more) { opened.add(more.dataset.more); drawTidy(); return; }
         const back = event.target.closest('[data-back]');
         if (back) { back.disabled = true; bringBack(Number(back.dataset.back)).catch(() => {}); return; }
         const not = event.target.closest('[data-not]');
-        if (not) { const [kind, i] = not.dataset.not.split(' '), one = (kind === 'wants' ? wanted : kind === 'same' ? sames : hangs[kind] || tidyGroups.find(g => g.kind === kind)?.items)?.[Number(i)]; if (one) sayNo(kind, one, saidOn(not.closest('.lk-tidy-row'))).catch(() => {}); return; }
-        const pressed = event.target.closest('[data-fit], [data-want], [data-same]');
+        if (not) { const [kind, i] = not.dataset.not.split(' '), one = itemOf(kind, i); if (one) sayNo(kind, one, saidOn(not.closest('.lk-tidy-row'))).catch(() => {}); return; }
+        const pressed = event.target.closest('[data-fit], [data-want], [data-same], [data-off]');
         if (pressed) {
-          const [key, i] = pressed.dataset.fit ? pressed.dataset.fit.split(' ') : pressed.dataset.want ? ['wants', pressed.dataset.want] : ['same', pressed.dataset.same];
-          const one = (key === 'wants' ? wanted : key === 'same' ? sames : hangs[key])?.[Number(i)];
+          const [key, i] = pressed.dataset.fit ? pressed.dataset.fit.split(' ') : pressed.dataset.off ? pressed.dataset.off.split(' ') : pressed.dataset.want ? ['wants', pressed.dataset.want] : ['same', pressed.dataset.same];
+          const one = itemOf(key, i);
           if (!one) return;
           askAt = pressed.closest('.lk-tidy-row'); const said = saidOn(askAt); askNot = () => sayNo(key, one, said).catch(() => {});
           making = Date.now();

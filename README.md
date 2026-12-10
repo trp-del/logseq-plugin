@@ -225,11 +225,12 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
 - The top bar keeps Logseq's own menu and the sidebar button. Home, back, forward, the plugins button and Logseq's search go;
   Ontology and Todo are in Logseq's ··· menu.
 - The left sidebar is quiet: no word over the top rows, a gap between the groups, the graph's name alone. Each line has a
-  small faint mark before its name, where Logseq drew its picture. At the top: Journals today's day of the month, Flashcards a
+  small faint mark before its name, where Logseq drew its picture. At the top: Journals today's day of the month (a day of two
+  figures a little smaller, on one line), Flashcards a
   card lying down, Pages a standing rectangle, Graph view two circles, Tasks a #, Assets a box, and after Logseq's rows the
   plugin's Ontology (a small tree) and Todo (an open task circle); a press opens one, Shift-press opens it in the right
-  sidebar, and the open one is lit. Logseq's press that chooses what the top shows stands without its word at the top left
-  of the rows, fading in under the pointer; its list holds Ontology and Todo too. In Favorites and Recent: a diamond for a page
+  sidebar, and the open one is lit. Logseq's press that chooses what the top shows is not on screen: a right-click on any of
+  the top rows opens its list at the pointer, with Ontology and Todo in it too (the owner, 10 December 2026). In Favorites and Recent: a diamond for a page
   (journal days among them), a P for a property, a # for a tag. Recent stands in three groups, pages first, then
   properties, then tags, with no word over a group, the one opened last first in each. Favorites keep Logseq's order.
   Favorites and Recent have Logseq's own heads over them, the names' size and bold; a press folds one, and one with nothing in
@@ -240,9 +241,10 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   faint marks; the question before a page is deleted is small and in the middle, as the Mac asks; Logseq's windows and its
   settings are on the page's paper with a hairline. A list that sets a tag, a property or a value fills its pop-up to the right edge. The list
   of tags or values shows about eight lines, the rest by scrolling, so it opens under the press where there is room and stays there as you type.
-- A folded bullet says after its words, small and grey, what waits under it (a part of its own, `beside/folded.js`): a ↳, an
+- A folded bullet says after its words, small and grey, what waits under it (a part of its own, `beside/folded.js`): an
   open circle with the number of unfinished tasks at any depth (done of all, "1/3", once some are done, the circle ticked when
-  all are), the pictures, PDFs and files right under it, each an icon with its number, and the nearest day a task is due ("due
+  all are), the pictures, documents (a PDF, a Word or Pages file, a text file: one mark, a rectangle with ¶), videos (a play
+  triangle) and other files right under it, each a small line drawing with its number where more than one, and the nearest day a task is due ("due
   Oct 19", "was due Oct 12"). Only while it is folded. A bullet folding would hide nothing from (no bullet under it, only
   properties that are empty or hidden) has no fold arrow and, folded, no ring round its dot.
 - **Add property** is quiet words, a little apart from the rows.
@@ -357,6 +359,13 @@ bullet they were in); pressed in the quick Search it carries the typed words ove
   **more** shows all of them as an outline. Under them the pages opened last.
 - Letters typed light the choice they begin: a kind ("cons" lights Consultation, with its count), or with a kind taken a value
   its nodes hold ("mei" lights Dr. Mei Chen under Provider). Tab takes the lit choice as a piece of the line.
+- A file is found by its kind or its type: **files**, **pictures** (images, photos), **documents** (docs), **videos**,
+  **audio**, or a type as written after the dot (**pdf**, **docx**, **pages**, **png**, **mp4**; a type other than pdf only where
+  the graph holds such a file, or typed with its dot). Both narrow together ("documents pages"), and other words narrow by the
+  file's name ("pdf invoice"). A file's row has its kind's drawing where the bullet is and its type after its name. In both Searches.
+- **OR**, **NOT** and quotes, written so: `rent OR loan` finds either, `rent -draft` and `rent NOT draft` leave out what holds
+  "draft" (in its words or in a value), `"car loan"` finds the two words together in that order. OR and NOT only in capitals, so
+  "or" and "not" stay plain words. No brackets. In both Searches.
 - A node named exactly the words typed is found even when Logseq's own search misses it (its index can lack older notes;
   "Rebuild search index" among Logseq's commands mends it).
 - Plain words: Logseq's own search answers: what holds the words first, then what holds them in a value (said after the words, a link in it read by
@@ -865,9 +874,13 @@ and more), measured on one line and wrapped.
 **Ontology in the sidebar** in the command palette opens a section of the right sidebar
 with the same four tabs: your tags as an outline, each under the tag it sits under; your properties as a table; To tidy; History.
 **To tidy** (since 0.51.0, `core/tags.js` `tidy`) lists what the graph says needs tidying, each kind under a heading that says
-why: tags no note holds (the topmost of such a branch), tags one note holds, properties seldom filled on a tag that gives them
-("on Payment: filled in 2 of 140"), properties no note holds. A press on a name opens its page, where it is merged, taken off or
-deleted as anywhere; nothing is changed from the list itself. A tag's properties at the right of the page say "seldom" after
+what it is: Possible duplicate tags, Possible duplicate properties, Properties worth adding to a tag, Tags that may belong
+under another tag, Properties that may belong on another tag, Pages missing the tag their property expects, Text properties
+that hold numbers or dates, Unused tags, Tags used only once, Properties rarely filled in ("Parking on Visit: filled in on 1 of
+its 11 bullets"), Unused properties, and last Said no to. Since 0.71.0 a line with bullets behind it has an arrow at its left
+that unfolds them under it; every line shows its press and **Not this** at rest, nothing waits for the pointer; a press that
+changes something (Merge…, Move…, Add…, Tag…, Take off…, Delete…) first opens a box under its line that says what will
+change, and the message at the bottom says what was done and that History takes it back. A press on a name opens its page. A tag's properties at the right of the page say "seldom" after
 the count of one seldom filled there, its name faint.
 It works there as on the page; Logseq's own page
 for a tag or a property says what it keeps (the tag it extends, its properties, a property's kind and what it takes).

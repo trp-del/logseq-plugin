@@ -11,7 +11,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const CHECKS = [
   ['the plugin’s parts all started', async (page, frame) => { const n = await frame().evaluate(() => window.PluginDoor?.started?.length || 0); return n >= 20 || `only ${n}`; }],
   ['a folded bullet shows its note', page => page.evaluate(() => !!document.querySelector('.ls-block[data-collapsed="true"] .lk-held-note'))],
-  ['the note counts the task, picture, video and file', page => page.evaluate(() => { const t = document.querySelector('.lk-held-note')?.title || ''; return /unfinished task/.test(t) && /picture/.test(t) && /video/.test(t) && /file/.test(t) || t; })],
+  ['the note counts the task, picture, document and video', page => page.evaluate(() => { const t = document.querySelector('.lk-held-note')?.title || ''; return /unfinished task/.test(t) && /picture/.test(t) && /video/.test(t) && /document/.test(t) || t; })],
+  ['the note has no arrow before it, and its files are the plugin’s own small drawings: a document a rectangle with the paragraph mark, a video the play triangle alone', page => page.evaluate(() => {
+    const note = document.querySelector('.lk-held-note'), marks = [...(note?.querySelectorAll('.lk-assets > svg') || [])].map(svg => svg.getAttribute('viewBox') + ' ' + [...svg.children].map(c => c.tagName).join('+'));
+    return (!!note && !/↳/.test(note.textContent) && !note.querySelector('.lk-lead') && marks.length === 3 && marks[1] === '0 0 16 16 rect+path' && marks[2] === '0 0 16 16 path') || JSON.stringify({ text: note?.textContent, marks }); })],
   ['the assets are one group: three icons side by side and one count of 3', page => page.evaluate(() => { const a = document.querySelector('.lk-held-note .lk-assets'); return (!!a && a.children.length === 4 && a.lastElementChild.textContent === '3') || (a ? a.innerText : 'none'); })],
   ['a bullet with nothing under it has no note', page => page.evaluate(() => ![...document.querySelectorAll('.ls-block')].some(b => /nothing under it/.test(b.innerText) && b.querySelector(':scope > .block-main-container .lk-held-note')))],
   ['a picture has a thin grey outline', async page => { await unfold(page); return page.evaluate(() => { const s = getComputedStyle(document.querySelector('.asset-container img')); return (s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) === 1) || s.outline; }); }],
@@ -148,6 +151,22 @@ const CHECKS = [
     await frame().evaluate(u => logseq.Editor.deletePage(u), fresh); await sleep(1500); const gone = await shown(word);
     const ok = bill.some(w => /^Bills$/.test(w)) && bill.some(w => /Tagged bill test/.test(w)) && found.length === 2 && !gone.length;
     return ok || JSON.stringify({ bill, found, gone });
+  }],
+  ['Search finds files by their kind or type (documents, video, pictures, txt, files), each with its drawing in the bullet’s place and its type after its name; OR finds either side, a minus or NOT leaves out, quotes keep words together, and plain words find as before', async (page, frame) => {
+    await frame().evaluate(() => window.PluginDoor.touch.commands().find(c => c.name === 'lk-search-side').run()); await sleep(2000);
+    const field = page.locator('#right-sidebar .lk-search .lk-field');
+    const rows = async words => { await field.fill(words); await sleep(2000); return page.evaluate(() => [...document.querySelectorAll('#right-sidebar .lk-search .lk-rel .lk-row > .lk-line')].map(line => { const words = line.querySelector('.lk-words').cloneNode(true); words.querySelectorAll('.lk-sits, .lk-tag').forEach(e => e.remove()); return (line.querySelector('.lk-bul')?.dataset.lkFile || '-') + ' ' + words.textContent.replace(/\s+/g, ' ').trim(); })); };
+    const got = {};
+    for (const words of ['documents', 'video', 'pictures', 'txt', 'files', 'video clip', 'video -clip', 'notes OR clip', 'child NOT parent', '"with child"', 'bill -tagged', 'tagged bill']) got[words] = await rows(words);
+    const mark = await page.evaluate(() => { const bul = document.querySelector('#right-sidebar .lk-search .lk-rel .lk-row .lk-bul[data-lk-file]'); return bul ? getComputedStyle(bul, '::before').maskImage.slice(0, 9) : ''; });
+    await field.fill(''); await sleep(600);
+    await page.keyboard.press('Escape'); await page.evaluate(async () => { try { await window.logseq.api.set_right_sidebar_visible(false); } catch (e) { /* as it stands */ } }); await sleep(800);
+    const only = (words, ...lines) => JSON.stringify(got[words]) === JSON.stringify(lines), has = (words, line) => got[words].includes(line);
+    const ok = only('documents', 'doc notes txt') && only('video', 'video clip mp4') && only('pictures', 'image photo png') && only('txt', 'doc notes txt') && got.files.length === 3 && ['image photo png', 'video clip mp4', 'doc notes txt'].every(line => has('files', line))
+      && only('video clip', 'video clip mp4') && only('video -clip') && has('notes OR clip', 'video clip mp4') && has('notes OR clip', 'doc notes txt')
+      && has('child NOT parent', '- The child') && !has('child NOT parent', '- Parent with child') && only('"with child"', '- Parent with child')
+      && got['bill -tagged'].length > 0 && !has('bill -tagged', '- Tagged bill test') && has('tagged bill', '- Tagged bill test');
+    return ok || JSON.stringify({ got, mark });
   }],
   ['a node opened in place in the sidebar’s Search is a preview: the node without its Relations, at most 320 high', async (page, frame) => {
     await frame().evaluate(() => window.PluginDoor.touch.commands().find(c => c.name === 'lk-search-side').run()); await sleep(2000);
@@ -656,7 +675,7 @@ const CHECKS = [
     const ok = chip.length === 1 && chip[0].startsWith(`Tag: ${tagName}`) && /zreturned/.test(chip[0]) && after.tags.join() === tagName && (after.held[propName] || []).join() === ups;
     return ok || JSON.stringify({ chip, after });
   }],
-  ['a property seldom filled on a tag (1 of 11) is left out of the count of empty properties and listed apart; the tag’s properties on the Ontology page say "seldom", and To tidy lists it with its count, and a property no note holds', async (page, frame) => {
+  ['a property seldom filled on a tag (1 of 11) is left out of the count of empty properties and listed apart; the tag’s properties on the Ontology page say "seldom", and To tidy lists it with its count, and a property no note holds; its Take off… there opens a box with the bullet that fills it, and its answer takes the property off the tag', async (page, frame) => {
     const stamp = Date.now().toString(36), tagName = 'Zseld ' + stamp, [all, rare, none] = ['Zall', 'Zrare', 'Znone'].map(w => `${w} ${stamp}`), words = [...Array(11).keys()].map(i => `Seldom check ${i} ${stamp}`);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
     const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
@@ -684,17 +703,27 @@ const CHECKS = [
     for (let i = 0; i < 6 && await page.evaluate(() => { const more = document.querySelector('.lk-tidy [data-more]'); more?.click(); return !!more; }); i++) await sleep(300);   // the lists only to look at show four lines until "more" is pressed
     const tidy = await page.evaluate(() => [...document.querySelectorAll('.lk-tidy-group')].map(g => ({ head: g.querySelector('.lk-tidy-head').innerText.replace(/\s+/g, ' '), lines: [...g.querySelectorAll('.lk-tidy-row')].map(r => { const say = r.querySelector('.lk-tidy-say').cloneNode(true); say.querySelector('.lk-tidy-on')?.remove(); return [say, r.querySelector('.lk-tidy-make'), r.querySelector('.lk-tidy-on')].map(c => c ? c.textContent.replace(/\s+/g, ' ').trim() : '').filter(Boolean).join(' | '); }) })));
     const hidOthers = await page.evaluate(() => getComputedStyle(document.querySelector('.lk-ontology > .lk-rel')).display === 'none');
+    // Take off… (10 December 2026): a box under the line first, nothing written until its answer
+    const offPressed = await page.evaluate(rare => { const row = [...document.querySelectorAll('.lk-tidy-group[data-kind="seldom"] .lk-tidy-row')].find(r => r.textContent.includes(rare)); row?.querySelector('[data-off]')?.click(); return !!row; }, rare); await sleep(2500);
+    const rareId = await frame().evaluate(async uuid => (await PluginDoor.read.node(uuid)).id, set.props[1]);
+    const offBox = await page.evaluate(() => document.querySelector('.lk-tidy-list > .lk-ask[data-asking]')?.textContent.replace(/\s+/g, ' ').trim() || '');
+    const stillOn = await frame().evaluate(async ([tag, id]) => { PluginDoor.read.forget(); return (await PluginDoor.read.gives(tag)).includes(id); }, [set.tag, rareId]);
+    const saidBefore = await frame().evaluate(() => PluginDoor.say.log.length);
+    await page.evaluate(() => document.querySelector('.lk-tidy-list > .lk-ask [data-do="yes"]')?.click()); await sleep(2500);
+    const off = await frame().evaluate(async ([tag, id]) => { PluginDoor.read.forget(); return !(await PluginDoor.read.gives(tag)).includes(id); }, [set.tag, rareId]);
+    const saidDone = await frame().evaluate(n => PluginDoor.say.log.length > n, saidBefore);
+    const tookOff = offPressed && offBox.startsWith(`Take ${rare} off ${tagName}`) && offBox.includes(`Seldom check 0 ${stamp}`) && stillOn && off && saidDone;
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="tags"]'); await sleep(800);
     for (const u of uuids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
     await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), tagName);
-    for (const uuid of set.props) await frame().evaluate(async uuid => { try { await PluginDoor.write.remove?.(uuid); } catch (error) { /* left in the test graph */ } }, uuid);
+    for (const uuid of set.props) await frame().evaluate(async uuid => { try { await PluginDoor.write.remove?.(uuid, true); } catch (error) { /* left in the test graph */ } }, uuid);
     const group = word => tidy.find(g => g.head.startsWith(word))?.lines || [];
     const ok = counts[0] === '' && counts[1] === '1' && /Empty here \| Zall/.test(listed) && new RegExp(`Seldom filled \\| (Znone ${stamp} \\| Zrare|Zrare ${stamp} \\| Znone)`).test(listed)
       && props.some(t => t.startsWith(`~${rare}`) && /1 of 11, seldom/.test(t)) && props.some(t => t.startsWith(`~${none}`) && /0 of 11, seldom/.test(t)) && props.some(t => t.startsWith(all) && /10 of 11/.test(t)) && /leaves them out/.test(note)
-      && group('Properties seldom filled').some(t => t === `${rare} on ${tagName} | filled in 1 of 11`) && group('Properties no note holds').some(t => t.startsWith(`${none} |`)) && !group('Tags one note holds').some(t => t.startsWith(`${tagName} |`)) && hidOthers;
-    return ok || JSON.stringify({ counts, listed, props, note, tidy: tidy.map(g => ({ head: g.head, lines: g.lines.filter(l => l.includes(stamp)) })), hidOthers });
+      && group('Properties rarely filled in').some(t => t === `${rare} on ${tagName} | Take off… | filled in on 1 of its 11 bullets`) && group('Unused properties').some(t => t.startsWith(`${none} |`)) && !group('Tags used only once').some(t => t.startsWith(`${tagName} |`)) && hidOthers && tookOff;
+    return ok || JSON.stringify({ counts, listed, props, note, tookOff, offBox, stillOn, off, saidDone, tidy: tidy.map(g => ({ head: g.head, lines: g.lines.filter(l => l.includes(stamp)) })), hidOthers });
   }],
-  ['To tidy says what does not hang together: two tags or properties that may be one, a property every tag under a tag gives, one only one tag under it fills, pages without the tag a property asks for, a text property holding amounts; each press opens a box under its line with what it changes (Merge… the bullet, Move… the tags that give the property, Tag… the page) and writes nothing until its answer, which mends it', async (page, frame) => {
+  ['To tidy says what does not hang together: two tags or properties that may be one, a property every tag under a tag gives, one only one tag under it fills, pages without the tag a property asks for, a text property holding amounts; each press opens a box under its line with what it changes (Merge… the bullet, Move… the tags that give the property, Tag… the page) and writes nothing until its answer, which mends it; Not this and each line’s press stand on show at rest, a line’s arrow shows its bullets under it and puts them away, and Delete… on an unused property opens the red question under its line', async (page, frame) => {
     const stamp = Date.now().toString(36), N = w => `${w} ${stamp}`;
     const set = await frame().evaluate(async N => { const G = PluginDoor, E = logseq.Editor, made = { tags: [], props: [], pages: [] };
       const tag = async (name, under) => { const t = await G.write.newTag(name), uuid = String(typeof t === 'object' ? t.uuid : t); made.tags.push(uuid); if (under) await G.write.moveTag(uuid, under, []); return uuid; };
@@ -717,15 +746,30 @@ const CHECKS = [
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="tidy"]'); await sleep(6000);
     const read = () => page.evaluate(stamp => [...document.querySelectorAll('.lk-tidy-group')].map(g => ({ head: g.querySelector('.lk-tidy-head').innerText.replace(/\s+/g, ' '), lines: [...g.querySelectorAll('.lk-tidy-row')].map(r => { const say = r.querySelector('.lk-tidy-say').cloneNode(true); say.querySelector('.lk-tidy-on')?.remove(); return [say, r.querySelector('.lk-tidy-make'), r.querySelector('.lk-tidy-on')].map(c => c ? c.textContent.replace(/\s+/g, ' ').trim() : '').filter(Boolean).join(' | '); }) })).map(g => ({ ...g, lines: g.lines.filter(t => t.includes(stamp)) })).filter(g => g.lines.length), stamp);
     const before = await read();
+    // at rest, the pointer away: Not this is on show beside the line's press (10 December 2026; it came under the pointer before)
+    await page.mouse.move(5, 5); await sleep(400);
+    const atRest = await page.evaluate(stamp => { const row = [...document.querySelectorAll('.lk-tidy-group[data-kind="tagTwins"] .lk-tidy-row')].find(r => r.textContent.includes(`Zreceipt ${stamp}`)), not = row?.querySelector('.lk-tidy-make + .lk-tidy-not'); return not ? Number(getComputedStyle(not).opacity) : -1; }, stamp);
+    // the arrow before a line shows the bullets it is about under it, each under its tag's name, and puts them away again
+    const foldOf = () => page.evaluate(stamp => { const row = [...document.querySelectorAll('.lk-tidy-group[data-kind="tagTwins"] .lk-tidy-row')].find(r => r.textContent.includes(`Zreceipt ${stamp}`)), fold = row?.querySelector('[data-show]'); fold?.click(); return !!fold; }, stamp);
+    const underNow = () => page.evaluate(stamp => { const row = [...document.querySelectorAll('.lk-tidy-group[data-kind="tagTwins"] .lk-tidy-row')].find(r => r.textContent.includes(`Zreceipt ${stamp}`)), under = row?.nextElementSibling; return under?.matches('.lk-tidy-under') ? [...under.querySelectorAll('.lk-row .lk-words')].map(w => w.textContent.replace(/\s+/g, ' ').trim()) : null; }, stamp);
+    const folded = await foldOf(); await sleep(2500);
+    const bullets = await underNow();
+    await foldOf(); await sleep(600);
+    const putAway = await underNow();
+    // Delete… on an unused property: the shared red question under its line, nothing gone until its yes
+    const delAsked = await page.evaluate(stamp => { const row = [...document.querySelectorAll('.lk-tidy-group[data-kind="never"] .lk-tidy-row')].find(r => r.textContent.includes(`Zshared ${stamp}`)); row?.querySelector('[data-del]')?.click(); return !!row; }, stamp); await sleep(2500);
+    const delBox = await page.evaluate(() => { const box = document.querySelector('.lk-tidy-slot > .lk-ask-gone'); return box ? { words: box.querySelector('.lk-ask-head')?.textContent || '', after: box.parentElement.previousElementSibling?.matches('.lk-tidy-row') || false } : null; });
+    await page.evaluate(() => document.querySelector('.lk-tidy-slot > .lk-ask-gone [data-do="no"]')?.click()); await sleep(800);
+    const shown = atRest === 1 && folded && bullets?.some(w => w.startsWith(`Zone ${stamp}`)) && bullets?.some(w => w.startsWith(`Ztwo ${stamp}`)) && putAway === null && delAsked && delBox?.after && delBox.words.includes(`Zshared ${stamp}`);
     const press = (head, words) => page.evaluate(([head, words]) => { for (const g of document.querySelectorAll('.lk-tidy-group')) if (g.querySelector('.lk-tidy-head').innerText.startsWith(head)) for (const r of g.querySelectorAll('.lk-tidy-row')) if (r.innerText.includes(words)) { const b = r.querySelector('.lk-tidy-make'); if (b) { b.click(); return true; } } return false; }, [head, words]);
     // each press first opens a box under its line, with what it changes (the merge's was hidden on this tab until 0.67.3; Move, Tag
     // and Add wrote at once until 0.68.0)
     const boxNow = () => page.evaluate(() => { const a = document.querySelector('.lk-tidy-list > .lk-ask[data-asking]'); if (!a) return null; const r = a.getBoundingClientRect(); return { shown: r.height > 40, lines: [...a.querySelectorAll('.lk-ask-line')].map(l => l.textContent.replace(/\s+/g, ' ').trim()), after: a.previousElementSibling?.matches('.lk-tidy-row') || false }; });
     const answer = async does => { await page.evaluate(does => document.querySelector(`.lk-tidy-list > .lk-ask [data-do="${does}"]`)?.click(), does); await sleep(800); };
-    const asked = await press('Tags that may be one', N('Zreceipt')); await sleep(3000);
+    const asked = await press('Possible duplicate tags', N('Zreceipt')); await sleep(3000);
     const box = await boxNow(); await answer('leave');
     // Not this puts a line away, listed last under Said no to, and Bring back brings it back (0.69.0)
-    const saidNo = await press('Properties that may be one', N('Zdue')); await sleep(3000);
+    const saidNo = await press('Possible duplicate properties', N('Zdue')); await sleep(3000);
     const noBox = await page.evaluate(() => !!document.querySelector('.lk-tidy-list > .lk-ask [data-do="not"]'));
     await answer('not'); await sleep(1500);
     await page.evaluate(() => document.querySelector('.lk-tidy [data-more="not"]')?.click()); await sleep(300);
@@ -733,15 +777,15 @@ const CHECKS = [
     const backed = await page.evaluate(stamp => { const row = [...document.querySelectorAll('.lk-tidy-group[data-kind="not"] .lk-tidy-row')].find(r => r.textContent.includes(`Zdue ${stamp}`)); row?.querySelector('[data-back]')?.click(); return !!row; }, stamp); await sleep(8000);
     const afterBack = await read();
     // and on the line itself, beside its press, for tags that may be one (0.69.2)
-    const lineNo = await page.evaluate(stamp => { const row = [...document.querySelectorAll('.lk-tidy-group[data-kind="tagTwins"] .lk-tidy-row')].find(r => r.textContent.includes(`Zreceipt ${stamp}`)), not = row?.querySelector('.lk-tidy-not + .lk-tidy-make')?.previousElementSibling; not?.click(); return !!not; }, stamp); await sleep(1500);
+    const lineNo = await page.evaluate(stamp => { const row = [...document.querySelectorAll('.lk-tidy-group[data-kind="tagTwins"] .lk-tidy-row')].find(r => r.textContent.includes(`Zreceipt ${stamp}`)), not = row?.querySelector('.lk-tidy-make + .lk-tidy-not'); not?.click(); return !!not; }, stamp); await sleep(1500);
     await page.evaluate(() => document.querySelector('.lk-tidy [data-more="not"]')?.click()); await sleep(300);
     const afterLineNo = await read();
     await page.evaluate(stamp => [...document.querySelectorAll('.lk-tidy-group[data-kind="not"] .lk-tidy-row')].find(r => r.textContent.includes(`Zreceipt ${stamp}`))?.querySelector('[data-back]')?.click(), stamp); await sleep(8000);
     const afterLineBack = await read();
-    const movedUp = await press('Properties on the wrong tag', N('Zshared')); await sleep(3000);
+    const movedUp = await press('Properties that may belong on another tag', N('Zshared')); await sleep(3000);
     const moveBox = await boxNow(), notYet = await frame().evaluate(async ({ parent, sharedId }) => { PluginDoor.read.forget(); return !(await PluginDoor.read.gives(parent)).includes(sharedId); }, set);
     await answer('yes'); await sleep(2500);
-    const tagged = await press('Values that don’t fit', N('Zpayee')); await sleep(3000);
+    const tagged = await press('Pages missing the tag their property expects', N('Zpayee')); await sleep(3000);
     const tagBox = await boxNow(); await answer('yes'); await sleep(2500);
     const after = await frame().evaluate(async ({ parent, kid2, shop, sharedId }) => { const G = PluginDoor; G.read.forget();
       return { onParent: (await G.read.gives(parent)).includes(sharedId), onKid: (await G.read.gives(kid2)).includes(sharedId), shopTags: (await G.read.q(`[:find ?u :where [?p :block/uuid #uuid "${shop}"] [?p :block/tags ?t] [?t :block/uuid ?u]]`)).map(([u]) => String(u)) }; }, set);
@@ -751,15 +795,15 @@ const CHECKS = [
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="tags"]'); await sleep(800);
     await frame().evaluate(async made => { const G = PluginDoor; for (const p of made.pages) { const one = await logseq.Editor.getPage(p); if (one?.name) await logseq.Editor.deletePage(one.name).catch(() => {}); } for (const u of [...made.props, ...made.tags]) { try { await G.write.remove(u, true); } catch (error) { /* left in the test graph */ } } G.read.forget(); }, set);
     const has = (list, head, re) => (list.find(g => g.head.startsWith(head))?.lines || []).some(t => re.test(t));
-    const ok = has(before, 'Tags that may be one', new RegExp(`^Zreceipts? ${stamp} → Zreceipts? ${stamp} \\| Merge… \\| written another way`)) && has(before, 'Properties that may be one', new RegExp(`^Zdue( date)? ${stamp} → Zdue( date)? ${stamp} \\| Merge…`))
-      && has(before, 'Properties on the wrong tag', new RegExp(`^Zshared ${stamp} → Zparent ${stamp} \\| Move… \\| on Zkid (one|two) ${stamp}, Zkid (one|two) ${stamp}: every tag under it$`)) && has(before, 'Properties on the wrong tag', new RegExp(`^Zonly ${stamp} → Zkid one ${stamp} \\| Move… \\| on Zparent ${stamp}: only its bullets fill it, 6 of 6$`))
-      && has(before, 'Values that don’t fit', new RegExp(`^“Zshop ${stamp}” → Zkid two ${stamp} \\| Tag… \\| under Zpayee ${stamp}$`)) && has(before, 'Values that don’t fit', new RegExp(`^Zonly ${stamp} holds amounts \\| 6 of 6 values`))
-      && saidNo && noBox && !has(afterNo, 'Properties that may be one', /Zdue/) && has(afterNo, 'Said no to', new RegExp(`Zdue.* \\| Bring back \\| Properties that may be one$`)) && backed && has(afterBack, 'Properties that may be one', /Zdue/) && !has(afterBack, 'Said no to', /Zdue/)
-      && lineNo && !has(afterLineNo, 'Tags that may be one', /Zreceipt/) && has(afterLineNo, 'Said no to', /Zreceipt.* \| Bring back \| Tags that may be one$/) && has(afterLineBack, 'Tags that may be one', /Zreceipt/)
+    const ok = has(before, 'Possible duplicate tags', new RegExp(`^Zreceipts? ${stamp} → Zreceipts? ${stamp} \\| Merge… \\| nearly the same spelling`)) && has(before, 'Possible duplicate properties', new RegExp(`^Zdue( date)? ${stamp} → Zdue( date)? ${stamp} \\| Merge…`))
+      && has(before, 'Properties that may belong on another tag', new RegExp(`^Zshared ${stamp} → Zparent ${stamp} \\| Move… \\| every tag under it has it: Zkid (one|two) ${stamp}, Zkid (one|two) ${stamp}$`)) && has(before, 'Properties that may belong on another tag', new RegExp(`^Zonly ${stamp} → Zkid one ${stamp} \\| Move… \\| it is on Zparent ${stamp}, but only bullets tagged Zkid one ${stamp} fill it in, 6 of 6$`))
+      && has(before, 'Pages missing the tag their property expects', new RegExp(`^“Zshop ${stamp}” → Zkid two ${stamp} \\| Tag… \\| held under Zpayee ${stamp}, which expects pages tagged Zkid two ${stamp}$`)) && has(before, 'Text properties that hold numbers or dates', new RegExp(`^Zonly ${stamp} \\| 6 of its 6 values are amounts`))
+      && saidNo && noBox && !has(afterNo, 'Possible duplicate properties', /Zdue/) && has(afterNo, 'Said no to', new RegExp(`Zdue.* \\| Bring back \\| Possible duplicate properties$`)) && backed && has(afterBack, 'Possible duplicate properties', /Zdue/) && !has(afterBack, 'Said no to', /Zdue/)
+      && lineNo && !has(afterLineNo, 'Possible duplicate tags', /Zreceipt/) && has(afterLineNo, 'Said no to', /Zreceipt.* \| Bring back \| Possible duplicate tags$/) && has(afterLineBack, 'Possible duplicate tags', /Zreceipt/)
       && asked && box?.shown && box.lines.length === 1 && box.after && movedUp && moveBox?.after && notYet && moveBox.lines.length === 3 && moveBox.lines[0] === `Zparent ${stamp} gives Zshared ${stamp}` && moveBox.lines.slice(1).every(l => l.endsWith(`and has it from Zparent ${stamp}`))
-      && tagged && tagBox?.after && tagBox.lines.length === 1 && tagBox.lines[0] === `“Zshop ${stamp}” Zkid two ${stamp}` && after.onParent && !after.onKid && after.shopTags.includes(set.kid2) && !has(later, 'Properties on the wrong tag', new RegExp(`Zshared ${stamp}`))
-      && history.length === 2 && !history.some(t => /no way back/.test(t)) && history.some(t => new RegExp(`Tagged \\| Zkid two ${stamp} \\| on 1 page under Zpayee ${stamp}`).test(t));
-    return ok || JSON.stringify({ saidNo, noBox, afterNo, backed, afterBack, lineNo, afterLineNo, afterLineBack, before, box, movedUp, moveBox, notYet, tagged, tagBox, after, later, history });
+      && tagged && tagBox?.after && tagBox.lines.length === 1 && tagBox.lines[0] === `“Zshop ${stamp}” Zkid two ${stamp}` && after.onParent && !after.onKid && after.shopTags.includes(set.kid2) && !has(later, 'Properties that may belong on another tag', new RegExp(`Zshared ${stamp}`))
+      && history.length === 2 && !history.some(t => /no way back/.test(t)) && history.some(t => new RegExp(`Tagged \\| Zkid two ${stamp} \\| on 1 page under Zpayee ${stamp}`).test(t)) && shown;
+    return ok || JSON.stringify({ atRest, folded, bullets, putAway, delAsked, delBox, saidNo, noBox, afterNo, backed, afterBack, lineNo, afterLineNo, afterLineBack, before, box, movedUp, moveBox, notYet, tagged, tagBox, after, later, history });
   }],
   ['the subtle changes: the dot while the keys are free and none while a bullet is written; a Done and a Canceled task neither faint nor crossed out, on the page and in the Relations of a page it mentions, a status named in the setting counted as done; Ontology’s tick boxes hidden until the pointer is on their column and its row of actions only once one is ticked; a long notice a narrow card at the bottom right', async (page, frame) => {
     const stamp = Date.now().toString(36), words = ['Zdone', 'Zcanceled', 'Zdoing'].map(w => `${w} task ${stamp} [[Zfade ${stamp}]]`);
@@ -830,6 +874,22 @@ const CHECKS = [
     await page.evaluate(async u => { await window.logseq.api.remove_block(u); }, u); await page.evaluate(async n => { try { await window.logseq.api.delete_page(n); } catch (e) { /* none */ } }, `Zopen ${stamp}`); await sleep(800);
     const got = { onPage, zoomed, side, lineShut, inRow, openPart };
     return (onPage === '1.00' && zoomed === '1.00' && side === '1.00' && lineShut === '1.00' && inRow === '1.00' && openPart === '1.00') || JSON.stringify(got);
+  }],
+  ['in the left sidebar a day of two figures stands on one line, smaller, in the box of a day of one; Logseq’s press that chooses what the top rows show is unseen under the pointer too, and a right-click on a row opens its list at the pointer, the plugin’s own places in it', async page => {
+    await page.evaluate(() => window.logseq.api.set_left_sidebar_visible?.(true)); await sleep(800);
+    // the figures: read at once for two days, before the plugin's next pass puts today's back
+    const day = await page.evaluate(() => { const a = document.querySelector('.left-sidebar-inner .journals-nav a.item'), was = a.dataset.lkDay, read = d => { a.dataset.lkDay = d; const st = getComputedStyle(a, '::before'); return { size: parseFloat(st.fontSize), wrap: st.whiteSpace, wide: parseFloat(st.width) }; };
+      const two = read('28'), one = read('7'); a.dataset.lkDay = was; return { two, one }; });
+    const row = await page.locator('.left-sidebar-inner .all-pages-nav a.item').boundingBox(), at = [row.x + 60, row.y + row.height / 2];
+    await page.mouse.move(at[0], at[1]); await sleep(500);
+    const press = await page.evaluate(() => { const b = document.querySelector('.left-sidebar-inner .sidebar-content-group:has(.sidebar-navigations) .hd > .b'), st = b && getComputedStyle(b); return st ? { opacity: st.opacity, events: st.pointerEvents } : null; });
+    await page.mouse.click(at[0], at[1], { button: 'right' }); await sleep(900);
+    const menu = await page.evaluate(() => { const m = document.querySelector('.ui__dropdown-menu-content'); if (!m) return null; const r = m.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), lines: [...m.children].map(c => c.textContent.trim()) }; });
+    await page.keyboard.press('Escape'); await sleep(900);
+    const back = await page.evaluate(() => ({ menus: document.querySelectorAll('.ui__dropdown-menu-content').length, style: document.querySelector('.left-sidebar-inner .sidebar-content-group:has(.sidebar-navigations) .hd > .b')?.style.cssText }));
+    const ok = day.two.wrap === 'nowrap' && day.two.size < day.one.size && day.two.wide === day.one.wide && press?.opacity === '0' && press.events === 'none'
+      && menu && Math.abs(menu.x - at[0]) <= 12 && menu.y - at[1] >= 0 && menu.y - at[1] <= 14 && ['Flashcards', 'Pages', 'Graph view', 'Ontology', 'Todo'].every(word => menu.lines.includes(word)) && back.menus === 0 && back.style === '';
+    return ok || JSON.stringify({ day, press, at, menu, back });
   }],
   ['the dot at the left stands as far from the left sidebar’s edge, or from the menu button’s lines with the sidebar shut, as the dot at the right from the magnifier’s glass', async page => {
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500); await page.evaluate(() => document.activeElement?.blur()); await sleep(400);

@@ -25,10 +25,39 @@
                                 with links read as names. Answers { put(rows), drop(ids), dropPage(id), size, find(words,
                                 limit) }: find answers the ids of the nodes whose words hold every typed word, the best first
                                 by score (as ranked will order them), at most limit
+     ask(text)                  words joined by OR, left out by NOT or a minus, held together by quotes (the owner, 10 December
+                                2026: "Add boolean search … it can be a simplified version"): { bool, groups: [{ must: [term],
+                                not: [term] }] }. The groups are either-or; inside one every must term is held and no not term.
+                                OR, NOT and AND count only in capitals, so "or" and "not" stay plain words; a term in quotes may
+                                hold spaces. Plain words are one group of them (bool false). narrow, score, ranked and the
+                                index's find all read the words through it. wanted(text): the terms looked for, to mark in a row
+     fileKind(type)             what a file is, by its type: 'image', 'doc' (a PDF too), 'video', 'audio' or 'file'
+     fileAsk(words, types)      the words that ask for files (the owner, 10 December 2026: "search for files in search, as simple
+                                as `pdf` or kind and type, use both"): a kind in a plain word (pictures, documents, videos,
+                                recordings; files for all of them) or a type the graph holds a file of (docx, pages, png; pdf
+                                always; with a dot before it, any type known). null where no word asks, else { kinds: Set, types: Set, rest:
+                                [the other words] }. fileFits(ask, { type, title }): of a type said, else of a kind said (a type
+                                said narrows its own kind: "documents pages" is the Pages documents), its name holding the rest
    A node: { uuid, words, tag, day, values: [name], held: { prop: [words] } } (words as plain text). */
 (function (root) {
 const D = typeof module !== 'undefined' && module.exports ? require('./days.js') : root.PluginDoor.days;
 const tokens = text => String(text == null ? '' : text).toLowerCase().split(/\s+/).filter(Boolean);
+function ask(text) {
+  const raw = String(text == null ? '' : text), groups = [{ must: [], not: [] }];
+  let bool = false, no = false, cur = groups[0];
+  for (const [, minus, phrase, word] of raw.matchAll(/(-?)"([^"]*)"?|(\S+)/g)) {
+    if (phrase != null) { const term = phrase.toLowerCase().replace(/\s+/g, ' ').trim(); bool = true; if (term) (minus || no ? cur.not : cur.must).push(term); no = false; }
+    else if (word === 'OR') { bool = true; no = false; if (cur.must.length || cur.not.length) groups.push(cur = { must: [], not: [] }); }
+    else if (word === 'AND') bool = true;
+    else if (word === 'NOT') { bool = true; no = true; }
+    else if (/^-[^-]/.test(word)) { bool = true; no = false; cur.not.push(word.slice(1).toLowerCase()); }
+    else { (no ? cur.not : cur.must).push(word.toLowerCase()); no = false; }
+  }
+  if (!bool) return { bool: false, groups: [{ must: tokens(raw), not: [] }] };
+  const kept = groups.filter(group => group.must.length || group.not.length);
+  return { bool: true, groups: kept.length ? kept : [{ must: [], not: [] }] };
+}
+const wanted = text => [...new Set(ask(text).groups.flatMap(group => group.must))];
 const MONTHS = D.FULL.map(name => name.toLowerCase()), SHORT = D.MONTHS;
 const dayWords = day => day ? `${MONTHS[Math.floor(day / 100) % 100 - 1] || ''} ${day % 100} ${Math.floor(day / 10000)}` : '';
 function kinds(tags, words) {
@@ -38,20 +67,25 @@ function kinds(tags, words) {
     .sort((a, b) => (b.title.toLowerCase().startsWith(want[0]) - a.title.toLowerCase().startsWith(want[0])) || a.title.length - b.title.length || a.title.localeCompare(b.title));
 }
 function narrow(nodes, words) {
-  const want = tokens(words);
-  if (!want.length) return nodes.map(node => ({ ...node, why: [] }));
+  const groups = ask(words).groups.filter(group => group.must.length || group.not.length);
+  if (!groups.length) return nodes.map(node => ({ ...node, why: [] }));
   const out = [];
   for (const node of nodes) {
-    const own = String(node.words || '').toLowerCase(), tag = String(node.tag || '').toLowerCase(), day = dayWords(node.day), values = node.values || [], why = new Set();
-    let starts = false;
-    const all = want.every(word => {
-      if (own.includes(word)) { if (own.startsWith(word)) starts = true; return true; }
-      if (tag.includes(word) || day.split(' ').some(part => part.startsWith(word))) return true;
-      const value = values.find(name => String(name).toLowerCase().includes(word));
-      if (value) { why.add(String(value)); return true; }
-      return false;
-    });
-    if (all) out.push({ node: { ...node, why: [...why] }, starts });
+    const own = String(node.words || '').toLowerCase(), tag = String(node.tag || '').toLowerCase(), day = dayWords(node.day), values = node.values || [];
+    const inValue = word => values.find(name => String(name).toLowerCase().includes(word));
+    for (const group of groups) {
+      const why = new Set(); let starts = false;
+      const all = group.must.every(word => {
+        if (own.includes(word)) { if (own.startsWith(word)) starts = true; return true; }
+        if (tag.includes(word) || day.split(' ').some(part => part.startsWith(word))) return true;
+        const value = inValue(word);
+        if (value) { why.add(String(value)); return true; }
+        return false;
+      });
+      if (!all || group.not.some(word => own.includes(word) || tag.includes(word) || inValue(word))) continue;
+      out.push({ node: { ...node, why: [...why] }, starts });
+      break;
+    }
   }
   return out.sort((a, b) => b.starts - a.starts).map(found => found.node);
 }
@@ -122,6 +156,19 @@ const LIKELY = 30;
 const SLIP = typeof module !== 'undefined' && module.exports ? require('./extract.js').slips : (root.PluginDoor.extract || {}).slips;
 const wordsOf = text => String(text == null ? '' : text).toLowerCase().split(/[^a-z0-9\u00c0-\uffff]+/).filter(Boolean);
 function score(node, words) {
+  if (node.asFile) return { score: 75, where: 'file' };   // a file the words asked for by its kind or type (fileAsk): after a page named so, before a line
+  const asked = ask(words);
+  if (!asked.bool) return scorePlain(node, words);
+  const own = String(node.words || '').toLowerCase().replace(/\s+/g, ' '), values = (node.values || []).map(value => String(value).toLowerCase()), has = term => own.includes(term) || values.some(value => value.includes(term));
+  let best = { score: 0, where: 'loose' };
+  for (const group of asked.groups) {
+    if (!group.must.length || !group.must.every(has) || group.not.some(has)) continue;
+    const got = scorePlain(node, group.must.join(' '));
+    if (got.score > best.score) best = got;
+  }
+  return best;
+}
+function scorePlain(node, words) {
   const want = tokens(words);
   if (!want.length) return { score: 0, where: 'loose' };
   const own = String(node.words || '').toLowerCase().replace(/\s+/g, ' ').trim(), parts = wordsOf(own), whole = want.join(' ');
@@ -169,16 +216,46 @@ function index(rows = []) {
     dropPage: page => { for (const [id, one] of all) if (one.page === page) all.delete(id); },
     get size() { return all.size; },
     find(words, limit = 80) {
-      const want = tokens(words);
-      if (!want.length) return [];
+      const groups = ask(words).groups.filter(group => group.must.length);
+      if (!groups.length) return [];
       const hit = [];
-      for (const one of all.values()) if (want.every(w => one.low.includes(w))) hit.push(one);
+      for (const one of all.values()) if (groups.some(group => group.must.every(w => one.low.includes(w)) && !group.not.some(w => one.low.includes(w)))) hit.push(one);
       return hit.map(one => ({ id: one.id, score: score(one, words).score, isPage: one.isPage, n: one.low.length }))
         .sort((a, b) => b.score - a.score || (b.isPage ? 1 : 0) - (a.isPage ? 1 : 0) || a.n - b.n).slice(0, limit).map(one => one.id);
     },
   };
 }
-const api = { tokens, kinds, narrow, rank, choices, holds, kindsAmong, within, taken, marks, score, ranked, index, LIKELY };
+/* What a file is, by its type (the letters after the last dot of its name, as kept with the file): 'image', 'doc' (what is
+   read or worked out on a page: a PDF, words, sheets, slides; one kind since the owner's "combine pdf and documents into one
+   icon", 10 December 2026), 'video', 'audio', or 'file' for anything else. */
+const FILE_TYPES = {
+  image: 'png jpg jpeg gif webp svg avif heic heif bmp tif tiff',
+  doc: 'pdf doc docx pages odt rtf txt md markdown tex epub xls xlsx numbers ods csv ppt pptx key odp',
+  video: 'mp4 mov webm mkv avi m4v flv',
+  audio: 'mp3 m4a wav aac ogg flac aiff opus',
+};
+const TYPE_KIND = new Map(Object.entries(FILE_TYPES).flatMap(([kind, types]) => types.split(' ').map(type => [type, kind])));
+const fileKind = type => TYPE_KIND.get(String(type == null ? '' : type).toLowerCase().replace(/^\./, '')) || 'file';
+// the plain words that ask for a kind, one of them or many ("picture", "pictures"); files and attachments ask for every kind
+const FILE_WORDS = new Map(Object.entries({ '': 'files attachments', image: 'pictures images photos', doc: 'documents docs', video: 'videos movies', audio: 'recordings sounds' })
+  .flatMap(([kind, words]) => words.split(' ').flatMap(word => [[word, kind], [word.slice(0, -1), kind]])).concat([['audio', 'audio']]));
+function fileAsk(words, types = new Set()) {
+  const kinds = new Set(), named = new Set(), rest = []; let any = false;
+  for (const word of Array.isArray(words) ? words : tokens(words)) {
+    const bare = word.replace(/^\./, ''), dotted = bare !== word;
+    if (!dotted && FILE_WORDS.has(word)) { any = true; if (FILE_WORDS.get(word)) kinds.add(FILE_WORDS.get(word)); }
+    else if (bare === 'pdfs') { any = true; named.add('pdf'); }
+    else if (bare && (types.has(bare) || bare === 'pdf' || (dotted && TYPE_KIND.has(bare)))) { any = true; named.add(bare); }
+    else rest.push(word);
+  }
+  return any ? { kinds, types: named, rest } : null;
+}
+function fileFits(asked, file) {
+  const type = String(file.type || '').toLowerCase(), kind = fileKind(type), name = String(file.title || '').toLowerCase();
+  const of = asked.types.has(type) || (asked.kinds.has(kind) && ![...asked.types].some(one => fileKind(one) === kind)) || (!asked.kinds.size && !asked.types.size);
+  return of && asked.rest.every(word => name.includes(word));
+}
+const api = { tokens, ask, wanted, kinds, narrow, rank, choices, holds, kindsAmong, within, taken, marks, score, ranked, index, LIKELY, fileKind, fileAsk, fileFits, FILE_TYPES };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).search = api;
 })(typeof window !== 'undefined' ? window : globalThis);

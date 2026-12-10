@@ -3,7 +3,22 @@
    A longer motion's length and curve are named here too (MOTION). */
 (function () {
 const G = window.PluginDoor;
+/* What a file is, as a small drawing (the owner, 10 December 2026, of the files said after a folded bullet: "Change PDF to
+   something more minimalist … have video as just play button", then "combine pdf and documents into one icon. rectangle with
+   p for paragraph"): a picture a frame with a hill, a document (a PDF too) a standing rectangle with the paragraph mark, a
+   video the play triangle, a recording a wave, any other file an empty page. Thin, in a box of 16 like the marks before
+   names (TOKENS). The kinds are core/search.js fileKind's. look.file(kind, size) is the drawing in the colour of the words
+   round it; --lk-file, on what carries data-lk-file, the same as a mask. */
+const FILES = {
+  image: '<rect x="2.6" y="3.4" width="10.8" height="9.2" rx="1.4"/><path d="M2.9 10.7l2.8-2.6 2.3 2.1 1.7-1.5 3.4 3"/>',
+  doc: '<rect x="3.2" y="2.2" width="9.6" height="11.6" rx="1.5"/><path d="M8.5 11V5M10.3 11V5M10.9 5H7.6a1.7 1.7 0 0 0 0 3.4h.9" stroke-width="1.1"/>',
+  video: '<path d="M5.6 3.7v8.6l6.8-4.3z"/>',
+  audio: '<path d="M3 6.6v2.8M5.5 4.4v7.2M8 2.8v10.4M10.5 5v6M13 6.6v2.8"/>',
+  file: '<path d="M4.2 2.4h4.7l2.9 2.9v8.3H4.2z"/><path d="M8.9 2.4v2.9h2.9"/>',
+};
+const fileSvg = (kind, size = 14) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FILES[kind] || FILES.file}</svg>`;
 G.look = {
+  file: fileSvg,
   /* Focusing into a bullet and out (the owner picked it, 11 and 26 November 2026). The bullet moves for ms on ease. The views
      fade on fade, over parts of ms: the old one goes in away (awayStill where the Mac asks for less motion and nothing moves),
      the new one comes in over in, after inDelay going in and outDelay stepping out. wait: how long the new view is waited for; rest: how long a bullet
@@ -68,10 +83,11 @@ G.look = {
   --lk-kind-ontology: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='3.6' r='1.5'/%3E%3Ccircle cx='4' cy='12.4' r='1.5'/%3E%3Ccircle cx='12' cy='12.4' r='1.5'/%3E%3Cpath d='M8 5.1V8M4 10.9V8h8v2.9'/%3E%3C/svg%3E");
   --lk-kind-todo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='5.2'/%3E%3C/svg%3E"); }
 [data-lk-kind="page"] { --lk-kind: var(--lk-kind-page); } [data-lk-kind="property"] { --lk-kind: var(--lk-kind-property); } [data-lk-kind="tag"] { --lk-kind: var(--lk-kind-tag); }
-${['pages', 'flashcards', 'graph', 'assets', 'ontology', 'todo'].map(kind => `[data-lk-kind="${kind}"] { --lk-kind: var(--lk-kind-${kind}); }`).join(' ')} [data-lk-kind="tasks"] { --lk-kind: var(--lk-kind-tag); }`,
+${['pages', 'flashcards', 'graph', 'assets', 'ontology', 'todo'].map(kind => `[data-lk-kind="${kind}"] { --lk-kind: var(--lk-kind-${kind}); }`).join(' ')} [data-lk-kind="tasks"] { --lk-kind: var(--lk-kind-tag); }
+${Object.keys(FILES).map(kind => `[data-lk-file="${kind}"] { --lk-file: url("data:image/svg+xml,${encodeURIComponent(fileSvg(kind, 16).replace(/currentColor/g, 'black'))}"); }`).join('\n')}`,
   /* The kind mark (above) drawn before what at names, inside something marked with data-lk-kind: one box, ending a gap
      before the words; where what at names carries data-lk-day, those figures in the box instead. */
-  kind: at => `${at}::before { content: ""; flex: none; display: inline-block; width: var(--lk-mark-box); height: var(--lk-mark-box); margin-right: var(--lk-mark-gap); background: var(--lk-off); -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; } ${at}[data-lk-day]::before { content: attr(data-lk-day); background: none; -webkit-mask: none; mask: none; color: var(--lk-off); font-size: var(--lk-small); font-weight: 600; line-height: var(--lk-mark-box); text-align: center; font-variant-numeric: tabular-nums; }`,
+  kind: at => `${at}::before { content: ""; flex: none; display: inline-block; width: var(--lk-mark-box); height: var(--lk-mark-box); margin-right: var(--lk-mark-gap); background: var(--lk-off); -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; } ${at}[data-lk-day]::before { content: attr(data-lk-day); background: none; -webkit-mask: none; mask: none; color: var(--lk-off); font-size: var(--lk-small); font-weight: 600; line-height: var(--lk-mark-box); text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; } ${at}[data-lk-day]:not([data-lk-day="1"], [data-lk-day="2"], [data-lk-day="3"], [data-lk-day="4"], [data-lk-day="5"], [data-lk-day="6"], [data-lk-day="7"], [data-lk-day="8"], [data-lk-day="9"])::before { font-size: 11px; letter-spacing: -.03em; }`,   /* a day of two figures is smaller, so it stands in the box on one line (the owner, 10 December 2026: on the 10th the 1 stood over the 0 and the row grew) */
   /* What is pressed, and what a change will do. One kind for each job: the yes that decides (filled), a plain press (a quiet
      capsule), a third-level press (no ground), Delete in red with its bin, a word that opens a
      menu, a tick box, a key told and the return sign after the word plain Enter takes; a small picture before a press's word where its job has one. What a change brings is green text; what it takes away is struck

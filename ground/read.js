@@ -65,7 +65,8 @@
                               bullets with none; the tags of the bullets that link each of those nodes
      read.bulletNames()       the bullets holding one of the person's tags, by their words: [{ uuid, title }]
      read.pageNames()         every page of the person's own by name, journal days left out: [{ id, uuid, title }]
-     read.folded(uuids)       what each folded node holds under it: uuid -> { task, done, image, pdf, video, file, due, bare } (tasks
+     read.allFiles()          every file in the graph: [{ id, type, title }], newest first
+     read.folded(uuids)       what each folded node holds under it: uuid -> { task, done, image, doc, video, file, due, bare } (tasks
                               open and done at any depth, files right under it, the nearest day an open task is due; bare:
                               true where unfolding it would show nothing, no bullet under it and no property drawn under it)
      read.holdersOfMany(ids)  who holds any of those nodes under one of the person's properties, in one question: [[holder id,
@@ -439,6 +440,15 @@ async function search(words, limit = 40, brief = false) {
   const kind = new Map();
   for (const [b, k] of kinds) { const name = bare(k) === 'logseq.class/Tag' ? 'Tag' : bare(k) === 'logseq.class/Property' ? 'Property' : ''; if (name) kind.set(b, name); }
   return ids.map(id => { const node = nodes.get(id); return node && !node.tag && kind.has(id) ? { ...node, tag: kind.get(id) } : node; }).filter(Boolean);
+}
+/* Every file in the graph: [{ id, type, title }], newest first, for a search that asks for files by kind or type. Kept for a
+   few seconds, so the letters of one word do not each read it again. */
+let filesKept = null;
+async function allFiles() {
+  if (filesKept && Date.now() - filesKept.at < 4000) return filesKept.list;
+  const list = (await q(`[:find ?b ?type ?t :where [?b :logseq.property.asset/type ?type] [?b :block/title ?t] ${LIVE}]`)).map(([id, type, title]) => ({ id, type: bare(type).toLowerCase(), title: String(title) })).sort((a, b) => b.id - a.id);
+  filesKept = { at: Date.now(), list };
+  return list;
 }
 async function files(ids) {
   const list = [...new Set(ids)].filter(isId);
@@ -1255,11 +1265,11 @@ async function folded(uuids) {
     q(`[:find ?b ?v :where ${among('?b', ids)} [?b :logseq.property/deadline ?v]]`), q(`[:find ?b ?v :where ${among('?b', ids)} [?b :logseq.property/scheduled ?v]]`),
     q(`[:find ?b ?type :where ${among('?b', ids)} (or-join [?b ?a] [(identity ?b) ?a] [?b :logseq.property/asset ?a]) [?a :logseq.property.asset/type ?type]]`).catch(() => [])]) : [[], [], [], [], []];
   const doneIds = new Set(all.filter(s => s.name === 'done').map(s => s.id)), shut = new Set(all.filter(s => /^(done|canceled|cancelled)$/.test(s.name)).map(s => s.id));
-  const statusOf = new Map(status), kindOf = new Map(files.map(([b, type]) => { const k = bare(type).toLowerCase(); return [b, k === 'pdf' ? 'pdf' : /^(mp4|mov|webm|mkv|avi|m4v|flv)$/.test(k) ? 'video' : /^(png|jpe?g|gif|webp|svg|avif|heic|bmp|tiff?)$/.test(k) ? 'image' : 'file']; }));
+  const statusOf = new Map(status), kindOf = new Map(files.map(([b, type]) => { const k = G.search.fileKind(bare(type)); return [b, k === 'audio' ? 'file' : k]; }));   // a recording is counted with the other files
   const journals = deadline.length || scheduled.length ? new Map(await q('[:find ?p ?d :where [?p :block/journal-day ?d]]')) : new Map(), dayOf = v => v > STAMP ? dayOfTime(v) : Number(journals.get(v)) || 0;
   const dueOf = new Map(); for (const [b, v] of [...scheduled, ...deadline]) { const day = dayOf(v); if (day && (!dueOf.has(b) || day < dueOf.get(b))) dueOf.set(b, day); }
   for (const [u, r] of roots) {
-    const held = { task: 0, done: 0, image: 0, pdf: 0, video: 0, file: 0, due: 0 };
+    const held = { task: 0, done: 0, image: 0, doc: 0, video: 0, file: 0, due: 0 };
     for (const b of below.get(r)) {
       const s = statusOf.get(b);
       if (s != null && doneIds.has(s)) held.done++;
@@ -1290,5 +1300,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { tagLinks, valuePages, textValues, finished, usage, filledBullets, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { allFiles, tagLinks, valuePages, textValues, finished, usage, filledBullets, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

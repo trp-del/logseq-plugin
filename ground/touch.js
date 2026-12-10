@@ -662,6 +662,26 @@ function sideNav(lines) {
     }
   };
   const offs = [watch(() => pass()), watch(() => pass(), { at: '.ui__dropdown-menu-content' })];   // the one watcher: after Logseq redraws, and the moment a menu opens
+  /* A right-click on any of the rows opens Logseq's own list of what to show, at the pointer (the owner, 10 December 2026:
+     "remove the show / hide button above Journals. Just have a right click button on the items that show the exact same
+     menu"). Logseq's press for it is kept in the page, unseen (CALM.left), and pressed here: Logseq stands its list by that
+     press, so the press is put under the pointer for as long as the list is open (tried: put back at once, and the list went
+     back with it), its left edge at the pointer as a right-click menu's is. */
+  let moved = null, movedAt = 0;
+  const back = () => { if (!moved || Date.now() - movedAt < 400 || doc.querySelector('.ui__dropdown-menu-content')) return; moved.style.cssText = ''; moved = null; };   // not before Logseq has drawn its list
+  const onMenu = event => {
+    if (!event.target.closest?.(`${NAV} a.item`)) return;
+    const press = doc.querySelector(`.left-sidebar-inner .sidebar-content-group:has(.sidebar-navigations) .hd .as-edit`), box = press?.parentElement;
+    if (!press) return;
+    event.preventDefault(); event.stopPropagation();
+    if (doc.querySelector('.ui__dropdown-menu-content')) return;
+    const wide = 16 * 8;   // Logseq's list is 8rem wide at least, and stands centred under its press
+    box.style.cssText = `position: fixed !important; left: ${Math.round(Math.min(event.clientX + wide / 2, win.innerWidth - wide / 2 - 8))}px !important; top: ${Math.round(event.clientY) - 10}px !important; width: 0; height: 0; overflow: hidden;`;
+    moved = box; movedAt = Date.now();
+    press.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, clientX: event.clientX, clientY: event.clientY, button: 0, view: win }));
+  };
+  doc.addEventListener('contextmenu', onMenu, true);
+  offs.push(watch(back), () => { doc.removeEventListener('contextmenu', onMenu, true); if (moved) moved.style.cssText = ''; });
   win.addEventListener('hashchange', pass);
   pass();
   return () => { for (const off of offs) off(); win.removeEventListener('hashchange', pass); for (const el of doc.querySelectorAll('.lk-nav, .lk-navline')) el.remove(); for (const a of doc.querySelectorAll(`${NAV} a[data-lk-kind]`)) { delete a.dataset.lkKind; delete a.dataset.lkDay; } };
@@ -3454,8 +3474,8 @@ ${AREA} .ls-view-head .view-actions { flex-wrap: wrap; justify-content: flex-end
   /* The left sidebar quiet (the owner, on "A Leaner Logseq", 26 November 2026): no word over the top rows, a gap between the
      groups instead; the graph’s name alone, its up-down mark under the pointer. Where Logseq drew a picture before a line, the
      line has its mark (look.kind): the top rows (touch.sideNav) and the lines of Favorites and Recent. Logseq's press that
-     chooses what the top rows show stands without its word at the top left of the rows, fading in under the pointer and out after it (the owner, 28
-     November 2026: "how can you choose to show or hide the items now since you gor rid of the filter button", then "the filter should be on left side and fade in and out").
+     chooses what the top rows show is kept unseen, and a right-click on a row opens its list at the pointer (the owner, 10 December 2026:
+     "remove the show / hide button above Journals. Just have a right click button on the items"; from 28 November 2026 it faded in at the top left under the pointer).
      Recent stands in three groups, Pages, Properties and Tags (the owner, 27 November 2026: "we could split up recents by page,
      property, tag"); inside a group Logseq's own order holds. No word over a group: each line of Favorites and Recent has its
      kind's mark before its name instead, where Logseq drew its picture (the owner, 28 November 2026: "remove the sub headers and
@@ -3475,8 +3495,7 @@ ${G.look.kind('.left-sidebar-inner :is(.recent-item, .favorite-item)[data-lk-kin
 ${G.look.kind('.left-sidebar-inner .sidebar-navigations a.item[data-lk-kind]')}
 .left-sidebar-inner .sidebar-content-group:has(.sidebar-navigations) > .sidebar-content-group-inner > .hd { display: flex !important; position: relative; height: 0; min-height: 0; padding: 0 !important; margin: 0 !important; overflow: visible; }
 .left-sidebar-inner .sidebar-content-group:has(.sidebar-navigations) > .sidebar-content-group-inner > .hd > .a { display: none; }
-.left-sidebar-inner .sidebar-content-group:has(.sidebar-navigations) > .sidebar-content-group-inner > .hd > .b { position: absolute; left: 4px; right: auto; top: -8px; opacity: 0; transition: opacity var(--lk-fade-show); }
-.left-sidebar-inner .sidebar-content-group:has(.sidebar-navigations):hover > .sidebar-content-group-inner > .hd > .b { opacity: 1; }
+.left-sidebar-inner .sidebar-content-group:has(.sidebar-navigations) > .sidebar-content-group-inner > .hd > .b { position: absolute; left: 4px; right: auto; top: -8px; opacity: 0; pointer-events: none; }   /* Logseq's press for its list of what to show: kept, unseen; a right-click on a row presses it (touch.sideNav; the owner, 10 December 2026) */
 .lk-navline[data-highlighted] { background-color: hsl(var(--muted)); }
 .left-sidebar-inner .sidebar-content-group { margin-top: 14px; }
 .left-sidebar-inner .sidebar-content-group:is(.favorites, .recent) { margin-top: 24px; }
