@@ -1431,8 +1431,11 @@ const CHECKS = [
     return (open && words === '[["A bullet with nothing under it"]]') || JSON.stringify({ open, words });
   }],
   ['a Search key set in the plugin’s settings opens Search, and again closes it', async (page, frame) => {
-    await frame().evaluate(() => logseq.updateSettings({ searchKey: 'mod+shift+y' })); await page.evaluate(async url => { await window.LSPluginCore.reload?.('logseq-plugin'); }, ROOT); await sleep(500);
-    for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500);
+    await frame().evaluate(() => logseq.updateSettings({ searchKey: 'Mod-Shift-Y' }));   // with dashes, as the owner's Mac held it (11 December 2026)
+    await sleep(1000);   // the setting saved before the plugin is reloaded to read it
+    await page.evaluate(async url => { await window.LSPluginCore.reload?.('logseq-plugin'); }, ROOT); await sleep(500);
+    // until the plugin has started again with the key (its old frame still answers for a moment after the reload)
+    for (let i = 0; i < 60 && (await frame()?.evaluate(() => window.PluginDoor?.touch?.commands?.().find(c => c.name === 'lk-search-side')?.key || '').catch(() => '')) !== '⌘⇧Y'; i++) await sleep(500);
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2500);
     const on = () => page.evaluate(() => { const s = document.querySelector('.lk-search'); return !!s && s.getBoundingClientRect().height > 0; });
     const before = await on();
@@ -1442,10 +1445,13 @@ const CHECKS = [
     // the quick Search tells the key among its other hints, on their one line (the owner, 10 December 2026: "can you add that to the the other shortcut hints")
     await page.keyboard.press('Escape'); await page.keyboard.press('Control+k'); await sleep(1500);
     const hints = await page.evaluate(() => [...document.querySelectorAll('.lk-search-pop[data-on="1"] .lk-search-hint > span')].map(span => [span.innerText.trim(), Math.round(span.getBoundingClientRect().top)]));
-    await page.keyboard.press('Escape'); await sleep(400);
+    // the key in the quick Search takes its words to the sidebar's
+    await page.keyboard.type('bill', { delay: 40 }); await sleep(800); await page.keyboard.press('Control+Shift+y'); await sleep(1800);
+    const carried = await page.evaluate(() => ({ pop: !!document.querySelector('.lk-search-pop[data-on="1"]'), side: document.querySelector('#right-sidebar .lk-search .lk-field')?.value || '' }));
+    await page.keyboard.press('Control+Shift+y'); await sleep(1500);
     await frame().evaluate(() => logseq.updateSettings({ searchKey: '' }));   // back to none
     const told = hints.find(([words]) => /Y\s+full search$/.test(words)), oneLine = hints.length > 1 && hints.every(([, top]) => top === hints[0][1]);
-    return (!before && first && !second && listed === '⌘⇧Y' && told && oneLine) || JSON.stringify({ before, first, second, listed, hints });
+    return (!before && first && !second && listed === '⌘⇧Y' && told && oneLine && !carried.pop && carried.side === 'bill') || JSON.stringify({ before, first, second, listed, hints, carried });
   }],
   ['Cmd-3 on several selected bullets makes each a heading, Cmd-0 clears them', async page => {
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000);

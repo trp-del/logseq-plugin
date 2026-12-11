@@ -34,7 +34,7 @@ const QUICK = 10;   // the rows the quick Search (Cmd-K) shows: words only, no k
 const STEP = 120;   // the rows of a kind that are read for the list at a time; the rest wait behind the list's own Show more
 G.part({
   key: 'search', title: 'Search', about: 'A section of the right sidebar to search your notes: kinds, values and months to narrow by, words or a whole sentence in one line, opening in the main view or in place. A key for it is set in Logseq’s plugin settings.',
-  settings: [{ key: 'searchKey', type: 'string', default: 'mod+shift+k', title: 'Search key', description: 'The key that opens Search in the sidebar and closes it again. For example mod+shift+k (mod is Cmd on a Mac). Empty: none. A change takes effect after the plugin is reloaded.' }],
+  settings: [{ key: 'searchKey', type: 'string', default: 'mod+shift+k', title: 'Search key', description: 'The key that opens Search in the sidebar and closes it again; from the quick Search it takes the words there along. For example mod+shift+k or Cmd-Shift-K (mod is Cmd on a Mac). Empty: none. A change takes effect after the plugin is reloaded.' }],
   start(base) {
     base.style('search', `
 .lk-search-pop { position: fixed; left: 50%; top: max(10vh, 60px); transform: translateX(-50%); z-index: var(--lk-z-top); width: min(640px, 76vw); max-height: 78vh; overflow: auto; padding: 14px 18px 18px; border-radius: var(--lk-corner-float); background: var(--lk-glass); -webkit-backdrop-filter: var(--lk-glass-blur); backdrop-filter: var(--lk-glass-blur); color: var(--lk-text); box-shadow: var(--lk-float-shadow), 0 0 0 .5px var(--lk-line); }
@@ -106,7 +106,9 @@ G.part({
 /* What a node is, in the mark before its words (look.js, data-lk-kind): a page the diamond, a tag the #, a property the P; a line keeps its bullet. */
 .lk-search .lk-bul[data-lk-kind]::before { width: var(--lk-mark-box); height: var(--lk-mark-box); border-radius: 0; background: var(--lk-off); opacity: 1; box-shadow: none; -webkit-mask: var(--lk-kind) center / 100% 100% no-repeat; mask: var(--lk-kind) center / 100% 100% no-repeat; }`);
     // The key set in the plugin's settings (mod+shift+k at first), through Logseq's own keys, so the key sheet and the list of commands show it.
-    const asked = String(G.setting('searchKey') || '').trim().toLowerCase().replace(/\b(cmd|command|ctrl|control|meta)\b/g, 'mod').replace(/\b(option|opt)\b/g, 'alt').replace(/\s+/g, '');
+    // Written with + or with - between its keys ("mod+shift+k", "Cmd-Shift-K": the owner's Mac held "mod-shift-k", 11 December
+    // 2026, and the key was never set: Logseq's own Cmd-Shift-K ran in its place)
+    const asked = String(G.setting('searchKey') || '').trim().toLowerCase().replace(/\s+/g, '').replace(/(?<=[a-z0-9])-(?=[a-z0-9])/g, '+').replace(/\b(cmd|command|ctrl|control|meta)\b/g, 'mod').replace(/\b(option|opt)\b/g, 'alt');
     const mac = /Mac/i.test(G.host().defaultView.navigator.platform || '');
     const told = text => `<span class="lk-key">${text}</span>`;   // a key told as the plugin tells one: faint, small, no box (look.js)
     const caps = combo => combo.split('+').map(part => mac ? ({ mod: '⌘', shift: '⇧', alt: '⌥' }[part] || part.toUpperCase()) : ({ mod: 'Ctrl', shift: 'Shift', alt: 'Alt' }[part] || (part.length === 1 ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1))));

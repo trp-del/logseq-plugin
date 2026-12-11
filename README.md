@@ -2372,3 +2372,9 @@ The owner, 10 December 2026: "it would be nice though that when I type `type:` o
 The owner, 10 December 2026, asked which key goes from the popup Search to the sidebar's, then: "can you add that to the the other shortcut hints".
 
 - **The popup Search's hints now say the key to the sidebar's Search** (⌘⇧K at first, or the one set in the plugin's settings) as "⌘⇧K full search", on the one line with the others. It was there as a longer line of its own under them, easy to miss and on a small window cut off. The words typed go along to the sidebar's Search.
+
+### Fixed in 0.73.2
+
+The owner, 11 December 2026, with a picture of the popup Search's hints reading "MOD-SHIFT-K full search": "it doesn't work and it shows mod+... also cmd-shift-k opens up logseq native search if you do it when popup search is snot there".
+
+- **The Search key works when written with dashes** ("mod-shift-k", "Cmd-Shift-K"), as the plugin's settings held it on the owner's Mac. It was read only with plus signs, so no key was set: the hint showed the setting as written, and Cmd-Shift-K ran Logseq's own search. Now it opens the sidebar's Search and closes it again, takes the words typed in the popup Search along, and the hint reads ⌘⇧K.

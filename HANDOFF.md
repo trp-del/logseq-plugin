@@ -419,3 +419,9 @@ only Not this is fine as it is: "this is fine if text properties do this").
   two-line clamp otherwise cut the quote with a second "…"). Real check "Search finds a file by the words inside it…" adds a
   made-up PDF and Word file (`madePdf`, `madeDocx` in `tools/virtual/real.js`) and takes them away. Not tried: a real Pages,
   Numbers or Keynote file (none can be made here); how long the first reading takes on a large graph.
+
+0.73.2, 11 December 2026: the owner's Search key setting read "mod-shift-k" (dashes), which `arrive/search.js` did not read
+(it split on +), so no key was set: the hint showed "MOD-SHIFT-K" and Logseq's own Cmd-Shift-K (search in the page) ran. Dashes
+between keys now read as +. The real check "a Search key set in the plugin's settings…" sets "Mod-Shift-Y", waits a second
+for the setting to be saved before the reload, and waits for the key to be listed (it moved on too early before, and passed by
+luck); it also asks that the key in the popup Search takes its words to the sidebar's.
