@@ -149,7 +149,7 @@ async function collect() {
   const data = { schema: 3, environment: {}, graph: {}, parts: [], settings: {}, probes: [], tests: [], startup, notices: [], log: [] };
   const facts = await G.touch.facts();
   const version = String(facts.version || '');
-  data.environment = { ...facts, version: R.version(version), others: Number.isInteger(facts.others) && facts.others >= 0 ? facts.others : null, up: Date.now() - began, source: 'github.com/trp-del/logseq-plugin' };
+  data.environment = { ...facts, version: R.version(version), others: Number.isInteger(facts.others) && facts.others >= 0 ? facts.others : null, up: Date.now() - began, source: 'github.com/trp-del/nodus' };
   for (const one of G.parts) data.parts.push(parts.get(one.key) || { key: one.key, title: one.title, state: G.on(one.key) ? 'not started' : 'off', took: null, error: null });
   // Only the settings the plugin itself declares, each as its kind and size when it is not a yes, a no or a number.
   for (const one of G.parts) for (const key of [one.key + 'On', ...(one.settings || []).filter(s => s.type !== 'heading').map(s => s.key)]) data.settings[key] = R.setting(G.setting(key));

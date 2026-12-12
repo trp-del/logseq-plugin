@@ -2384,3 +2384,7 @@ The owner, 11 December 2026, with a picture of the popup Search's hints reading 
 The owner, 12 December 2026, asked for a new name, chose "Nodus" (Latin for a knot: a node, with everything tied to it), and said "yes rename it to Nodus".
 
 - **The plugin is called Nodus.** Logseq's plugin list, the notices the plugin shows, the diagnostic report and the Alfred workflow's words now say Nodus instead of Logseq Plugin. Nothing else changes: the settings, the keys and everything you have set stay as they are, because the plugin's inner id is the same.
+
+### Changed in 0.73.4
+
+The repository is now called nodus on GitHub, to match the plugin's new name, and the plugin's own address (in its package file, the diagnostic report and the Alfred workflow) says so. Nothing changes in how it works; the old address still leads to the new one.

@@ -1586,6 +1586,6 @@ A file put into the graph is a node of its own, as when it is dropped into Logse
 	<key>version</key>
 	<string>4.1.2</string>
 	<key>webaddress</key>
-	<string>https://github.com/trp-del/logseq-plugin</string>
+	<string>https://github.com/trp-del/nodus</string>
 </dict>
 </plist>
