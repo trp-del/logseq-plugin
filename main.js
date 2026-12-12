@@ -21,7 +21,7 @@ async function main() {
      the "effect" this plugin asks for there (read in Logseq 2.0.2's own code, 27 November 2026), so nothing the plugin does can
      give it the reach. Without it no part can draw: the one notice says what to do, stays until it is closed, and nothing starts. */
   try { void window.parent.document; } catch (error) {
-    G.say('Logseq Plugin is not running: Logseq installed it without letting it draw on Logseq’s own page. Uninstall it, then install it again with “Install plugin from GitHub release”, and tick the box named “effect” in that window before you press Install.', 'error', true);
+    G.say('Nodus is not running: Logseq installed it without letting it draw on Logseq’s own page. Uninstall it, then install it again with “Install plugin from GitHub release”, and tick the box named “effect” in that window before you press Install.', 'error', true);
     return;
   }
   // Loaded again, a still copy of the look and the pieces stands until the new start shows its own (F140, touch.leave).
@@ -39,7 +39,7 @@ async function main() {
     root.style('look', G.look.faces() + G.look.TOKENS + G.look.PRESS + G.menu.CSS + G.undo.CSS + G.ask.CSS + G.line.CSS + G.node.CSS + G.listview.CSS + G.adding.CSS + G.pick.CSS + G.timeline.CSS + G.table.CSS + G.touch.OPENED + G.touch.MARKS + G.touch.MENDS + G.touch.FILL + G.empty.CSS);
     G.diagnose.mark('styles in');
     const ready = await graphReady(); G.diagnose.mark('graph ready');
-    if (!ready) G.say('Logseq Plugin needs a DB graph open. It starts its parts anyway; if they stay empty, reload the plugin once the graph is open.', 'warning');
+    if (!ready) G.say('Nodus needs a DB graph open. It starts its parts anyway; if they stay empty, reload the plugin once the graph is open.', 'warning');
     // A promise the plugin let fall is said in the console with the plugin's name, never as a red box over the page.
     root.listen(window, 'unhandledrejection', event => { console.error('Logseq Plugin: a step failed', event.reason); event.preventDefault(); });
     G.touch.editor.start(); root.onStop(() => G.touch.editor.stop());

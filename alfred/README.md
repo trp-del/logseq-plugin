@@ -4,7 +4,7 @@ Logseq from anywhere on the Mac, in Alfred's own panels (Alfred 6's Alfred UI): 
 tick your tasks, search, see a node whole and change it, walk from it, and put files and selections into the graph seeing first
 what will be written. Version 4.1.2.
 
-Built for Logseq 2.0.2, Alfred 6.0, and the Logseq Plugin this folder comes with (the workflow is the plugin's `alfred/` folder).
+Built for Logseq 2.0.2, Alfred 6.0, and the Nodus plugin this folder comes with (the workflow is the plugin's `alfred/` folder).
 
 ## Setup
 
@@ -12,7 +12,7 @@ Built for Logseq 2.0.2, Alfred 6.0, and the Logseq Plugin this folder comes with
    `127.0.0.1:12315` unless you changed it.
 2. In Alfred, open the workflow, choose **Configure Workflow…** and paste the token into **Logseq API Token**. The token is
    not exported with the workflow.
-3. Install the Logseq Plugin in Logseq: tags, Todo, Home, search, a node whole and files go through it. Without it, words still go in.
+3. Install Nodus in Logseq: tags, Todo, Home, search, a node whole and files go through it. Without it, words still go in.
    Installed with **Install plugin from GitHub release**, tick the box named **effect** in that window before you press Install:
    without it the plugin starts nothing, and says so.
 4. Keep Logseq running with the DB graph open.
@@ -123,7 +123,7 @@ installer; Alfred keeps the token and keywords from the earlier version, since t
 
 - **Logseq is not answering**: start Logseq and its HTTP API server.
 - **Logseq rejected the API token**: paste the current token into the workflow's configuration.
-- **The Logseq Plugin in Logseq did not answer**: the plugin is off, reloading, or older than this workflow. Switch it on in
+- **Nodus in Logseq did not answer**: the plugin is off, reloading, or older than this workflow. Switch it on in
   Logseq, or install the plugin this workflow came with.
 - **Not taken back: the graph has changed since**: something else was changed after the change you want back. Use Undo in Logseq.
 - **No page is open in Logseq**: open a page before `la`, or add to Today.

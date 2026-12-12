@@ -1,4 +1,4 @@
-# Logseq Plugin
+# Nodus
 
 ## Working with the owner
 

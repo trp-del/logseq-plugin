@@ -387,7 +387,7 @@
 	<key>createdby</key>
 	<string>Logseq Value</string>
 	<key>description</key>
-	<string>Add words, files, pictures and web pages to a Logseq DB graph quickly, in the shape the Logseq Plugin gives them.</string>
+	<string>Add words, files, pictures and web pages to a Logseq DB graph quickly, in the shape Nodus gives them.</string>
 	<key>disabled</key>
 	<false/>
 	<key>name</key>
@@ -1080,7 +1080,7 @@ exec /usr/bin/osascript -l JavaScript ./logseq.js panel-route "$1"</string>
 	<key>readme</key>
 	<string>## Setup
 
-Enable Logseq's HTTP API server (Settings → Features), paste its token into Configure Workflow, and keep the DB graph open. For files, pictures and the panels, install the Logseq Plugin in Logseq.
+Enable Logseq's HTTP API server (Settings → Features), paste its token into Configure Workflow, and keep the DB graph open. For files, pictures and the panels, install Nodus in Logseq.
 
 ## Ways in
 

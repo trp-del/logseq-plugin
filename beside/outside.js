@@ -426,7 +426,7 @@ G.part({
   start(base) {
     G.outside.answer(answers);
     base.onStop(G.touch.changed(heard, true));   // every change to the graph is heard at once: it ends what Alfred may take back
-    const off = Object.fromEntries(Object.keys(answers).map(name => [name, async () => ({ ok: false, said: 'The Alfred part of the Logseq Plugin is switched off.' })]));
+    const off = Object.fromEntries(Object.keys(answers).map(name => [name, async () => ({ ok: false, said: 'The Alfred part of Nodus is switched off.' })]));
     base.onStop(() => G.outside.answer(off));
   },
 });

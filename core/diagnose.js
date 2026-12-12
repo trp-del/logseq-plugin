@@ -220,8 +220,8 @@ const row = (...cells) => `| ${cells.map(cell => String(cell ?? '').replace(/\|/
 const table = (head, rows) => rows.length ? [row(...head), row(...head.map(() => '---')), ...rows.map(r => row(...r))].join('\n') : '_none_';
 function markdown(data, now = new Date()) {
   const env = data.environment || {}, graph = data.graph || {}, found = findings(data), out = [];
-  out.push('# Logseq Plugin diagnostic report', '',
-    `Made ${now.toISOString()} by Logseq Plugin ${env.version || '?'}, a plugin for Logseq DB graphs (source: ${env.source || '?'}). This is its self-check, written to be pasted to a language model.`,
+  out.push('# Nodus diagnostic report', '',
+    `Made ${now.toISOString()} by Nodus ${env.version || '?'}, a plugin for Logseq DB graphs (source: ${env.source || '?'}). This is its self-check, written to be pasted to a language model.`,
     'It covers the plugin’s health as a whole: a score, the start, the time each read, write, command and query took, a short benchmark, how responsive Logseq’s page was, memory and the plugin’s footprint, and the ontology’s shape. It is private by construction: it holds versions, counts, yes and no, fixed phrases and places in the plugin’s own files (`file:line`), and no words from the graph, the console or the notices. An error’s own words are withheld unless they are one of the JavaScript engine’s fixed phrases.',
     'If you are the model reading this: start with “What looks wrong”, say what is most likely the cause, name the part (the `key` in “Parts”) and the `file:line` involved, and say what would settle it. The places refer to the plugin’s source at the version above.', '');
   out.push('## What looks wrong', '', found.length ? found.map(one => `- **${one.level}**: ${one.text}`).join('\n') : '- Nothing: every part started, every self-test passed and nothing went wrong in the console.', '');

@@ -59,7 +59,7 @@ const SKETCH = {
   export: () => r(t('Mortgage'), q('→'), chip('PDF'), chip('Markdown')),
   calm: () => r(t('<b>Mortgage</b>')) + r(prop('Amount'), t('2410')) + r(prop('Due'), t('Dec 1')) + r(q('quiet names, no boxes or grey grounds')),
   hidden: () => pop(r(t('Open in sidebar')), r('<s class="lk-pv-q">Copy block embed</s>', gap, q('hidden')), r('<span class="lk-pv-t lk-pv-red">Delete</span>')),
-  update: () => r(k('u'), k('p'), q('→'), t('Logseq Plugin 0.21.0'), q('updated')),
+  update: () => r(k('u'), k('p'), q('→'), t('Nodus 0.21.0'), q('updated')),
   diagnose: () => r(q('✓'), t('settings are readable')) + r(q('✓'), t('28 parts started')) + r(btn('Copy report')),
   filltest: () => r(q('✓'), t('212 would be written right')) + r(q('×'), t('9 wrong')) + r(btn('Copy counts')),
   outside: () => pop(r(t('lq bank')), '<hr>', lit(t('Northwind Bank'), gap, q('Bank')), r(t('Everyday Checking'), gap, q('Bank Account'))),

@@ -1,4 +1,4 @@
-/* Logseq for Alfred: adding things to a Logseq DB graph quickly, in the shape the Logseq Plugin gives them.
+/* Logseq for Alfred: adding things to a Logseq DB graph quickly, in the shape Nodus gives them.
    Run by osascript as JavaScript (runner.zsh), the command being the name of the script Alfred ran:
      today <words>              a bullet on today's journal
      active <words>             a bullet on the page open in Logseq
@@ -8,7 +8,7 @@
                                 came from, as a quote and a citation; a web page as its link
      page-selection <items…>    the same, each on a page of its own: a file on a page named after it, words on a page
                                 named after the page they came from
-   Words, links and pages go through Logseq's own HTTP API. Files go to the Logseq Plugin (its "add" from outside), which
+   Words, links and pages go through Logseq's own HTTP API. Files go to Nodus (its "add" from outside), which
    puts them into the graph as Logseq puts a dropped file: a node of its own, the file copied into the graph. A citation is
    written as the plugin's Cite writes one: ([Title](url)) for the web, (*Name*, p. 3) for a document, ([[uuid]], p. 3) for a
    PDF that is in the graph. The day is the journal's own, so no date is written. */
@@ -461,7 +461,7 @@ function pluginModel(name, request, seconds) {
    reloading, or older than this workflow), and a refusal comes back as { ok: false, said }: both are errors here, with words
    to show, so no panel ever reads either as done (the owner's page view stood at "Reading…", 19 November 2026). absent marks the
    error of a plugin that is not there, for the few things the workflow can then do through Logseq itself. */
-const PLUGIN_OLD = "The Logseq Plugin in Logseq did not answer. It may be off, reloading, or older than this workflow. Try again in a moment.";
+const PLUGIN_OLD = "Nodus in Logseq did not answer. It may be off, reloading, or older than this workflow. Try again in a moment.";
 function ask(name, request, seconds) {
   const got = pluginModel(name, request, seconds);
   if (got == null || got.ok === false) {

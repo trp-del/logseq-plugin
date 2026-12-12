@@ -103,7 +103,7 @@ function report(data) {
   const { version = '', when = '', found = 0, checked = 0, unread = 0, values = 0, skipped = 0, other = 0, grammar = true, seconds = 0, modes = [], only = null, learned = null, tagged = null, like = null, which = null, writer = null } = data || {};
   const out = [];
   out.push('# Auto-fill, tested on my own notes', '');
-  out.push(`Logseq Plugin ${version}, ${when}. Counts only: no words, no values and no names from the graph are in this report.`, '');
+  out.push(`Nodus ${version}, ${when}. Counts only: no words, no values and no names from the graph are in this report.`, '');
   out.push('How it was made: each bullet below has a tag of mine and at least one property I filled. It was read as if its properties were still empty (itself left out of what earlier notes teach), and what Auto-fill would have written or suggested was held against what I put there. Nothing was written to the graph.', '');
   out.push(`- Bullets with a tag and a filled property: ${found}; tested: ${checked}${checked < found ? ' (the newest)' : ''}${unread ? `; could not be read: ${unread}` : ''}`);
   out.push(`- Properties I filled, in the tested bullets: ${values}`);

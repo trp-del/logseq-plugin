@@ -1,4 +1,4 @@
-# Logseq Plugin
+# Nodus
 
 A plugin for Logseq DB graphs (Logseq 2.0 and later, a DB graph open).
 
@@ -2378,3 +2378,9 @@ The owner, 10 December 2026, asked which key goes from the popup Search to the s
 The owner, 11 December 2026, with a picture of the popup Search's hints reading "MOD-SHIFT-K full search": "it doesn't work and it shows mod+... also cmd-shift-k opens up logseq native search if you do it when popup search is snot there".
 
 - **The Search key works when written with dashes** ("mod-shift-k", "Cmd-Shift-K"), as the plugin's settings held it on the owner's Mac. It was read only with plus signs, so no key was set: the hint showed the setting as written, and Cmd-Shift-K ran Logseq's own search. Now it opens the sidebar's Search and closes it again, takes the words typed in the popup Search along, and the hint reads ⌘⇧K.
+
+### Changed in 0.73.3
+
+The owner, 12 December 2026, asked for a new name, chose "Nodus" (Latin for a knot: a node, with everything tied to it), and said "yes rename it to Nodus".
+
+- **The plugin is called Nodus.** Logseq's plugin list, the notices the plugin shows, the diagnostic report and the Alfred workflow's words now say Nodus instead of Logseq Plugin. Nothing else changes: the settings, the keys and everything you have set stay as they are, because the plugin's inner id is the same.
