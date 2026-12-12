@@ -132,7 +132,7 @@ said, and its line stays.
 **Deleted-page backups.** Before anything is deleted for good (a page deleted from the Recycle, Delete all, a tag deleted
 or merged into another with the bullets written on its page, the bullets of today's journal), the plugin keeps a copy: the pages
 with their bullets in order, their words, properties, tags and ids, and what pointed at them (the nodes holding the tag, values
-pointing at it, links in words). It is kept 30 days in the plugin's own storage on this computer (`~/.logseq/storages/logseq-plugin`),
+pointing at it, links in words). It is kept 30 days in the plugin's own storage on this computer (`~/.logseq/storages/nodus`),
 never anywhere else, read back before the delete goes ahead; where it cannot be kept, nothing is deleted. The command **Deleted
 for good: backups** lists the copies (what, when, how many bullets). **Restore** first says what would come back and what would
 not, and asks (pages deleted from the Recycle come back as pages, not into the Recycle, and it says so); it brings the pages and
@@ -974,7 +974,7 @@ Three commands, each named for what it does:
 - **Import from a graph**: a page of the plugin's own, with what is ready to import, a place to paste an export (what
   Logseq's "Export page EDN data" or "Export block EDN data" copied), and what was imported before.
 
-A copy is kept in the plugin's own storage on this computer (`~/.logseq/storages/logseq-plugin`), never anywhere else, for 30
+A copy is kept in the plugin's own storage on this computer (`~/.logseq/storages/nodus`), never anywhere else, for 30
 days; a page's export is put on the clipboard as well. After a copy, the page says "Now open the graph to import it into" and
 names your other graphs, each a press: the graph opens, and the preview of the copy stands there.
 - **Preview** changes nothing. It says what **will be added** (green: pages with their bullets, pages that are only linked,
@@ -2388,3 +2388,9 @@ The owner, 12 December 2026, asked for a new name, chose "Nodus" (Latin for a kn
 ### Changed in 0.73.4
 
 The repository is now called nodus on GitHub, to match the plugin's new name, and the plugin's own address (in its package file, the diagnostic report and the Alfred workflow) says so. Nothing changes in how it works; the old address still leads to the new one.
+
+### Changed in 0.73.5
+
+The owner, 12 December 2026: "the plugin id still says logseq-plugin", then "yes change".
+
+- **The plugin's id is now nodus**, as its name, so Logseq lists it as a new plugin called Nodus. What follows from that: the settings start again from the defaults, the keys given to its commands and its pinned toolbar buttons are set again, and the old copy stays installed until you remove it (turn it off first, or the two draw on the page together). Copies kept before a delete in the last 30 days stay with the old copy. The Alfred workflow now asks the plugin by its new id, so it needs the new workflow installed. Not tried in a real Logseq here: it would not start in the cloud this time.

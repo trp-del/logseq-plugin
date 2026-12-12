@@ -47,11 +47,11 @@ main() {
       if (!main) { console.log("Not finished: Logseq'"'"'s window was not found, so the plugin was not reloaded. Reload it by hand, or run this again."); process.exit(1); }
       const said = await main.evaluate(async expect => {
         if (await logseq.api.check_editing()) return [2, "Not finished: the owner is writing in Logseq, so the plugin was not reloaded and Logseq still runs the version before. Run this again later."];
-        const plugin = LSPluginCore.registeredPlugins.get("logseq-plugin");
-        if (!plugin) return [1, "Not finished: Logseq has no plugin called logseq-plugin loaded, so nothing was reloaded."];
-        await LSPluginCore.reload("logseq-plugin");
+        const plugin = LSPluginCore.registeredPlugins.get("nodus");
+        if (!plugin) return [1, "Not finished: Logseq has no plugin called nodus loaded, so nothing was reloaded."];
+        await LSPluginCore.reload("nodus");
         await new Promise(r => setTimeout(r, 3000));
-        const now = LSPluginCore.registeredPlugins.get("logseq-plugin")?.options?.version;
+        const now = LSPluginCore.registeredPlugins.get("nodus")?.options?.version;
         return now === expect ? [0, "Logseq reloaded the plugin and runs " + now + "."] : [1, "Not finished: Logseq reloaded the plugin but reports " + now + ", not " + expect + "."];
       }, process.env.EXPECT);
       console.log(said[1]);

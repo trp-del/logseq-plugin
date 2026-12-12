@@ -1734,7 +1734,7 @@ function toolbar(name, title, path, run) {
   logseq.provideModel({ [model]: run });
   logseq.App.registerUIItem('toolbar', { key: name, template: `<a class="button" data-on-click="${model}" title="${G.esc(title)}" aria-label="${G.esc(title)}"><svg class="tabler-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${G.esc(path)}"/></svg></a>` });
   pinning = pinning.then(async () => {
-    const id = `${logseq.baseInfo?.id || 'logseq-plugin'}:${name}`, where = ['plugin/preferences', 'pinnedToolbarItems'];
+    const id = `${logseq.baseInfo?.id || 'nodus'}:${name}`, where = ['plugin/preferences', 'pinnedToolbarItems'];
     const pinned = await logseq.App.getStateFromStore?.(where);
     if (!Array.isArray(pinned) || pinned.includes(id)) return;
     await logseq.App.setStateFromStore?.(where, [...pinned, id]);

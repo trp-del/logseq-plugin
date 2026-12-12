@@ -9,8 +9,8 @@ const BULLET = 'Paid Bright Utilities $97.10 on Dec 1, conf BU-1201';
 (async () => {
   const at = process.argv.indexOf('--port'), port = at > 0 ? Number(process.argv[at + 1]) : 9333, { chromium } = require('playwright');
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`), page = browser.contexts()[0].pages().find(p => /index\.html/.test(p.url()));
-  await page.evaluate(async url => { const core = window.LSPluginCore; try { await core.reload?.('logseq-plugin'); } catch (e) { /* registered below */ } if (!core.registeredPlugins?.get?.('logseq-plugin')) await core.register({ url }, true); }, ROOT);
-  const frame = () => page.frames().find(f => f.url().includes('logseq-plugin'));
+  await page.evaluate(async url => { const core = window.LSPluginCore; try { await core.reload?.('nodus'); } catch (e) { /* registered below */ } if (!core.registeredPlugins?.get?.('nodus')) await core.register({ url }, true); }, ROOT);
+  const frame = () => page.frames().find(f => f.url().includes('nodus'));
   for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.formalise && window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500);
   const graph = await page.evaluate(() => window.logseq.api.get_current_graph());
   if (!/Demo|Test/i.test(graph.name)) { console.error(`not a test graph: ${graph.name}`); process.exit(1); }

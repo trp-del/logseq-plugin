@@ -589,7 +589,7 @@ const CHECKS = [
     } finally {
       if (await shown()) await pa();
       await frame().evaluate(() => logseq.updateSettings({ ownLineNames: '', ownLineText: false })); await sleep(500);
-      await page.evaluate(async () => { await window.LSPluginCore.reload('logseq-plugin'); }); await up();
+      await page.evaluate(async () => { await window.LSPluginCore.reload?.('nodus'); }); await up();
     }
     back = await lines();
     const ALONE = ['Charged by', 'Installment', 'ID', 'Notes'], alone = got => ALONE.filter(name => got[name]), last = got => Math.max(...Object.entries(got).filter(([name]) => !ALONE.includes(name)).map(([, one]) => one.top));   // the ones that share lines come first
@@ -602,8 +602,8 @@ const CHECKS = [
     const up = async () => { await sleep(4500); for (let i = 0; i < 40 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length > 5).catch(() => false)); i++) await sleep(250); await sleep(1200); };
     const tasks = async () => { await run('lk-settings'); await sleep(1500); await page.getByText('Tasks', { exact: true }).first().click(); await sleep(600); return page.evaluate(() => { const box = document.querySelector('.lk-set-pane .lk-set-loose'); return { note: box?.querySelector('.lk-set-note')?.innerText || '', off: !!box?.querySelector('.lk-switch[data-key="calm-overdue"]')?.closest('.lk-set-off') }; }); };
     const on = await tasks(); let off = null;
-    try { await frame().evaluate(() => logseq.updateSettings({ calmOn: false })); await page.evaluate(async () => { await window.LSPluginCore.reload('logseq-plugin'); }); await up(); off = await tasks(); }
-    finally { await frame().evaluate(() => logseq.updateSettings({ calmOn: true })); await page.evaluate(async () => { await window.LSPluginCore.reload('logseq-plugin'); }); await up(); }
+    try { await frame().evaluate(() => logseq.updateSettings({ calmOn: false })); await page.evaluate(async () => { await window.LSPluginCore.reload?.('nodus'); }); await up(); off = await tasks(); }
+    finally { await frame().evaluate(() => logseq.updateSettings({ calmOn: true })); await page.evaluate(async () => { await window.LSPluginCore.reload?.('nodus'); }); await up(); }
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
     return (on.note === '' && !on.off && /Calm look is off \(under Look\)/.test(off?.note) && off.off) || JSON.stringify({ on, off });
   }],
@@ -1008,7 +1008,7 @@ const CHECKS = [
     return (at === 'left' && Math.abs(one - glass) <= 1.5 && Math.abs(two - glass) <= 1.5) || JSON.stringify({ at, one, two, glass });
   }],
   ['the dot that says the keys are free stands where Preferences puts it: at the left after the menu button, in the middle of the top bar, or at the right before the search', async (page, frame) => {
-    const reload = async () => { await page.evaluate(async () => { await window.LSPluginCore.reload?.('logseq-plugin'); }); await sleep(500); for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500); await sleep(1500); };
+    const reload = async () => { await page.evaluate(async () => { await window.LSPluginCore.reload?.('nodus'); }); await sleep(500); for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500); await sleep(1500); };
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(1500);
     const where = {};
     for (const at of ['Center', 'Right', 'Left']) {
@@ -1123,7 +1123,7 @@ const CHECKS = [
     await frame().evaluate(async ids => { for (const u of ids) await PluginDoor.write.setStatus(u, 'Todo'); }, ids);
     const before = await page.evaluate(() => localStorage.getItem('lk.views'));
     await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('lk.views') || '{}'); v.mentions = { ...(v.mentions || {}), at: 'start' }; localStorage.setItem('lk.views', JSON.stringify(v)); });
-    await page.evaluate(async () => { await window.LSPluginCore.reload?.('logseq-plugin'); }); await sleep(8000);
+    await page.evaluate(async () => { await window.LSPluginCore.reload?.('nodus'); }); await sleep(8000);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), a); await sleep(3500); await page.mouse.move(5, 650); await sleep(500);
     const at = (u, open) => page.evaluate(([u, open]) => { const r = document.querySelector(`.lk-rel .lk-row[data-uuid="${u}"]`); const x = s => { const e = r?.querySelector(s); return e ? Math.round(e.getBoundingClientRect().x) : null; };
       return open ? [x('.lk-open .bullet-container'), x('.lk-open .block-left'), x('.lk-open .block-content')] : [x(':scope > .lk-line .lk-bul'), x(':scope > .lk-line .lk-status'), x(':scope > .lk-line .lk-words')]; }, [u, open]);
@@ -1134,7 +1134,7 @@ const CHECKS = [
     await page.evaluate(b => b == null ? localStorage.removeItem('lk.views') : localStorage.setItem('lk.views', b), before);
     for (const u of ids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
     for (const n of [a, b]) await page.evaluate(n => window.logseq.api.delete_page(n), n);
-    await page.evaluate(async () => { await window.LSPluginCore.reload?.('logseq-plugin'); }); await sleep(8000);
+    await page.evaluate(async () => { await window.LSPluginCore.reload?.('nodus'); }); await sleep(8000);
     return (shut.every(v => v != null) && opened.every((v, i) => v != null && Math.abs(v - shut[i]) <= 1)) || JSON.stringify({ shut, opened });
   }],
   ['a task opened in a row of Relations shows Logseq’s Show hidden properties as the P mark and its dot only, no words', async (page, frame) => {
@@ -1174,7 +1174,7 @@ const CHECKS = [
     await page.locator(TOGGLE).first().click(); await sleep(3000); await page.mouse.move(5, 300); await sleep(500);
     const hid = await state();
     // As after a restart: the plugin started again and the page opened afresh in the sidebar; still hidden.
-    await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.()); await page.evaluate(async () => { await window.LSPluginCore.reload?.('logseq-plugin'); }); await sleep(8000);
+    await page.evaluate(() => window.logseq.api.clear_right_sidebar_blocks?.()); await page.evaluate(async () => { await window.LSPluginCore.reload?.('nodus'); }); await sleep(8000);
     await page.evaluate(async n => window.logseq.api.open_in_right_sidebar((await window.logseq.api.get_page(n)).uuid), 'Plugin test: folded'); await sleep(2000);
     if ((await state()).open) await page.evaluate(() => { const t = document.querySelector('#right-sidebar .sidebar-item.item-type-page .ls-sidebar-page-properties > div:first-child > button:only-child'); t?.click(); }); await sleep(2500);   // Logseq itself may draw them open after a reload: shut them as a restart would
     const restarted = await state();
@@ -1433,7 +1433,7 @@ const CHECKS = [
   ['a Search key set in the plugin’s settings opens Search, and again closes it', async (page, frame) => {
     await frame().evaluate(() => logseq.updateSettings({ searchKey: 'Mod-Shift-Y' }));   // with dashes, as the owner's Mac held it (11 December 2026)
     await sleep(1000);   // the setting saved before the plugin is reloaded to read it
-    await page.evaluate(async url => { await window.LSPluginCore.reload?.('logseq-plugin'); }, ROOT); await sleep(500);
+    await page.evaluate(async url => { await window.LSPluginCore.reload?.('nodus'); }, ROOT); await sleep(500);
     // until the plugin has started again with the key (its old frame still answers for a moment after the reload)
     for (let i = 0; i < 60 && (await frame()?.evaluate(() => window.PluginDoor?.touch?.commands?.().find(c => c.name === 'lk-search-side')?.key || '').catch(() => '')) !== '⌘⇧Y'; i++) await sleep(500);
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2500);
@@ -1464,7 +1464,7 @@ const CHECKS = [
   ['a hidden end note stays hidden after the plugin is loaded again', async (page, frame) => {
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2500); await fold(page); await sleep(1200);
     await frame().evaluate(id => PluginDoor.touch.keptParts('lk.folded-hidden', 300).set(id, true), FOLDED);
-    await page.evaluate(async () => { await window.LSPluginCore.reload?.('logseq-plugin'); }); for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500);
+    await page.evaluate(async () => { await window.LSPluginCore.reload?.('nodus'); }); for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500);
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(3000);
     const hidden = !(await page.evaluate(() => !!document.querySelector('.ls-block[data-collapsed="true"] .lk-held-note')));
     await frame().evaluate(id => PluginDoor.touch.keptParts('lk.folded-hidden', 300).drop(id), FOLDED);
@@ -1914,8 +1914,8 @@ const fold = page => press(page, 'true'), unfold = page => press(page, 'false');
   const { chromium } = require('playwright'), port = arg('--port', '9333'), shots = arg('--shot', '');
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`), page = browser.contexts().flatMap(c => c.pages()).find(p => /index\.html/.test(p.url()));
   const errors = []; page.on('pageerror', e => errors.push(String(e) + (e.stack ? '\n' + String(e.stack).split('\n').slice(1, 7).join('\n') : '')));   // with where it was thrown page.on('console', m => { if (m.type() === 'error' && /logseq plugin|lk-|PluginDoor/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
-  await page.evaluate(async url => { const core = window.LSPluginCore; try { await core.reload?.('logseq-plugin'); } catch (e) { /* registered below */ } if (!core.registeredPlugins?.get?.('logseq-plugin')) await core.register({ url }, true); }, ROOT);
-  const frame = () => page.frames().find(f => f.url().includes('logseq-plugin'));
+  await page.evaluate(async url => { const core = window.LSPluginCore; try { await core.reload?.('nodus'); } catch (e) { /* registered below */ } if (!core.registeredPlugins?.get?.('nodus')) await core.register({ url }, true); }, ROOT);
+  const frame = () => page.frames().find(f => f.url().includes('nodus'));
   await page.evaluate(async () => { try { await window.logseq.api.set_right_sidebar_visible(false); } catch (e) { /* as it stands */ } });   // each run from the same ground
   for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500);
   await page.evaluate(name => window.logseq.api.push_state('page', { name }), PAGE); await sleep(3500);

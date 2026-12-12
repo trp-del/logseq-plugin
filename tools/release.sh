@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the zip Logseq installs, by hand, with no GitHub Actions: sh tools/release.sh. It runs the quick check first
 # (tools/check.js) and builds nothing if it fails.
-# The zip holds a folder logseq-plugin/ with exactly what Logseq needs: package.json, loader.js, files.js, plugin.js,
+# The zip holds a folder nodus/ with exactly what Logseq needs: package.json, loader.js, files.js, plugin.js,
 # main.js, every file files.js names, fonts/, vendor/, README.md and LICENSE. It is written to dist/logseq-plugin-v<version>.zip, the
 # version read from package.json. Then: git tag v<version>, push, and attach the zip to a release of that tag on GitHub
 # (Releases, Draft a new release). Logseq's "Install plugin from GitHub release" takes the latest release's zip.
@@ -11,7 +11,7 @@ version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)
 [ -n "$version" ] || { echo "no version in package.json"; exit 1; }
 # The check first (tools/check.js): the deciding pieces and the stack's layering, a second or two. No zip is built unless it passes.
 node tools/check.js || { echo "the check did not pass: no zip built"; exit 1; }
-stage=dist/stage/logseq-plugin
+stage=dist/stage/nodus
 rm -rf dist/stage && mkdir -p "$stage"
 cp package.json loader.js files.js plugin.js main.js README.md LICENSE "$stage/"
 # The faces the look is written in come with the plugin.
@@ -24,6 +24,6 @@ for file in $(grep -o "'[a-z/-]*\.js'" files.js | tr -d "'"); do
 done
 zipfile="dist/logseq-plugin-v$version.zip"
 rm -f "$zipfile"
-(cd dist/stage && zip -q -r -X "../../$zipfile" logseq-plugin)
+(cd dist/stage && zip -q -r -X "../../$zipfile" nodus)
 rm -rf dist/stage
 echo "built $zipfile ($(du -h "$zipfile" | cut -f1)); tag it v$version"

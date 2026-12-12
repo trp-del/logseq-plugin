@@ -11,12 +11,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   let step = 'start'; const found = [];
   const note = (kind, text) => { if (!/ResizeObserver|favicon|DevTools|Download the React|deprecat/i.test(text)) found.push(`[${step}] ${kind}: ${String(text).replace(/\s+/g, ' ').slice(0, 260)}`); };
   page.on('pageerror', e => note('pageerror', e.message)); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') note(m.type(), m.text()); });
-  const frame = () => page.frames().find(f => f.url().includes('logseq-plugin'));
+  const frame = () => page.frames().find(f => f.url().includes('nodus'));
   const run = name => frame().evaluate(n => PluginDoor.touch.commands().find(c => c.name === n)?.run(), name);
   const reset = async () => { for (let i = 0; i < 3; i++) { await page.keyboard.press('Escape'); await sleep(150); } };
   const home = async () => { await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1800); };
   const shot = name => shots ? page.screenshot({ path: path.join(shots, name + '.png') }) : null;
-  await page.evaluate(async () => { await window.LSPluginCore.reload?.('logseq-plugin'); });
+  await page.evaluate(async () => { await window.LSPluginCore.reload?.('nodus'); });
   for (let i = 0; i < 60 && !(await frame()?.evaluate(() => window.PluginDoor?.started?.length).catch(() => 0)); i++) await sleep(500);
   await sleep(2000);
   for (const name of ['lk-relations-find', 'lk-recycle', 'lk-search', 'lk-todo', 'lk-todo-side', 'lk-ontology', 'lk-ontology-side', 'lk-export-page', 'lk-export-bullets', 'lk-export-md', 'lk-corner', 'lk-keys', 'lk-graphs', 'lk-settings']) {

@@ -215,6 +215,8 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   after asking which key it is: "can you add that to the the other shortcut hints"; in 0.73.1): "⌘⇧K full search".
 - **The new name is Nodus** (12 December 2026: asked for a new name, they wanted something abstract, then philosophical,
   then Latin or Greek, then near "nodus" because Logseq has nodes; "choose nodus", then "yes rename it to Nodus"; in 0.73.3).
-  Latin for "knot": a node, with everything tied to it. Only what the owner sees changed (the title in Logseq's plugin list,
-  the README and CLAUDE.md headings, the notices, the diagnostic report, the Alfred workflow's words). The plugin's id stays
-  "logseq-plugin", so its settings, keys and the way Logseq finds it do not change; console messages still begin "Logseq Plugin:".
+  Latin for "knot": a node, with everything tied to it. The repository is called nodus too (0.73.4). The plugin's id
+  is "nodus" as well (12 December 2026, in 0.73.5): asked "the plugin id still says logseq-plugin", warned that it makes
+  Logseq treat it as a new plugin (settings and keys start again, the old copy stays installed), the owner said "yes change".
+  The names of the plugin's own databases (`logseq-plugin-inside`, `logseq-plugin-sense`) and console messages still begin
+  "logseq-plugin"/"Logseq Plugin:" on purpose. Copies kept before a delete are under `~/.logseq/storages/<id>`, so the old ones stay with the old id.

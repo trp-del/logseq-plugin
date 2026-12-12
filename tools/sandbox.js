@@ -16,7 +16,7 @@
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), http = require('node:http');
 const { spawn, execFileSync } = require('node:child_process');
 const COLOUR = '--force-color-profile=srgb';
-const APP = process.env.LOGSEQ_APP || '/Applications/Logseq.app/Contents/MacOS/Logseq', ID = 'logseq-plugin';
+const APP = process.env.LOGSEQ_APP || '/Applications/Logseq.app/Contents/MacOS/Logseq', ID = 'nodus';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ROOTS = [path.join(os.homedir(), 'logseq-test-graphs', 'graphs'), path.join(os.homedir(), 'logseq', 'graphs')];
 

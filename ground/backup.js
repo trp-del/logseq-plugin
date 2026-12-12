@@ -2,7 +2,7 @@
    Deleted for good, in Logseq 2.0.2: a page deleted from the Recycle; a tag (deleted, or merged into another), whose page goes
    with the bullets written on it, and which is taken off every node; the bullets of today's journal. Before any of these the
    pages are copied (core/copies.js says what a copy holds) into the plugin's own storage on this computer (logseq.FileStorage:
-   ~/.logseq/storages/logseq-plugin), never anywhere else, read back and compared; where that fails nothing is deleted.
+   ~/.logseq/storages/nodus), never anywhere else, read back and compared; where that fails nothing is deleted.
    Not copied: the files of pictures and other assets (only the bullets that show them), Logseq's own history of Undo.
      backup.keep(uuids, what)   a copy of these pages ('tag', 'recycle' or 'today': then only the bullets of the page), kept
                                 and read back. Answers its id; throws (plainly) where it could not be kept

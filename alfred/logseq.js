@@ -18,7 +18,7 @@ ObjC.import("AppKit");
 const app = Application.currentApplication();
 app.includeStandardAdditions = true;
 
-const PLUGIN_ID = "logseq-plugin";
+const PLUGIN_ID = "nodus";
 const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 
 function env(name, fallback) {
