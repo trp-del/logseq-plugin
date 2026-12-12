@@ -213,3 +213,8 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   first reading takes, and how well Pages files read (no Pages file could be made here to try).
 - **The popup Search's hints include the key to the sidebar's Search, on the one line with the others** (10 December 2026,
   after asking which key it is: "can you add that to the the other shortcut hints"; in 0.73.1): "⌘⇧K full search".
+- **The new name is Nodus** (12 December 2026: asked for a new name, they wanted something abstract, then philosophical,
+  then Latin or Greek, then near "nodus" because Logseq has nodes; "choose nodus"). Latin for "knot": a node, with
+  everything tied to it. Not yet put in the plugin: the owner has not said to rename it (see "Production ready" above:
+  no renaming unless they ask). When they do, change what they see (title, README heading) and leave the plugin's id
+  alone so its settings and keys stay.
