@@ -2437,3 +2437,11 @@ The owner, 13 December 2026: "I found embeddinggemma not useful and overly taggi
 
 - **Tags are suggested with the built-in model again.** Where EmbeddingGemma was picked, the plugin goes back to the built-in model once, by itself. EmbeddingGemma stays in the menu, and what was downloaded is kept, so picking it again takes it up at once.
 - **Where a bullet's words name one tag and its meaning another, nothing is offered again**, as before 0.75.2: offering the meaning's tag then made more tags, not fewer.
+
+### Added in 0.76.0
+
+The owner, 13 December 2026: "yes add the 2B as a second choice", after MiniCPM5 2B chose right 97 times in 99 on made-up bullets where Qwen3 chose 90.
+
+- **A second writing model: MiniCPM5 2B.** Pick it under "Writing model" in Auto-fill's settings. It chooses better where a bullet names two amounts, two days or two people ("Budget 800, spent 530", "Jonas sent the contract to Priya"). It costs more: about 1.8 GB to download, about 2 GB of memory while it reads, and about three times as long a bullet. It runs only on a graphics chip that can do half-size numbers, as Apple's chips can; where it cannot run, the plugin says so and Qwen3 is the one to pick. Only the model picked is kept on the Mac: once one has read a bullet, the other one's files are let go.
+- The command that says whether the writing model is downloaded now names the one picked.
+- **Picking a writing model now starts its download at once**, with the bar, as the setting says; switching it to Off lets go of its memory at once. Before, Logseq's way of telling the plugin about a changed setting hid the change, so the Download button had to be pressed.
