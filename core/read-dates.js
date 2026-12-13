@@ -270,7 +270,10 @@ function makeReader(locale = en) {
       const d = Number(n);
       if (d < 1 || d > 31) continue;
       let date = new Date(today.getFullYear(), today.getMonth(), d);
-      if (date.getDate() !== d || date < today) date = new Date(today.getFullYear(), today.getMonth() + 1, d);
+      // Words that tell of what was done name a day that went ("paid on the 15th", on the 13th, is the 15th of last month;
+      // the owner, 13 December 2026: a payment was given a day two days ahead); else the next such day.
+      if (tellsPast) { if (date.getDate() !== d || date > today) date = new Date(today.getFullYear(), today.getMonth() - 1, d); }
+      else if (date.getDate() !== d || date < today) date = new Date(today.getFullYear(), today.getMonth() + 1, d);
       if (date.getDate() === d) add(date);
     }
     const dayMonth = (d, month, rest, before) => {

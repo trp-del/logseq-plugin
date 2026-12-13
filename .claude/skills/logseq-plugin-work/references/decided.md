@@ -224,3 +224,4 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   experience, not the setup"; in 0.74.0 a setup of four Focus properties was read from the bullet and its page, then the owner
   found it odd on a project page and the whole thing "getting unwieldy": "yes, cut it down"; in 0.75.0). The bullet's words, or
   the page's name, become Quiet's sentence; nothing is read from the page or written. Do not bring back a setup unasked.
+- **The tag and property suggestions are not good enough yet** (13 December 2026: "the tag and property suggestions aren't very good"; asked which way, all four: wrong tags, wrong values, missing the plain ones, too much). First fixes in 0.75.1: a tag called by its name, "last time" only where the newest two agree, a done day not ahead. Ask for a screenshot of a bad one on their own notes before guessing further.

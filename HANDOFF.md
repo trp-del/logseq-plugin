@@ -425,3 +425,14 @@ only Not this is fine as it is: "this is fine if text properties do this").
 between keys now read as +. The real check "a Search key set in the plugin's settings…" sets "Mod-Shift-Y", waits a second
 for the setting to be saved before the reload, and waits for the key to be listed (it moved on too early before, and passed by
 luck); it also asks that the key in the popup Search takes its words to the sidebar's.
+
+0.75.1, 13 December 2026: the owner said the tag and property suggestions "aren't very good", and asked which way, picked all
+four (wrong tags, wrong values, the plain ones missed, too much). Ten everyday bullets, untagged and tagged, were written in the
+test Logseq (a probe typing each, reading the line under the words and what stood after leaving it). Fixed: `core/extract.js`
+`nameSaid` (a tag whose name's words are all in the bullet's words, in any form, counts 4 + 1 a word past the first in `kind`;
+a name inside a longer one said gets nothing; a plain-form word right before another content word only describes it);
+`ground/read.js` `lastLike` (offered only where the newest two bullets holding the named value agree on the property);
+`core/read-dates.js` (a bare "the 15th" with words of what was done is the one that went). Left as is, for want of a measure
+on the owner's notes: a lower-case one-word name ("electricity") still fills nothing, by `core/meaning.js`'s rule; tags by
+meaning could not be tried (the test graph is too small for the bar to be learned). The owner's "too much" was not looked at
+apart from the wrong ones going: ask with a picture of their own line if it stays.

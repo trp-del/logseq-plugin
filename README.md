@@ -2408,3 +2408,12 @@ The owner, 12 December 2026, of Quiet, the menu bar app for focus sessions: "qui
 The owner, 12 December 2026, of the four Focus properties of 0.74.0: "that is odd properties to add to a project page", then "This is getting unwieldy" and "yes, cut it down".
 
 - **Focus in Quiet sends only the words.** The bullet's words, or the page's name, become the sentence Quiet starts from, and you choose the apps in Quiet's own window. The Focus minutes, Focus apps, Focus sites and Focus opens properties are no longer read: any you added can be deleted. Needs Quiet 0.6.1 or later.
+
+### Fixed in 0.75.1
+
+The owner, 13 December 2026: "the tag and property suggestions aren't very good", then: wrong tags, wrong values, the plain ones missed, and too much. Ten everyday bullets were written in the test Logseq to see where; these four were at fault.
+
+- **A bullet that calls a tag by its name is offered that tag.** "Called the plumber…" is offered Call, "Cancelled the magazine…" Cancellation, "Email from…" Email, in any form of the word. Before, these were offered nothing unless earlier bullets had taught it.
+- **The longer name wins.** "Paid the electricity bill" is offered Bill payment, not Bills: "bill" is part of the longer name the words say. A word that only describes the next is not read as a tag ("car" in "car insurance").
+- **"Like last time" no longer copies from a bullet that only shares an account.** A gym's bill paid from the same account as the internet bill was offered the internet company as who charged it. Now a value is offered from earlier bullets only where the newest two that name the same thing agree.
+- **"Paid on the 15th" is the 15th that went**, not the one ahead: a payment written on the 13th was given a day two days away.

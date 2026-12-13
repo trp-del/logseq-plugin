@@ -848,21 +848,31 @@ async function meaningFacts(id, props, pages, picks) {
 }
 /* History for a bullet being formalised: the newest other node of one of its tags holding the same node under the same
    property, and what it holds under the properties given (numbers, yes or no, nodes, choices): ident -> { value, label }. */
+/* What the earlier bullets with the same named value held under the other properties ("last time"). A value is offered only
+   where the newest two such bullets both hold it, or there is only one: a named value that different things share (a bank
+   account that pays every bill) says nothing of who charged or how often (the owner, 13 December 2026: a gym's bill was
+   offered the internet company because the same account paid both). Where the value changed, the newest two agreeing
+   still carry it (a card switched last month). */
 async function lastLike(id, tagIds, ident, value, idents) {
   if (!isId(id) || !isId(value) || !MINE.test(ident) || !tagIds.length) return new Map();
   const rows = await q(`[:find ?b ?c :where ${among('?t', tagIds)} [?b :block/tags ?t] [?b :${ident} ${value}] [(get-else $ ?b :block/created-at 0) ?c] [(not= ?b ${id})] ${LIVE}]`);
   if (!rows.length) return new Map();
-  const [b] = rows.sort((x, y) => y[1] - x[1])[0], out = new Map();
-  for (const [a, v] of await q(`[:find ?a ?v :where [${b} ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)) {
-    const key = bare(a);
-    if (!idents.includes(key)) continue;
-    if (typeof v === 'boolean') { out.set(key, { value: v, label: v ? 'yes' : 'no' }); continue; }
-    if (!isId(v)) continue;
-    const [[title, number] = []] = await q(`[:find ?t ?n :where [(ground ${v}) ?v] [?v :block/uuid _] [(get-else $ ?v :block/title "") ?t] [(get-else $ ?v :logseq.property/value "") ?n]]`);
-    if (typeof number === 'number') out.set(key, { value: number, label: String(number) });
-    else if (title) out.set(key, { value: v, label: String(title) });
-  }
-  return out;
+  const heldBy = async b => {
+    const here = new Map();
+    for (const [a, v] of await q(`[:find ?a ?v :where [${b} ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)) {
+      const key = bare(a);
+      if (!idents.includes(key)) continue;
+      if (typeof v === 'boolean') { here.set(key, { value: v, label: v ? 'yes' : 'no' }); continue; }
+      if (!isId(v)) continue;
+      const [[title, number] = []] = await q(`[:find ?t ?n :where [(ground ${v}) ?v] [?v :block/uuid _] [(get-else $ ?v :block/title "") ?t] [(get-else $ ?v :logseq.property/value "") ?n]]`);
+      if (typeof number === 'number') here.set(key, { value: number, label: String(number) });
+      else if (title) here.set(key, { value: v, label: String(title) });
+    }
+    return here;
+  };
+  const [newest, before] = await Promise.all(rows.sort((x, y) => y[1] - x[1]).slice(0, 2).map(([b]) => heldBy(b)));
+  if (!before) return newest;
+  return new Map([...newest].filter(([key, one]) => before.has(key) && String(before.get(key).value) === String(one.value)));
 }
 
 /* What stands empty on each of many nodes, read in one go for the bullets on the screen (the count at the right end of a bullet's

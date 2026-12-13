@@ -666,6 +666,18 @@ const CHECKS = [
       && Object.keys(one).length === 1 && rest.length === shown.length - 1 && all['Charged by'] && all['Dollar Amount'] && writing === made && kept['Dollar Amount'] && /ok$/.test(text) && !errors.length;
     return ok || JSON.stringify({ shown, before, one, rest, all, writing, kept, text, errors });
   }],
+  ['"last time" is offered only where the bullets with the same named value agree: an account that paid two companies\' bills does not say who charged a new one, while a bill named does; a bullet that calls a tag by its name is offered that tag', async (page, frame) => {
+    const stamp = Date.now().toString(36);
+    await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const add = async (words, tag) => { const u = await page.evaluate(async words => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return (await window.logseq.api.insert_block(u, words, { sibling: true })).uuid; }, words);
+      if (tag) await page.evaluate(async ([u, tag]) => { const [[t]] = await window.logseq.api.datascript_query(`[:find ?u :where [?b :block/title "${tag}"] [?b :block/tags ?c] [?c :db/ident :logseq.class/Tag] [?b :block/uuid ?u]]`); await window.logseq.api.add_block_tag(u, t); }, [u, tag]);
+      await sleep(1200); return u; };
+    const gym = await add(`Gym membership ${stamp}, auto-pay from [[Everyday Checking]]`, 'Bills'), net = await add(`Internet ${stamp}, $60, [[Internet]]`, 'Bill payment'), call = await add(`Called the plumber ${stamp} about the leak`);
+    const got = await frame().evaluate(async ([gym, net, call]) => { const G = PluginDoor; G.read.forget(); const at = async u => (await G.formalise.proposals(u)).got.filter(v => v.how === 'last').map(v => `${v.title}: ${v.label}`); return { gym: await at(gym), net: await at(net), call: (await G.formalise.guess(call)).map(v => v.label) }; }, [gym, net, call]);
+    for (const u of [gym, net, call]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    return (!got.gym.length && got.net.includes('Charged by: Cloudline Internet') && got.call.join() === 'Call') || JSON.stringify(got);
+  }],
   ['a suggestion is reached by the keys: Escape goes back to the bullet, selected, and Enter fills it', async (page, frame) => {
     const stamp = Date.now().toString(36), words = 'Keys check ' + stamp, errors = [];
     const heard = error => errors.push(String(error?.message || error)); page.on('pageerror', heard);

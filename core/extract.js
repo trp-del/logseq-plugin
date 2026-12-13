@@ -284,6 +284,37 @@ function wordsBy(seen, plain) {
   for (const text of plain || []) count(text, null);
   const index = { by, sizes }; INDEX.set(seen, index); return index;
 }
+/* A tag the words call by its name (the owner, 13 December 2026: the suggested tags were wrong and missed the plain ones:
+   "Called Cloudline…" was offered no Call, "Paid the electricity bill" was offered Bills). Each word of the tag's name is
+   in the words, in any of its forms ("called" is Call, "cancelled" Cancellation, "paid" the pay of Bill payment): 4, and 1
+   more for each word past the first (a name said outweighs a linked page two tags could both hold). A name inside a longer name the words also say gets nothing ("bill" of Bill payment is
+   not Bills), nor does a word that only describes the next ("car" of "car insurance", "water" of "water bill").
+   Answers [[tag id, score, word]]. */
+const IRREGULAR = { paid: 'pay', bought: 'buy', sent: 'send', met: 'meet', wrote: 'write', written: 'write', spoke: 'speak', spent: 'spend', gave: 'give', given: 'give', took: 'take', taken: 'take', made: 'make', held: 'hold', told: 'tell', sold: 'sell', ate: 'eat', flew: 'fly', drove: 'drive', ran: 'run', began: 'begin', left: 'leave', felt: 'feel', saw: 'see', seen: 'see', brought: 'bring', thought: 'think', taught: 'teach', caught: 'catch', found: 'find', kept: 'keep', lost: 'lose', won: 'win', built: 'build', heard: 'hear' };
+const NAME_ENDS = [['ations', ''], ['ation', ''], ['ments', ''], ['ment', ''], ['ings', ''], ['ing', ''], ['ies', 'y'], ['ied', 'y'], ['es', ''], ['ed', ''], ['s', '']];
+const LINKING = new Set('a an the and or but of to for in on at by with from into about over via per is was are were be been it its this that my our your their i we you they he she me us them so as if then than not no up out off re vs'.split(' '));
+function nameForm(word) {
+  let w = String(word).toLowerCase().replace(/['’]s$/, '');
+  w = IRREGULAR[w] || w;
+  const end = NAME_ENDS.find(([s]) => w.endsWith(s) && w.length - s.length >= 3);
+  if (end) w = w.slice(0, -end[0].length) + end[1];
+  if (/([b-df-hj-np-tv-z])\1$/.test(w)) w = w.slice(0, -1);
+  return w.length > 3 ? w.replace(/e$/, '') : w;
+}
+function nameSaid(text, tagIndex) {
+  const words = [...String(text).matchAll(/[\p{L}][\p{L}'’-]*/gu)].map(m => { const low = m[0].toLowerCase(); return { word: m[0], at: m.index, end: m.index + m[0].length, form: nameForm(m[0]), plain: !IRREGULAR[low] && !NAME_ENDS.some(([s]) => low.endsWith(s) && low.length - s.length >= 3) }; });
+  // a word followed straight by another word of the same phrase (no mark between, not a small joining word) only describes it
+  const describes = i => { const next = words[i + 1]; return !!next && /^\s+$/.test(String(text).slice(words[i].end, next.at)) && !LINKING.has(next.word.toLowerCase()) && words[i].plain; };
+  const found = [];
+  for (const tag of tagIndex.values()) {
+    const parts = [...String(tag.title || '').matchAll(/[\p{L}][\p{L}'’-]*/gu)].map(m => nameForm(m[0])).filter(f => f && !LINKING.has(f));
+    if (!parts.length) continue;
+    const hit = parts.map(part => words.findIndex((w, i) => w.form === part && (parts.length > 1 || !describes(i))));
+    if (hit.some(i => i < 0)) continue;
+    found.push({ tag: tag.id, parts: new Set(parts), n: 4 + parts.length - 1, word: words[hit[0]].word.toLowerCase() });
+  }
+  return found.filter(one => !found.some(other => other !== one && other.parts.size > one.parts.size && [...one.parts].every(p => other.parts.has(p)))).map(one => [one.tag, one.n, one.word]);
+}
 function kind(facts) {
   const { text = '', linked = [], tagIndex = new Map(), props = new Map(), byTag = new Map(), seen = null, plain = [], linkedBy = new Map() } = facts || {};
   const up = id => { const got = new Set([id]), go = at => { for (const parent of tagIndex.get(at)?.parents || []) if (!got.has(parent)) { got.add(parent); go(parent); } }; go(id); return got; };
@@ -318,6 +349,7 @@ function kind(facts) {
       for (const [tag, n] of counts) if (tagIndex.has(tag) && n >= 2 && n / all >= 0.6 && n / ((sizes.get(tag) || 1) - less(tag)) >= 0.2) { const had = told.get(tag) || told.set(tag, new Set()).get(tag); if (!had.has(term.stem) && had.size < 3) { had.add(term.stem); add(tag, 1.5, term.word); } }
     }
   }
+  for (const [tag, n, word] of nameSaid(bare, tagIndex)) add(tag, n, word);
   for (const node of linked) {
     const by = linkedBy.get(node.id); if (!by) continue;
     const all = [...by.values()].reduce((sum, n) => sum + n, 0);

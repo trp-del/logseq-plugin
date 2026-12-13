@@ -1103,6 +1103,16 @@ test('extract: a property named with a colon takes the words after it', () => {
     assert.equal(E.kind(facts({ text: 'spent $12 on lunch' })), null);
     assert.equal(E.kind(facts({ text: 'nothing here' })), null);
   });
+  test('kind: a tag the words call by its name, in any of its forms; the longer name the words say wins; a word that only describes the next is not its name', () => {
+    const more = new Map([...tagIndex, [7, { id: 7, title: 'Call', parents: [] }], [8, { id: 8, title: 'Cancellation', parents: [] }], [9, { id: 9, title: 'Car', parents: [] }]]);
+    const one = text => { const got = E.kind({ ...facts({ text }), tagIndex: more }); return got && more.get(got.tag).title; };
+    assert.equal(one('Called the plumber about the leak'), 'Call');
+    assert.equal(one('Cancelled the magazine'), 'Cancellation');
+    assert.equal(one('Paid the electricity bill'), 'Bill payment');   // not Bills: "bill" is part of the longer name
+    assert.equal(one('Bills to look at'), 'Bills');
+    assert.equal(one('Car insurance renewal next month'), null);   // "car" describes insurance
+    assert.equal(one('Water bill due Friday'), null);
+  });
   test('kind: a property named with a colon counts for the tag that gives it', () => {
     assert.equal(E.kind(facts({ text: 'water, Frequency: monthly, [[x]]', linked: [{ id: 9, tags: [4] }] }))?.tag, 3);
   });
@@ -1143,3 +1153,12 @@ test('extract: a property named with a colon takes the words after it', () => {
     assert.equal(E.kind({ ...base, seen: null, text: 'Returned Picco today via UPS' }), null);
   });
 }
+
+// A bare "the 15th": the one that went where the words tell of what was done, the next one where they do not.
+test('dates: "paid on the 15th" is the 15th that went; "on the 15th" alone the next', () => {
+  const R = require('../core/read-dates.js').reader;
+  assert.deepEqual(R.daysInWords('Internet, paid on the 15th', 20261213), [20261115]);
+  assert.deepEqual(R.daysInWords('paid on the 2nd', 20261213), [20261202]);
+  assert.deepEqual(R.daysInWords('Dentist on the 15th', 20261213), [20261215]);
+  assert.deepEqual(R.daysInWords('call on the 2nd', 20261213), [20270102]);
+});
