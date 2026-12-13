@@ -2424,3 +2424,9 @@ The owner, 13 December 2026: "test it with EmbeddingGemma and Qwen3 0.6B and the
 
 - **Where the words and the meaning name different tags, the meaning's tag is offered.** Before, nothing was offered then. With EmbeddingGemma the tag by meaning was the bullet's own 75 times in 76, the tag by its words 17 times in 26, and every bullet where the two differed was the meaning's. "Settled the water bill, $90" is now offered Bill payment, "A letter came from the tax office about the return" Correspondence.
 - **"Called off" is not a call**, and the last word of a name ("Northwind Bank") is not taken for the kind of thing the bullet is about.
+
+### Fixed in 0.75.3
+
+The owner, 13 December 2026: "can your prompt be improved to be more aligned with liquid's model". Two newer small models (LFM2.5 350M and 1.2B, from Liquid AI) were tried as the writing model on 56 made-up bullets and are not used: Qwen3 still chose better. What the trial found instead was a better way to ask.
+
+- **The writing model picks the wrong value about half as often.** Where a bullet names two amounts, two days or two people ("Budget 800, spent 530", "Jonas sent the contract to Priya"), Qwen3 now chose the right one 90 times in 99 on made-up bullets, against 80 before. It is asked the way Liquid's models are trained: as a form to fill in, each property allowed only the values the bullet names.

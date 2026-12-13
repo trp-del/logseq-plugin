@@ -12,8 +12,9 @@ test('the question leads the model, and its answer is read back', () => {
   assert.ok(asked.includes('Today is 2026-12-07') && asked.endsWith('{\n'));
   assert.deepEqual(W.keys(props).map(k => k.quoted), [false, true, true, true]);
   const asked2 = W.ask({ text: 'x', today: 20261207, props: [{ title: 'Paid', kind: 'date', values: ['2026-12-06'] }] });
-  assert.ok(asked2.includes('- "Paid": a day, as YYYY-MM-DD, one of "2026-12-06"'));
-  assert.equal(asked2.slice(0, W.opening(asked2)).endsWith('Today is 2026-12-07'), true, 'the same for every bullet of a day, up to the full stop');
+  assert.ok(asked2.includes('"Paid":{"type":"string","enum":["2026-12-06",""],"description":"a day, YYYY-MM-DD"}'), 'a tool whose arguments are held to the values the words name');
+  assert.ok(asked2.endsWith('<|tool_call_start|>[{"name": "fill_properties", "arguments": {\n'), 'the answer is the call');
+  assert.equal(asked2.slice(0, W.opening(asked2)), '<|im_start|>system\nOutput function calls as JSON.\n', 'the same for every bullet, up to the tool');
   assert.deepEqual(W.keys([{ title: 'Amount', kind: 'number', values: ['71'] }]), [{ title: 'Amount', quoted: true, values: ['71'] }]);
   assert.deepEqual(W.answer(' "Amount": 71 } trailing'), { Amount: 71 });
 });

@@ -6,8 +6,8 @@
      cutter(small)          the pieces ready to cut with: { ids, ranks, added, pieces }
      encode(text, c)        the ids of a text, with <|im_start|> and the like read as one each
      decode(ids, c)         the words of ids
-     ask(facts)             the chat for one bullet: the words, today, and each empty property with its kind and what it may
-                            hold -> text to encode; facts: { text, today, props: [{ title, kind: 'number' | 'date' | 'yes or
+     ask(facts)             the chat for one bullet, as a tool to call: each empty property an argument with its kind and the
+                            values it may hold, then today and the words -> text to encode; facts: { text, today, props: [{ title, kind: 'number' | 'date' | 'yes or
                             no' | 'words' | 'page', choices?: [words], pages?: [names] }] }
      answer(raw)            the JSON object in what the model wrote, or null
      keys(props)            what the model is led through, one property at a time: [{ title, quoted }] (the plugin writes each
@@ -79,10 +79,16 @@ function decode(ids, c) {
   return text;
 }
 const DAYS = (day) => { const s = String(day); return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`; };
-function ask({ text, today, props, think = false }) {
-  const among = p => p.values ? `, one of ${p.values.map(v => JSON.stringify(v)).join(', ')}` : '';
-  const lines = props.map(p => `- "${p.title}": ${p.kind === 'date' ? 'a day, as YYYY-MM-DD' + among(p) : p.kind === 'number' ? 'a number' + among(p) : p.kind === 'yes or no' ? 'true or false' : p.values ? `a page${among(p)}` : p.choices ? `one of ${p.choices.map(c => JSON.stringify(c)).join(', ')}` : p.kind === 'page' ? `the name of a page${p.pages?.length ? `, such as ${p.pages.slice(0, 12).map(n => JSON.stringify(n)).join(', ')}` : ''}` : 'a few words'}`);
-  return `<|im_start|>system\nYou fill in the properties of a note from its words. Answer with one JSON object and nothing else. Use only what the note says; give "" for a property the note does not say.<|im_end|>\n<|im_start|>user\nToday is ${DAYS(today)}.\nNote: ${JSON.stringify(String(text))}\nProperties:\n${lines.join('\n')}<|im_end|>\n<|im_start|>assistant\n${think ? '' : '<think>\n\n</think>\n\n'}{\n`;
+/* The question is put in the form Liquid's models are trained on, a tool to call (the owner, 13 December 2026: "can your prompt
+   be improved to be more aligned with liquid's model"): the properties are the tool's arguments, each held to the values the
+   words name, and the answer is the call. On 56 made-up bullets (99 choices between two values or more) Qwen3 chose right 90
+   times asked this way, 80 asked plainly as before (references/decided.md). */
+const TOOL = 'Fill in the properties of the note. Each property name says what it holds; pick the value from the note that plays that part, or "" if the note does not say it.';
+function ask({ text, today, props }) {
+  const kind = p => p.kind === 'date' ? 'a day, YYYY-MM-DD' : p.kind === 'number' ? 'a number' : p.kind === 'yes or no' ? 'true or false' : p.kind === 'words' ? 'a few words' : 'a page';
+  const arg = p => ({ type: 'string', ...(p.values ? { enum: [...p.values, ''] } : p.choices ? { enum: [...p.choices, ''] } : {}), description: kind(p) + (!p.values && p.pages?.length ? `, such as ${p.pages.slice(0, 12).join(', ')}` : '') });
+  const tool = { name: 'fill_properties', description: TOOL, parameters: { type: 'object', properties: Object.fromEntries(props.map(p => [p.title, arg(p)])) } };
+  return `<|im_start|>system\nOutput function calls as JSON.\nList of tools: [${JSON.stringify(tool)}]<|im_end|>\n<|im_start|>user\nToday is ${DAYS(today)}. Note: ${JSON.stringify(String(text))}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<|tool_call_start|>[{"name": "fill_properties", "arguments": {\n`;
 }
 function answer(raw) {
   const text = '{' + String(raw ?? '');
@@ -90,9 +96,9 @@ function answer(raw) {
   if (end < 0) return null;
   try { const got = JSON.parse(text.slice(0, end + 1)); return got && typeof got === 'object' && !Array.isArray(got) ? got : null; } catch (error) { return null; }
 }
-// Where the question stops being the same for every bullet of a day: before the full stop after today (the stop and the line
-// after it are one piece of words, so the cut is before it), and the part before is read once and kept (ground/writer.js).
-const opening = prompt => { const at = String(prompt).indexOf('.\nNote: '); return at > 0 ? at : 0; };
+// Where the question stops being the same for every bullet: after the tool's first line, where a new line cuts the words as the
+// whole is cut (the tool itself holds the bullet's values); the part before is read once and kept (ground/writer.js).
+const opening = prompt => { const at = String(prompt).indexOf('JSON.\n'); return at > 0 ? at + 'JSON.\n'.length : 0; };
 const keys = props => props.map(p => p.values ? { title: p.title, quoted: true, values: p.values } : { title: p.title, quoted: p.kind !== 'number' });
 /* What each property could be given and still be offered (read below holds the same): the amounts and numbers the words name,
    the days they say, the pages and choices whose name, or a word of it, they hold. The model is asked to choose among these
