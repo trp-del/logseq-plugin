@@ -148,6 +148,11 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   0.6B 49 of 60; LFM2.5 was about twice as fast. Its larger sibling LFM2.5-1.2B chose 50 of 60, no better than Qwen3, and is
   slower with a larger download (about 760 MB). LFM2.5 would need a new word-cutting rule (numbers in threes) and its own
   inputs (no positions; a small memory per layer of the convolution kind), both worked out and taken back. Qwen3 stays.
+  Asked then whether the question could suit Liquid better ("can your prompt be improved to be more aligned with liquid's
+  model"): five other wordings were tried, then checked on 20 fresh bullets (99 choices in all). Best for both models is
+  Liquid's own tool form (the properties as a tool whose arguments must be one of the values, the model writing the call):
+  LFM2.5-350M 67 -> 82 of 99, Qwen3 0.6B 80 -> 90, LFM2.5-1.2B 83 -> 85. Qwen3 stays ahead; the plugin's question itself
+  is not changed yet.
 - **Two tags spelled alike are offered as one only if their bullets are about the same kind of thing** (8 December 2026:
   "yes build the spelled-alike check"; in 0.70.1): where both have two bullets or more and the meaning model has read them,
   a pair whose bullets are less alike than most pairs of tags in the graph is left out ("Contact" and "Contract"). With
