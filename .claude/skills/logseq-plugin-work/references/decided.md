@@ -157,7 +157,12 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   browsers (about 900 MB), 79 asked plainly, 84 the tool way, 82 in its own tool form: below Qwen3 (90) and a larger download.
   The 2B, run at full quality outside the plugin (no copy for browsers exists), 89 plainly, **97 the tool way**, 96 in its own
   form: the only model tried that does clearly better than Qwen3. Its cost: about 2.3 billion numbers (four times Qwen3), so
-  about 1.3 GB to download at 4 bits, near 2 GB of memory while it reads, roughly three times slower. Not built.
+  about 1.3 GB to download at 4 bits, near 2 GB of memory while it reads, roughly three times slower.
+- **MiniCPM5 2B is a second choice under "Writing model"; Qwen3 stays the first** (13 December 2026: "yes add the 2B as a
+  second choice"). It uses a copy made for browsers by another (Mike0021 on Hugging Face, a fixed revision, each file's SHA-256
+  checked), which chose 97 of 99 like the full model, and is 1.8 GB, not the 1.3 GB guessed (its word table is kept at full
+  size). That copy runs only on a graphics chip that can do half-size numbers; where none can, the plugin says so and does
+  not run it. Only the model picked is kept on the Mac: once one has read a bullet, the other's files are let go.
 - **Two tags spelled alike are offered as one only if their bullets are about the same kind of thing** (8 December 2026:
   "yes build the spelled-alike check"; in 0.70.1): where both have two bullets or more and the meaning model has read them,
   a pair whose bullets are less alike than most pairs of tags in the graph is left out ("Contact" and "Contract"). With

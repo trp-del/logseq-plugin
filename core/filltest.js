@@ -184,11 +184,11 @@ function report(data) {
       `- On ${which.bullets} of the bullets read.`, '');
   }
   /* The writing model (the owner, 7 December 2026: "build 4"): each of the first bullets read whole, what it found for the
-     properties nothing else filled, only where the words bear it out; writer { on, read, offered, right, wrong, unknown, bullets }. */
+     properties nothing else filled, only where the words bear it out; writer { on, name, read, offered, right, wrong, unknown, bullets }. */
   if (writer) {
     out.push('## Read whole by the writing model', '');
     if (!writer.on) out.push('Not picked, or not downloaded (Preferences, Auto-fill: “Writing model”).', '');
-    else out.push(`The first ${writer.read} bullets read whole by Qwen3, for the properties nothing above filled; only what the words bear out is offered.`, '',
+    else out.push(`The first ${writer.read} bullets read whole by ${writer.name || 'the writing model'}, for the properties nothing above filled; only what the words bear out is offered.`, '',
       table(['', 'Values', 'Share'], [['The value I put there', writer.right], ['Another value', writer.wrong], ['A property I left empty', writer.unknown]].map(([word, n]) => [word, String(n), pct(n, writer.offered)])), '',
       `- On ${writer.bullets} of the ${writer.read} bullets read.`, '');
   }

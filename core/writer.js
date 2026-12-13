@@ -3,10 +3,10 @@
    (byte-level BPE, as Qwen's tokenizer.json gives it), the question is written in the model's chat form, and what it answers
    (a JSON object) is read back and checked against the bullet's own words, so a value it made up is never offered. No Logseq here.
      compact(json)          tokenizer.json -> { vocab: [piece], merges: [[a, b]], added: [[content, id]] } (kept on this Mac)
-     cutter(small)          the pieces ready to cut with: { ids, ranks, added, pieces }
+     cutter(small, family)  the pieces ready to cut with: { ids, ranks, added, pieces, split }; family 'qwen' or 'cpm'
      encode(text, c)        the ids of a text, with <|im_start|> and the like read as one each
      decode(ids, c)         the words of ids
-     ask(facts)             the chat for one bullet, as a tool to call: each empty property an argument with its kind and the
+     ask(facts, family)     the chat for one bullet, as a tool to call: each empty property an argument with its kind and the
                             values it may hold, then today and the words -> text to encode; facts: { text, today, props: [{ title, kind: 'number' | 'date' | 'yes or
                             no' | 'words' | 'page', choices?: [words], pages?: [names] }] }
      answer(raw)            the JSON object in what the model wrote, or null
@@ -27,15 +27,20 @@ const BYTES = (() => {
   return to;
 })();
 const FROM = new Map(BYTES.map((ch, b) => [ch, b]));
-const SPLIT = /'(?:[sS]|[tT]|[rR][eE]|[vV][eE]|[mM]|[lL][lL]|[dD])|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+/gu;
+/* How the words are split before their pieces are found, as each model learned it: Qwen takes a number a digit at a time,
+   MiniCPM5 up to three digits together (their tokenizer.json; checked against Hugging Face's own tokenizer on 113 questions). */
+const SPLITS = {
+  qwen: /'(?:[sS]|[tT]|[rR][eE]|[vV][eE]|[mM]|[lL][lL]|[dD])|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+/gu,
+  cpm: /'(?:[sS]|[tT]|[rR][eE]|[vV][eE]|[mM]|[lL][lL]|[dD])|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+/gu,
+};
 function compact(json) {
   const vocab = []; for (const [piece, id] of Object.entries(json.model.vocab)) vocab[id] = piece;
   return { vocab, merges: json.model.merges.map(m => Array.isArray(m) ? m : m.split(' ')), added: json.added_tokens.map(a => [a.content, a.id]) };
 }
-function cutter(small) {
+function cutter(small, family = 'qwen') {
   const ids = new Map(small.vocab.map((piece, id) => [piece, id])), ranks = new Map(small.merges.map(([a, b], i) => [a + ' ' + b, i]));
   const pieces = [...small.vocab]; for (const [content, id] of small.added) pieces[id] = content;
-  return { ids, ranks, added: new Map(small.added), pieces, cache: new Map() };
+  return { ids, ranks, added: new Map(small.added), pieces, cache: new Map(), split: SPLITS[family] || SPLITS.qwen };
 }
 function word(w, c) {
   const had = c.cache.get(w); if (had) return had;
@@ -60,7 +65,7 @@ function encode(text, c) {
     let at = -1, which = '';
     for (const s of specials) { const i = rest.indexOf(s); if (i >= 0 && (at < 0 || i < at)) { at = i; which = s; } }
     const plain = at < 0 ? rest : rest.slice(0, at);
-    for (const m of plain.matchAll(SPLIT)) out.push(...word([...utf8.encode(m[0])].map(b => BYTES[b]).join(''), c));
+    for (const m of plain.matchAll(c.split || SPLITS.qwen)) out.push(...word([...utf8.encode(m[0])].map(b => BYTES[b]).join(''), c));
     if (at < 0) break;
     out.push(c.added.get(which)); rest = rest.slice(at + which.length);
   }
@@ -82,13 +87,13 @@ const DAYS = (day) => { const s = String(day); return `${s.slice(0, 4)}-${s.slic
 /* The question is put in the form Liquid's models are trained on, a tool to call (the owner, 13 December 2026: "can your prompt
    be improved to be more aligned with liquid's model"): the properties are the tool's arguments, each held to the values the
    words name, and the answer is the call. On 56 made-up bullets (99 choices between two values or more) Qwen3 chose right 90
-   times asked this way, 80 asked plainly as before (references/decided.md). */
+   times asked this way, 80 asked plainly as before; MiniCPM5 2B 97 (references/decided.md). */
 const TOOL = 'Fill in the properties of the note. Each property name says what it holds; pick the value from the note that plays that part, or "" if the note does not say it.';
-function ask({ text, today, props }) {
+function ask({ text, today, props }, family = 'qwen') {
   const kind = p => p.kind === 'date' ? 'a day, YYYY-MM-DD' : p.kind === 'number' ? 'a number' : p.kind === 'yes or no' ? 'true or false' : p.kind === 'words' ? 'a few words' : 'a page';
   const arg = p => ({ type: 'string', ...(p.values ? { enum: [...p.values, ''] } : p.choices ? { enum: [...p.choices, ''] } : {}), description: kind(p) + (!p.values && p.pages?.length ? `, such as ${p.pages.slice(0, 12).join(', ')}` : '') });
   const tool = { name: 'fill_properties', description: TOOL, parameters: { type: 'object', properties: Object.fromEntries(props.map(p => [p.title, arg(p)])) } };
-  return `<|im_start|>system\nOutput function calls as JSON.\nList of tools: [${JSON.stringify(tool)}]<|im_end|>\n<|im_start|>user\nToday is ${DAYS(today)}. Note: ${JSON.stringify(String(text))}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<|tool_call_start|>[{"name": "fill_properties", "arguments": {\n`;
+  return `${family === 'cpm' ? '<s>' : ''}<|im_start|>system\nOutput function calls as JSON.\nList of tools: [${JSON.stringify(tool)}]<|im_end|>\n<|im_start|>user\nToday is ${DAYS(today)}. Note: ${JSON.stringify(String(text))}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<|tool_call_start|>[{"name": "fill_properties", "arguments": {\n`;
 }
 function answer(raw) {
   const text = '{' + String(raw ?? '');

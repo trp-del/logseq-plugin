@@ -40,7 +40,7 @@ G.part({
         const tallyApart = (into, list) => { if (list.length) into.bullets++; for (const v of list) { into.offered++; const y = T.labelOf(bulletNow, v); if (y === 1) into.right++; else if (y === 0) into.wrong++; else into.unknown++; } };
         let bulletNow = null;
         // the writing model (ground/writer.js), where picked and downloaded: slow, so only the first WHOLE bullets
-        const writer = { on: G.writing.on() && (await G.writing.kept().catch(() => 0)) === 2, offered: 0, right: 0, wrong: 0, unknown: 0, bullets: 0, read: 0 };
+        const writer = { on: G.writing.on() && G.writing.ready(await G.writing.state().catch(() => ({}))), name: G.writing.name(), offered: 0, right: 0, wrong: 0, unknown: 0, bullets: 0, read: 0 };
         const learning = [];   // each bullet's proposals and whether each is a value the person put there: in memory only, for this run
         for (const [i, one] of list.entries()) {
           if (i % 10 === 0) G.say(`Auto-fill test: reading bullet ${i + 1} of ${list.length}… Nothing is written.`, 'info', true, KEY);

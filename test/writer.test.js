@@ -34,3 +34,11 @@ test('a number inside a day is no amount', () => {
   assert.deepEqual(W.candidates(facts).map(p => [p.title, p.values]), [['Paid', ['2026-12-03']]]);
   assert.deepEqual(W.read({ Amount: '3' }, facts), []);
 });
+test('MiniCPM5 2B is asked the same, its words cut as it learned them: a number three digits at a time (the owner, 13 December 2026)', () => {
+  const facts = { text: 'x', today: 20261207, props: [{ title: 'Paid', kind: 'date', values: ['2026-12-06'] }] };
+  assert.equal(W.ask(facts, 'cpm'), '<s>' + W.ask(facts), 'its start-of-text, then the same question');
+  const vocab = ['1', '2', '3', '4', '12', '123', '34', '234'], merges = [['1', '2'], ['12', '3'], ['3', '4'], ['2', '3'], ['23', '4']];
+  const q = W.cutter({ vocab, merges, added: [] }), c = W.cutter({ vocab, merges, added: [] }, 'cpm');
+  assert.deepEqual(W.encode('1234', q), [0, 1, 2, 3], 'Qwen: a digit at a time');
+  assert.deepEqual(W.encode('1234', c), [5, 3], 'MiniCPM5: 123, then 4');
+});
