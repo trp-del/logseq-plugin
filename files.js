@@ -12,6 +12,6 @@ window.PluginFiles = [
   'arrive/search.js', 'arrive/todo.js',
   'write/sure.js', 'write/formalise.js', 'write/where.js', 'write/place.js', 'write/link.js',
   'tend/move.js', 'tend/ontology.js',
-  'beside/calm.js', 'beside/dollar.js', 'beside/folded.js', 'beside/split.js', 'beside/glide.js', 'beside/update.js', 'beside/outside.js', 'beside/sheets.js', 'beside/export.js', 'beside/keys.js', 'beside/graphs.js', 'beside/headings.js', 'beside/propmenu.js', 'beside/hidden.js', 'beside/diagnose.js', 'beside/filltest.js', 'beside/settings.js',
+  'beside/calm.js', 'beside/dollar.js', 'beside/folded.js', 'beside/split.js', 'beside/glide.js', 'beside/update.js', 'beside/outside.js', 'beside/quiet.js', 'beside/sheets.js', 'beside/export.js', 'beside/keys.js', 'beside/graphs.js', 'beside/headings.js', 'beside/propmenu.js', 'beside/hidden.js', 'beside/diagnose.js', 'beside/filltest.js', 'beside/settings.js',
   'main.js',
 ];

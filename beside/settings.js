@@ -19,7 +19,7 @@ const GROUPS = [
   ['Pages', ['relations', 'through', 'folded', 'calm-title', 'calm-actions', 'calm-pictures', 'calm-files', 'calm-quotes', 'calm-table', 'calm-side'], 'file-text'],
   ['Look', ['calm', 'calm-bar', 'calm-left', 'calm-floats', 'calm-colors', 'calm-notices'], 'eye'],
   ['Deleting, import and export', ['recycle', 'backups', 'imports', 'export'], 'trash'],
-  ['Upkeep and other apps', ['update', 'diagnose', 'filltest', 'outside', 'hidden'], 'settings'],
+  ['Upkeep and other apps', ['update', 'diagnose', 'filltest', 'outside', 'quiet', 'hidden'], 'settings'],
 ];
 /* A small sketch of each feature, under its name (the owner, 3 December 2026: "add previews of the visual section for each"):
    drawn here in the page's own inks, so it follows the theme and no picture is shipped. Made-up words, never the graph's. */
@@ -62,6 +62,7 @@ const SKETCH = {
   update: () => r(k('u'), k('p'), q('→'), t('Nodus 0.21.0'), q('updated')),
   diagnose: () => r(q('✓'), t('settings are readable')) + r(q('✓'), t('28 parts started')) + r(btn('Copy report')),
   filltest: () => r(q('✓'), t('212 would be written right')) + r(q('×'), t('9 wrong')) + r(btn('Copy counts')),
+  quiet: () => r(t('Write the second chapter'), gap, btn('Focus in Quiet')) + r(prop('Focus apps'), t('Pages, Safari')) + r(prop('Focus minutes'), t('50')),
   outside: () => pop(r(t('lq bank')), '<hr>', lit(t('Northwind Bank'), gap, q('Bank')), r(t('Everyday Checking'), gap, q('Bank Account'))),
   /* The switches of the Calm look, each with its own sketch under it (the owner, 4 December 2026, of the Appearance group: "add
      visual just like for the rest of settings"). What is left out is struck through; "not" stands before Logseq's own way. */
