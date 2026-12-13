@@ -214,6 +214,11 @@ async function pickBetter() {
 }
 // picked in the plugin's settings or in Logseq's own: said at once whether it is in, and the download begun if not
 logseq.onSettingsChanged?.((now, before) => { if (now?.meaningModel === BETTER && before?.meaningModel !== BETTER) check(); });
+/* Back to the built-in model, once, where EmbeddingGemma was picked (the owner, 13 December 2026: "I found embeddinggemma not
+   useful and overly tagging", then "back to the small model"). It stays in the menu, and its download is kept, so picking it
+   again takes it up at once; this is done only once on each Mac. */
+const BACK = 'lk.meaning-back-to-built-in';
+setTimeout(() => { try { if (localStorage.getItem(BACK)) return; localStorage.setItem(BACK, '1'); if (G.setting('meaningModel') === BETTER) G.touch.keep({ meaningModel: BUILT_IN }); } catch (error) { console.error('Logseq Plugin: the tag model could not be set back', error?.message); } }, 5000);
 const forTags = () => G.setting('meaningModel') === BETTER && !failed ? gemma : builtIn;
 G.sense = { ready, vectors, forTags, stop, betterKept, download, check, button, pickBetter, CHOICES: [BUILT_IN, BETTER], BUILT_IN, BETTER };
 })();

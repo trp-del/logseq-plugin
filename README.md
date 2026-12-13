@@ -2424,3 +2424,10 @@ The owner, 13 December 2026: "test it with EmbeddingGemma and Qwen3 0.6B and the
 
 - **Where the words and the meaning name different tags, the meaning's tag is offered.** Before, nothing was offered then. With EmbeddingGemma the tag by meaning was the bullet's own 75 times in 76, the tag by its words 17 times in 26, and every bullet where the two differed was the meaning's. "Settled the water bill, $90" is now offered Bill payment, "A letter came from the tax office about the return" Correspondence.
 - **"Called off" is not a call**, and the last word of a name ("Northwind Bank") is not taken for the kind of thing the bullet is about.
+
+### Changed in 0.75.3
+
+The owner, 13 December 2026: "I found embeddinggemma not useful and overly tagging", then "back to the small model".
+
+- **Tags are suggested with the built-in model again.** Where EmbeddingGemma was picked, the plugin goes back to the built-in model once, by itself. EmbeddingGemma stays in the menu, and what was downloaded is kept, so picking it again takes it up at once.
+- **Where a bullet's words name one tag and its meaning another, nothing is offered again**, as before 0.75.2: offering the meaning's tag then made more tags, not fewer.
