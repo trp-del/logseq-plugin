@@ -141,6 +141,13 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   pairs and said yes to every move; asked to choose between the two places, 10 of 12 moves; let to think first, 12 of 24 pairs
   at about 29 s each, saying no to nearly all. The built-in meaning model on the same cases: 12 of 12 moves, 20 of 24 pairs
   (the two tags' bullets compared). A larger model would be needed to do better than what the plugin already has.
+- **Liquid's LFM2.5-350M was tried in place of Qwen3 0.6B as the writing model, and is not used** (13 December 2026: "can you
+  swap in and test it", after research found it newer, half the size and better at following instructions on Liquid's own
+  tests). On 36 made-up bullets (97 properties, 60 of them with two values or more to choose between: two amounts, two days,
+  two people), run the plugin's own way of choosing on both: LFM2.5-350M chose right 40 of 60 (42 at full precision), Qwen3
+  0.6B 49 of 60; LFM2.5 was about twice as fast. Its larger sibling LFM2.5-1.2B chose 50 of 60, no better than Qwen3, and is
+  slower with a larger download (about 760 MB). LFM2.5 would need a new word-cutting rule (numbers in threes) and its own
+  inputs (no positions; a small memory per layer of the convolution kind), both worked out and taken back. Qwen3 stays.
 - **Two tags spelled alike are offered as one only if their bullets are about the same kind of thing** (8 December 2026:
   "yes build the spelled-alike check"; in 0.70.1): where both have two bullets or more and the meaning model has read them,
   a pair whose bullets are less alike than most pairs of tags in the graph is left out ("Contact" and "Contract"). With
