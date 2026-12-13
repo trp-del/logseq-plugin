@@ -340,5 +340,7 @@ async function pick() {
 // so picking a model had not started its download, nor had Off let go of its memory.
 let pickedLast = G.setting('writingModel');
 logseq.onSettingsChanged?.(now => { const was = pickedLast; pickedLast = now?.writingModel; if (pickedLast === was) return; stop(); if (SPECS[pickedLast]) check(); });
-G.writing = { timing: () => lastTiming, state, ready, warm, on, fill, offered, since, kept, download, check, button, pick, stop, name: () => (picked() || QWEN).short, CHOICES, OFF, ON, BIG };
+// bench: the worker and the two models as they are, for tools/writer-bench (a page that times them on the owner's Mac; the owner,
+// 13 December 2026: "write a test set to test on this machine locally and test the speed")
+G.writing = { bench: { worker, specs: { qwen3: QWEN, minicpm5: MINICPM } }, timing: () => lastTiming, state, ready, warm, on, fill, offered, since, kept, download, check, button, pick, stop, name: () => (picked() || QWEN).short, CHOICES, OFF, ON, BIG };
 })();
