@@ -152,7 +152,12 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   model"): five other wordings were tried, then checked on 20 fresh bullets (99 choices in all). Best for both models is
   Liquid's own tool form (the properties as a tool whose arguments must be one of the values, the model writing the call):
   LFM2.5-350M 67 -> 82 of 99, Qwen3 0.6B 80 -> 90, LFM2.5-1.2B 83 -> 85. Qwen3 stays ahead; the plugin's question itself
-  is not changed yet.
+  was then changed to the tool way (the owner: "after try MiniCPM5 1b or 2B after", read as yes; in 0.75.3).
+- **MiniCPM5 (OpenBMB) was tried on the same 99 choices** (13 December 2026, same request): the 1B, from a copy made for
+  browsers (about 900 MB), 79 asked plainly, 84 the tool way, 82 in its own tool form: below Qwen3 (90) and a larger download.
+  The 2B, run at full quality outside the plugin (no copy for browsers exists), 89 plainly, **97 the tool way**, 96 in its own
+  form: the only model tried that does clearly better than Qwen3. Its cost: about 2.3 billion numbers (four times Qwen3), so
+  about 1.3 GB to download at 4 bits, near 2 GB of memory while it reads, roughly three times slower. Not built.
 - **Two tags spelled alike are offered as one only if their bullets are about the same kind of thing** (8 December 2026:
   "yes build the spelled-alike check"; in 0.70.1): where both have two bullets or more and the meaning model has read them,
   a pair whose bullets are less alike than most pairs of tags in the graph is left out ("Contact" and "Contract"). With
