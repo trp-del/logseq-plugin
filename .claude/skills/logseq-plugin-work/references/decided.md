@@ -220,8 +220,7 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   Logseq treat it as a new plugin (settings and keys start again, the old copy stays installed), the owner said "yes change".
   The names of the plugin's own databases (`logseq-plugin-inside`, `logseq-plugin-sense`) and console messages still begin
   "logseq-plugin"/"Logseq Plugin:" on purpose. Copies kept before a delete are under `~/.logseq/storages/<id>`, so the old ones stay with the old id.
-- **Projects for Quiet live in the graph, not in Quiet** (12 December 2026, of Quiet, the menu bar app for focus: "quiet is all about
-  the experience, not the setup", then "make adjustments to nodus plugin to make it connect and have a setup"; in 0.74.0). Focus
-  in Quiet hands Quiet a bullet's words and the setup in four properties of the person's own (Focus minutes, Focus apps, Focus
-  sites, Focus opens) on the bullet and its page. Mine, not theirs: the names, the page's and the bullet's lists together, nothing
-  written to the notes, Quiet's start window shown filled in rather than a session started at once.
+- **Focus in Quiet sends only the words** (12 December 2026, of Quiet, the menu bar app for focus: "quiet is all about the
+  experience, not the setup"; in 0.74.0 a setup of four Focus properties was read from the bullet and its page, then the owner
+  found it odd on a project page and the whole thing "getting unwieldy": "yes, cut it down"; in 0.75.0). The bullet's words, or
+  the page's name, become Quiet's sentence; nothing is read from the page or written. Do not bring back a setup unasked.

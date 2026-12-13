@@ -62,7 +62,7 @@ const SKETCH = {
   update: () => r(k('u'), k('p'), q('→'), t('Nodus 0.21.0'), q('updated')),
   diagnose: () => r(q('✓'), t('settings are readable')) + r(q('✓'), t('28 parts started')) + r(btn('Copy report')),
   filltest: () => r(q('✓'), t('212 would be written right')) + r(q('×'), t('9 wrong')) + r(btn('Copy counts')),
-  quiet: () => r(t('Write the second chapter'), gap, btn('Focus in Quiet')) + r(prop('Focus apps'), t('Pages, Safari')) + r(prop('Focus minutes'), t('50')),
+  quiet: () => r(t('Write the second chapter'), gap, btn('Focus in Quiet')) + r(q('Quiet opens: I\'m going to write the second chapter')),
   outside: () => pop(r(t('lq bank')), '<hr>', lit(t('Northwind Bank'), gap, q('Bank')), r(t('Everyday Checking'), gap, q('Bank Account'))),
   /* The switches of the Calm look, each with its own sketch under it (the owner, 4 December 2026, of the Appearance group: "add
      visual just like for the rest of settings"). What is left out is struck through; "not" stands before Logseq's own way. */
