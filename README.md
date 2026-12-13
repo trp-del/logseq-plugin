@@ -2417,3 +2417,10 @@ The owner, 13 December 2026: "the tag and property suggestions aren't very good"
 - **The longer name wins.** "Paid the electricity bill" is offered Bill payment, not Bills: "bill" is part of the longer name the words say. A word that only describes the next is not read as a tag ("car" in "car insurance").
 - **"Like last time" no longer copies from a bullet that only shares an account.** A gym's bill paid from the same account as the internet bill was offered the internet company as who charged it. Now a value is offered from earlier bullets only where the newest two that name the same thing agree.
 - **"Paid on the 15th" is the 15th that went**, not the one ahead: a payment written on the 13th was given a day two days away.
+
+### Fixed in 0.75.2
+
+The owner, 13 December 2026: "test it with EmbeddingGemma and Qwen3 0.6B and the writing model". About 180 made-up bullets were added to the test Logseq and every reading run with each model.
+
+- **Where the words and the meaning name different tags, the meaning's tag is offered.** Before, nothing was offered then. With EmbeddingGemma the tag by meaning was the bullet's own 75 times in 76, the tag by its words 17 times in 26, and every bullet where the two differed was the meaning's. "Settled the water bill, $90" is now offered Bill payment, "A letter came from the tax office about the return" Correspondence.
+- **"Called off" is not a call**, and the last word of a name ("Northwind Bank") is not taken for the kind of thing the bullet is about.

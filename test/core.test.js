@@ -1112,6 +1112,8 @@ test('extract: a property named with a colon takes the words after it', () => {
     assert.equal(one('Bills to look at'), 'Bills');
     assert.equal(one('Car insurance renewal next month'), null);   // "car" describes insurance
     assert.equal(one('Water bill due Friday'), null);
+    assert.equal(one('Called off the wine club'), null);   // not Call: "called off"
+    assert.equal(one('Rang Northwind Car about the card'), null);   // a name's last word is not the kind
   });
   test('kind: a property named with a colon counts for the tag that gives it', () => {
     assert.equal(E.kind(facts({ text: 'water, Frequency: monthly, [[x]]', linked: [{ id: 9, tags: [4] }] }))?.tag, 3);

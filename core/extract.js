@@ -305,11 +305,16 @@ function nameSaid(text, tagIndex) {
   const words = [...String(text).matchAll(/[\p{L}][\p{L}'’-]*/gu)].map(m => { const low = m[0].toLowerCase(); return { word: m[0], at: m.index, end: m.index + m[0].length, form: nameForm(m[0]), plain: !IRREGULAR[low] && !NAME_ENDS.some(([s]) => low.endsWith(s) && low.length - s.length >= 3) }; });
   // a word followed straight by another word of the same phrase (no mark between, not a small joining word) only describes it
   const describes = i => { const next = words[i + 1]; return !!next && /^\s+$/.test(String(text).slice(words[i].end, next.at)) && !LINKING.has(next.word.toLowerCase()) && words[i].plain; };
+  // "called off" is not a call, and the Bank of "Northwind Bank" is part of a name, not the kind of thing the bullet is
+  const beside = (i, j) => !!words[i] && !!words[j] && /^\s+$/.test(String(text).slice(words[Math.min(i, j)].end, words[Math.max(i, j)].at));
+  const phrasal = i => beside(i, i + 1) && words[i + 1].word.toLowerCase() === 'off';
+  const capital = w => /^\p{Lu}/u.test(w.word);
+  const inName = i => i > 0 && capital(words[i]) && capital(words[i - 1]) && beside(i - 1, i);
   const found = [];
   for (const tag of tagIndex.values()) {
     const parts = [...String(tag.title || '').matchAll(/[\p{L}][\p{L}'’-]*/gu)].map(m => nameForm(m[0])).filter(f => f && !LINKING.has(f));
     if (!parts.length) continue;
-    const hit = parts.map(part => words.findIndex((w, i) => w.form === part && (parts.length > 1 || !describes(i))));
+    const hit = parts.map(part => words.findIndex((w, i) => w.form === part && (parts.length > 1 || !describes(i) && !phrasal(i) && !inName(i))));
     if (hit.some(i => i < 0)) continue;
     found.push({ tag: tag.id, parts: new Set(parts), n: 4 + parts.length - 1, word: words[hit[0]].word.toLowerCase() });
   }

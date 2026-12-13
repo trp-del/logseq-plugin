@@ -262,10 +262,14 @@ async function guess(uuid, as = {}) {
   /* By meaning, one tag or two (core/regions.js pick, also). With the tag by its words: that one, where meaning names it too
      (alone or as one of its two) or names nothing; where meaning names other tags, nothing. */
   const meantTags = meant ? [meant, ...(meant.also ? [meant.also] : [])] : [];
-  const chosen = found ? (!meantTags.length || meantTags.some(m => m.tag === found.tag) ? [found] : []) : meantTags;
+  /* Where the two name different tags, the one by meaning is offered where it is one sure tag (the owner, 13 December 2026:
+     "test it with EmbeddingGemma"; on 76 made-up bullets its tag was the bullet's own 75 times, the tag by the words 17 times
+     of 26, and every bullet where the two differed had been offered nothing). Two by meaning against the words: nothing. */
+  const chosen = found ? (!meantTags.length || meantTags.some(m => m.tag === found.tag) ? [found] : meant.also ? [] : [meant]) : meantTags;
+  const byWords = chosen[0] === found;
   const tags = chosen.map(one => tagIndex.get(one.tag)).filter(Boolean);
   if (as.untagged) return { tag: tags.length === 1 ? tags[0].id : null, two: tags.length === 2 ? tags.map(t => t.id) : null, own, words: found?.tag ?? null, meaning: meant && !meant.also ? meant.tag : null, meaningTwo: meant?.also ? meantTags.map(m => m.tag) : null };
-  return tags.map((tag, i) => found ? { ident: '#tag', value: String(tag.uuid), label: tag.title, how: 'kind', title: 'Tag', kind: 'tag', ...(found.words.length ? { rests: found.words } : {}) }
+  return tags.map((tag, i) => byWords ? { ident: '#tag', value: String(tag.uuid), label: tag.title, how: 'kind', title: 'Tag', kind: 'tag', ...(found.words.length ? { rests: found.words } : {}) }
     : { ident: '#tag', value: String(tag.uuid), label: tag.title, how: tags.length > 1 ? 'meant-two' : 'meant', title: 'Tag', kind: 'tag', times: chosen[i].n, ...(tags.length > 1 ? { other: tags[1 - i].title } : {}) });
 }
 const NEAR = { parent: 'the note it is under', ancestor: 'a note above it', sibling: 'the notes beside it', page: 'other notes on this page', linked: 'the page it links', 'co-linked': 'other notes about the same page', journal: 'the journal day', 'on page': 'the page it is on' };
