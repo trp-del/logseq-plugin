@@ -1914,6 +1914,21 @@ const CHECKS = [
     const ok = hidden && shown && hidden.state === 'hidden' && shown.state === 'shown' && hidden.under === hidden.line && shown.under === hidden.under && shown.steps.length > 1 && shown.steps.every(step => step === hidden.line);
     return ok || JSON.stringify({ hidden, shown });
   }],
+  ['MiniCPM5 2B, the second writing model, picked where the graphics chip cannot do half-size numbers (as here): the button beside “Writing model” says “Cannot run here”, it says why, and nothing downloads (the owner, 13 December 2026)', async (page, frame) => {
+    const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
+    const before = await frame().evaluate(() => window.PluginDoor.setting('writingModel'));
+    const said = await frame().evaluate(() => { const G = window.PluginDoor, out = []; const was = G.say; window.__lkSaid = out; G.say = Object.assign((...a) => { out.push(String(a[0])); return was(...a); }, was); window.__lkSay = was; return true; });
+    await run('lk-settings'); await sleep(1500);
+    await page.getByText('Properties', { exact: true }).first().click(); await sleep(800);   // Auto-fill's settings stand under Properties
+    const big = await frame().evaluate(() => window.PluginDoor.writing.BIG);
+    await page.selectOption('select[data-text="writingModel"]', big); await sleep(5000);
+    const word = await page.evaluate(() => document.querySelector('[data-act="writingModel"]')?.textContent || '');
+    const out = await frame().evaluate(async () => { const G = window.PluginDoor; G.say = window.__lkSay; return { said: window.__lkSaid, st: await G.writing.state() }; });
+    await frame().evaluate(async b => { await window.PluginDoor.touch.keep({ writingModel: b }); }, before); await sleep(1500);
+    await page.keyboard.press('Escape'); await sleep(600);
+    const ok = said && word === 'Cannot run here' && out.st.cannot && out.st.n === 0 && out.said.some(m => /MiniCPM5 2B cannot run on this Mac: it needs a graphics chip that can do half-size numbers/.test(m)) && !out.said.some(m => /^Downloading/.test(m));
+    return ok || JSON.stringify({ word, out });
+  }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
 async function press(page, to) {   // fold or unfold the test bullet by the arrow at its left, whatever state it is in

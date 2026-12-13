@@ -335,7 +335,10 @@ async function pick() {
   if (st && !ready(st) && st.cpu) return download().catch(error => console.error(`Logseq Plugin: ${picked().short} could not be downloaded`, error?.message));   // the press asks for the chip's copy
   return check();
 }
-// a model picked: the other one's worker ends, and the new one is checked (downloaded at once, with a bar, if it is not here)
-logseq.onSettingsChanged?.((now, before) => { if (now?.writingModel === before?.writingModel) return; stop(); if (SPECS[now?.writingModel]) check(); });
+// a model picked: the other one's worker ends, and the new one is checked (downloaded at once, with a bar, if it is not here).
+// What was picked before is remembered here: Logseq hands over the new settings as both now and before (seen 13 December 2026),
+// so picking a model had not started its download, nor had Off let go of its memory.
+let pickedLast = G.setting('writingModel');
+logseq.onSettingsChanged?.(now => { const was = pickedLast; pickedLast = now?.writingModel; if (pickedLast === was) return; stop(); if (SPECS[pickedLast]) check(); });
 G.writing = { timing: () => lastTiming, state, ready, warm, on, fill, offered, since, kept, download, check, button, pick, stop, name: () => (picked() || QWEN).short, CHOICES, OFF, ON, BIG };
 })();
