@@ -254,3 +254,5 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   2.3 GB with either; they asked whether an M5 would be faster). In 0.77.0: "Auto-fill: Time the writing models on this Mac and
   copy the results", beside the Auto-fill test's command (no switch of its own). It downloads what is missing and removes it
   afterwards, and never lets go of a copy the person had. Qwen3 stays the first choice until they say otherwise.
+  Their M5 (10 cores, 32 GB, Logseq 2.0.4, 0.77.0), the same day: Qwen3 0.20 s a bullet, MiniCPM5 2B 0.43 s, loads 1.2 and
+  1.4 s, the same 88 and 97 of 99 right: the 2B on an M5 is faster than Qwen3 on the Neo.
