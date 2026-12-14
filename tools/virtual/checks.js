@@ -1,5 +1,17 @@
 /* What the virtual Logseq checks: each [name, async page => boolean]. */
 module.exports = [
+  ['an email address is in the ink, underlined, with the envelope after it, in a bullet and in a property (the owner, 14 December 2026: "1, envelope with ↗")', page => page.evaluate(() => {
+    const box = document.createElement('div');
+    box.innerHTML = '<p><a id="mail-a" href="mailto:jordan.lee@example.com">jordan.lee@example.com</a></p><div class="property-value-inner"><a id="mail-b" class="external-link" href="mailto:jordan.lee@example.com">jordan.lee@example.com</a></div><p><a id="web-a" class="external-link" href="https://example.com">example.com</a></p>';
+    document.body.appendChild(box);
+    const look = id => { const a = document.getElementById(id), s = getComputedStyle(a), after = getComputedStyle(a, '::after'); return { color: s.color, ink: getComputedStyle(document.body).color, line: s.textDecorationLine, content: after.content, mask: after.webkitMaskImage || after.maskImage }; };
+    const a = look('mail-a'), b = look('mail-b'), web = look('web-a');
+    box.remove();
+    const envelope = x => x.line.includes('underline') && x.content === '""' && /svg/.test(x.mask) && !/rgb\(0, 0, 238\)|rgb\(42, 108, 207\)/.test(x.color);
+    const ok = envelope(a) && envelope(b) && web.content === '"↗"';
+    if (!ok) console.error('email link: ' + JSON.stringify({ a, b, web }));
+    return ok;
+  })],
   ['the plugin loaded into the page', page => page.evaluate(() => !!document.querySelector('style[id^="lk-style-"]'))],
   ['a folded bullet shows its note', page => page.evaluate(() => !!document.querySelector('.ls-block[data-collapsed="true"] .lk-held-note'))],
   ['the note counts the task, the picture, the video and the file', page => page.evaluate(() => { const t = document.querySelector('.lk-held-note')?.title || ''; return /unfinished task/.test(t) && /picture/.test(t) && /video/.test(t) && /file/.test(t); })],

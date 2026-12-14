@@ -2458,3 +2458,9 @@ The owner, 14 December 2026: "yes add the command", to see how fast MiniCPM5 2B 
 The owner, 14 December 2026: "make MiniCPM5 2B the first choice", after it read a bullet in under half a second on an M5 (0.43 s; Qwen3 0.20 s), choosing right 97 times in 99 on made-up bullets to Qwen3's 88.
 
 - **MiniCPM5 2B is now the first writing model.** It stands first under "Writing model" in Auto-fill's settings, and pressing Download with nothing picked picks it. On a Mac whose graphics chip cannot run it, Download picks Qwen3 as before. A model you already picked stays picked: to change, pick MiniCPM5 2B in the menu.
+
+### Changed in 0.78.1
+
+The owner, 14 December 2026: "emails shouldn't have this. propose a different icon than the arrow for regular external links, but that still shows movement but with an email", then "1, envelope with ↗".
+
+- **An email address looks like a link, with an envelope after it.** It is in the text's own colour and underlined, as web links are, instead of Logseq's blue, and a small grey envelope carrying the web link's arrow follows it, in bullets and in properties.

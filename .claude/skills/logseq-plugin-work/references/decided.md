@@ -260,3 +260,6 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   the M5's 0.43 s a bullet; in 0.78.0). Listed first, and the Download press with nothing picked picks it, or Qwen3 where the
   graphics chip cannot do half-size numbers or the 2B failed on it before. A pick already made is not changed. This replaces
   "Qwen3 stays the first" above.
+- **An email address is a link like a web one, with an envelope carrying ↗ after it** (14 December 2026: "emails shouldn't
+  have this" of Logseq's blue, then "1, envelope with ↗" of three drawn: envelope with ↗, envelope with an arrow going out,
+  paper plane; in 0.78.1). The ink, underlined, never blue; the envelope shows in properties too, where a web link has no arrow.
