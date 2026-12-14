@@ -50,7 +50,10 @@ const MINICPM = { name: 'minicpm5-2b', short: 'MiniCPM5 2B', family: 'cpm', laye
     piece('model_q4f16.onnx_data_6', 267386880, '1b054f4046373d1a4f8c4a70421472e4f6b8fc419151e6911ffe33f8614bb77c')] } } };
 // where the graphics chip failed on this Mac, for each model (its gpuOff): why (kept, so the processor is used from then on, or for
 // MiniCPM5 2B, nothing)
-const OFF = 'Off', ON = 'Qwen3 0.6B: reads whole sentences, downloaded once (about 620 MB)', BIG = 'MiniCPM5 2B: chooses better, about three times slower, needs the graphics chip (about 1.8 GB)', CHOICES = [OFF, ON, BIG];
+const OFF = 'Off', ON = 'Qwen3 0.6B: reads whole sentences, downloaded once (about 620 MB)', BIG = 'MiniCPM5 2B: chooses better, about three times slower, needs the graphics chip (about 1.8 GB)', CHOICES = [OFF, BIG, ON];
+// MiniCPM5 2B is the first choice, listed first and picked by the Download press (the owner, 14 December 2026: "make MiniCPM5 2B
+// the first choice", after it read a bullet in 0.43 s on their M5); the words of each choice stay as they were, as they are what
+// Logseq keeps for whoever picked one.
 const SPECS = { [ON]: QWEN, [BIG]: MINICPM };
 const picked = () => SPECS[G.setting('writingModel')] || null;
 const DOWNLOADING = spec => `Downloading ${spec.short}, the writing model that reads whole sentences. Once only; it is kept on this Mac.`;
@@ -330,8 +333,10 @@ async function button() {
   if (!picked()) return { word: 'Download' };
   try { const st = await state(); return st.cannot ? { word: 'Cannot run here', done: true } : ready(st) ? { word: 'Downloaded', done: true } : { word: 'Download' }; } catch (error) { return { word: 'Download' }; }
 }
+// MiniCPM5 2B can run here: a graphics chip that can do half-size numbers, and it has not failed on it before
+const canBig = async () => !G.touch.kept(MINICPM.gpuOff).get() && !!(await gpuInfo()).halfSize;
 async function pick() {
-  if (!picked()) await G.touch.keep({ writingModel: ON });   // the press with nothing picked picks Qwen3
+  if (!picked()) await G.touch.keep({ writingModel: await canBig() ? BIG : ON });   // the press with nothing picked picks MiniCPM5 2B, or Qwen3 where it cannot run
   await new Promise(r => setTimeout(r, 300));
   if (fetching) return fetching;
   const st = await state().catch(() => null);

@@ -256,3 +256,7 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   afterwards, and never lets go of a copy the person had. Qwen3 stays the first choice until they say otherwise.
   Their M5 (10 cores, 32 GB, Logseq 2.0.4, 0.77.0), the same day: Qwen3 0.20 s a bullet, MiniCPM5 2B 0.43 s, loads 1.2 and
   1.4 s, the same 88 and 97 of 99 right: the 2B on an M5 is faster than Qwen3 on the Neo.
+- **MiniCPM5 2B is the first writing model; Qwen3 the second** (14 December 2026: "make MiniCPM5 2B the first choice", after
+  the M5's 0.43 s a bullet; in 0.78.0). Listed first, and the Download press with nothing picked picks it, or Qwen3 where the
+  graphics chip cannot do half-size numbers or the 2B failed on it before. A pick already made is not changed. This replaces
+  "Qwen3 stays the first" above.

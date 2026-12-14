@@ -2452,3 +2452,9 @@ The owner, 13 December 2026: "yes add the 2B as a second choice", after MiniCPM5
 The owner, 14 December 2026: "yes add the command", to see how fast MiniCPM5 2B is on another Mac (an M5) without a copy of the code.
 
 - **A command that times the writing models on this Mac.** In the command palette, **Auto-fill: Time the writing models on this Mac and copy the results** has Qwen3 and then MiniCPM5 2B read 56 made-up bullets, and copies how long a bullet takes with each and how often each chose right, to paste to a language model. About five minutes. A model that is not downloaded yet is downloaded for it and removed again afterwards, so what you picked stays as it was. Nothing of your notes is read and nothing is written.
+
+### Changed in 0.78.0
+
+The owner, 14 December 2026: "make MiniCPM5 2B the first choice", after it read a bullet in under half a second on an M5 (0.43 s; Qwen3 0.20 s), choosing right 97 times in 99 on made-up bullets to Qwen3's 88.
+
+- **MiniCPM5 2B is now the first writing model.** It stands first under "Writing model" in Auto-fill's settings, and pressing Download with nothing picked picks it. On a Mac whose graphics chip cannot run it, Download picks Qwen3 as before. A model you already picked stays picked: to change, pick MiniCPM5 2B in the menu.
