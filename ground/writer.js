@@ -213,9 +213,9 @@ function worker() {
     for (const t of Object.values(st.past)) if (t.location === 'gpu-buffer' && !opening.held.has(t)) t.dispose();
     timing = { load: loaded ? Math.round(t1 - t0) : 0, read: Math.round(t2 - t1), tokens, write: Math.round(performance.now() - t2), passes, way: run.kind };
     // the graphics chip did its work: the processor's copy (618 MB), downloaded before 0.64.0, is let go once
-    if (run.ep === 'webgpu' && !cleared && spec.models.cpu) { cleared = true; inStore('files', 'readwrite', s => s.delete(keyOf(spec.models.cpu))).catch(() => {}); }
+    if (run.ep === 'webgpu' && !cleared && !spec.bench && spec.models.cpu) { cleared = true; inStore('files', 'readwrite', s => s.delete(keyOf(spec.models.cpu))).catch(() => {}); }
     // the other writing model's files, once this one has read a bullet: only one is kept on this Mac (picked again, it downloads again)
-    if (!forgot) { forgot = true; inStore('files', 'readwrite', s => { const r = s.openCursor(); r.onsuccess = () => { const c = r.result; if (!c) return; if (spec.others.some(o => String(c.key).startsWith(o + ' '))) c.delete(); c.continue(); }; return r; }).catch(() => {}); }
+    if (!forgot && !spec.bench) { forgot = true; inStore('files', 'readwrite', s => { const r = s.openCursor(); r.onsuccess = () => { const c = r.result; if (!c) return; if (spec.others.some(o => String(c.key).startsWith(o + ' '))) c.delete(); c.continue(); }; return r; }).catch(() => {}); }
     return said;
   }
   const have = () => choose().then(() => inStore('files', 'readonly', s => files().map(f => s.count(keyOf(f))))).then(n => n.filter(Boolean).length);
@@ -240,7 +240,10 @@ function worker() {
         return fill(data.fill);
       }
     };
-    const job = data.have ? have : data.state ? state : data.get ? () => choose().then(() => { if (way.cannot) throw new Error(CANNOT); return Promise.all(files().map(file)); }).then(() => { if (run && run.kind !== way.kind) { session = null; opening = null; } return true; }) : data.warm ? () => state().then(st => ((st.all && st.n === st.all) || st.cpu) && load()).then(() => !!session) : onChip;
+    // for a bench (writing.bench.run): which of this way's files are here, and later only those it downloaded itself let go
+    const present = () => choose().then(() => inStore('files', 'readonly', s => files().map(f => s.count(keyOf(f))))).then(n => files().filter((f, i) => n[i]).map(f => f.name));
+    const drop = () => choose().then(() => inStore('files', 'readwrite', s => { for (const f of files()) if (data.drop.includes(f.name)) s.delete(keyOf(f)); })).then(() => true);
+    const job = data.have ? have : data.state ? state : data.present ? present : data.drop ? drop : data.get ? () => choose().then(() => { if (way.cannot) throw new Error(CANNOT); return Promise.all(files().map(file)); }).then(() => { if (run && run.kind !== way.kind) { session = null; opening = null; } return true; }) : data.warm ? () => state().then(st => ((st.all && st.n === st.all) || st.cpu) && load()).then(() => !!session) : onChip;
     turn = turn.then(job).then(result => postMessage({ id: data.id, result, timing, way: way?.kind }), error => postMessage({ id: data.id, error: String(error?.message || error), way: way?.kind }));
   };
 }
@@ -340,7 +343,65 @@ async function pick() {
 // so picking a model had not started its download, nor had Off let go of its memory.
 let pickedLast = G.setting('writingModel');
 logseq.onSettingsChanged?.(now => { const was = pickedLast; pickedLast = now?.writingModel; if (pickedLast === was) return; stop(); if (SPECS[pickedLast]) check(); });
-// bench: the worker and the two models as they are, for tools/writer-bench (a page that times them on the owner's Mac; the owner,
-// 13 December 2026: "write a test set to test on this machine locally and test the speed")
-G.writing = { bench: { worker, specs: { qwen3: QWEN, minicpm5: MINICPM } }, timing: () => lastTiming, state, ready, warm, on, fill, offered, since, kept, download, check, button, pick, stop, name: () => (picked() || QWEN).short, CHOICES, OFF, ON, BIG };
+/* The bench: each model timed on this Mac on the made-up bullets of core/benchset.js, the plugin's own way (the same files, the
+   way chosen, the question, the choosing), in a worker of its own (the owner, 13 December 2026: "write a test set to test on
+   this machine locally and test the speed"; 14 December 2026, "yes add the command": run from a release, beside/writerbench.js;
+   also the page tools/writer-bench). The model picked is stopped first. It downloads what is not here and lets go afterwards
+   only what it downloaded itself; it lets go of no other copy while it runs (spec.bench), so the person's setup stays as it
+   was (keep: what it downloads stays, for tools/writer-bench, whose own copies are kept by that page). tell(event) hears each step: { model, step: 'download' | 'load' | 'bullet' | 'done' | 'cannot' | 'failed', ... }.
+   Counts and times only come back, and the wrong choices of the made-up bullets. */
+async function gpuInfo() {
+  if (!navigator.gpu) return { webgpu: false };
+  try { const a = await navigator.gpu.requestAdapter(); return a ? { webgpu: true, halfSize: a.features.has('shader-f16'), vendor: a.info?.vendor || '', architecture: a.info?.architecture || '', maxBufferMB: Math.round(a.limits.maxBufferSize / 1e6) } : { webgpu: true, adapter: false }; }
+  catch (error) { return { webgpu: true, error: String(error) }; }
+}
+const BENCH = { qwen3: QWEN, minicpm5: MINICPM };
+async function benchRun(key, { n = 56, on = '', keep = false, tell = () => {} } = {}) {
+  const spec = BENCH[key], S = G.benchSet, out = { model: spec.short }, at = file => new URL(file, here).href, said = event => { try { tell({ model: spec.short, ...event }); } catch (error) {} };
+  stop();
+  const work = new Worker(URL.createObjectURL(new Blob([`(${worker.toString()})()`], { type: 'text/javascript' })));
+  let next = 0, sawAt = 0;
+  const pending = new Map(), got = new Map();
+  work.onmessage = ({ data }) => {
+    if (data.gpuFailed) { out.gpuFailed = data.gpuFailed; return; }
+    if (data.progress) { got.set(data.progress.file, data.progress.got); const done = [...got.values()].reduce((a, b) => a + b, 0); if (done - sawAt > 2e7 || done >= data.progress.all) { sawAt = done; said({ step: 'download', got: done, size: data.progress.all }); } return; }
+    const one = pending.get(data.id); if (!one) return; pending.delete(data.id);
+    if (data.error) one.no(new Error(data.error)); else one.ok({ result: data.result, timing: data.timing });
+  };
+  work.onerror = event => { for (const one of pending.values()) one.no(new Error(event.message || 'the worker stopped')); pending.clear(); };
+  const ask = message => new Promise((ok, no) => { const id = ++next; pending.set(id, { ok, no }); work.postMessage({ id, ...message }); });
+  work.postMessage({ start: { ...spec, bench: true, others: [], ort: at('../vendor/ort.wasm.min.js'), ortGpu: at('../vendor/ort.webgpu.min.js'), wasm: at('../vendor/'), writer: at('../core/writer.js'), noGpu: false, force: on ? { kind: on } : null } });
+  let had = null;
+  try {
+    const st = (await ask({ state: true })).result;
+    out.way = st.kind;
+    if (st.cannot) { out.cannot = 'needs a graphics chip that can do half-size numbers'; said({ step: 'cannot' }); return out; }
+    had = (await ask({ present: true })).result;
+    let t = performance.now();
+    if (!ready(st)) { said({ step: 'download', got: 0, size: 0 }); await ask({ get: true }); out.downloadSeconds = Math.round((performance.now() - t) / 100) / 10; }
+    said({ step: 'load' });
+    t = performance.now(); await ask({ warm: true }); out.loadSeconds = Math.round((performance.now() - t) / 100) / 10;
+    const bullets = S.BULLETS.slice(0, n), walls = [], reads = [], writes = [], pieces = [], wrong = [];
+    let right = 0, choices = 0, firstMs = null;
+    for (const [i, b] of bullets.entries()) {
+      t = performance.now();
+      const { result, timing } = await ask({ fill: { prompt: G.writer.ask({ text: b.text, today: S.TODAY, props: b.props }, spec.family), keys: G.writer.keys(b.props) } });
+      const ms = Math.round(performance.now() - t), j = S.judge(b, result);
+      if (i === 0) firstMs = ms; else walls.push(ms);
+      reads.push(timing.read); writes.push(timing.write); pieces.push(timing.tokens);
+      right += j.right; choices += j.choices; wrong.push(...j.wrong);
+      said({ step: 'bullet', i: i + 1, n: bullets.length, ms, timing });
+    }
+    Object.assign(out, { way: out.gpuFailed ? 'cpu' : out.way, bullets: bullets.length, firstBulletMs: firstMs, medianMs: S.median(walls), p90Ms: S.p90(walls), slowestMs: Math.max(0, ...walls), medianReadMs: S.median(reads), medianChooseMs: S.median(writes), medianPieces: S.median(pieces), right, choices, wrong });
+    said({ step: 'done', result: out });
+  } catch (error) { out.error = String(error?.message || error); said({ step: 'failed', error: out.error }); }
+  finally {
+    // what it downloaded itself let go (a worker that no longer answers is not waited on past half a minute)
+    const soon = message => Promise.race([ask(message), new Promise((ok, no) => setTimeout(() => no(new Error('no answer')), 30000))]);
+    if (had && !out.cannot && !keep) { const mine = (await soon({ present: true }).catch(() => ({ result: [] }))).result.filter(name => !had.includes(name)); if (mine.length) out.downloadLetGo = !!(await soon({ drop: mine }).catch(() => false)); }
+    work.terminate();
+  }
+  return out;
+}
+G.writing = { bench: { run: benchRun, gpu: gpuInfo, KEYS: Object.keys(BENCH), busy: () => !!fetching }, timing: () => lastTiming, state, ready, warm, on, fill, offered, since, kept, download, check, button, pick, stop, name: () => (picked() || QWEN).short, CHOICES, OFF, ON, BIG };
 })();

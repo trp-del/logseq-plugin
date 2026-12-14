@@ -1328,6 +1328,7 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
 ### Added in 0.9.0
 
 - **Auto-fill test** (command palette): **Auto-fill: Test on my own notes and copy the counts** reads the bullets you filled yourself as if their properties were empty, and counts how often Auto-fill would have been right, wrong, or silent. Counts only, copied to paste to a language model; nothing is written.
+- **Timing the writing models** (command palette, beside the Auto-fill test): **Auto-fill: Time the writing models on this Mac and copy the results** has Qwen3 and then MiniCPM5 2B read 56 made-up bullets, and copies how long a bullet takes with each and how often each chose right. About five minutes; a model not downloaded yet is downloaded for it and let go again afterwards. Nothing of your notes is read and nothing is written.
 - **Diagnostics** (command palette): **Diagnostics: Run health check and copy to clipboard** makes one Markdown report of the plugin's health to paste to a language model: what looks wrong, a health score out of 100 over five areas, the start timeline, every read, write, command and query timed since the start, a short benchmark, responsiveness, memory and the plugin's footprint, the ontology's shape, the task key and the heading keys (each of their last presses, and why one changed nothing), parts, self-tests and errors by `file:line`. Private by construction: no words from the graph, the console or a notice reach it (`test/diagnose.test.js` checks this).
 - The same command then times the same ordinary work with the plugin on and off (about a minute in all), and the report shows the plugin's cost to Logseq row by row.
 - **Ontology: Add child tag…** in a tag's right-click menu: type a name, and the new tag is made under it; the Undo arrow takes it back.
@@ -2445,3 +2446,9 @@ The owner, 13 December 2026: "yes add the 2B as a second choice", after MiniCPM5
 - **A second writing model: MiniCPM5 2B.** Pick it under "Writing model" in Auto-fill's settings. It chooses better where a bullet names two amounts, two days or two people ("Budget 800, spent 530", "Jonas sent the contract to Priya"). It costs more: about 1.8 GB to download, about 2 GB of memory while it reads, and about three times as long a bullet. It runs only on a graphics chip that can do half-size numbers, as Apple's chips can; where it cannot run, the plugin says so and Qwen3 is the one to pick. Only the model picked is kept on the Mac: once one has read a bullet, the other one's files are let go.
 - The command that says whether the writing model is downloaded now names the one picked.
 - **Picking a writing model now starts its download at once**, with the bar, as the setting says; switching it to Off lets go of its memory at once. Before, Logseq's way of telling the plugin about a changed setting hid the change, so the Download button had to be pressed.
+
+### Added in 0.77.0
+
+The owner, 14 December 2026: "yes add the command", to see how fast MiniCPM5 2B is on another Mac (an M5) without a copy of the code.
+
+- **A command that times the writing models on this Mac.** In the command palette, **Auto-fill: Time the writing models on this Mac and copy the results** has Qwen3 and then MiniCPM5 2B read 56 made-up bullets, and copies how long a bullet takes with each and how often each chose right, to paste to a language model. About five minutes. A model that is not downloaded yet is downloaded for it and removed again afterwards, so what you picked stays as it was. Nothing of your notes is read and nothing is written.

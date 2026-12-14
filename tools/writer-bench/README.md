@@ -4,8 +4,13 @@ Times the plugin's two writing models, Qwen3 0.6B and MiniCPM5 2B, on the owner'
 It runs in Chrome the way the plugin runs in Logseq. It uses the plugin's own model runner (`ground/writer.js`, handed out as
 `G.writing.bench`), the same files and the same question, and keeps the question's opening between bullets as the plugin does.
 
-The test set is `bullets.json`: 56 made-up bullets (no one's real notes), with 99 places where the model must choose between two
+The test set is in `core/benchset.js`: 56 made-up bullets (no one's real notes), with 99 places where the model must choose between two
 values or more (two amounts, two days, two people). The right answer for each is given.
+
+**In Logseq, without this repository:** the plugin has the same bench as a command (since 0.77.0). In the command palette,
+**Auto-fill: Time the writing models on this Mac and copy the results** runs both models on the same bullets inside Logseq,
+downloads what is not there yet and lets it go again afterwards, and puts the same results on the clipboard (with `"in":
+"Logseq"` and the plugin's version). Use it on a Mac that has no copy of the repository.
 
 ## For the agent running it
 

@@ -117,6 +117,8 @@ G.part({
       return { halvings: splits.length, all, without: Object.fromEntries(Object.keys(S.PARTS).map(part => [part, run(S.without(learning, part))])) };
     };
     G.touch.command('lk-filltest', 'Auto-fill: Test on my own notes and copy the counts', run);
+    // the writing models timed on this Mac (beside/writerbench.js): its command stands here so it adds no switch of its own
+    G.touch.command('lk-writerbench', 'Auto-fill: Time the writing models on this Mac and copy the results', () => G.writerBench());
   },
 });
 })();
