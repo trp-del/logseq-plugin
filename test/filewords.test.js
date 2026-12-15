@@ -22,6 +22,10 @@ test('plain text as written; HTML and XML as their words, a paragraph a line, a 
   assert.equal(await F.text('txt', Buffer.from('The plumber came\r\non Friday')), 'The plumber came\non Friday');
   assert.equal(F.fromXml('<w:p><w:r><w:t>Wal</w:t></w:r><w:r><w:t>nut &amp; oak</w:t></w:r></w:p><w:p><w:r><w:t>Second</w:t></w:r></w:p>'), 'Walnut & oak\nSecond');
   assert.equal(await F.text('html', Buffer.from('<html><style>p{}</style><p>One</p><p>Two&nbsp;three</p></html>')), 'One\nTwo three');
+  // a file cut short (only so much is read) can end inside a script or a tag: none of it is taken for words (code scanning, 15 December 2026)
+  assert.equal(F.fromXml('<p>One</p><script>var hidden = 1;</p>'), 'One');
+  assert.equal(F.fromXml('<p>One</p><p>Two</p><img src="x'), 'One\nTwo');
+  assert.equal(F.fromXml('<p>One</p><SCRIPT >x</SCRIPT ><p>Two</p>'), 'One\nTwo');
 });
 test('Word, PowerPoint, Excel and OpenDocument files: the words of their pieces, slides in their order', async () => {
   const docx = zip({ '[Content_Types].xml': '<Types/>', 'word/document.xml': '<w:body><w:p><w:t>Invoice for the walnut cabinet</w:t></w:p></w:body>', 'word/footer1.xml': '<w:p><w:t>Page foot</w:t></w:p>' });

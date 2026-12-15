@@ -112,7 +112,8 @@ function sheet(held, given = {}) {
         const property = row.properties.find(p => p.name.toLowerCase() === name);
         return property ? escape(property.values.map(value => E.said(value, options.locale)).join(', ')) : '';
       };
-      const line = cells => `| ${cells.map(c => String(c).replace(/\|/g, '\\|').replace(/\n/g, ' ')).join(' | ')} |`;
+      // a bar is escaped unless a backslash already escapes it (code is written as it is): an even run of them before it is their own
+      const line = cells => `| ${cells.map(c => String(c).replace(/(\\*)\|/g, (all, run) => run.length % 2 ? all : `${run}\\|`).replace(/\n/g, ' ')).join(' | ')} |`;
       lines.push(line(columns.map(escape)), line(columns.map(() => '---')), ...rows.map(row => line(columns.map(c => cell(row, c)))));
     } else for (const row of rows) { const more = under(row); lines.push(`- ${box(row)}${struck(row, md(row.words.split('\n')[0]))}${after(row)}${more ? `  \n  *${more}*` : ''}`); }
     return lines.join('\n');

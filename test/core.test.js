@@ -1164,3 +1164,11 @@ test('dates: "paid on the 15th" is the 15th that went; "on the 15th" alone the n
   assert.deepEqual(R.daysInWords('Dentist on the 15th', 20261213), [20261215]);
   assert.deepEqual(R.daysInWords('call on the 2nd', 20261213), [20270102]);
 });
+test('a query\'s table in Markdown: a bar in a cell never splits it, also in code, where a backslash before it is written as it is (code scanning, 15 December 2026)', () => {
+  const q = { ...X.node({ words: 'Found', query: '(task todo)' }), children: [] };
+  q.query.columns = ['block'];
+  q.query.rows = [{ ...X.node({ words: 'path `a\\|b` here' }), children: [] }, { ...X.node({ words: 'plain a|b and c\\|d' }), children: [] }];
+  const sheet = { kind: 'page', title: 'T', tags: [], properties: [], tagged: [], names: new Map(), nodes: [q] };
+  const rows = MD.sheet(sheet, X.options(sheet, chosen(), 20261126, 'en-GB')).split('\n').filter(line => line.startsWith('| ') && !line.includes('---')).slice(1);
+  assert.deepEqual(rows, ['| path `a\\|b` here |', '| plain a\\|b and c\\\\\\|d |']);
+});

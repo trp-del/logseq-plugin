@@ -21,10 +21,10 @@ const entities = text => text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, nam
 // A paragraph, a cell, a slide's line or a break ends a line; a tab is a space; runs of one word stay joined.
 function fromXml(xml) {
   return entities(String(xml)
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<(script|style)\b[\s\S]*?(<\/\1\s*>|$)/gi, ' ')   // one left open, as in a file cut short at MOST, goes to the end
     .replace(/<(w:tab|w:br|a:br|text:tab|text:s|text:line-break|br)\b[^>]*\/?>/gi, ' ')
     .replace(/<\/(w:p|a:p|text:p|text:h|p|div|li|h\d|tr|td|th|si|row|c|title)>/gi, '\n')
-    .replace(/<[^>]*>/g, ''))
+    .replace(/<[^>]*(>|$)/g, ''))
     .replace(/[ \t ]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
 }
 function fromRtf(rtf) {
