@@ -10,7 +10,7 @@
                                 ago that holds this page stands; else one is kept now, of this page alone. covered(uuid) after
                                 the delete, so a later delete of the same page is copied afresh
      backup.list()              this graph's copies, newest first: [{ id, at, what, title, pages, bullets, restored }]; copies
-                                older than 30 days are deleted on the way
+                                older than 7 days are deleted on the way
      backup.ask(id)             what a restore would do, read afresh: { copy, plan, words, note } (core/copies.js plan, said)
      backup.restore(id)         does what ask answered, step by step; a step Logseq refuses is said and the rest goes on, and
                                 a second restore takes up what is missing. Answers { said, failed }

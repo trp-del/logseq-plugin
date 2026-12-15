@@ -14,7 +14,7 @@
    What Logseq 2.0.2 does to the words of a node that pointed at something deleted for good (tried, 3 December 2026): [[x]]
    becomes x's name and #[[x]] becomes #name, as plain words; ((x)) stays as it is, and points again once x is back with its
    uuid. A page sent to the Recycle has those words rewritten already then, so a copy taken at Delete for good finds none.
-     DAYS                       how long a copy is kept: 30 days
+     DAYS                       how long a copy is kept: 7 days
      unlinked(words, names, bare)   the words as Logseq rewrites them once what [[x]] points at has gone: x's name in its
                                 place; bare: #[[x]] loses its # as well (words written for a restore, where #name would make
                                 a tag of that name)
@@ -36,7 +36,7 @@
                                 back as pages, not into the Recycle
      done(plan, failed)         the line said after it: what came back, and what did not */
 (function (root) {
-const DAYS = 30, DAY = 86400000;
+const DAYS = 7, DAY = 86400000;
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const ANY = new RegExp(`(?:\\[\\[|\\(\\()(${UUID})(?:\\]\\]|\\)\\))`, 'gi');
 const HASHED = new RegExp(`(#?)\\[\\[(${UUID})\\]\\]`, 'gi');

@@ -3,7 +3,7 @@
    gone from the graph); should a later Logseq keep a bullet there, its line is marked "bullet", with the page it came from, and
    is handled as a page is. Each line has Restore, which
    is Logseq's own restore, and Delete, which asks under the line first, with the shared question (node/ask.js: a red yes and
-   Cancel, the keyboard waiting on Cancel), and then deletes for good, once a copy is kept (ground/backup.js: kept 30 days, brought
+   Cancel, the keyboard waiting on Cancel), and then deletes for good, once a copy is kept (ground/backup.js: kept 7 days, brought
    back from Deleted-page backups). Delete all asks once for every line, and keeps one copy of them all first; where the
    copy cannot be kept nothing is deleted. A line is said to be back, or gone, only when it is: by Logseq's answer, and where Logseq answers nothing, by the
    Recycle read afresh. What Logseq refused is said in words and stays in the list. */
@@ -77,8 +77,8 @@ G.part({
         if (!what) return;
         const row = line && rows.find(one => one.uuid === line.dataset.uuid);
         if (what === 'restore' && row) { press.disabled = true; restore(row); }   // one press, one restore: the list is drawn again when Logseq has answered
-        else if (what === 'delete' && row) ask(line.parentElement, press, { words: `Delete “${said(row)}” for good?`, note: 'A copy is kept for 30 days.', yes: 'Delete for good', take: () => forGood([row]) });
-        else if (what === 'all') ask(press.closest('.lk-row'), press, { words: `Delete all ${rows.length} for good?`, note: 'A copy is kept for 30 days.', yes: 'Delete for good', take: () => forGood(rows) });
+        else if (what === 'delete' && row) ask(line.parentElement, press, { words: `Delete “${said(row)}” for good?`, note: 'A copy is kept for 7 days.', yes: 'Delete for good', take: () => forGood([row]) });
+        else if (what === 'all') ask(press.closest('.lk-row'), press, { words: `Delete all ${rows.length} for good?`, note: 'A copy is kept for 7 days.', yes: 'Delete for good', take: () => forGood(rows) });
       };
     };
     const page = G.touch.page('lk-recycle', 'Recycle list', el => { draw(el); });

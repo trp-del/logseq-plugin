@@ -767,7 +767,7 @@ test('a tag under two tags is shown, moved and merged under the first by name, o
 });
 test('the question before a delete counts what truly goes, and never calls a tag empty whose page holds bullets', () => {
   const scratch = tagTree.going([{ kind: 'tag', title: 'Scratch', nodes: 0, kids: 0, bullets: 2 }]);
-  assert.equal(scratch.words, 'Delete the tag “Scratch”? A copy is kept for 30 days.');
+  assert.equal(scratch.words, 'Delete the tag “Scratch”? A copy is kept for 7 days.');
   assert.match(scratch.note, /2 bullets written on its page are deleted with it\./);
   assert.doesNotMatch(scratch.note, /no nodes|No node holds it, it has no child tags and nothing/);
   assert.equal(scratch.whole, false);
@@ -779,7 +779,7 @@ test('the question before a delete counts what truly goes, and never calls a tag
   const prop = tagTree.going([{ kind: 'property', title: 'Provider', nodes: 3, bullets: 1 }]);
   assert.deepEqual([prop.words, prop.whole, prop.yes], ['Delete the property “Provider”?', true, 'Delete the property']);
   assert.equal(prop.note, '3 nodes hold a value under it. Those values are deleted with it. The bullet written on its page is deleted with it.');
-  assert.equal(tagTree.going([{ kind: 'tag', title: 'A', nodes: 1, kids: 0, bullets: 0 }, { kind: 'tag', title: 'B', nodes: 0, kids: 0, bullets: 0 }]).words, 'Delete 2 tags? A copy is kept for 30 days.');
+  assert.equal(tagTree.going([{ kind: 'tag', title: 'A', nodes: 1, kids: 0, bullets: 0 }, { kind: 'tag', title: 'B', nodes: 0, kids: 0, bullets: 0 }]).words, 'Delete 2 tags? A copy is kept for 7 days.');
 });
 // F74 of the round rundown-070 (27 November 2026): "chen" typed in Todo's line took "Call [[Dr. Mei Chen]] back" out of the
 // list, and grouped by parent its heading read the linked node's id in place of its name.
@@ -1031,9 +1031,9 @@ const through = require('../core/through.js');
     assert.deepEqual(resumed.steps.filter(s => s.do !== 'values').map(s => s.uuid), [B2]);
     assert.match(copies.said(copy, taken).note, /“Bills”: another page has that name now/);
   });
-  test('a copy is kept 30 days', () => {
+  test('a copy is kept 7 days', () => {
     const now = Date.UTC(2026, 11, 31), day = 86400000;
-    assert.deepEqual(copies.expired([{ id: 'a', at: now - 29 * day }, { id: 'b', at: now - 31 * day }, { id: 'c' }], now), ['b', 'c']);
+    assert.deepEqual(copies.expired([{ id: 'a', at: now - 7 * day }, { id: 'b', at: now - 7 * day - 1 }, { id: 'c' }], now), ['b', 'c']);
     assert.equal(copies.title({ what: 'recycle', pages: [{ title: 'Trip' }] }), '“Trip” from the Recycle');
     // pages from the Recycle come back as pages, said before the restore; a tag's copy says nothing of the Recycle
     const trip = { what: 'recycle', pages: [{ uuid: T, title: 'Trip', kind: 'page', props: [], tags: [], bullets: [] }], links: [], names: {} };

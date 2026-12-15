@@ -172,7 +172,7 @@ function going(things, nodes = things.reduce((n, one) => n + (one.nodes || 0), 0
   if (bullets) said.push(`The ${bullets === 1 ? 'bullet written on' : `${bullets} bullets written on`} ${its} ${one ? 'page' : 'pages'} ${bullets === 1 ? 'is' : 'are'} deleted with ${it}.`);
   if (whole && kind === 'tag') said.push(`No node holds ${it}, ${one ? 'it has' : 'they have'} no child tags and nothing is written on ${its} ${one ? 'page' : 'pages'}.`);
   const name = one ? `the ${kind} “${things[0].title}”` : `${things.length} ${kind === 'tag' ? 'tags' : 'properties'}`;
-  return { words: `Delete ${name}?${whole ? '' : ' A copy is kept for 30 days.'}`, note: said.join(' '), yes: one ? `Delete the ${kind}` : `Delete ${name}`, whole };
+  return { words: `Delete ${name}?${whole ? '' : ' A copy is kept for 7 days.'}`, note: said.join(' '), yes: one ? `Delete the ${kind}` : `Delete ${name}`, whole };
 }
 /* Whether a name holds every word typed. A word is held where its letters stand anywhere in the name; or where they are the
    first letters of the name's words in turn ("cl" for Cover Letter); or, from four letters, where one of the name's words
