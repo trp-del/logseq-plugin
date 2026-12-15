@@ -52,9 +52,12 @@ const got = async name => (await store().hasItem(name)) ? store().getItem(name) 
 async function index(k) {
   const pending = await got(PENDING(k));
   if (pending != null) {
-    const { rows, size } = JSON.parse(pending);
-    const id = rows[0].id, text = await got(FILE(k,id));
-    if (text != null && text.length === size && JSON.parse(text).id === id) {
+    // A torn staging write precedes any change to the real index.
+    let staged;
+    try { staged = JSON.parse(pending); } catch { /* use the existing index */ }
+    const rows = staged?.rows, id = rows?.[0]?.id;
+    const text = id && await got(FILE(k,id));
+    if (text && text.length === staged.size && JSON.parse(text).id === id) {
       await put(INDEX(k), JSON.stringify(rows));
     }
     await store().removeItem(PENDING(k));
