@@ -1766,7 +1766,7 @@ function topMenu(lines) {
       const rows = [...menu.querySelectorAll(':scope > [role="menuitem"]')], settings = rows.find(one => one.textContent.trim() === 'Settings');
       if (!settings || !rows.some(one => one.textContent.trim() === 'Plugins')) continue;   // the top right menu is the one with both
       for (const line of lines) {
-        const el = settings.cloneNode(false); el.removeAttribute('id'); el.classList.add('lk-topitem'); el.innerHTML = `<span class="flex items-center gap-1 w-full">${icon(line.icon, 16)}<div>${doc.createTextNode(line.word).textContent}</div></span>`;
+        const el = settings.cloneNode(false); el.removeAttribute('id'); el.classList.add('lk-topitem'); el.innerHTML = `<span class="flex items-center gap-1 w-full">${icon(line.icon, 16)}<div></div></span>`; el.querySelector(':scope > span > div').textContent = line.word;   // its word as text, never as markup
         el.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); menu.dispatchEvent(new (doc.defaultView.KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); line.take(); });
         settings.before(el);
       }

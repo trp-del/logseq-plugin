@@ -226,14 +226,14 @@ const CHECKS = [
     await page.evaluate(n => window.logseq.api.delete_page(n), name).catch(() => {}); await sleep(1000);
     fs.rmSync(dir, { recursive: true, force: true });
     const lease = row => row.startsWith(`doc Zlease ${stamp} pdf `) && row.includes(word), minutes = row => row.startsWith(`doc Zminutes ${stamp} docx `) && row.includes(word);   // its type right after its name, then the words
-    const typeLine = types.line[0] || {}, typeWords = (typeLine.items || []).map(item => item.replace('*', ''));
+    const typeLine = types.line[0] || {}, typeWords = (typeLine.items || []).map(item => item.replace(/\*$/, ''));
     const ok = inside.rows.some(lease) && inside.rows.some(minutes)
       && typeLine.name === 'Type' && ['pdf', 'docx', 'txt', 'png', 'mp4'].every(t => typeWords.includes(t)) && /\*$/.test(typeLine.items[0])
       && JSON.stringify(d.line.map(l => l.items)) === JSON.stringify([['docx*']])
       && tabbed.value === 'type:docx ' && !tabbed.line.length && tabbed.rows.length >= 1 && tabbed.rows.every(row => /docx$/.test(row))
       && JSON.stringify(kinds.line) === JSON.stringify([{ name: 'Kind', items: ['documents*'] }]) && entered.value === 'kind:documents ' && entered.rows.length >= 3 && entered.rows.every(row => row.startsWith('doc '))
       && both.rows.length === 1 && lease(both.rows[0])
-      && quick.line.length === 1 && quick.line[0].items.map(i => i.replace('*', '')).includes('pdf') && quick.line[0].items.includes('pdf*') && quickTab.value === 'type:pdf ' && quickTab.rows.length >= 1 && quickTab.rows.every(row => /pdf$/.test(row));
+      && quick.line.length === 1 && quick.line[0].items.map(i => i.replace(/\*$/, '')).includes('pdf') && quick.line[0].items.includes('pdf*') && quickTab.value === 'type:pdf ' && quickTab.rows.length >= 1 && quickTab.rows.every(row => /pdf$/.test(row));
     return ok || JSON.stringify({ added, inside, types, d, tabbed, kinds, entered, both, quick, quickTab });
   }],
   ['a node opened in place in the sidebar’s Search is a preview: the node without its Relations, at most 320 high', async (page, frame) => {
@@ -874,10 +874,11 @@ const CHECKS = [
     // in the sidebar, where there is no room beside the list, they unfold under the line
     await frame().evaluate(() => window.PluginDoor.touch.commands().find(c => c.name === 'lk-ontology-side').run()); await sleep(2500);
     await page.evaluate(() => document.querySelector('#right-sidebar .lk-onto-tabs [data-tab="tidy"]')?.click());
-    const sideRow = stamp => { const row = [...document.querySelectorAll('#right-sidebar .lk-tidy-group[data-kind="tagTwins"] .lk-tidy-row')].find(r => r.textContent.includes(`Zreceipt ${stamp}`)); return row || null; };
-    for (let t = 0; t < 60 && !(await page.evaluate(`(${sideRow})(${JSON.stringify(stamp)}) !== null`)); t++) await sleep(300);
-    await page.evaluate(`(${sideRow})(${JSON.stringify(stamp)})?.querySelector('[data-show]')?.click()`); await sleep(2500);
-    const sideUnder = await page.evaluate(`(() => { const under = (${sideRow})(${JSON.stringify(stamp)})?.nextElementSibling; return under?.matches('.lk-tidy-under') ? [...under.querySelectorAll('.lk-row .lk-words')].map(w => w.textContent.replace(/\\s+/g, ' ').trim()) : null; })()`);
+    // the row of the tag in the sidebar's list, found in the page with the stamp passed in, not written into code
+    const side = { stamp, rows: '#right-sidebar .lk-tidy-group[data-kind="tagTwins"] .lk-tidy-row' };
+    for (let t = 0; t < 60 && !(await page.evaluate(({ stamp, rows }) => [...document.querySelectorAll(rows)].some(r => r.textContent.includes(`Zreceipt ${stamp}`)), side)); t++) await sleep(300);
+    await page.evaluate(({ stamp, rows }) => [...document.querySelectorAll(rows)].find(r => r.textContent.includes(`Zreceipt ${stamp}`))?.querySelector('[data-show]')?.click(), side); await sleep(2500);
+    const sideUnder = await page.evaluate(({ stamp, rows }) => { const under = [...document.querySelectorAll(rows)].find(r => r.textContent.includes(`Zreceipt ${stamp}`))?.nextElementSibling; return under?.matches('.lk-tidy-under') ? [...under.querySelectorAll('.lk-row .lk-words')].map(w => w.textContent.replace(/\s+/g, ' ').trim()) : null; }, side);
     await page.evaluate(async () => { try { await window.logseq.api.set_right_sidebar_visible(false); } catch (e) { /* as it stands */ } }); await sleep(800);
     // Delete… on an unused property: the shared red question under its line, nothing gone until its yes
     const neverRow = stamp => [...document.querySelectorAll('.lk-map .lk-tidy-group[data-kind="never"] .lk-tidy-row')].some(r => r.textContent.includes(`Zshared ${stamp}`));

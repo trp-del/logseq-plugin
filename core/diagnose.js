@@ -216,7 +216,7 @@ function findings(data) {
   for (const said of keyFindings(data.keys)) add('note', said);
   return out.sort((a, b) => (a.level === 'problem' ? 0 : 1) - (b.level === 'problem' ? 0 : 1));
 }
-const row = (...cells) => `| ${cells.map(cell => String(cell ?? '').replace(/\|/g, '\\|')).join(' | ')} |`;
+const row = (...cells) => `| ${cells.map(cell => String(cell ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|')).join(' | ')} |`;
 const table = (head, rows) => rows.length ? [row(...head), row(...head.map(() => '---')), ...rows.map(r => row(...r))].join('\n') : '_none_';
 function markdown(data, now = new Date()) {
   const env = data.environment || {}, graph = data.graph || {}, found = findings(data), out = [];

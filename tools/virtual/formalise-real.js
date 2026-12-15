@@ -17,7 +17,7 @@ const BULLET = 'Paid Bright Utilities $97.10 on Dec 1, conf BU-1201';
   const run = (fn, arg) => frame().evaluate(fn, arg);
   const setup = async w => run(async w => {
     const G = window.PluginDoor;
-    const [[u] = []] = await G.read.q(`[:find ?u :where [?b :block/title "${w.replace(/"/g, '\\"')}"] [?b :block/uuid ?u]]`);
+    const [[u] = []] = await G.read.q(`[:find ?u :where [?b :block/title "${w.replace(/[\\"]/g, '\\$&')}"] [?b :block/uuid ?u]]`);
     const found = await G.formalise.proposals(String(u));
     window.__f = { uuid: String(u), found };
     return found.got.map(v => v.ident);
