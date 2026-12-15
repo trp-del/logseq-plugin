@@ -34,11 +34,12 @@ let chain = Promise.resolve();
 const serial = fn => { const run = chain.then(fn); chain = run.catch(() => {}); return run; };
 const store = () => logseq.FileStorage;
 async function key() {
-  const graph = await logseq.App.getCurrentGraph();
-  const name = String(graph?.name || graph?.url || '');
-  if (!name) throw plain('the graph open now could not be read');
-  return name.replace(/[^\w.-]+/g, '_').slice(0, 80);
+  // Names can collide. Never guess which graph owns an old name-based file.
+  const [[id] = []] = await q('[:find ?id :where [?e :db/ident :logseq.kv/local-graph-uuid] [?e :kv/value ?id]]');
+  if (!UUID.test(id)) throw plain('the local graph id could not be read');
+  return '@' + id; // @ cannot occur in an older sanitized key
 }
+const PENDING = k => `pending-backup-${k}.json`;
 const INDEX = k => `backups-${k}.json`, FILE = (k, id) => `backup-${k}-${id}.json`;
 async function put(name, text) {
   await store().setItem(name, text);
@@ -46,7 +47,18 @@ async function put(name, text) {
 }
 // Logseq's storage throws on a file it has not got ("file not existed"), where none is an empty list
 const got = async name => (await store().hasItem(name)) ? store().getItem(name) : null;
+// Only one save runs at a time. Stage the next index before writing the copy.
+// If interrupted, publish it only when the full copy reached storage.
 async function index(k) {
+  const pending = await got(PENDING(k));
+  if (pending != null) {
+    const { rows, size } = JSON.parse(pending);
+    const id = rows[0].id, text = await got(FILE(k,id));
+    if (text != null && text.length === size && JSON.parse(text).id === id) {
+      await put(INDEX(k), JSON.stringify(rows));
+    }
+    await store().removeItem(PENDING(k));
+  }
   const text = await got(INDEX(k));
   if (text == null || text === '') return [];
   const list = JSON.parse(text);   // a list that does not read is never written over: the copies it names stay on disk
@@ -150,11 +162,16 @@ const covered = new Map();   // page uuid -> { id, at }: a copy just kept that h
 const FRESH = 2 * 60 * 1000;
 function keep(uuids, what) {
   return serial(async () => {
-    const copy = await snap(uuids, what), k = await key();
-    await put(FILE(k, copy.id), JSON.stringify(copy));
+    const k = await key(), copy = await snap(uuids, what);
+    if (k !== await key()) throw plain('the graph changed');
     const list = await index(k), row = { id: copy.id, at: copy.at, what, title: C.title(copy), ...C.count(copy) };
-    await put(INDEX(k), JSON.stringify([row, ...list]));
-    for (const page of copy.pages) covered.set(page.uuid, { id: copy.id, at: Date.now() });
+    const rows = [row, ...list], text = JSON.stringify(copy);
+    await put(PENDING(k), JSON.stringify({ rows, size: text.length }));
+    await put(FILE(k, copy.id), text);
+    await put(INDEX(k), JSON.stringify(rows));
+    await store().removeItem(PENDING(k));
+    if (k !== await key()) throw plain('the graph changed');
+    for (const page of copy.pages) covered.set(page.uuid, { graph:k, id: copy.id, at: Date.now() });
     return copy.id;
   }).catch(error => {
     console.error('Logseq Plugin: a copy before a delete could not be kept', error);
@@ -163,7 +180,7 @@ function keep(uuids, what) {
 }
 async function cover(uuid, what) {
   const was = covered.get(low(uuid));
-  if (was && Date.now() - was.at < FRESH) return was.id;
+  if (was && was.graph === await key() && Date.now() - was.at < FRESH) return was.id;
   return keep([uuid], what);
 }
 const used = uuid => { covered.delete(low(uuid)); };
