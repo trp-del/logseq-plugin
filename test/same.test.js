@@ -11,8 +11,3 @@ test('different names are left alone, and so are two a bullet holds together', (
   assert.deepEqual(S.pairs([v(1, 'Everyday Checking', 1), v(2, 'Rainy Day Savings', 2), v(3, 'Sam', 3), v(4, 'Pam', 4)]), [], 'three letters is too short to call a slip');
   assert.deepEqual(S.pairs([v(1, 'Northwind Bank', 1), v(2, 'Northwnd Bank', 1)]), [], 'held together');
 });
-test('by meaning, where the model says the names mean nearly the same', () => {
-  const vecs = { 1: [1, 0], 2: [0.99, 0.1], 3: [0, 1] }, cosine = (a, b) => (a[0] * b[0] + a[1] * b[1]) / Math.hypot(...a) / Math.hypot(...b);
-  const got = S.pairs([v(1, 'Power company', 1), v(2, 'Electric utility', 2), v(3, 'Grocer', 3)], { vec: id => vecs[id], cosine });
-  assert.deepEqual(got.map(p => p.why), ['meaning']);
-});

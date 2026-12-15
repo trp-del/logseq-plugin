@@ -13,7 +13,7 @@ const G = window.PluginDoor, H = G.hidden;
 const GROUPS = [
   ['Search and moving around', ['search', 'split', 'graphs', 'glide', 'keys', 'calm-ready', 'readyAt', 'calm-search', 'calm-chrome'], 'search'],
   ['Writing', ['headings', 'dollar', 'hyper', 'names', 'sure'], 'pencil'],
-  ['Tags', ['ontology', 'where', 'placing', 'kind', 'place', 'formaliseTagsOn', 'meaningModel'], 'tag'],
+  ['Tags', ['ontology', 'where', 'placing', 'kind', 'place'], 'tag'],
   ['Properties', ['formalise', 'propmenu', 'moving', 'calm-pills', 'calm-empties', 'ownLineText', 'ownLineNames', 'calm-add'], 'list-details'],
   ['Tasks', ['todo', 'finishedNames', 'calm-overdue', 'calm-times', 'calm-today'], 'checkbox'],
   ['Pages', ['relations', 'through', 'folded', 'calm-title', 'calm-actions', 'calm-pictures', 'calm-files', 'calm-quotes', 'calm-table', 'calm-side'], 'file-text'],

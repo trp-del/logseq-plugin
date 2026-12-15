@@ -1121,13 +1121,13 @@ numbers: which rules proposed it, the kind of value, whether today's first rule 
 how many times held before, the meaning score…) says how likely each is right. A resolver gives the likeliest first: one value
 a property (several where it holds several), one property a stretch of the words. Written unasked from the chance at which
 proposals were right 98 times in 100, offered from 70 in 100; what is read by meaning is never written unasked.
-- **Where it learns:** only in the Auto-fill test, on the owner's Mac. Each proposal is held against what the owner put there.
+- **Where it learns:** in the Auto-fill test and from local corrections. Each proposal is held against what the owner put there.
   The test learns on each half of the bullets and judges the other half, so its column "Learned" never judges a bullet it
   learned from, and a table shows how often proposals so sure were right.
 - **When it is used:** only where, in that test, it offered more right values than the rules alone without writing more wrong
-  ones (or as many right and fewer wrong). Then it is kept (`lk.autofill-learned`, on this Mac: the names of the features and a
+  ones (or as many right and fewer wrong). Then it is kept (`lk.autofill-local-learned`, on this Mac: the names of the features and a
   number each, nothing of the graph) and Auto-fill uses it as bullets are left and in its menu. Otherwise what was kept is let
-  go, and Auto-fill reads as before. Until the test is run, nothing changes.
+  go, and Auto-fill reads as before.
 - **The notes around a bullet** (`core/context.js`, read in `ground/read.js` `context`, since 0.49.0; the owner, 6 December 2026:
   "understand the node within the context of other nodes"): what the bullet's neighbours hold under one of its empty properties
   is proposed for it, with how each stands to it: the note it is under and those further up, the notes beside it, the other
@@ -1139,57 +1139,24 @@ proposals were right 98 times in 100, offered from 70 in 100; what is read by me
 - **The plainer rules too** (since 0.49.0): what the rules as up to 0.42.4 propose is weighed beside the sentence reader's, so a
   value only they read right is not lost. The line for offering is never drawn under 50 in 100.
 - **What you do teaches it** (since 0.49.0): what Auto-fill proposed for each bullet left is kept on this Mac (its last 300
-  bullets, `lk.autofill-seen`), with every press: a suggestion taken counts as right, one left (its ×) as wrong, a value
+  bullets, `lk.autofill-local-seen`), with every press: a suggestion taken counts as right, one left (its ×) as wrong, a value
   written unasked and taken back (its arrow) as wrong twice over (`lk.autofill-presses`). A minute after start and after every
-  ten presses it learns again from all of it, with the test's own bullets (`lk.autofill-tested`): each value proposed then is
+  ten presses it learns again from all of it, with the test's own bullets (`lk.autofill-local-tested`): each value proposed then is
   held against what the bullet holds now, so a value typed by hand that a neighbour held teaches that kind of neighbour. A
   value the plugin wrote and nobody touched counts half. What it learns is used only where, on bullets it did not learn from,
   it gives more right values without writing more wrong ones.
-- **What a note means** (since 0.50.0; the owner, 6 December 2026: "yes build 1 and 3"). Two readings, both on this Mac,
-  both only weighed by the scorer, neither written unasked unless the learned scorer is sure:
-  - *By meaning* (`core/embed.js`, `ground/sense.js`): a small sentence model (all-MiniLM-L6-v2, Apache-2.0, 22 MB, run by
-    onnxruntime-web, MIT, one thread) turns a note's words into 384 numbers; notes about the same thing come out close
-    whatever words they use. The five of the person's filled notes (of the bullet's tags, the newest 300) most like the
-    bullet vote for their values ("as the notes most like it"), and each neighbour's value carries how like the bullet that
-    neighbour is. Loaded half a minute after start; each note is read once a session.
-  - *By grammar* (`core/frames.js`): the sentence is read into its event (the verb, its tense, whether it is denied) and its
-    parts (who did it, to what or whom, each phrase "to", "for", "from", "into" brings in, each sum and day). VerbNet 3.4
+- **Local grammar** (core/frames.js) uses Compromise and VerbNet to recognise actions and their roles.
+  It identifies parts (who did it, to what or whom, each phrase "to", "for", "from", "into" brings in, each sum and day). VerbNet 3.4
     (`vendor/verbnet-frames.json`, from `tools/verbnet-frames.py`; its licence and citation in `vendor/VERBNET-LICENSE.txt`)
     says which role each part plays for that verb ("into" after deposit: where it went; "from" after borrow: where it came
     from). From the person's own filled notes the plugin counts which part and role held which property, so a value is
     weighed by whether its words stand where, in the person's notes, that property's values stood; a pronoun where a value
     would stand ("paid him") is counted too.
-- **The tag a note means** (since 0.55.0; the owner, 6 December 2026: "go ahead and build the embedding tag suggestions",
-  then "you can add download based on the model in the research"). A bullet left with no tag is offered the tag whose
-  notes it reads most like, as the tag by its words is (`write/formalise.js` `guess`, `ground/kinds.js`, decided in
-  `core/regions.js`). Every note of each tag is read (`ground/read.js` `tagNotes`; the owner: "read all since things can be
-  very different"), and a tag is as near a bullet as its three nearest notes, so a tag used for one subject one week and
-  another the next is near both; a tag needs 3 notes to take part. How far the nearest tag must lead the next one (a tag
-  above or under it is not counted as the next) is not set by hand: notes are read as if they had no tag (400 at most,
-  spread over all), and the least lead at which nine offers in ten were their own tag is kept; with fewer than 8 such
-  offers, nothing is offered. On the notes left where one tag is not offered, the least lead of the nearest two over the
-  third at which nine pairs in ten held the note's own tag is learned the same way, and there the two are offered side by
-  side (`pick` `also`; `how: 'meant-two'`); taking one drops the other. It is learned again once the notes grow or shrink
-  by a fiftieth, or after ten minutes. Where the tag by its words
-  and the tag by meaning differ, nothing is offered. Switched by **Suggest tags by meaning** (on).
-  - **Model for suggesting tags**: *Built in* is the model above (all-MiniLM-L6-v2). *EmbeddingGemma* (300M, 4-bit,
-    Gemma Terms of Use; `onnx-community/embeddinggemma-300m-ONNX` at a fixed revision) is downloaded once from Hugging Face
-    when picked: 197 MB of weights and a 20 MB tokenizer, each checked against its SHA-256, kept in the plugin's IndexedDB
-    (`logseq-plugin-sense`; the tokenizer kept made small, `core/embed.js` `compact`). Its words are cut by `core/embed.js`
-    `bpe` (the same pieces as Hugging Face's tokenizer on 300 texts). It runs in a worker of its own (`ground/sense.js`),
-    started when a note not yet read needs it and ended after five minutes unused, which gives its memory back (about 490 MB
-    while loaded, in real Logseq on Linux). What it makes of a note is kept in the same IndexedDB under a SHA-256 of the
-    words, so a note is read once, ever. Nothing of a note is sent anywhere.
-  - Measured (6 December 2026, banking77, 25 kinds of short request, a note left out in turn): its own kind nearest for
-    80 in 100 with the built-in model and 95 in 100 with EmbeddingGemma at 5 notes a kind; 92 and 95 at 20. With 77 kinds
-    and 5 notes a kind, the built-in model was nearest right for 69 in 100 and, holding nine in ten right, offered a tag to
-    half the notes. A note took about 10 ms with the built-in model and 250 to 350 ms with EmbeddingGemma (one thread, the
-    cloud container's processor; not measured on a Mac). The same test with 40 kinds made into 20 tags of two unrelated
-    kinds each (the built-in model, 10 notes a kind): one middle a tag offered a tag to 12 in 100 notes, the three nearest
-    notes to 83 in 100, both nine in ten right; on plain tags the two were alike (86 and 84). The notes are read in the
-    background, pausing as long as each handful took: a first reading of a few thousand notes takes about a minute with the
-    built-in model and can take most of an hour with EmbeddingGemma (once: it keeps them). A bullet left before the first
-    reading is done waits for nothing and gets no tag by meaning.
+- **Local predictions** use words, links, nearby notes and corrections. Tag suggestions use the existing rule-based reader.
+  Nodus no longer bundles or downloads neural models. Ontology still checks names and usage but no longer compares note meanings.
+  Earlier scoring weights and pending suggestions are ignored. New scoring starts with the rules and learns from new examples.
+  Previously downloaded files are left alone.
+
 
 ### Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`)
 

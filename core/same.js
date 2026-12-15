@@ -5,16 +5,14 @@
      spelled    they read the same, or one letter apart (six letters or more), or one is the plural of the other ("Bill" and
                 "Bills", "Category" and "Categories"; added for tags, 7 December 2026)
      shortened  one is a single word made of the first letters of each of the other's words, in order ("Amex", "BofA")
-     meaning    their names mean nearly the same to the meaning model (a cosine of at least MEANING; vectors given)
    Never two values one bullet holds together under the property: those are two things.
-     pairs(values, { vec, cosine, apart, words })   values: [{ id, title, holders: Set of node ids }] of one property; vec(id): the meaning
-                         of a value's name, where known -> [{ keep, go, why }]: keep the one more bullets hold (else the longer
+     pairs(values, { apart, words }) takes the values of one property and returns pairs.
+                         Keep the one more bullets hold (else the longer
                          name), go the other; at most one pair a value, the surest first; apart(a, b): false where two may not be one
                          (core/coherence.js: a tag above the other); words(title): a name's words, where "card" or
                          "account" say something (a tag "Bank" is not a tag "Bank Account") */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
-const MEANING = 0.9;
 const PLAIN = new Set(['card', 'cards', 'account', 'acct', 'inc', 'llc', 'ltd', 'co', 'corp', 'company', 'the', 'my', 'our']);
 const words = title => String(title || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').split(/[^a-z0-9]+/).filter(w => w && !PLAIN.has(w));
 // one letter added, missing, wrong or two swapped
@@ -41,11 +39,9 @@ function why(a, b, opts) {
   if (wa.map(one).join(' ') === wb.map(one).join(' ')) return 'spelled';
   if (ja.replace(/ /g, '').length >= 6 && oneApart(ja.replace(/ /g, ''), jb.replace(/ /g, ''))) return 'spelled';
   if (wa.length === 1 && shortOf(wa[0], wb) || wb.length === 1 && shortOf(wb[0], wa)) return 'shortened';
-  const va = opts.vec?.(a.id), vb = opts.vec?.(b.id);
-  if (va && vb && opts.cosine && opts.cosine(va, vb) >= MEANING) return 'meaning';
   return null;
 }
-const RANK = { spelled: 0, shortened: 1, meaning: 2 };
+const RANK = { spelled: 0, shortened: 1 };
 function pairs(values, opts = {}) {
   const list = (values || []).filter(v => v && v.title), found = [];
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
@@ -62,7 +58,7 @@ function pairs(values, opts = {}) {
   for (const one of found) { if (used.has(one.keep.id) || used.has(one.go.id)) continue; used.add(one.keep.id); used.add(one.go.id); out.push(one); }
   return out;
 }
-const api = { pairs, words, oneApart, shortOf, one, MEANING };
+const api = { pairs, words, oneApart, shortOf, one };
 if (node) module.exports = api;
 else (root.PluginDoor ||= {}).same = api;
 })(typeof window !== 'undefined' ? window : globalThis);

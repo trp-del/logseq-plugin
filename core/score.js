@@ -18,14 +18,13 @@
                          what the other taught). */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
-const HOWS = ['label', 'id', 'email', 'name', 'money', 'number', 'date', 'cue', 'choice', 'habit', 'meaning', 'last', 'alike'];
+const HOWS = ['label', 'id', 'email', 'name', 'money', 'number', 'date', 'cue', 'choice', 'habit', 'meaning', 'last'];
 const KINDS = ['page', 'number', 'day', 'yes or no', 'choice', 'words'];
 const RELATIONS = ['parent', 'ancestor', 'sibling', 'page', 'linked', 'co-linked', 'journal', 'on page'];   // core/context.js
 const NAMES = ['bias', ...HOWS.map(h => 'by ' + h), 'by another rule', ...KINDS.map(k => 'kind ' + k), 'first', 'written by the old rule', 'rules agreeing',
   'rival values', 'other properties offered it', 'spelled with a slip', 'a number without its currency', 'waits', 'a sure habit', 'times held before', 'meaning score', 'from the words',
   'the plain rules gave it', 'the plain rules alone gave it', 'the plain rules would take it',
   ...RELATIONS.map(r => 'near: ' + r), 'neighbours holding it', 'neighbours holding another', 'how often such a neighbour agreed', 'notes that was counted on',
-  'near: how alike in meaning the neighbour holding it is', 'alike: how alike the nearest note holding it is', 'alike: its share of the vote', 'alike: notes among the nearest holding it',
   // core/frames.js FEATURES, in its order: kept here as names, so a model's numbers stay readable
   'grammar: the words stand in a part of the sentence', 'grammar: how often that part held this property', 'grammar: notes that was counted on',
   'grammar: the verb is denied', 'grammar: a pronoun stands where this would go', 'grammar: a note with no verb'];
@@ -38,7 +37,7 @@ const kindOf = (prop, choices) => choices && choices.has(prop.ident) ? 'choice' 
 const keyOf = v => `${v.ident}\u0000${typeof v.value === 'object' ? JSON.stringify(v.value) : String(v.value)}`;
 
 /* proposed: the sentence reader's rules', each with how; more.plain: the plainer rules' (as up to 0.42.4), more.plainToday what
-   those would give; more.near and more.alike: core/context.js's. A value proposed by the neighbours alone carries their label and no stretch
+   those would give; more.near: core/context.js's. A value proposed by the neighbours alone carries their label and no stretch
    of the words. */
 function candidates(proposed, today, props, choices, more = {}) {
   const byKey = new Map(), taken = new Set((today || []).map(keyOf)), autos = new Set((today || []).filter(v => v.auto).map(keyOf)), plainTaken = new Set((more.plainToday || []).map(keyOf));
@@ -56,7 +55,6 @@ function candidates(proposed, today, props, choices, more = {}) {
   for (const v of proposed || []) take(v, 'reader');
   for (const v of more.plain || []) take(v, 'plain');
   for (const v of more.near || []) take(v, 'near');
-  for (const v of more.alike || []) take(v, 'alike');
   const list = [...byKey.values()], kinds = new Map((props || []).map(p => [p.ident, kindOf(p, choices)]));
   for (const c of list) {
     c.kind = kinds.get(c.ident) || 'words';
@@ -78,7 +76,6 @@ function features(c) {
     f.spelled ? 1 : 0, f.bare ? 1 : 0, f.wait ? 1 : 0, f.sure ? 1 : 0, Math.log1p(f.times || 0), Math.min(1, f.score || 0), c.at != null ? 1 : 0,
     c.from?.has('plain') ? 1 : 0, c.from?.has('plain') && !c.from.has('reader') ? 1 : 0, c.plainFirst ? 1 : 0,
     ...RELATIONS.map(r => Math.log1p(f.rel?.[r] || 0)), Math.log1p(f.rel ? f.holders || 0 : 0), Math.log1p(f.against || 0), f.share || 0, Math.log1p(f.counted || 0),
-    f.like || 0, f.alike || 0, f.vote || 0, Math.log1p(f.alikeHolders || 0),
     ...(c.g && c.g.length === GRAMMAR ? c.g : new Array(GRAMMAR).fill(0))];
 }
 const sigmoid = z => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
@@ -128,15 +125,14 @@ function learn(bullets, as = {}) {
   const drawn = lines(scored);
   if (as.heldOnly) return { held: held.map(({ b, w }) => ({ b, model: { w, ...drawn } })) };
   const rows = rowsOf(bullets);
-  return { model: { v: 3, names: NAMES, w: fit(rows, as), ...drawn, rows: rows.length }, held: held.map(({ b, w }) => ({ b, model: { w, ...drawn } })), scored };
+  return { model: { v: 4, names: NAMES, w: fit(rows, as), ...drawn, rows: rows.length }, held: held.map(({ b, w }) => ({ b, model: { w, ...drawn } })), scored };
 }
 /* What each reading adds (the owner, 6 December 2026, "ok go" to measuring it): the same bullets with one reading taken out,
    its numbers made 0 and a value it alone proposed left out. The other numbers are as they were (a value it alone proposed
    still counts as a rival of the rest): close enough to tell whether a reading earns its place.
-     without(bullets, part)   part: 'meaning' (the meaning model), 'grammar' (core/frames.js), 'near' (the notes around it)
+     without(bullets, part)   part: 'grammar' (core/frames.js), 'near' (the notes around it)
      halvings(n, k)           k different halvings of n bullets, the same each time it is asked: [[0 | 1, ...], ...] */
 const PARTS = {
-  meaning: { from: 'alike', name: n => n === 'by alike' || n.startsWith('alike: ') || n.startsWith('near: how alike') },
   grammar: { name: n => n.startsWith('grammar: ') },
   near: { from: 'near', name: n => n.startsWith('near: ') || ['neighbours holding it', 'neighbours holding another', 'how often such a neighbour agreed', 'notes that was counted on'].includes(n) },
 };

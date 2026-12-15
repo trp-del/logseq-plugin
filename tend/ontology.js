@@ -1290,8 +1290,8 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       // the kinds only to look at, after those with a press: four lines, and the rest at a press (the owner's yes to the layout)
       const LOOK = new Set(['empty', 'once', 'seldom', 'never', 'not']), SHOWN = 4, opened = new Set();
       /* Values that may be the same (core/same.js; the owner, 7 December 2026: "build 3"): written another way, one letter off,
-         shortened ("Amex"), or meaning nearly the same to the meaning model. */
-      const WHY_SAME = { spelled: 'nearly the same spelling', shortened: 'one is a short form of the other', meaning: 'similar meaning', bullets: 'used on similar bullets' };
+         or shortened ("Amex"). */
+      const WHY_SAME = { spelled: 'nearly the same spelling', shortened: 'one is a short form of the other' };
       /* A line of To tidy, drawn with the plugin's own parts (the owner, 7 December 2026, "yes" to that layout, after "why did you
          suddenly use a macos butoon where that is used nowhere in thi sui"): what changes, said once as "this → that", each name
          opening its page; why right after it, small and grey (the owner: "the reasons on the right are too far from the names");
@@ -1347,10 +1347,9 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       }).then(() => { if (whole) G.say(`${one.tag.title} has the property ${one.title} now: Auto-fill fills it from the words of the bullets you leave.`, 'success'); }); };
       let sames = [];
       const findSame = async props => {
-        const values = await G.read.valuePages(), all = [...values.values()].flat(), vecs = new Map();
-        if (all.length && await G.sense.ready().catch(() => false)) { const got = await G.sense.vectors(all.map(v => v.title)); all.forEach((v, i) => { if (got[i]) vecs.set(v.id, got[i]); }); }
+        const values = await G.read.valuePages();
         const out = [];
-        for (const [ident, list] of values) for (const one of G.same.pairs(list, { vec: id => vecs.get(id), cosine: G.embed.cosine })) out.push({ ...one, ident, prop: props.get(ident) });
+        for (const [ident, list] of values) for (const one of G.same.pairs(list)) out.push({ ...one, ident, prop: props.get(ident) });
         return out;
       };
       const makeOne = one => { let whole = false; return once_('The two values could not be made one', async made => {
@@ -1363,18 +1362,12 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
          organizing and tidying ontology and properties and whether there is coherence", and all four ways when asked):
          tags or properties that may be one, a tag that reads like another branch, a property on the wrong tag, values that
          do not fit. Each line opens what it names, and its one button mends it (with History and the Undo arrow). */
-      let hangs = { tagTwins: [], propTwins: [], places: [], moves: [], misfits: [] }, schemaNow = { props: new Map(), tags: new Map() }, waitingKinds = false;
+      let hangs = { tagTwins: [], propTwins: [], places: [], moves: [], misfits: [] }, schemaNow = { props: new Map(), tags: new Map() };
       const findFits = async (tags, pairs, props, byTag, held) => {
-        const [values, texts] = await Promise.all([G.read.valuePages(), G.read.textValues()]), vecs = new Map(), list = [...tags.values()];
-        if (list.length && await G.sense.ready().catch(() => false)) { const got = await G.sense.vectors(list.map(t => t.title)); list.forEach((t, i) => { if (got[i]) vecs.set(t.id, got[i]); }); }
-        let built = await G.kinds.built({ wait: false }).catch(() => null);
-        // drawn again once the notes' meanings are made, and again after a change once they are read anew: until 0.68.0 only the
-        // first time, so a tag in the wrong place showed only if the bullets had not changed since
-        if (!waitingKinds) { waitingKinds = true; G.kinds.built({ wait: true }).then(got => { waitingKinds = false; if (got && got.R !== built?.R) tidyNow().catch(() => {}); }, () => { waitingKinds = false; }); }
+        const [values, texts] = await Promise.all([G.read.valuePages(), G.read.textValues()]);
         const C = G.coherence;
-        const { alike, places } = C.mutual(built ? C.misplaced({ tags, notes: built.R.notes }) : []);
-        return { tagTwins: C.tagDoubles({ tags, pairs, vec: id => vecs.get(id), cosine: G.embed.cosine, alike, notes: built?.R.notes }), propTwins: C.propDoubles({ props, held }),
-          places, moves: C.placement({ tags, byTag, pairs, held }),
+        return { tagTwins: C.tagDoubles({ tags, pairs }), propTwins: C.propDoubles({ props, held }),
+          places: [], moves: C.placement({ tags, byTag, pairs, held }),
           misfits: C.misfits({ tags, pairs, props, values, texts, isDay: text => !!G.days.typed(text) }) };
       };
       const tagSpan = tag => open_(tag?.uuid, chip('tag', tag?.title));
@@ -1644,7 +1637,7 @@ ${!refused && rows.length ? `<div class="lk-ask-rows">${rows.slice(0, 4).map(({ 
       /* Drawn anew only where what it says changed: the bullets shown under a line, and a bullet opened among them, stay as they
          are while the graph changes round them (a bullet written in there is such a change). */
       let tidyHtml = null;
-      const render = () => [fitGroup('tagTwins'), fitGroup('propTwins'), group('same', sames.map(sameLine), sames.length), fitGroup('places'), fitGroup('moves'), misfitGroup('misfits'), misfitGroup('kinds'),
+      const render = () => [fitGroup('tagTwins'), fitGroup('propTwins'), group('same', sames.map(sameLine), sames.length), fitGroup('moves'), misfitGroup('misfits'), misfitGroup('kinds'),
         group('wants', wanted.map(wantLine), wanted.length), ...tidyGroups.map(g => group(g.kind, g.items.map((one, i) => tidyLine(one, g.kind, i)), g.items.length)), group('not', nos.map(noLine), nos.length)].join('') || '<div class="lk-none">Nothing to tidy.</div>';
       const drawTidy = () => {
         const html = render();

@@ -72,17 +72,13 @@ async function decide(gathered, as = {}) {
     const proposed = G.extract.extract({ ...facts, today, ...more, propose: true });
     const plain = reader ? plainly(gathered.facts, ids) : null;
     const ctx = open.length ? await G.read.context(facts.id, open, facts.choices, [...ids.values()]).catch(error => { console.error('Logseq Plugin: the notes around a bullet could not be read', error?.message); return null; }) : null;
-    const sense = open.length ? await understood(gathered.facts, ids, ctx, open, !!reader).catch(error => { console.error('Logseq Plugin: Auto-fill could not read by meaning', error?.message); return null; }) : null;
-    const near = ctx ? G.context.propose({ props: open, near: ctx.near, page: ctx.page, agree: ctx.agree, tagIndex: facts.tagIndex, like: sense?.like }) : [];
-    cands = G.score.candidates(proposed, got, facts.props, facts.choices, { near, alike: sense?.alike || [], ...(plain ? { plain: G.extract.extract({ ...plain, today, ...more, propose: true }), plainToday: G.extract.extract({ ...plain, today, ...more }) } : {}) });
-    if (sense?.frame) for (const c of cands) c.g = G.frames.weigh(c.atIn === 'reader' ? { ...c, at: sense.toPlain(c.at), end: sense.toPlain(c.end, true) } : c, sense.frame, sense.stats);
+    const grammar = open.length && reader ? await grammarOf(gathered.facts, ids).catch(error => { console.error('Auto-fill grammar failed', error?.message); return null; }) : null;
+    const near = ctx ? G.context.propose({ props: open, near: ctx.near, page: ctx.page, agree: ctx.agree, tagIndex: facts.tagIndex }) : [];
+    cands = G.score.candidates(proposed, got, facts.props, facts.choices, { near, ...(plain ? { plain: G.extract.extract({ ...plain, today, ...more, propose: true }), plainToday: G.extract.extract({ ...plain, today, ...more }) } : {}) });
+    if (grammar?.frame) for (const c of cands) c.g = G.frames.weigh(c.atIn === 'reader' ? { ...c, at: grammar.toPlain(c.at), end: grammar.toPlain(c.end, true) } : c, grammar.frame, grammar.stats);
     if (as.record) seen(gathered.facts.uuid, cands, open);
   }
   if (model) got = G.score.choose(model, cands, facts.props);
-  /* Like last time, by meaning (ground/likewise.js; the owner, 7 December 2026: "build 1"): a property nothing above fills is
-     offered the value it held on the earlier bullets of the tag most like this one, where the person's own bullets show such
-     an offer is right nine times in ten. A suggestion only. The test reads it apart (likewise below). */
-  if (!as.plain && !as.today) { got = [...got, ...(await which(gathered, got))]; got = [...got, ...(await likewise(gathered, got))]; }
   // A mail address is a node of the graph: offered only where one by that name is there (none is made here).
   const mail = v => facts.names.find(n => n.name.toLowerCase() === String(v.value).toLowerCase());
   got = got.filter(v => v.how !== 'email' || mail(v)).map(v => v.how === 'email' ? { ...v, value: mail(v).id } : v);
@@ -90,78 +86,21 @@ async function decide(gathered, as = {}) {
   got = got.map(v => { const p = prop(facts, v.ident); return { ...v, title: p.title, kind: p.type === 'date' ? 'day' : p.type === 'node' || facts.choices.has(v.ident) ? 'ref' : p.type === 'number' ? 'number' : 'text' }; });
   return { facts, got, ...(as.candidates ? { cands } : {}) };
 }
-/* Which property a value is for where two could take it (ground/likewise.js which; the owner, 7 December 2026: "build 2"):
-   an amount, a day or a page the words name that the rules left with none, for want of a word saying which. A suggestion. */
-async function which(gathered, got, as = {}) {
-  if (!G.on('formaliseWhich')) return [];
-  const loose = G.extract.loose({ ...gathered.facts, links: gathered.ids, today: G.days.number(new Date()) }, got);
-  if (!loose.length) return [];
-  return G.likewise.which(gathered.facts, onPlain(gathered.facts, gathered.ids).text, loose, { wait: !!as.wait })
-    .catch(error => { console.error('Logseq Plugin: Auto-fill could not read which property a value is for', error?.message); return []; });
-}
-/* The bullet read whole by the writing model (ground/writer.js; the owner, 7 December 2026: "build 4"), for the properties
-   nothing else filled or suggested: what it says is offered only where the words bear it out (core/writer.js read). Slow (about
-   ten seconds), so it is read after the bullet is left, and what it finds joins the bullet's suggestions when it comes. */
-async function whole(gathered, taken) {
-  const facts = gathered.facts, done = new Set([...facts.held, ...taken.map(v => v.ident)]), linked = new Set(gathered.ids.values());
-  const { text } = onPlain(facts, gathered.ids), today = facts.day || G.days.number(new Date());
-  const fits = (n, prop) => (n.tags || []).some(tag => { const up = G.tags.above(tag, facts.tagIndex); return (prop.range || []).some(id => up.has(id)); });
-  const props = facts.props.filter(p => !done.has(p.ident) && !p.hidden && p.type !== 'checkbox').map(p => {
-    if (facts.choices.has(p.ident)) return { ident: p.ident, title: p.title, kind: 'page', options: facts.choices.get(p.ident).map(c => ({ value: c.raw, label: c.text })) };
-    if (p.type === 'node') return (p.range || []).length ? { ident: p.ident, title: p.title, kind: 'page', options: facts.names.filter(n => fits(n, p)).map(n => ({ value: n.id, label: n.name, linked: linked.has(n.id) })) } : null;
-    return p.type === 'number' || p.type === 'date' ? { ident: p.ident, title: p.title, kind: p.type } : null;   // a property of free words is left to the rules: tried, 7 December 2026, it put "60 dollars" under Installment
-  }).filter(p => p && (!p.options || p.options.length));
-  // asked only what it could be given and still be offered (core/writer.js candidates): none, and it is not asked at all
-  const asked = props.length ? G.writer.candidates({ text, today, props }) : [];
-  if (!asked.length) return [];
-  const said = await G.writing.fill({ text, today, props: asked });
-  if (!said) return [];
-  const used = new Set(taken.map(v => String(v.value)));   // a value another property took already is not offered again
-  const read = G.writer.read(said, { text, today, props }), twice = new Set(read.map(v => String(v.value)).filter((v, i, all) => all.indexOf(v) !== i));
-  const found = read.filter(v => !used.has(String(v.value)) && !twice.has(String(v.value)));   // one value given to two properties (Due and Paid on): which is meant is not known, so neither
-  G.writing.offered(found.length);
-  return found.map(v => {
-    const p = prop(facts, v.ident);
-    return { ...v, how: 'writer', title: p.title, label: p.type === 'date' ? G.days.short(v.value) : v.label, kind: p.type === 'date' ? 'day' : p.type === 'node' || facts.choices.has(v.ident) ? 'ref' : p.type === 'number' ? 'number' : 'text' };
-  });
-}
-async function likewise(gathered, got, as = {}) {
-  if (!G.on('formaliseLikewise')) return [];
-  const facts = { ...gathered.facts, held: new Set([...gathered.facts.held, ...got.map(v => v.ident)]) };
-  return G.likewise.of(facts, onPlain(gathered.facts, gathered.ids).text, { wait: !!as.wait })
-    .catch(error => { console.error('Logseq Plugin: Auto-fill could not read values like last time', error?.message); return []; });
-}
-/* What the bullet means, beside what its words say (the owner, 6 December 2026: "yes build 1 and 3"):
-   - by meaning (ground/sense.js, the small model on this Mac): how alike the bullet is to each neighbour (like, for
-     core/context.js) and the values of the person's notes most alike it (alike);
-   - by grammar (core/frames.js): the bullet's sentence, its event and parts (frame), and what the person's notes of these tags
-     say each part holds (stats), the bullet itself left out.
-   The bullet is read as its words are written, a link by the name it links (its stretches in the reader's words are moved
-   onto these words by toPlain). Either is left out where it cannot be loaded. */
 const parsed = new Map();
 const frameOf = (text, lex) => {
   const key = String(text ?? '').slice(0, 600);
   if (!parsed.has(key)) { if (parsed.size >= 4000) parsed.delete(parsed.keys().next().value); parsed.set(key, G.frames.parse(key, window.nlp, lex)); }
   return parsed.get(key);
 };
-async function understood(facts, ids, ctx, open, reader) {
+async function grammarOf(facts, ids) {
+  const lex = await G.grammar.frames();
+  if (!lex) return null;
   const { text, toPlain } = onPlain(facts, ids);
   const pool = (await G.read.notesOf(facts.tags, facts.props, facts.choices)).filter(n => n.id !== facts.id);
-  const out = { like: new Map(), alike: [], frame: null, stats: null, toPlain };
-  if (await G.sense.ready()) {
-    const near = ctx?.near || [], [self, ...rest] = await G.sense.vectors([text, ...near.map(n => n.text), ...pool.map(n => n.text)]);
-    if (self) {
-      near.forEach((n, i) => { if (rest[i]) out.like.set(n.id, Math.max(out.like.get(n.id) || 0, G.embed.cosine(self, rest[i]))); });
-      out.alike = G.context.alike({ props: open, self, pool: pool.map((n, i) => ({ ...n, vec: rest[near.length + i] })), cosine: G.embed.cosine });
-    }
-  }
-  const lex = reader && typeof window.nlp === 'function' ? await G.grammar.frames() : null;
-  if (lex) {
-    out.frame = frameOf(text, lex);
-    out.stats = G.frames.learn(pool.map(n => ({ frame: frameOf(n.text, lex), held: n.held, tags: n.tags, text: n.text })));
-  }
-  return out;
+  const stats = G.frames.learn(pool.map(n => ({ frame: frameOf(n.text, lex), held: n.held, tags: n.tags, text: n.text })));
+  return { frame: frameOf(text, lex), stats, toPlain };
 }
+
 // The words with each link written as the name it links, and where a place in the words as kept falls in them.
 function onPlain(facts, ids) {
   const byId = new Map(facts.names.map(n => [n.id, n.name])), moves = [];
@@ -186,8 +125,8 @@ function onPlain(facts, ids) {
 }
 // The scorer's weights, kept on this Mac by the Auto-fill test, or learned again since (numbers only); used only where they
 // did better than the rules alone.
-const LEARNED = 'lk.autofill-learned', SEEN = 'lk.autofill-seen', PRESSES = 'lk.autofill-presses', TESTED = 'lk.autofill-tested';
-function learned() { const m = G.touch.kept(LEARNED).get(); return m && m.v === 3 && m.used && Array.isArray(m.w) && m.w.length === G.score.NAMES.length ? m : null; }
+const LEARNED = 'lk.autofill-local-learned', SEEN = 'lk.autofill-local-seen', PRESSES = 'lk.autofill-presses', TESTED = 'lk.autofill-local-tested';
+function learned() { const m = G.touch.kept(LEARNED).get(); return m && m.v === 4 && m.used && Array.isArray(m.w) && m.w.length === G.score.NAMES.length ? m : null; }
 /* What was proposed for a bullet, kept on this Mac (its last 300 bullets), to be held later against what the person put there.
    A property no longer open (filled since, by a press or by hand) keeps what was proposed for it before. */
 const valueKey = value => typeof value === 'object' ? JSON.stringify(value) : String(value);
@@ -230,20 +169,13 @@ async function relearn() {
     if (got) G.touch.kept(LEARNED).set({ ...got.model, at: Date.now() });
   } finally { relearning = false; }
 }
-async function proposals(uuid) { const gathered = await gather(uuid); return gathered && { ...(await decide(gathered, { record: true })), gathered }; }
+async function proposals(uuid) { const gathered = await gather(uuid); return gathered && decide(gathered, { record: true }); }
 const prop = (facts, ident) => facts.props.find(p => p.ident === ident) || { ident, title: ident, type: 'default' };
 const shown = v => v.how === 'money' ? (Number.isInteger(v.value) ? String(v.value) : v.value.toFixed(2)) : v.label;
 /* A bullet with none of the person's tags has no properties to fill. Where its words read like one tag's nodes (core/extract.js
    kind: the nodes it links and the amount it names fit that tag's properties, and no other tag's as well), the tag is offered
    after its words as a suggestion, dashed and with a ?, as a less sure value is. Pressed, the bullet gets the tag and its
-   properties are filled from the same words. Never put on by itself.
-   By meaning too (the owner, 6 December 2026: "go ahead and build the embedding tag suggestions"; ground/kinds.js, switched
-   by "Suggest tags by meaning"): where the words fit no tag's properties, the tag whose notes the bullet is nearest in meaning
-   (the few nearest of each tag's notes) is offered, where it leads the next as far as nine offers in ten were right on the
-   person's own notes; where no one tag does, two are offered side by side, where nine pairs in ten held the right one (the
-   owner: "could it propose 2 tags", "yes build it"); taking one puts that tag on, and the other goes with the bullet's new
-   suggestions. Where the two ways name different tags, nothing is offered: a gap is better than a wrong answer. Answers the
-   tags to offer, none to two. */
+   properties are filled from the same words. A tag is only offered. */
 async function guess(uuid, as = {}) {
   const at = await G.read.node(uuid), text = at ? await G.read.typed(uuid) : null;
   if (!at || text == null || String(text).trim().length < 6) return as.untagged ? null : [];
@@ -258,21 +190,12 @@ async function guess(uuid, as = {}) {
   // What the notes written before say too: the words of the bullets of each tag, and the tags of the bullets that link the same nodes.
   const [{ seen, plain }, linkedBy] = await Promise.all([G.read.kindSeen().catch(() => ({ seen: null, plain: [] })), G.read.linkedBy(ids, at.id).catch(() => new Map())]);
   const found = G.extract.kind({ text, linked, tagIndex, props: known.props, byTag: known.byTag, seen, plain, linkedBy, ...(as.untagged ? { leave: { text, tags: own } } : {}) });
-  const meant = G.on('formaliseTags') ? await G.kinds.tagOf(at.id, (await G.read.wordsOf([at.id])).get(at.id) || text, { wait: !!as.untagged }).catch(error => { console.error('Logseq Plugin: the tag by meaning could not be read', error?.message); return null; }) : null;
-  /* By meaning, one tag or two (core/regions.js pick, also). With the tag by its words: that one, where meaning names it too
-     (alone or as one of its two) or names nothing; where meaning names other tags, nothing. */
-  const meantTags = meant ? [meant, ...(meant.also ? [meant.also] : [])] : [];
-  /* Where the two name different tags, nothing (0.75.2 offered the meaning's tag then, and was taken back: the owner, 13 December
-     2026, "I found embeddinggemma not useful and overly tagging"). */
-  const chosen = found ? (!meantTags.length || meantTags.some(m => m.tag === found.tag) ? [found] : []) : meantTags;
-  const byWords = chosen[0] === found;
-  const tags = chosen.map(one => tagIndex.get(one.tag)).filter(Boolean);
-  if (as.untagged) return { tag: tags.length === 1 ? tags[0].id : null, two: tags.length === 2 ? tags.map(t => t.id) : null, own, words: found?.tag ?? null, meaning: meant && !meant.also ? meant.tag : null, meaningTwo: meant?.also ? meantTags.map(m => m.tag) : null };
-  return tags.map((tag, i) => byWords ? { ident: '#tag', value: String(tag.uuid), label: tag.title, how: 'kind', title: 'Tag', kind: 'tag', ...(found.words.length ? { rests: found.words } : {}) }
-    : { ident: '#tag', value: String(tag.uuid), label: tag.title, how: tags.length > 1 ? 'meant-two' : 'meant', title: 'Tag', kind: 'tag', times: chosen[i].n, ...(tags.length > 1 ? { other: tags[1 - i].title } : {}) });
+  const tag = found && tagIndex.get(found.tag);
+  if (as.untagged) return { tag: tag?.id ?? null, own };
+  return tag ? [{ ident: '#tag', value: String(tag.uuid), label: tag.title, how: 'kind', title: 'Tag', kind: 'tag', ...(found.words.length ? { rests: found.words } : {}) }] : [];
 }
 const NEAR = { parent: 'the note it is under', ancestor: 'a note above it', sibling: 'the notes beside it', page: 'other notes on this page', linked: 'the page it links', 'co-linked': 'other notes about the same page', journal: 'the journal day', 'on page': 'the page it is on' };
-const from = (facts, v) => v.said ? v.said : String(v.how).startsWith('near-') ? `as ${NEAR[v.how.slice(5)] || 'the notes around it'}` : v.how === 'alike' ? 'as the notes most like it' : v.how === 'likewise' ? 'as the bullets most like it' : v.how === 'writer' ? 'read whole by the writing model' : v.how === 'which' ? `“${facts.text.slice(v.at, v.end)}”, under the property the bullets most like it hold` : v.how === 'habit' ? `held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? 'last time' : v.how === 'meaning' ? `by meaning: “${(v.rests || []).join(' ')}”` : v.spelled ? `spelled “${v.spelled}”` : `“${facts.text.slice(v.at, v.end)}”`;
+const from = (facts, v) => v.said ? v.said : String(v.how).startsWith('near-') ? `as ${NEAR[v.how.slice(5)] || 'the notes around it'}` : v.how === 'habit' ? `held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? 'last time' : v.how === 'meaning' ? `by meaning: “${(v.rests || []).join(' ')}”` : v.spelled ? `spelled “${v.spelled}”` : `“${facts.text.slice(v.at, v.end)}”`;
 function said({ facts, got }) {
   if (!got.length) return 'Auto-fill: nothing in these words fills an empty property. Nothing was written.';
   return `Auto-fill (preview, nothing written):\n${got.map(v => `${v.title}: ${shown(v)}  (from ${from(facts, v)})`).join('\n')}`;
@@ -334,41 +257,19 @@ G.part({
   settings: [
     { key: 'formaliseAutoOn', type: 'boolean', default: true, title: 'Fill as I leave a bullet', description: 'What your words say plainly is written when you leave the bullet. What is less sure waits after the words as a suggestion, its value underlined with dashes: a press fills it, its × leaves it. A value just written has an arrow after it for a quarter of a minute that takes it back (Cmd-Z does too). While you write, the same stands under the words a second after you stop typing: a click accepts one, Option-Return accepts them all, and you write on. Suggestions are kept on this Mac, not in the graph, for 30 days.' },
     { key: 'formaliseFillOn', type: 'boolean', default: false, title: 'Fill from the menu', description: 'A line of the Auto-fill menu fills that empty property of the bullet, and the last line fills them all.' },
-    { key: 'formaliseLikewiseOn', type: 'boolean', default: true, title: 'Suggest values like last time', description: 'An empty property is offered the value your earlier bullets of the same tag that read most like this one held, dashed after the words: which card, which account, who it is for. Offered only where your own notes show such a suggestion is right nine times in ten. Read on this Mac, with the model for suggesting tags.' },
-    { key: 'formaliseWhichOn', type: 'boolean', default: true, title: 'Choose between two properties by meaning', description: 'A day, an amount or a page your words name that two empty properties could each take (Due or Paid, Amount or Fee) is offered under the one your bullets most like this one hold. Offered only where your own notes show it right nine times in ten.' },
-    { key: 'writingModel', type: 'enum', enumPicker: 'select', enumChoices: G.writing.CHOICES, default: G.writing.OFF, button: { word: 'Download', state: G.writing.button, run: G.writing.pick }, title: 'Writing model', description: 'The writing model reads each bullet you leave whole, as a sentence ("paid half the rent to Sam with Venmo yesterday"), and offers what it finds for the properties nothing else filled, dashed after the words; only what the words bear out. It is asked only to choose among the values your words name, and only for a bullet that has some; it starts reading when you pause, so what it finds often comes while you write and is ready when you leave. Downloaded once from Hugging Face and kept on this Mac; nothing of your notes is sent; it lets go of its memory two minutes after. MiniCPM5 2B (about 1.8 GB) chooses best where a bullet names two amounts, two days or two people (97 times in 99 on made-up bullets, to Qwen3’s 88): under half a second a bullet on an M5, about one and a half on a smaller Mac, and about 2 GB of memory while it reads. It runs only on a graphics chip that can do half-size numbers, as Apple’s chips can. Qwen3 0.6B (about 570 MB) is quicker and smaller, and runs on any Mac, on the processor where the graphics chip cannot. Download picks MiniCPM5 2B where it can run, Qwen3 where it cannot. Only the one picked is kept.' },
-    { key: 'formaliseTagsOn', type: 'boolean', default: true, title: 'Suggest tags by meaning', description: 'A bullet you leave with no tag is offered the tag whose notes it reads most like, after its words, dashed: a press puts it on, its × leaves it. Offered only where your own notes show such a suggestion is right nine times in ten; otherwise nothing. Read on this Mac.' },
-    { key: 'meaningModel', type: 'enum', enumPicker: 'select', enumChoices: G.sense.CHOICES, default: G.sense.BUILT_IN, button: { word: 'Download', state: G.sense.button, run: G.sense.pickBetter }, title: 'Model for suggesting tags', description: 'Built in: comes with the plugin and is quick. EmbeddingGemma: picks the right tag more often, but is downloaded once from Hugging Face (about 215 MB, kept on this Mac; nothing of your notes is sent) and takes about ten times as long a note. It runs only while it is needed and lets go of its memory after five minutes. Once picked, it downloads at once, with a bar; the command “Auto-fill: is EmbeddingGemma downloaded?” tells whether it is in.' }],
+  ],
   start(base) {
-    const written = G.touch.keptParts('lk.formalise-written', 2000), waiting = G.touch.keptParts('lk.formalise-pending', 500), left = G.touch.keptParts('lk.formalise-dismissed', 2000), filled = new Map(), busy = new Set(), taking = new Set(), drawn = new Set();   // drawn: bullets that show suggestions, so they are taken away once none wait
+    const written = G.touch.keptParts('lk.formalise-written', 2000), waiting = G.touch.keptParts('lk.formalise-local-pending', 500), left = G.touch.keptParts('lk.formalise-dismissed', 2000), filled = new Map(), busy = new Set(), taking = new Set(), drawn = new Set();   // drawn: bullets that show suggestions, so they are taken away once none wait
     let stopped = false;
     base.onStop(() => { stopped = true; for (const el of G.host().querySelectorAll('.lk-pending, .lk-filled, .lk-fill-undo')) el.remove(); });
     base.style('formalise', CSS + G.touch.HELD_PROPERTIES);
     const live = () => { const now = Date.now(), out = new Map(); for (const uuid of waiting.keys()) { const one = waiting.get(uuid); if (!one || now - one.at > DAYS30 || !one.items?.length) waiting.drop(uuid); else out.set(uuid, one); } return out; };
     let pending = live();
-    /* The writing model's reading of a bullet, kept by its words (a link read as its name, so a name made a link as the bullet
-       is left is the same words): begun in a pause while the bullet is written in, it is often done by the time it is left
-       (the owner, 7 December 2026: "try making the writing model faster"). One reading at a time; the last 20 kept. */
-    const reads = new Map();
-    let reading = false;
-    function readWhole(uuid, gathered, taken) {
-      const key = `${uuid}|${onPlain(gathered.facts, gathered.ids).text}`;
-      if (!reads.has(key)) {
-        if (reads.size >= 20) reads.delete(reads.keys().next().value);
-        reads.set(key, whole(gathered, taken).catch(error => { reads.delete(key); throw error; }));
-      }
-      return reads.get(key);
-    }
-    const readSoon = (uuid, gathered, taken) => {
-      if (reading || !G.writing.on()) return null;
-      reading = true;
-      return readWhole(uuid, gathered, taken).finally(() => { reading = false; });
-    };
     const save = (uuid, items) => { if (items.length) waiting.set(uuid, { at: pending.get(uuid)?.at || Date.now(), items }); else waiting.drop(uuid); pending = live(); draw(); };
     async function accept(uuid, i) {
       const items = [...(pending.get(uuid)?.items || [])], v = items[i];
       if (!v) return;
-      items.splice(i, 1); save(uuid, v.kind === 'tag' ? items.filter(other => other.kind !== 'tag') : items);   // one of two tags taken: the other goes
+      items.splice(i, 1); save(uuid, items);
       taking.add(`${uuid}|${v.ident}`);   // a bullet left meanwhile does not offer it again while it is written
       try {
         const made = await G.undo.after(uuid, one(uuid, v));
@@ -389,7 +290,7 @@ G.part({
     function chips(uuid, items) {
       const doc = G.host(), el = doc.createElement('span');
       el.className = 'lk-pending'; el.dataset.key = JSON.stringify(items);
-      const why = v => `Not written yet${v.how === 'kind' ? (v.rests?.length ? `: your earlier ${v.label} notes say “${v.rests.join('”, “')}” too` : ': its words fit this tag’s properties') : v.how === 'meant' ? `: it reads most like your ${v.label} notes${v.times ? ` (of ${v.times})` : ''}` : v.how === 'meant-two' ? `: it reads like your ${v.label} notes and your ${v.other} notes, about as much; take the one that fits` : v.how === 'habit' ? `: held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? ': from last time' : v.how === 'writer' ? ': read from the whole sentence by the writing model, and found in its words' : v.how === 'which' ? ': it could go under another property too; the bullets most like this one hold this one' : v.how === 'likewise' ? `: the bullets most like this one held it${v.times ? ` (${v.times} of yours hold it)` : ''}` : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : v.said ? `: read from ${v.said}, and not plainly enough to write unasked` : ''}`;
+      const why = v => `Not written yet${v.how === 'kind' ? (v.rests?.length ? `: your earlier ${v.label} notes say “${v.rests.join('”, “')}” too` : ': its words fit this tag’s properties') : v.how === 'habit' ? `: held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : v.said ? `: read from ${v.said}, and not plainly enough to write unasked` : ''}`;
       el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" tabindex="0" role="button" aria-label="${G.esc(`${v.title}: ${shown(v)}. ${why(v)}. Enter fills it, Delete leaves it.`)}" title="${G.esc(why(v))}. Click or Enter to fill it; × or Delete to leave it."><span class="lk-pend-name">${G.esc(v.title)}:</span><span class="lk-pend-value">${G.esc(shown(v))}</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('');
       const stop = event => { event.preventDefault(); event.stopPropagation(); };
       for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // Logseq's own press would open the bullet (and a press gives no focus, so no wash stays)
@@ -514,13 +415,6 @@ G.part({
         for (const v of wait) if (!taking.has(`${uuid}|${v.ident}`) && !(await G.read.under(uuid, v.ident)).held.length) still.push(v);
         if (n) tell(uuid, put);
         save(uuid, still);
-        // read whole by the writing model, where it is picked: what it finds joins the suggestions when it comes
-        if (G.writing.on()) readWhole(uuid, found.gathered, [...got, ...still]).then(async items => {
-          if (!items.length || (await G.read.typed(uuid)) !== found.facts.kept) return;
-          const now = pending.get(uuid)?.items || [], add = [];
-          for (const v of items) if (!now.some(o => o.ident === v.ident) && !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`) && !(await G.read.under(uuid, v.ident)).held.length) add.push({ ident: v.ident, value: v.value, label: v.label, how: v.how, title: v.title, kind: v.kind });
-          if (add.length) save(uuid, [...(pending.get(uuid)?.items || []), ...add]);
-        }).catch(error => console.error('Logseq Plugin: the writing model could not read the bullet just left', error?.message));
       } catch (error) { console.error('Logseq Plugin: formalise could not read or fill the bullet just left', error?.message); }
       finally { busy.delete(uuid); }
     };
@@ -530,7 +424,7 @@ G.part({
        Option-Return accepts all of it there and then (the hint says "accepts all": the owner, 7 December 2026, "accepts all, not takes all"), a press on one takes that one, its × leaves it; the writing goes on, the keys
        stay in the words. Nothing is written without a press. A tag taken fills its properties from the same words, as when it
        is pressed after the words. Where two tags are offered side by side, Option-Return takes neither: one is pressed. On
-       leaving, all goes on as before. The writing model reads only a bullet left (it takes ten seconds). */
+       leaving, all goes on as before. */
     let typing = null;   // { uuid, kept, items, at }: what stands under the words of the bullet being written in
     const KEYS = /Mac/i.test(navigator.platform || navigator.userAgent) ? '⌥↩' : 'Alt-Enter';
     function typingLine(uuid, items) {
@@ -565,7 +459,6 @@ G.part({
         gathered = await gather(uuid);
         if (!gathered) items = ((await guess(uuid).catch(() => [])) || []).filter(tag => !left.get(`${uuid}|${tag.ident}|${tag.value}`));
         else {
-          if (G.writing.on()) G.writing.warm();   // the writing model loaded while the bullet is written, ready by the time it is left
           const { got } = await decide(gathered);
           items = got.filter(v => !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`));
         }
@@ -574,15 +467,6 @@ G.part({
       typing.kept = gathered ? gathered.facts.kept : await G.read.typed(uuid);
       typing.items = items.map(({ ident, value, label, how, title, kind, with: beside }) => ({ ident, value, label, how, title, kind, ...(beside ? { with: beside } : {}) }));
       typingLine(uuid, typing.items);
-      // the writing model reads it meanwhile, where it is picked; what it finds joins the line if the words still stand
-      const kept = typing.kept;
-      if (gathered) readSoon(uuid, gathered, items)?.then(found => {
-        if (typing?.uuid !== uuid || typing.kept !== kept || !found.length) return;
-        const add = found.filter(v => !typing.items.some(o => o.ident === v.ident) && !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`));
-        if (!add.length) return;
-        typing.items = [...typing.items, ...add.map(({ ident, value, label, how, title, kind }) => ({ ident, value, label, how, title, kind }))];
-        typingLine(uuid, typing.items);
-      }).catch(error => console.error('Logseq Plugin: the writing model could not read the bullet being written', error?.message));
     }
     // Values taken while the bullet is written in: a step of Undo each; a tag taken first, then its properties from the same words.
     async function take(uuid, chosen) {
@@ -632,13 +516,7 @@ G.part({
     base.onStop(noLines);
     base.onStop(G.touch.left(onLeft));
     soon(60000);   // learning again from what was done with the bullets left before, a minute after start
-    // the meaning model and the verb dictionary loaded half a minute after start, so the first bullet left does not wait for them
-    const warm = setTimeout(() => { G.sense.ready(); G.grammar().then(ok => ok && G.grammar.frames()); if (G.on('formaliseTags') || G.on('formaliseLikewise') || G.on('formaliseWhich')) G.kinds.warm(); }, 30000);
-    base.onStop(() => G.sense.stop());
-    base.onStop(() => clearTimeout(warm));
-    G.touch.command('lk-writer-model', 'Auto-fill: is the writing model downloaded and running?', () => G.writing.check());
-    base.onStop(() => G.writing.stop());
-    G.touch.command('lk-better-model', 'Auto-fill: is EmbeddingGemma downloaded?', () => G.sense.check());
+    base.onStop(() => clearTimeout(timer));
     G.touch.command('lk-formalise', 'Auto-fill this bullet’s properties', async () => {
       const [uuid] = G.touch.actingBlocks();
       if (!uuid) { G.say('Auto-fill: write in a bullet or select one first.', 'warning'); return; }
@@ -658,5 +536,5 @@ G.part({
     G.formalise.pending = () => Object.fromEntries(pending);
   },
 });
-G.formalise = { guess, proposals, gather, decide, likewise, which, whole, said, fill, relearn, LEARNED, SEEN, PRESSES, TESTED };
+G.formalise = { guess, proposals, gather, decide, said, fill, relearn, LEARNED, SEEN, PRESSES, TESTED };
 })();

@@ -740,9 +740,7 @@ function notesOf(tagIds, props, picks) {
     return newest.filter(b => held.get(b)?.held.size && words.get(b)).slice(0, 300).map(b => ({ id: b, text: words.get(b), held: held.get(b).held, tags: tagsBy.get(b) || [] }));
   });
 }
-/* The person's notes that say what each of their tags means (core/regions.js, the tag a bullet reads like by meaning): every
-   bullet of each tag (the owner, 6 December 2026: "read all since things can be very different"), its words with each link
-   written as the name it links: [{ id, text, tags }]. Kept until the graph changes. */
+/* The tagged bullets used to suggest properties in Ontology. */
 function tagNotes() {
   return once('tag notes', async () => {
     const mine = [...(await tags()).keys()];

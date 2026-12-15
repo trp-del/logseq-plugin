@@ -1244,12 +1244,11 @@ const CHECKS = [
     const after = await run();
     // the notes around it: D holds no one under Paid to, and the bullets beside it hold Alex Rivera there (core/context.js)
     const around = await frame().evaluate(async ([uuid, stamp]) => { const G = PluginDoor; G.read.forget(); const gathered = await G.formalise.gather(uuid); if (!gathered) return null;
-      const ready = await G.sense.ready(), t = performance.now(), { cands } = await G.formalise.decide(gathered, { candidates: true, today: true }), ms = Math.round(performance.now() - t), who = (await G.read.q(`[:find ?b :where [?b :block/title "Alex Rivera"] [?b :block/name _]]`))[0][0], to = gathered.facts.props.find(p => p.title === `Paid to ${stamp}`).ident;
+      const t = performance.now(), { cands } = await G.formalise.decide(gathered, { candidates: true, today: true }), ms = Math.round(performance.now() - t), who = (await G.read.q(`[:find ?b :where [?b :block/title "Alex Rivera"] [?b :block/name _]]`))[0][0], to = gathered.facts.props.find(p => p.title === `Paid to ${stamp}`).ident;
       const near = cands.filter(c => String(c.how).startsWith('near-') && c.ident === to);
       let relearned = 'ran'; try { await G.formalise.relearn(); } catch (error) { relearned = String(error); }
-      // by meaning: the filled notes most like it propose Alex Rivera; by grammar: each candidate read in the bullet's sentence
-      const alike = cands.filter(c => c.hows.has('alike') && c.ident === to && c.value === who && c.f.alike >= .5).length, grammar = cands.filter(c => c.g?.length === 6 && c.g.every(Number.isFinite)).length, inPart = cands.filter(c => c.g?.[0] === 1).length;
-      return { alex: near.some(c => c.value === who && c.f.rel.sibling >= 2), hows: near.map(c => c.how), relearned, ready, alike, grammar, inPart, all: cands.length, ms }; }, [uuids[3], stamp]);
+      const grammar = cands.filter(c => c.g?.length === 6 && c.g.every(Number.isFinite)).length, inPart = cands.filter(c => c.g?.[0] === 1).length;
+      return { alex: near.some(c => c.value === who && c.f.rel.sibling >= 2), hows: near.map(c => c.how), relearned, grammar, inPart, all: cands.length, ms }; }, [uuids[3], stamp]);
     // what was learned is kept on this Mac as numbers only, then let go here so no later check reads with it
     const learnedKept = await frame().evaluate(key => { const G = PluginDoor, m = G.touch.kept(key).get(); G.touch.kept(key).drop(); G.touch.kept(G.formalise.TESTED).drop(); return m && { keys: Object.keys(m).sort().join(), numbers: m.w.every(Number.isFinite) && m.names.length === m.w.length }; }, 'lk.autofill-learned');
     const heldAfter = await frame().evaluate(async uuids => { const G = PluginDoor; G.read.forget(); const out = []; for (const uuid of uuids) { const n = await G.read.node(uuid); out.push(Object.values((await G.read.held([n.id])).get(n.id) || {}).flat().map(String).sort().join()); } return out; }, uuids);
@@ -1263,10 +1262,10 @@ const CHECKS = [
     const want = { right: [5, 5], wrong: [1, 1], unsaid: [2, 2], empty: [1, 1], said: [0, 0], skipped: 1, tested: 5, filled: 8 };
     const untouched = heldAfter.join(' | ') === '37,Alex Rivera | 12,Alex Rivera | 5,Dec 24 | 8 | 55,Alex Rivera';
     const private_ = !new RegExp(`${stamp}|Alex Rivera|Sam Chen|Fill test`).test(after) && /Counts only/.test(after);
-    const learned = /## How sure, learned from my notes/.test(after) && /\| Learned \|/.test(after) && /\| everything but the meaning model \| [\d.]+ \| [\d.]+ \| [\d.]+ \| \d+ \| \d+ \|/.test(after) && /\| everything but the grammar \|/.test(after) && learnedKept?.keys === 'at,names,offer,rows,used,v,w,write' && learnedKept.numbers;
+    const learned = /## How sure, learned from my notes/.test(after) && /Learned/.test(after) && /\| everything but the grammar \|/.test(after) && learnedKept?.keys === 'at,names,offer,rows,used,v,w,write' && learnedKept.numbers;
     if (process.env.SHOW) console.log(JSON.stringify(around), after.slice(after.indexOf('### What each')).slice(0, 900));
     const tagsOk = /## The tag it would suggest/.test(after) && /\| Its own tag \| \d+ \| \d+% \|/.test(after);
-    const nearOk = tagsOk && around?.alex && around.relearned === 'ran' && around.ready && around.alike === 1 && around.grammar === around.all && around.inPart >= 1 && /### The notes around it/.test(after) && /\| a note beside it \| \d+ \| \d+ \|/.test(after);
+    const nearOk = tagsOk && around?.alex && around.relearned === 'ran' && around.grammar === around.all && around.inPart >= 1 && /### The notes around it/.test(after) && /\| a note beside it \| \d+ \| \d+ \|/.test(after);
     return (JSON.stringify(got) === JSON.stringify(want) && untouched && private_ && learned && nearOk) || JSON.stringify({ got, heldAfter, private_, learnedKept, around, learned: after.slice(after.indexOf('## How sure')).slice(0, 1400) });
   }],
   ['the sentence reader: a bullet left gives each page the property its words give it ("from", "into"), leaves out a page they set aside ("not …"), and puts two names into a property that holds several', async (page, frame, shots) => {
@@ -1919,21 +1918,6 @@ const CHECKS = [
     }
     const ok = hidden && shown && hidden.state === 'hidden' && shown.state === 'shown' && hidden.under === hidden.line && shown.under === hidden.under && shown.steps.length > 1 && shown.steps.every(step => step === hidden.line);
     return ok || JSON.stringify({ hidden, shown });
-  }],
-  ['MiniCPM5 2B, the second writing model, picked where the graphics chip cannot do half-size numbers (as here): the button beside “Writing model” says “Cannot run here”, it says why, and nothing downloads (the owner, 13 December 2026)', async (page, frame) => {
-    const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
-    const before = await frame().evaluate(() => window.PluginDoor.setting('writingModel'));
-    const said = await frame().evaluate(() => { const G = window.PluginDoor, out = []; const was = G.say; window.__lkSaid = out; G.say = Object.assign((...a) => { out.push(String(a[0])); return was(...a); }, was); window.__lkSay = was; return true; });
-    await run('lk-settings'); await sleep(1500);
-    await page.getByText('Properties', { exact: true }).first().click(); await sleep(800);   // Auto-fill's settings stand under Properties
-    const big = await frame().evaluate(() => window.PluginDoor.writing.BIG);
-    await page.selectOption('select[data-text="writingModel"]', big); await sleep(5000);
-    const word = await page.evaluate(() => document.querySelector('[data-act="writingModel"]')?.textContent || '');
-    const out = await frame().evaluate(async () => { const G = window.PluginDoor; G.say = window.__lkSay; return { said: window.__lkSaid, st: await G.writing.state() }; });
-    await frame().evaluate(async b => { await window.PluginDoor.touch.keep({ writingModel: b }); }, before); await sleep(1500);
-    await page.keyboard.press('Escape'); await sleep(600);
-    const ok = said && word === 'Cannot run here' && out.st.cannot && out.st.n === 0 && out.said.some(m => /MiniCPM5 2B cannot run on this Mac: it needs a graphics chip that can do half-size numbers/.test(m)) && !out.said.some(m => /^Downloading/.test(m));
-    return ok || JSON.stringify({ word, out });
   }],
 ];
 const block = `.ls-block[blockid="${FOLDED}"]`;
