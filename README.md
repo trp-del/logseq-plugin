@@ -129,6 +129,8 @@ Cancel), and deletes for good; with more than one page in it, **Delete all** at 
 page is said to be back or gone only when it is: a restore or a delete Logseq refused is
 said, and its line stays.
 
+**Upgrading from 0.78.1 or earlier?** Review any deleted-page backups you need before upgrading. Earlier versions used graph names that could overlap. Version 0.78.2 leaves those files untouched in `~/.logseq/storages/nodus` and excludes them from the new backup list and automatic cleanup. Keep a separate copy of that folder if you need the older backups.
+
 **Deleted-page backups.** Before anything is deleted for good (a page deleted from the Recycle, Delete all, a tag deleted
 or merged into another with the bullets written on its page, the bullets of today's journal), the plugin keeps a copy: the pages
 with their bullets in order, their words, properties, tags and ids, and what pointed at them (the nodes holding the tag, values
@@ -2464,3 +2466,9 @@ The owner, 14 December 2026: "make MiniCPM5 2B the first choice", after it read 
 The owner, 14 December 2026: "emails shouldn't have this. propose a different icon than the arrow for regular external links, but that still shows movement but with an email", then "1, envelope with ↗".
 
 - **An email address looks like a link, with an envelope after it.** It is in the text's own colour and underlined, as web links are, instead of Logseq's blue, and a small grey envelope carrying the web link's arrow follows it, in bullets and in properties.
+
+### Changed in 0.78.2
+
+- Deleted-page backups use Logseq’s local graph ID so similarly named graphs keep separate backup lists. Older name-based copies remain on disk outside the new list.
+- If a save stops after writing a complete copy, Nodus can finish updating the backup list the next time it reads it.
+- New deleted-page backups expire after 7 days instead of 30. Cleanup runs when Nodus starts with the graph open or when you open its backup list.
