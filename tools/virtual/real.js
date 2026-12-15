@@ -508,14 +508,20 @@ const CHECKS = [
     const ok = !!set && list.here && /^\d+$/.test(list.count) && +list.count === list.rows && !list.over && list.guess === 'Bill payment' && /holds Installment/.test(list.where) && /^On Plugin test: folded/.test(list.where) && !list.del && tagged.includes('Bill payment') && !back.here && /^Pages \d+$/.test(pagesTab);
     return ok || JSON.stringify({ set, list, tagged, back, pagesTab });
   }],
-  ['the hyper key alone types [[ in a bullet and Logseq\'s list of pages opens; a page\'s name written plainly is a link once the bullet is left', async (page, frame) => {
+  ['the assigned shortcut types [[ in a bullet and Logseq\'s list of pages opens; a page\'s name written plainly is a link once the bullet is left', async (page, frame) => {
     const stamp = Date.now().toString(36), name = 'Quokka Bank ' + stamp, plain = 'A bullet with nothing under it';
     const made = await page.evaluate(async name => (await window.logseq.api.create_page(name, {}, { redirect: false }))?.uuid, name); await sleep(1200);
     await frame().evaluate(() => window.PluginDoor.read.forget?.());
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
     const [[bullet]] = await page.evaluate(() => window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'));
     await page.click(`text=${plain}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' ');
-    for (const key of ['Meta', 'Control', 'Alt', 'Shift']) await page.keyboard.down(key); for (const key of ['Shift', 'Alt', 'Control', 'Meta']) await page.keyboard.up(key); await sleep(900);
+    const previous = await frame().evaluate(() => window.PluginDoor.setting('linkShortcut') || '');
+    try {
+      await frame().evaluate(() => window.PluginDoor.touch.keep({ linkShortcut: 'Ctrl+Shift+L' }));
+      await page.keyboard.press('Control+Shift+l'); await sleep(900);
+    } finally {
+      await frame().evaluate(linkShortcut => window.PluginDoor.touch.keep({ linkShortcut }), previous);
+    }
     const typed = await page.evaluate(() => document.activeElement?.value || ''), list = await page.evaluate(() => !!document.querySelector('.ui__popover-content, #ui__ac, .cp__commands-popup, [data-editor-popup-ref]'));
     await page.keyboard.press('Escape'); await sleep(300); await page.keyboard.press('Escape'); await sleep(500);
     await page.evaluate(([u, plain]) => window.logseq.api.update_block(u, plain), [bullet, plain]); await sleep(1200);

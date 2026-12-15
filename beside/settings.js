@@ -48,7 +48,7 @@ const SKETCH = {
   kind: () => r(dot, t('Called [[Bright Utilities]]')) + pop(r(q('“Bright Utilities” is a')), lit(t('Company')), r(t('Person')), r(t('Just a page'))),
   propmenu: () => pop(r(q('<b>From its tags</b>')), lit(t('Amount')), r(t('Due')), '<hr>', r(t('Account')), r(t('Notes'))),
   headings: () => r(k('⌘2'), q('→'), '<span class="lk-pv-t" style="font-size:1.35em;font-weight:600">A heading</span>') + r(k('⌘0'), q('→'), t('A plain bullet')),
-  hyper: () => r(k('Hyper'), q('→'), t('[['), gap, q('the list of pages opens')),
+  hyper: () => G.setting('linkShortcut') ? r(k(G.esc(G.setting('linkShortcut'))), q('→'), t('[['), gap, q('the list of pages opens')) : '',
   names: () => r(q('You write'), t('paid Wells Fargo'), q('→'), t('paid [[Wells Fargo]]')),
   dollar: () => r(q('You type'), k('$'), q('→'), t('$97.10'), gap, q('not'), '<s class="lk-pv-q">$$97.10$$</s>'),
   ontology: () => `<div class="lk-pv-two"><div>${r(dot, t('Continuant'), gap, q('37'))}${r(in1, dot, t('Entity'), gap, q('17'))}${r(in1, in1, dot, t('Person'), gap, q('2'))}</div><div>${r(dot, t('Occurent'), gap, q('14'))}${r(in1, dot, t('Bill payment'), gap, q('7'))}</div></div>`,
@@ -188,6 +188,7 @@ label.lk-set-row { cursor: pointer; }
       if (one.type === 'boolean') { const lit = on(one.key, one.default === true); return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="checkbox" role="switch" class="lk-switch" data-key="${G.esc(one.key)}"${lit ? ' checked' : ''}></label>${SKETCH[one.key] ? `<div class="lk-pv lk-pv-own${live && lit ? '' : ' lk-pv-dim'}" aria-hidden="true">${SKETCH[one.key]()}</div>` : ''}`; }
       if (one.type === 'enum' && one.enumPicker === 'radio') { const now = String(G.setting(one.key) ?? one.default ?? ''); return `<div class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<span class="lk-set-choice" role="radiogroup" aria-label="${G.esc(one.title)}">${(one.enumChoices || []).map(word => `<button type="button" role="radio" class="lk-btn lk-low${word === now ? ' on' : ''}" aria-checked="${word === now}" data-choice="${G.esc(one.key)}" data-word="${G.esc(word)}">${G.esc(word)}</button>`).join('')}</span></div>`; }
       if (one.type === 'enum') { const now = G.setting(one.key) ?? one.default; return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<select data-text="${G.esc(one.key)}">${(one.enumChoices || []).map(c => `<option${c === now ? ' selected' : ''}>${G.esc(c)}</option>`).join('')}</select>${one.button ? `<button type="button" class="lk-btn lk-low" data-act="${G.esc(one.key)}" disabled>${G.esc(one.button.word)}</button>` : ''}</label>`; }
+      if (one.key === 'linkShortcut') return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="text" readonly placeholder="Unassigned" data-link-shortcut value="${G.esc(G.setting(one.key) || one.default)}"></label>`;
       if (one.type === 'string') return `<label class="lk-set-row lk-set-own${live ? '' : ' lk-set-off'}">${words(one.title, one.description)}<input type="text" data-text="${G.esc(one.key)}" value="${G.esc(G.setting(one.key) ?? one.default ?? '')}" spellcheck="false" autocomplete="off"></label>`;
       return '';
     };
@@ -231,6 +232,26 @@ label.lk-set-row { cursor: pointer; }
         const word = event.target.closest('[data-back]')?.dataset.back;
         if (word == null) return;
         await G.touch.keep({ hiddenItems: H.drop(G.setting('hiddenItems'), word) }); G.hiding?.again(); draw(el);
+      };
+      let hyperPending = false;
+      const saveShortcut = async shortcut => {
+        await G.touch.keep({ linkShortcut: shortcut });
+        draw(el);
+      };
+      el.onkeydown = event => {
+        hyperPending = false;
+        if (!event.target.matches('[data-link-shortcut]') || ['Tab', 'Escape'].includes(event.key)) return;
+        event.preventDefault(); event.stopPropagation();
+        if (event.repeat || event.isComposing) return;
+        if (event.key === 'Backspace') return saveShortcut('');
+        const shortcut = G.touch.linkShortcut(event);
+        if (shortcut) return saveShortcut(shortcut);
+        hyperPending = /^(Meta|Control|Alt|Shift)$/.test(event.key) && event.metaKey && event.ctrlKey && event.altKey && event.shiftKey;
+      };
+      el.onkeyup = event => {
+        if (!hyperPending) return;
+        hyperPending = false;
+        if (event.target.matches('[data-link-shortcut]')) return saveShortcut('Hyper');
       };
       el.onchange = async event => {
         const data = event.target.dataset || {};

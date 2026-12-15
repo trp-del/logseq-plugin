@@ -88,7 +88,7 @@
      touch.finished(read) -> off()   finished tasks faint, done or canceled; read() answers G.read.finished
      touch.icon(id), touch.statusIcon(icon)   one of Logseq's own icons as markup
      touch.nativeSideSearch(words)  Logseq's own search as a section of the right sidebar; answers whether it came
-     touch.hyperLink(base)     the hyper key pressed alone in a bullet types [[
+     touch.hyperLink(base)     the chosen shortcut in a bullet types [[
      touch.singleDollar(base)  a $ typed in a bullet stays one $ (Logseq puts $$); gives back what stops it
      touch.bulletSpots(uuids) bullets on screen by uuid, not being written in: { uuid, at, note, put(el), values: [{ name, el }], marks, under(el) }, as foldedSpots
      touch.bulletBox(uuid)    where a bullet's own line stands on screen ({ left, right, top, bottom }), null where it is not
@@ -2282,9 +2282,6 @@ function foldedSpots() {
    (read in its own code, frontend/handler/editor.cljs, keydown-not-matched-handler: (= "$" key) inserts "$$"), so an amount
    typed as $97.10 opened maths to the line's end (the owner, 2 December 2026). The $ is put in as typed, through the editor's
    own insert, so Logseq hears it as typing and its Undo takes it back; with words selected Logseq's own wrapping stays. */
-/* The hyper key (Cmd, Ctrl, Option and Shift as one key, as a Caps Lock set to be one sends them) pressed and let go alone,
-   in a bullet being written: [[ is typed there, through the editor's own insert, so Logseq opens its list of pages as it does
-   for [[ typed by hand (the owner, 4 December 2026). With another key (a shortcut of the person's own) it does nothing. */
 // How far Logseq's main view is scrolled, read (top left out) or set: a page of the plugin's drawn again where it stood.
 function scrolled(top) { const box = host().querySelector('#main-content-container'); if (!box) return 0; if (top != null) box.scrollTop = top; return box.scrollTop; }
 /* A press on the empty value of a property that takes a node, in a bullet's own rows of properties. Logseq's list for it
@@ -2313,21 +2310,48 @@ function emptyValue(base, fn) {
 /* Whether this copy of the plugin has been let go (loaded again, or switched off): a listener it left on Logseq's page, for a
    box that was open at that moment, takes itself off at its next call and does nothing more. */
 const gone = () => !window.parent;
+// Use the physical letter on Mac even when Option produces a symbol or a dead key.
+function linkShortcut(event) {
+  const { code, metaKey, ctrlKey, altKey, shiftKey } = event;
+  const key = /^(Key[A-Z]|Digit[0-9])$/.test(code) ? code.slice(-1) : code;
+  if (!/^F([1-9]|1[0-9]|2[0-4])$/.test(key) &&
+      (!(metaKey || ctrlKey || altKey) || !/^([A-Z0-9]|Space|BracketLeft|BracketRight|Slash|Backslash|Comma|Period|Minus|Equal|Backquote|Quote|Semicolon)$/.test(key))) return '';
+  return [metaKey && 'Cmd', ctrlKey && 'Ctrl', altKey && 'Option', shiftKey && 'Shift', key].filter(Boolean).join('+');
+}
 function hyperLink(base) {
-  const MOD = /^(Meta|Control|Alt|AltGraph|Shift|OS|Hyper|Super|CapsLock)$/, all = event => event.metaKey && event.ctrlKey && event.altKey && event.shiftKey;
-  let armed = 0;
-  base.listen(host(), 'keydown', event => { if (!MOD.test(event.key)) armed = 0; else if (all(event) && !armed) armed = Date.now(); }, true);
-  base.listen(host(), 'keyup', event => {
-    if (!armed || !MOD.test(event.key)) return;
-    const held = Date.now() - armed; armed = 0;
+  const MOD = /^(Meta|Control|Alt|AltGraph|Shift|OS|Hyper|Super|CapsLock)$/;
+  const editor = () => {
     const box = host().activeElement;
-    if (held > 1500 || !box || box.tagName !== 'TEXTAREA' || !/^edit-block/.test(box.id || '')) return;
+    return box?.tagName === 'TEXTAREA' && /^edit-block/.test(box.id || '') ? box : null;
+  };
+  const binding = () => String(G.setting('linkShortcut') || '').replace(/\s/g, '').toLowerCase();
+  function open(box) {
     const win = () => host().defaultView;
     for (const key of ['[', '[']) {   // typed as two keys, so Logseq pairs them and opens its list
       const down = new (win().KeyboardEvent)('keydown', { key, code: 'BracketLeft', bubbles: true, cancelable: true });
       if (box.dispatchEvent(down)) host().execCommand('insertText', false, key);
       box.dispatchEvent(new (win().KeyboardEvent)('keyup', { key, code: 'BracketLeft', bubbles: true }));
     }
+  }
+  let armed = null;
+  base.listen(host(), 'keydown', event => {
+    const box = editor();
+    if (!box || event.isComposing || event.defaultPrevented) { armed = null; return; }
+    const shortcut = binding();
+    if (shortcut === 'hyper') {
+      if (!MOD.test(event.key)) armed = null;
+      else if (!armed && event.metaKey && event.ctrlKey && event.altKey && event.shiftKey) armed = { box, at: Date.now() };
+      return;
+    }
+    armed = null;
+    if (!shortcut || linkShortcut(event).toLowerCase() !== shortcut) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (!event.repeat) open(box);
+  }, true);
+  base.listen(host(), 'keyup', event => {
+    if (!armed || !MOD.test(event.key)) return;
+    const { box, at } = armed; armed = null;
+    if (!event.isComposing && Date.now() - at <= 1500 && box === editor() && binding() === 'hyper') open(box);
   }, true);
 }
 function singleDollar(base) {
@@ -3986,5 +4010,5 @@ async function visitTime(go) {
   });
 }
 const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { paused, writingLine, progress, ready, finished, keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, pdfText, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { paused, writingLine, progress, ready, finished, keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, linkShortcut, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, pdfText, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

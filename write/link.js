@@ -1,6 +1,6 @@
 /* WRITING: links without [[ (the owner, 4 December 2026: "making the database aspect of this as smooth as possible").
    Two parts, each with its own switch.
-   The hyper key starts a link: pressed and let go alone in a bullet, it types [[ and Logseq's list of pages opens
+   The chosen shortcut in a bullet types [[ and Logseq's list of pages opens
    (ground/touch.js hyperLink).
    Names become links: when you leave a bullet you wrote in, a page's name written as plain words is made a link to that page
    (core/sure.js naming decides, carefully: two words or more whatever their capitals, one word only as the page writes it,
@@ -11,7 +11,9 @@
 (function () {
 const G = window.PluginDoor;
 G.part({
-  key: 'hyper', title: 'Hyper-key link', about: 'The hyper key (Cmd, Ctrl, Option and Shift as one key) pressed alone while writing types [[, which opens the list of pages to link.',
+  key: 'hyper', title: 'Start a link', about: 'Use a shortcut while writing in a bullet to type [[ and open the list of pages.',
+  settings: [{ key: 'linkShortcut', type: 'string', default: '', title: 'Link shortcut',
+    description: 'Click and press a shortcut like Ctrl+Shift+L or F18. Backspace clears it.' }],
   start(base) { G.touch.hyperLink(base); },
 });
 G.part({

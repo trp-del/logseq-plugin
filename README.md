@@ -2472,3 +2472,7 @@ The owner, 14 December 2026: "emails shouldn't have this. propose a different ic
 - Deleted-page backups use Logseq’s local graph ID so similarly named graphs keep separate backup lists. Older name-based copies remain on disk outside the new list.
 - If a save stops after writing a complete copy, Nodus can finish updating the backup list the next time it reads it.
 - New deleted-page backups expire after 7 days instead of 30. Cleanup runs when Nodus starts with the graph open or when you open its backup list.
+
+### Added in 0.79.0
+
+- In **Nodus Preferences → Writing → Start a link**, click **Link shortcut** and press a combination such as Ctrl+Shift+L or a function key such as F18. Choose a shortcut your Mac and Logseq leave free. No shortcut is assigned by default. You can also press and release Hyper to assign it. Press Backspace in the field to clear the shortcut.
