@@ -2443,3 +2443,9 @@ The owner, 14 December 2026: "emails shouldn't have this. propose a different ic
 ### Added in 0.79.0
 
 - In **Nodus Preferences → Writing → Start a link**, click **Link shortcut** and press a combination such as Ctrl+Shift+L or a function key such as F18. Choose a shortcut your Mac and Logseq leave free. No shortcut is assigned by default. You can also press and release Hyper to assign it. Press Backspace in the field to clear the shortcut.
+
+### Changed in 0.80.0
+
+- Nodus no longer bundles or downloads neural models. This removes MiniLM, both ONNX runtimes and the optional model controls.
+- Auto-fill still uses grammar, links, word patterns, nearby notes and feedback. It starts fresh with local scoring and ignores earlier pending suggestions. Existing note values and previously downloaded files are left alone.
+- Ontology still checks spelling, abbreviations and property usage. Suggestions based on comparing the meaning of notes are gone.
