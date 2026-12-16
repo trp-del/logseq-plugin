@@ -310,3 +310,9 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   suggestions had settings of their own, told they rode on "Fill as I leave a bullet", then "yes give tags their own switch";
   in 0.88.0). On by default. Either switch works without the other; with filling off, a tag pressed is put on and nothing is
   filled. Auto-fill's text and picture in Preferences now say it suggests a tag.
+- **A task belongs to a project three ways, all counted** (16 December 2026, on the page of Todo ideas "Todo: projects and
+  now": asked whether a task should count as part of a project only through a property, or also when it links to one or
+  sits under one: "all of them"). A project is a node tagged #Project. A task counts when a node property on the Task tag
+  points at the project (the owner proposed one like "Task of" [Project], a property of its own, not "Part of"), when its
+  words link to the project, or when it sits anywhere under it. The task is never moved. Which of the page's seven ideas to
+  build was still open.
