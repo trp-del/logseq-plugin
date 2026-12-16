@@ -10,6 +10,10 @@
      write.setPriority(uuid, title) a task's priority by its name, or taken off with none
      write.setDeadline(uuid, day)   a task's deadline, or taken off with 0
      write.setScheduled(uuid, day)  a task's scheduled day, or taken off with 0
+     write.taskOf(uuid, project)    a task's project (a node's id) under Task of, the property made first where there is none
+                                    (a node property whose values hold the tag Project); 0 takes it off
+     write.setNow(uuid, on)         a task put in Now or taken out of it: the checkbox property Now ticked, or taken off. Now
+                                    is made where there is none, kept out of sight on the bullet
      write.addToday(words)          a new bullet at the end of today's journal, the words as typed; answers its uuid
      write.setNode(uuid, ident, id) a node (or a day's journal page) put under one of the person's properties
      write.newTag(name)             a new tag of the person's, at the top; answers its uuid (made in ground/touch.js)
@@ -97,6 +101,9 @@ const sure = uuid => { if (!UUID.test(String(uuid || ''))) throw new Error('a no
 const MINE = /^user\.property\/[\w.-]+$/, pause = ms => new Promise(done => setTimeout(done, ms));
 // A refusal of the plugin's own: its words are for the person (then: what to do), and are said as they are.
 const no = (words, then = '') => Object.assign(new Error(words), { plain: true, then });
+// A property of Todo's being made: one at a time by name, so two presses at once never make two.
+const makingNow = new Map();
+const making = (name, make) => { if (!makingNow.has(name)) { const asked = make(); makingNow.set(name, asked); asked.finally(() => setTimeout(() => makingNow.delete(name), 3000)).catch(() => {}); } return makingNow.get(name); };
 // Today's journal page, made where the day has none yet.
 const todayPage = async () => { const page = await G.read.journal(G.days.number(new Date())) || String((await logseq.Editor.createJournalPage(new Date()))?.uuid || ''); if (!UUID.test(page)) throw no('today’s journal could not be found'); return page; };
 /* Logseq's own refusals the plugin can meet, said plainly. Anything else is "Logseq refused the change". */
@@ -167,6 +174,25 @@ G.write = {
     if (!day) return logseq.Editor.removeBlockProperty(sure(uuid), 'logseq.property/scheduled');
     if (!G.days.valid(day)) throw no('that is not a day');
     return logseq.Editor.upsertBlockProperty(sure(uuid), 'logseq.property/scheduled', new Date(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100).getTime());
+  },
+  /* Todo's projects and Now (the owner, 16 December 2026). Each property is made the first time it is wanted; asked twice at
+     once, the one making is waited for, never a second made. */
+  async taskOf(uuid, project) {
+    const at = sure(uuid), plans = await G.read.plans([]);
+    if (!project) return plans.taskOf ? logseq.Editor.removeBlockProperty(at, plans.taskOf) : null;
+    const ident = plans.taskOf || (await making('Task of', () => G.write.newProperty('Task of', 'node', false, plans.tag ? [plans.tag] : []))).ident;
+    return G.write.setNode(at, ident, project);
+  },
+  async setNow(uuid, on) {
+    const at = sure(uuid), plans = await G.read.plans([]);
+    if (!on) return plans.nowIdent ? logseq.Editor.removeBlockProperty(at, plans.nowIdent) : null;
+    const ident = plans.nowIdent || (await making('Now', async () => {
+      const made = await G.write.newProperty('Now', 'checkbox', false);
+      // Out of sight on the bullet: Todo says it (the owner, 16 December 2026: "would we just add Now as a binary property?").
+      await logseq.Editor.upsertBlockProperty(made.uuid, 'logseq.property/hide?', true).catch(error => console.warn('Logseq Plugin: Now could not be hidden', error));
+      return made;
+    })).ident;
+    return logseq.Editor.upsertBlockProperty(at, ident, true);
   },
   setDeadline(uuid, day) {
     if (!day) return logseq.Editor.removeBlockProperty(sure(uuid), 'logseq.property/deadline');

@@ -11,7 +11,7 @@
                                                  event) -> true when the place takes a press on a line itself, few (rows before Show
                                                  all), none (words to say when there is nothing), add: true where a property's
                                                  list has a + that opens the line to type a new node in (node/add.js), key(row, event) -> true when the place takes a key
-                                                 on a line, more(row) -> the place's own lines for a row's menu, ticks: { on(row), has(uuid), flip(uuid, row, ticked) } where a
+                                                 on a line, more(row) -> the place's own lines for a row's menu, end: { word(row) -> { word, on, title } or null, press(row) } a word at a row's right end, past its day, and what a press on it does, ticks: { on(row), has(uuid), flip(uuid, row, ticked) } where a
                                                  place lets its rows be ticked: on(row) whether the row has a tick box, has(uuid)
                                                  whether it is ticked, flip(...) told of a press on one; next(list) where a place
                                                  gives a list only the first of its rows and says how many wait (list.waits): Show
@@ -393,7 +393,7 @@ function keepPlace(el) {
   return () => { end(); doc.removeEventListener('pointerdown', onDown, true); for (const type of ['wheel', 'touchmove', 'keydown']) doc.removeEventListener(type, mine, true); };
 }
 function listing(el, read, opts = {}) {
-  const state = { el, read, next: opts.next || null, all: new Set(), turn: 0, hits: 0, draft: null, ticks: opts.ticks || null, press: opts.press || null, leaves: opts.leaves || null, left: new Set(), rolls: false, dayStart: opts.dayStart || null, few: opts.few || 10, none: opts.none || '', add: !!opts.add, key: opts.key || null, more: opts.more || null, view: opts.view || null, last: null };
+  const state = { el, read, next: opts.next || null, all: new Set(), turn: 0, hits: 0, draft: null, ticks: opts.ticks || null, press: opts.press || null, leaves: opts.leaves || null, left: new Set(), rolls: false, dayStart: opts.dayStart || null, few: opts.few || 10, none: opts.none || '', add: !!opts.add, key: opts.key || null, more: opts.more || null, end: opts.end || null, view: opts.view || null, last: null };
   state.redraw = () => { if (state.last && el.isConnected) draw(state, ...state.last); };
   state.again = () => load(state);
   mounted.set(el, state);
@@ -555,7 +555,8 @@ function draw(state, made, names, statuses) {
   state.el.lkSettle?.();
   const doc = state.el.ownerDocument, today = D.number(new Date());
   state.hits = 0;   // how many found nodes say where they were found, this drawing
-  const wanted = made.length || !state.none ? made : [{ key: 'none', kind: 'none', name: state.none, rows: [] }];
+  const none = typeof state.none === 'function' ? state.none() : state.none;
+  const wanted = made.length || !none ? made : [{ key: 'none', kind: 'none', name: none, rows: [] }];
   sync(state.el, wanted, list => list.key, () => {
     const box = doc.createElement('div'); box.className = 'lk-list';
     box.innerHTML = `<div class="lk-list-head" role="button" tabindex="0"><span class="lk-fold">${CHEV}</span><span class="lk-list-via"></span><span class="lk-list-name"></span></div><div class="lk-rows"></div>`;
@@ -619,6 +620,10 @@ function draw(state, made, names, statuses) {
       const ticking = item.picking || !!state.ticks?.on(row), ticked = item.picking ? !!item.picked : !!state.ticks?.has(row.uuid);
       el.classList.toggle('lk-picked', ticked);
       if (ticking) { if (!tick) { tick = doc.createElement('input'); tick.type = 'checkbox'; tick.className = 'lk-tick'; tick.setAttribute('aria-label', 'Pick this node'); el.insertBefore(tick, el.children[1]); } tick.checked = ticked; } else tick?.remove();
+      // A word at the row's right end, past its day, that a press acts on (end.word); the place says when and how (Todo's Now).
+      const said = state.end?.word(row);
+      let end = el.querySelector(':scope > .lk-end');
+      if (said) { if (!end) { end = doc.createElement('button'); end.type = 'button'; end.className = 'lk-end'; el.appendChild(end); } if (end.textContent !== said.word) end.textContent = said.word; end.classList.toggle('lk-on', !!said.on); end.title = said.title || ''; } else end?.remove();
       const want = made?.finding ? G.search.tokens(state.view.find.words) : [];
       // A list of one node has a head that names no kind (nothing to count), so its row says the tag itself.
       const tagShown = row.tagShown || (!!made && !list.count);
@@ -686,6 +691,7 @@ function handle(state, event) {
   const plus = target.closest('.lk-plus');
   if (plus) { if (event.type === 'click') { event.preventDefault(); event.stopPropagation(); G.adding.start(state, plus.closest('.lk-list'), plus.closest('.lk-group-head')?.lkGroup || null); } return; }
   if (event.type === 'mousedown') { if (event.shiftKey && target.closest('.lk-line')) event.preventDefault(); return; }   // Shift-click opens beside: it selects no words on its way
+  if (row && state.end && target.closest('.lk-row > .lk-end')) { if (event.type === 'click') { event.preventDefault(); event.stopPropagation(); state.end.press(row, event); } return; }
   if (state.view && G.pick.act(state, event)) { event.stopPropagation(); return; }
   if (state.ticks && row && event.type === 'click' && target.matches('.lk-row > .lk-tick')) { event.stopPropagation(); row.classList.toggle('lk-picked', target.checked); state.ticks.flip(row.dataset.uuid, row, target.checked, event); return; }
   if (state.view && G.timeline.act(state, event)) { event.stopPropagation(); return; }

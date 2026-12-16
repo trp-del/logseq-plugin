@@ -54,6 +54,8 @@
      read.withLines(ids)      which of these nodes keep lines under them (kept until the graph changes)
      read.recycled()          Logseq's Recycle, newest first: [{ uuid, words, isPage, from, at }]
      read.tasks(done, keep)   the open tasks (a status named in done counts as finished; finished ones of the statuses in keep too), each a node whose day is the day it is due (Deadline, else Scheduled), with its priority's name
+     read.plans(ids)          Todo's projects and Now for these tasks: { projects, of, now, tag, taskOf, nowIdent }
+     read.nowFinished(ids)    the uuids of the tasks ticked Now whose status is one of these
      read.journal(day)        the uuid of a day's journal page, or '' when the graph has none
      read.pageNamed(name)     the page of that very name, { uuid, gone } (gone: it lies in Logseq's Recycle), or null
      read.byUuids(uuids)      the nodes of these uuids, in their order: [node]
@@ -552,6 +554,50 @@ async function tasks(done = [], keep = []) {   // done: names of statuses of the
   for (const [b, v] of scheduled) due.set(b, { day: dayOf(v), from: 'Scheduled' });
   for (const [b, v] of deadline) due.set(b, { day: dayOf(v), from: 'Deadline' });
   return ids.map(id => nodes.get(id)).filter(Boolean).map(node => ({ ...node, day: due.get(node.id)?.day || 0, dayFrom: due.get(node.id)?.from || '', priority: String(priority.get(node.id) || '') }));
+}
+/* What Todo knows of tasks besides their status (the owner, 16 December 2026): the projects, the one each task belongs to, and
+   whether it is in Now. A project is a node holding the tag Project, or a tag under it. A task belongs to one through the
+   property Task of, by sitting anywhere under it, or by a link in its words (core/todo.js projectOf says which wins). Now is
+   the checkbox property Now, ticked. Both properties are found by their names, so they work once made, by the plugin or by hand.
+   plans(ids) -> { projects: Map(id -> { id, uuid, words }), of: Map(task id -> project id), now: Set(task id), tag (the
+   Project tag's id, 0 for none), taskOf, nowIdent (the properties' idents, '' where not made) } */
+async function plans(ids) {
+  const list = [...new Set(ids)].filter(isId), [index, props] = await Promise.all([tags(), properties()]);
+  const named = title => [...props.values()].find(prop => prop.title.trim().toLowerCase() === title);
+  const taskOf = named('task of'), nowProp = named('now');
+  const root = [...index.values()].find(tag => tag.title.trim().toLowerCase() === 'project');
+  const kinds = root ? [...index.values()].filter(tag => G.tags.above(tag.id, index).has(root.id)).map(tag => tag.id) : [];
+  const [found, ticked] = await Promise.all([kinds.length ? q(`[:find ?b ?u ?w :where ${among('?t', kinds)} [?b :block/tags ?t] [?b :block/uuid ?u] [?b :block/title ?w] ${LIVE}]`) : [],
+    nowProp?.type === 'checkbox' && list.length ? q(`[:find ?b :where ${among('?b', list)} [?b :${nowProp.ident} true]]`) : []]);
+  const projects = new Map(found.map(([b, u, w]) => [b, { id: b, uuid: String(u).toLowerCase(), words: W.firstLine(String(w ?? '')).line }]));
+  const of = new Map();
+  if (list.length && projects.size) {
+    const pids = [...projects.keys()];
+    const [held, links] = await Promise.all([taskOf ? q(`[:find ?b ?v :where ${among('?b', list)} [?b :${taskOf.ident} ?v]]`) : [], q(`[:find ?b ?r :where ${among('?b', list)} [?b :block/refs ?r] ${among('?r', pids)}]`)]);
+    // What each task sits under, nearest first: its parents asked one step up at a time, up to its page.
+    const parent = new Map(), asked = new Set();
+    for (let ask = list, step = 0; ask.length && step < 60; step++) {
+      ask.forEach(id => asked.add(id));
+      const rows = await q(`[:find ?b ?p :where ${among('?b', ask)} [?b :block/parent ?p]]`);
+      ask = [];
+      for (const [b, p] of rows) { parent.set(b, p); if (!asked.has(p)) ask.push(p); }
+    }
+    const group = rows => { const out = new Map(); for (const [b, v] of rows) { if (!out.has(b)) out.set(b, []); out.get(b).push(v); } return out; };
+    const heldBy = group(held), linksBy = group(links);
+    for (const id of list) {
+      const above = []; for (let at = parent.get(id), seen = 0; at && seen < 60; at = parent.get(at), seen++) above.push(at);
+      const project = G.todo.projectOf({ held: heldBy.get(id) || [], above, links: linksBy.get(id) || [] }, projects);
+      if (project) of.set(id, project);
+    }
+  }
+  return { projects, of, now: new Set(ticked.map(([b]) => b)), tag: root?.id || 0, taskOf: taskOf?.ident || '', nowIdent: nowProp?.type === 'checkbox' ? nowProp.ident : '' };
+}
+// The uuids of the tasks still ticked Now whose status is one of these (finished): finishing a task takes it out of Now.
+async function nowFinished(statusIds) {
+  const nowProp = [...(await properties()).values()].find(prop => prop.title.trim().toLowerCase() === 'now' && prop.type === 'checkbox');
+  const shut = [...new Set(statusIds)].filter(isId);
+  if (!nowProp || !shut.length) return [];
+  return (await q(`[:find ?u :where [?b :${nowProp.ident} true] [?b :logseq.property/status ?s] ${among('?s', shut)} [?b :block/uuid ?u]]`)).map(([u]) => String(u).toLowerCase());
 }
 const journal = async day => { const [[uuid] = []] = await q(`[:find ?u :where [?p :block/journal-day ${Number(day)}] [?p :block/uuid ?u] (not [?p :logseq.property/deleted-at])]`); return uuid ? String(uuid) : ''; };
 
@@ -1121,5 +1167,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { tagLessons, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldMany, tagNotes, wordsOf, among, amongUuids, bulletNames, mentions, formalising, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { plans, nowFinished, tagLessons, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldMany, tagNotes, wordsOf, among, amongUuids, bulletNames, mentions, formalising, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

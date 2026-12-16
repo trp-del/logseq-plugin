@@ -341,3 +341,6 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   under the pointer, that adds it in one press, and the key **n** with the pointer on a task (n again takes it out). The
   mark is **the word "Now"**, small and grey, blue while the task is in Now (picked from three drawn as idea 8 on "Todo:
   projects and now": "A, the word Now").
+- **Built in 0.91.0: ideas 1 to 5 and 8 of "Todo: projects and now"** (16 December 2026: "Yes, build them"): By project, the
+  project under a task, Project… in the right-click and "for <project>" in the line, Now first in every grouping, Now only, the
+  word Now and the key n. Ideas 6 (a project's next step, "2 of 6 done") and 7 (choosing the day's few) wait for the owner.

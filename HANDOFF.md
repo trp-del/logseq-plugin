@@ -490,4 +490,16 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   values are not in the bullet's words, no way reaches 9 right in 10, the best two (nearest twin, words point) are right about
   3 in 10 as a first guess. Proposed to the owner: fill nothing by itself; in a property's list of values, put first the values
   their most alike bullets hold, to press. Waiting on yes/no.
-
+- **0.91.0** (16 December 2026, Todo's projects and Now, from the page "Todo: projects and now", ideas 1 to 5 and 8):
+  `ground/read.js` `plans(ids)` (projects: nodes tagged Project or under it; a task's project by Task of, then the nearest it sits
+  under, walked up `:block/parent`, then a link, `core/todo.js projectOf`; Now: the checkbox property named Now, ticked) and
+  `nowFinished`; `ground/write.js` `taskOf` and `setNow` make "Task of" (node, range Project) and "Now" (checkbox, `hide?`) on
+  first use, one at a time (`making`). `core/todo.js` `now`, `projectIn` ("for kitchen"), `by('project')`. `arrive/todo.js`: Now
+  first in every grouping and Now only (`lk.todo-now-only`), By project, the project as a task's grey line (not where its words
+  link it), the word at a row's end (`node/node.js` opts.end, `.lk-end`, room kept by the row's 38 of padding, on the day's
+  baseline at top 4), the key n (the line's own keys, and a command `lk-todo-now` on n for the row under the pointer or the
+  selected bullets), Project… and Add to Now in the right-click, and a `G.node.follow` that unticks Now on finished tasks.
+  `--lk-chosen` in `ground/look.js` is Logseq's link colour. Not done: ideas 6 (a project's next step and "2 of 6 done") and 7
+  (choosing the day's few). Checked in a Logseq 2.0.4 on the owner's Mac, started with its own empty home folder so their graphs
+  stayed out of reach (HOME and `--user-data-dir` in the scratchpad): real check "Todo: a task belongs to a project…", fails on
+  0.88.0.

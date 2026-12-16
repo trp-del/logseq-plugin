@@ -29,7 +29,7 @@ function groups(tasks, today, sort = 'day') {
 /* The same tasks under another heading: by('status' | 'tag' | 'page', tasks, today, names) with names(task) the heading a task
    stands under ('' for none, which goes last under its own word). Every row then says its day, late first. */
 function by(what, tasks, today, name, order = [], sort = 'day') {
-  const none = { status: 'No status', tag: 'No tag', page: 'No page', parent: 'On no node', priority: 'No priority' }[what] || 'Other', lists = new Map();
+  const none = { status: 'No status', tag: 'No tag', page: 'No page', parent: 'On no node', priority: 'No priority', project: 'No project' }[what] || 'Other', lists = new Map();
   for (const task of tasks) { const key = name(task) || ''; if (!lists.has(key)) lists.set(key, []); lists.get(key).push(task); }
   const rank = key => key === '' ? 1e9 : order.includes(key) ? order.indexOf(key) : 1e6;
   const words = (a, b) => String(a.words).localeCompare(String(b.words)) || String(a.uuid).localeCompare(String(b.uuid));
@@ -91,7 +91,38 @@ function dayIn(text, today) {
   }
   return null;
 }
-const api = { groups, by, holding, under, dayIn, nextWeek };
+/* Now: the tasks the person picked to work on (the owner, 16 December 2026: "things i want to start as i look through project
+   i would like consolidated in a section"), whatever their status. now(tasks, today) answers that one group, first in every
+   grouping, each row saying its day (late in red), the soonest due first, then by words; null when nothing is picked. */
+function now(tasks, today) {
+  if (!tasks.length) return null;
+  const words = (a, b) => String(a.words).localeCompare(String(b.words)) || String(a.uuid).localeCompare(String(b.uuid));
+  return { key: 'todo:now', kind: 'group', name: 'Now', tag: '', rows: [...tasks].sort((a, b) => (a.day || 99999999) - (b.day || 99999999) || words(a, b))
+    .map(task => ({ ...task, tagShown: !!task.tag && task.tag !== 'Task', dayShown: task.day, late: !task.ended && !!task.day && task.day < today })) };
+}
+/* The project a task belongs to (the owner, 16 December 2026, "all of them"): the project it names under Task of, else the
+   nearest it sits under, else one its words link (the first by name, so it is the same each time). projectOf({ held, above,
+   links }, projects): held the ids it holds under Task of, above the ids of what it sits under, nearest first, links the ids
+   its words link; projects: id -> { words }. 0 for none. */
+function projectOf({ held = [], above = [], links = [] }, projects) {
+  const is = id => projects.has(id);
+  return held.find(is) || above.find(is) || links.filter(is).sort((a, b) => String(projects.get(a).words).localeCompare(String(projects.get(b).words)) || a - b)[0] || 0;
+}
+/* A project said in a new task's words, as a day is: projectIn("Buy primer for kitchen", projects) -> { project, words: "Buy
+   primer" } where one project's name begins with the whole words that follow the last "for" ("kitchen" -> Kitchen
+   repaint), or is them all; null where none or several do, or nothing would be left of the words. projects: [{ id, words }]. Three letters at
+   least, so "for a" names nothing. */
+function projectIn(text, projects) {
+  const words = String(text || ''), found = /(?:^|\s)for\s+([^]+?)\s*$/i.exec(words);
+  if (!found) return null;
+  const said = found[1].replace(/[.,;!?]+$/, '').trim().toLowerCase(), rest = words.slice(0, found.index).trim();
+  if (said.length < 3 || !rest) return null;
+  const name = project => String(project.words || '').trim().toLowerCase();
+  const whole = projects.filter(project => name(project) === said), begun = projects.filter(project => name(project).startsWith(said + ' '));   // whole words: "kit" is not Kitchen
+  const one = whole.length === 1 ? whole[0] : !whole.length && begun.length === 1 ? begun[0] : null;
+  return one ? { project: one, words: rest } : null;
+}
+const api = { groups, by, holding, under, dayIn, nextWeek, now, projectOf, projectIn };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).todo = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -562,7 +562,7 @@ const CHECKS = [
     const live = () => frame().evaluate(async name => { const G = PluginDoor; G.read.forget(); const at = (await G.read.pageNames()).find(p => p.title === name); return at ? (await G.read.outline(at.uuid, true)).map(row => row.words).join('|') : null; }, name);
     await frame().evaluate(async name => { const G = PluginDoor, uuid = await G.write.newPage(name); await G.write.addBullet(uuid, 'kept words', { page: true }); }, name); await sleep(800);
     const first = await live();
-    await page.evaluate(n => window.logseq.api.delete_page(n), name); await sleep(1200);
+    await page.evaluate(u => window.logseq.api.delete_page(u), made.kitchen);   // by its uuid: by its name it stayed, and a second run found two projects await sleep(1200);
     const gone = await live();
     const again = await frame().evaluate(name => PluginDoor.write.newPage(name), name); await sleep(1200);
     const back = await live();
@@ -1143,6 +1143,38 @@ const CHECKS = [
     const ok = before[0] === 'open 1.00' && before[1] === '' && gap === '10px' && ['Backlog', 'Todo', 'Doing', 'In Review', 'Done', 'Canceled'].every(w => at(w) >= 0) && lines[at('Done')][0] === '-' && lines[at('Todo')][0] === '+' && lines[at('Done') - 1] === '|'
       && after[1] === 'done 1.00' && after[0] === 'open 1.00' && label === 'All open, Done' && again.includes('+Done') && again.includes('-All open') && reset[1] === '';
     return ok || JSON.stringify({ before, gap, lines, after, label, again, reset });
+  }],
+  ['Todo: a task belongs to a project by Task of, by sitting under it or by a link; By project groups them; the word Now and the key n put a task in Now, first in the list; Done takes it out; "for kitchen" adds a task to Kitchen (the owner, 16 December 2026)', async (page, frame) => {
+    const stamp = Date.now().toString(36), name = `Zkitchen ${stamp}`, row = u => `.lk-todo .lk-row[data-uuid="${u}"]`;
+    const made = await frame().evaluate(async ([name, stamp]) => {
+      const G = PluginDoor, project = [...(await G.read.tags()).values()].find(t => t.title === 'Project');
+      const kitchen = await G.write.newPage(name, project.uuid); await new Promise(r => setTimeout(r, 1200));
+      const [k] = await G.read.byUuids([kitchen]);
+      const under = await G.write.addBullet(kitchen, `Zprimer ${stamp}`, { page: true }); await G.write.setStatus(under, 'Todo');
+      const held = await G.write.addTask(`Zwalls ${stamp}`, 0), linked = await G.write.addTask(`Zcall about [[${name}]]`, 0), none = await G.write.addTask(`Zdentist ${stamp}`, 0);
+      await new Promise(r => setTimeout(r, 1200)); await G.write.taskOf(held, k.id);
+      return { kitchen, under, held, linked, none };
+    }, [name, stamp]); await sleep(1500);
+    await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-todo').run()); await sleep(3000);
+    const groups = () => page.evaluate(m => Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'kitchen').map(([k, u]) => [k, document.querySelector(`.lk-todo .lk-row[data-uuid="${u}"]`)?.closest('.lk-list')?.querySelector('.lk-list-head')?.textContent.trim() || ''])), made);
+    await page.click('.lk-todo-view button[data-of="by"]'); await sleep(500); await page.locator('.lk-menu .lk-item', { hasText: 'Project' }).first().click(); await sleep(2500);
+    const byProject = await groups();
+    await page.hover(row(made.under) + ' .lk-words'); await sleep(400);
+    const shows = await page.evaluate(sel => getComputedStyle(document.querySelector(sel + ' > .lk-end')).visibility, row(made.under));
+    await page.click(row(made.under) + ' > .lk-end'); await sleep(2500);
+    await page.hover(row(made.none) + ' .lk-words'); await sleep(300); await page.keyboard.press('n'); await sleep(2500);
+    const inNow = await groups(), first = await page.evaluate(() => document.querySelector('.lk-todo .lk-list .lk-list-head')?.textContent.trim());
+    await frame().evaluate(u => PluginDoor.write.setStatus(u, 'Done'), made.none); await sleep(5000);
+    const stays = await frame().evaluate(async u => { const [n] = await PluginDoor.read.byUuids([u]); return (await PluginDoor.read.plans([n.id])).now.size; }, made.none);
+    await page.click('.lk-todo .lk-add .lk-field'); await page.keyboard.type(`Zcracks ${stamp} for ${name.split(' ')[0].toLowerCase()}`); await sleep(600);
+    const hint = await page.evaluate(() => document.querySelector('.lk-todo .lk-todo-hint')?.textContent);
+    await page.keyboard.press('Escape'); await page.fill('.lk-todo .lk-add .lk-field', ''); await sleep(300);
+    await page.click('.lk-todo-view button[data-of="by"]'); await sleep(500); await page.locator('.lk-menu .lk-item', { hasText: 'Day' }).first().click(); await sleep(1000);
+    for (const u of [made.under, made.held, made.linked, made.none]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    await page.evaluate(u => window.logseq.api.delete_page(u), made.kitchen);   // by its uuid: by its name it stayed, and a second run found two projects
+    const ok = byProject.under === name && byProject.held === name && byProject.linked === name && byProject.none === 'No project' && shows === 'visible'
+      && inNow.under === 'Now' && inNow.none === 'Now' && first === 'Now' && stays === 0 && hint === name;
+    return ok || JSON.stringify({ byProject, shows, inNow, first, stays, hint });
   }],
   ['Todo in the sidebar keeps its place when a status is set from a task’s circle, though something sends the sidebar to its foot just after; the wheel still scrolls it', async (page, frame) => {
     const stamp = Date.now().toString(36);

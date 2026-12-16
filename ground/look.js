@@ -46,6 +46,7 @@ G.look = {
   --lk-quiet: color-mix(in srgb, var(--lk-text) 70%, transparent); --lk-off: color-mix(in srgb, var(--lk-text) 56%, transparent);   /* 56%: 4.6:1 on white, the least WCAG AA asks of 12-13px words */
   --lk-hair: color-mix(in srgb, var(--lk-text) 12%, transparent); --lk-line: color-mix(in srgb, var(--lk-text) 26%, transparent);
   --lk-link: color-mix(in srgb, var(--lk-text) 45%, transparent); --lk-link-width: .5px;
+  --lk-chosen: var(--ls-link-text-color, #2563c9);   /* what the person chose stays chosen: a task in Todo's Now (the owner, 16 December 2026: the word Now in blue) */
   --lk-wash: color-mix(in srgb, var(--lk-text) 7%, transparent); --lk-lit: color-mix(in srgb, var(--lk-text) 16%, transparent);
   --lk-glass: color-mix(in srgb, var(--lk-paper) 72%, transparent); --lk-glass-blur: blur(22px) saturate(1.6); --lk-float-shadow: 0 12px 34px rgba(0,0,0,.22);
   --lk-tag-face: "LK Commissioner", system-ui, sans-serif; --lk-tag-size: .92em;

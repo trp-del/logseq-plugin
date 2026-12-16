@@ -466,8 +466,28 @@ the pointer is named at once: its day, then its words, cut where the line ends. 
 of the line on top, two quiet words: **All open** lists every status in Logseq's order, the open ones ticked unless left out and,
 apart under them, the finished ones (Done, Canceled and those named in Calm look), off until ticked: a finished task listed so is
 faint (the last one listed cannot be left out; **All open** at its foot brings back the usual list). Tasks stand 10 apart. And **By day** groups the tasks by day, page, parent (the node a task is written under), tag, priority
-or status, and sorts each group by day or by name. All of it is kept for the next time, on this Mac. A second level of
+or status, or by project (below), and sorts each group by day or by name. All of it is kept for the next time, on this Mac. A second level of
 grouping is not built.
+
+**Projects** (the owner, 16 December 2026). A project is any page or bullet tagged **Project** (or a tag under it). A task belongs to
+one in any of three ways, and never has to be moved: it names it under the property **Task of**, it sits anywhere under it (on the
+project's page, or under a bullet tagged Project), or its words link it. Where several say different projects, Task of wins, then
+the nearest one it sits under, then a link. **By project** in the grouping's menu lists each project with its tasks, those of none
+last under **No project**. In every other grouping a task's small grey line says its project instead of the page it sits on,
+except where its own words link it already. **Project…** in a task's right-click lists your projects, the most used first, and
+puts the task under Task of; the property is made the first time it is wanted, its values held to nodes tagged Project. Typed in
+the line at the top, "for" and a project's name, or the first whole words of it, puts the new task in that project as a day said
+becomes its Deadline ("Fill the cracks for kitchen" goes into Kitchen repaint); the project is said at the line's right before
+Return, after it the day. Two projects that begin so name none.
+
+**Now** (the owner, 16 December 2026). The tasks you pick to work on, from any project and whatever their status, stand in one group,
+**Now**, first in every grouping, each saying its project; they are not listed again under their own group. With the pointer on a
+task the word **Now** comes at its line's right end, past its day, in grey; a press puts the task in Now, and in Now it is blue and a
+press takes it out. Room for it is kept on every line, so nothing moves when it comes. The key **n** does the same for the task under
+the pointer in a Todo, the line that has the keys, or the tasks selected on a page; **Add to Now** and **Take out of Now** are in a
+task's right-click too. A task in Now holds the checkbox property **Now**, ticked, made the first time and kept out of sight on the
+bullet, so the pick is in your notes on every device. Finishing a task (Done, Canceled, or a status named in Calm look) unticks it.
+**Now only**, at the foot of the first word's menu, lists Now alone; the word then reads **Now**.
 
 The same list stands on a page of its own, at a reading width, beginning where every page begins: **Todo** in the command palette,
 or g then d outside a bullet.
@@ -1074,8 +1094,10 @@ Only what you do, where you do it. Into the graph:
   journal, this page or a page chosen) or as a page (a page of that name lying in the Recycle is brought back instead). The
   bar of Pick nodes: Set tag, Set property, Clear a property, Take out this page, Change this page, Make it… and Delete.
 - **Logseq's tables**: a node's cell under Tags puts a tag on or takes it off, or makes a new tag.
-- **Todo**: a task at the end of today's journal, its Deadline the day its words say; a task's priority and deadline from its
-  right-click.
+- **Todo**: a task at the end of today's journal, its Deadline the day its words say and its project under Task of where its words
+  say one; a task's priority, deadline and project from its right-click; the checkbox Now ticked or taken off (the word Now, the key
+  n, the right-click), and taken off a task once it is finished. The properties Task of and Now are made the first time each is
+  wanted, Now kept out of sight on the bullet.
 - **Search**: a page made (Option-Enter in Search; a bullet in today's journal, Cmd-Enter; words no command has); a bullet at
   the end of today's journal (Option-Enter, Add to Today).
 - **Tag path**: a page's tag changed from the path at its title; a tag put under another from its Parent line.
@@ -2379,3 +2401,14 @@ The owner pasted the counts from the comparison of ways of filling properties, t
 
 - **The command "Auto-fill: Compare the ways of filling properties on my notes and copy the counts" is taken out**, as it was meant to be run once.
 - What it found on your notes: only about a quarter of your values are written in the bullet's words. The best two ways (copying from the most alike bullet, and learning which words point to which value) each got about 3 in 10 right, and none was ever sure enough to fill a value by itself. Auto-fill still fills nothing.
+
+### Added in 0.91.0
+
+The owner, 16 December 2026, on a page of ideas for Todo: they wanted to keep tasks where they were written and still see them by project, and to gather the ones they want to work on now. They chose how a task joins a project ("all of them"), that Now is a pick and not the Doing status, a checkbox Now that is unticked once the task is done, an easier way than the right-click (the word at a line's end, and n), and the word "Now" for it.
+
+- **Projects without moving tasks.** A page or bullet tagged Project is a project. A task belongs to it when it has it under the property Task of, sits anywhere under it, or links it in its words. **By project**, in the second word's menu, lists each project with its tasks, and those of none under No project.
+- **The project under a task.** In the other groupings a task's small grey line now says its project in place of the page it sits on (not again where its words already link it).
+- **Project… in a task's right-click**, your projects the most used first; it puts the task under Task of, which is made the first time. Typing "for kitchen" in the line at the top puts the new task in Kitchen repaint, said at the line's right before Return, as a day is.
+- **Now.** The tasks you pick stand together in **Now**, at the top of every grouping, each with its project, whatever their status. With the pointer on a task the word **Now** shows past its day: press it to add the task, press it again (blue) to take it out. The key **n** does the same, for the task under the pointer or the tasks selected on a page. It is a checkbox Now on the task, out of sight on the bullet, and finishing the task unticks it.
+- **Now only**, at the foot of the first word's menu (All open), lists only Now.
+- Checks: a new check in the real Logseq makes a project with a task under it, one under Task of, one linking it and one with none, groups them by project, puts two in Now with the word and with n, finishes one and finds it out of Now, and reads the project said after "for".

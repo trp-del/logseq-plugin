@@ -154,6 +154,30 @@ test('tasks stand under Overdue, Today, Coming up and Any time; an overdue one s
   assert.deepEqual(todo.by('page', [{ uuid: 'a', words: 'Paid', day: 20261114, ended: true }], 20261125, () => '')[0].rows.map(row => row.late), [false]);
   assert.deepEqual(todo.groups([{ uuid: 'a', words: 'x', day: 0, tag: 'Task' }, { uuid: 'b', words: 'y', day: 0, tag: 'Bill' }], 20261125)[0].rows.map(r => r.tagShown), [false, true]);
 });
+// Projects and Now in Todo (the owner, 16 December 2026).
+test('a task belongs to the project it names under Task of, else the nearest it sits under, else one it links', () => {
+  const projects = new Map([[1, { words: 'Kitchen repaint' }], [2, { words: 'Tax return' }], [3, { words: 'Garden' }]]);
+  assert.equal(todo.projectOf({ held: [2], above: [1], links: [3] }, projects), 2, 'Task of first');
+  assert.equal(todo.projectOf({ held: [99], above: [50, 1, 2], links: [3] }, projects), 1, 'then the nearest project it sits under');
+  assert.equal(todo.projectOf({ links: [2, 3] }, projects), 3, 'then a link, the first by name');
+  assert.equal(todo.projectOf({ above: [50], links: [60] }, projects), 0);
+});
+test('Now gathers the picked tasks, soonest first, each saying its day', () => {
+  const got = todo.now([{ uuid: 'a', words: 'Call', day: 0 }, { uuid: 'b', words: 'Pay', day: 20261120 }, { uuid: 'c', words: 'Buy', day: 20261130 }], 20261125);
+  assert.deepEqual([got.name, got.rows.map(row => [row.uuid, row.dayShown, row.late])], ['Now', [['b', 20261120, true], ['c', 20261130, false], ['a', 0, false]]]);
+  assert.equal(todo.now([], 20261125), null);
+  assert.equal(todo.by('project', [{ uuid: 'a', words: 'x', day: 0 }], 20261125, () => '')[0].name, 'No project');
+});
+test('a project said after "for" in a new task\'s words is read as its project', () => {
+  const projects = [{ id: 1, words: 'Kitchen repaint' }, { id: 2, words: 'Tax return' }, { id: 3, words: 'Tax review' }];
+  const said = words => { const got = todo.projectIn(words, projects); return got && [got.project.id, got.words]; };
+  assert.deepEqual(said('Buy primer for kitchen'), [1, 'Buy primer']);
+  assert.deepEqual(said('Paint for Kitchen repaint.'), [1, 'Paint']);
+  assert.equal(said('Find receipts for tax'), null, 'two projects begin so');
+  assert.equal(said('Call Sam for lunch'), null);
+  assert.equal(said('Buy for kit'), null, 'whole words only');
+  assert.equal(said('for kitchen'), null, 'a project alone is not a task');
+});
 const { sure, addresses, links, linking } = require('../core/sure.js'), { above, folds, found } = require('../core/tags.js');
 test('a folded tag hides the tags under it, and only those', () => {
   const list = [{ depth: 0, name: 'a' }, { depth: 1, name: 'b' }, { depth: 2, name: 'c' }, { depth: 1, name: 'd' }, { depth: 0, name: 'e' }];
