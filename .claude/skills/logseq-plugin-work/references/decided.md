@@ -323,3 +323,20 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
 - **The six ways of filling are compared on the owner's own notes by a command run once** ("Auto-fill: Compare the ways
   of filling properties on my notes and copy the counts", 0.89.0; mine, following the tag ways test of 0.83.0 the owner
   ran and pasted). Counts only. To be taken out once its counts are pasted.
+- **A task belongs to a project three ways, all counted** (16 December 2026, on the page of Todo ideas "Todo: projects and
+  now": asked whether a task should count as part of a project only through a property, or also when it links to one or
+  sits under one: "all of them"). A project is a node tagged #Project. A task counts when a node property on the Task tag
+  points at the project (the owner proposed one like "Task of" [Project], a property of its own, not "Part of"), when its
+  words link to the project, or when it sits anywhere under it. The task is never moved. Which of the page's seven ideas to
+  build was still open.
+- **Now is a pick of the owner's, not the Doing status** (16 December 2026, of idea 4 on "Todo: projects and now": "Doing
+  doesn't necessarily mean doing at that moment but more in process, and there are things i want to start as i look through
+  project i would like consolidated in a section, similar to 4 and 5"). Tasks picked while looking through projects are
+  gathered in one section; a task's status is left as it is. It is kept as a checkbox property, **Now**, on the Task tag
+  (asked "would we just add Now as a binary property?", then yes): Add to Now ticks it, Take out of Now unticks it, the
+  plugin keeps it out of sight on the bullet, and **finishing a task unticks it** ("yes, untick Now when it's done").
+- **Adding to Now is easier than a right-click** (16 December 2026: "I want it easier to add something to now than right
+  clicking it"; of four ways offered they ticked two): a mark at the right end of a task's line, past its day, shown only
+  under the pointer, that adds it in one press, and the key **n** with the pointer on a task (n again takes it out). The
+  mark is **the word "Now"**, small and grey, blue while the task is in Now (picked from three drawn as idea 8 on "Todo:
+  projects and now": "A, the word Now").
