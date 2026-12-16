@@ -319,5 +319,6 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
 - **Now is a pick of the owner's, not the Doing status** (16 December 2026, of idea 4 on "Todo: projects and now": "Doing
   doesn't necessarily mean doing at that moment but more in process, and there are things i want to start as i look through
   project i would like consolidated in a section, similar to 4 and 5"). Tasks picked while looking through projects are
-  gathered in one section; a task's status is left as it is. How the pick is kept (proposed: a tick property on the task) was
-  still to be agreed.
+  gathered in one section; a task's status is left as it is. It is kept as a checkbox property, **Now**, on the Task tag
+  (asked "would we just add Now as a binary property?", then yes): Add to Now ticks it, Take out of Now unticks it, the
+  plugin keeps it out of sight on the bullet, and **finishing a task unticks it** ("yes, untick Now when it's done").
