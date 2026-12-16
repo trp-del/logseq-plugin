@@ -3,7 +3,7 @@
 
   python3 compare.py --title "1. The message after tagging" --now now.png --proposed proposed.png --out finding-1.png \
       [--crop X,Y,W,H] [--note-now "this message goes"] [--note-proposed "no message"] \
-      [--box X,Y,W,H:"the tag already shows here"] [--no-mark]
+      [--box X,Y,W,H:"the tag already shows here"] [--no-mark] [--label-now "With Nodus"] [--label-proposed "Without"] [--no-title]
 
 Coordinates are in page points (what the browser reports), not image pixels; --scale says how many image pixels a point
 is (2, as look.js shoots). --crop first: cut to the spot, so the words in the picture are at least as large as on screen.
@@ -40,6 +40,8 @@ def main():
     ap.add_argument('--note-now', default=''); ap.add_argument('--note-proposed', default='')
     ap.add_argument('--box', action='append', default=[], help='X,Y,W,H:words  a blue box on both pictures, for what stays')
     ap.add_argument('--no-mark', action='store_true'); ap.add_argument('--max-width', type=int, default=1900)
+    ap.add_argument('--label-now', default='Now'); ap.add_argument('--label-proposed', default='Proposed')   # e.g. "With Nodus", "Without: Logseq's own"
+    ap.add_argument('--no-title', action='store_true', help='leave the title out, for a page that puts it in its own heading')
     a = ap.parse_args()
     k = a.scale
     now, prop = Image.open(a.now).convert('RGB'), Image.open(a.proposed).convert('RGB')
@@ -56,10 +58,11 @@ def main():
     s = min(1, (a.max_width - 40) / now.width)
     if s < 1: now, prop = (im.resize((int(im.width * s), int(im.height * s)), Image.LANCZOS) for im in (now, prop))
     F, f = ImageFont.truetype(BOLD, 40), ImageFont.truetype(BOLD, 30)
-    W, H = now.width + 40, 85 + 2 * (now.height + 66) + 10
+    head = 0 if a.no_title else 85
+    W, H = now.width + 40, head + 2 * (now.height + 66) + 10
     out = Image.new('RGB', (W, H), 'white'); d = ImageDraw.Draw(out); y = 14
-    d.text((20, y), a.title, fill='black', font=F); y += 70
-    for label, col, pic, note in (('Now', RED, now, a.note_now), ('Proposed', GREEN, prop, a.note_proposed)):
+    if not a.no_title: d.text((20, y), a.title, fill='black', font=F); y += 70
+    for label, col, pic, note in ((a.label_now, RED, now, a.note_now), (a.label_proposed, GREEN, prop, a.note_proposed)):
         d.text((20, y), label, fill=col, font=f); y += 46
         out.paste(pic, (20, y)); d.rectangle([18, y - 2, 21 + pic.width, y + pic.height + 1], outline=col, width=4)
         for spec in a.box:
