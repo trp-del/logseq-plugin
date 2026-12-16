@@ -322,3 +322,7 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   gathered in one section; a task's status is left as it is. It is kept as a checkbox property, **Now**, on the Task tag
   (asked "would we just add Now as a binary property?", then yes): Add to Now ticks it, Take out of Now unticks it, the
   plugin keeps it out of sight on the bullet, and **finishing a task unticks it** ("yes, untick Now when it's done").
+- **Adding to Now is easier than a right-click** (16 December 2026: "I want it easier to add something to now than right
+  clicking it"; of four ways offered they ticked two): a mark at the right end of a task's line, past its day, shown only
+  under the pointer, that adds it in one press, and the key **n** with the pointer on a task (n again takes it out). The
+  mark's look (the word "Now", a small open dot, or a star) was drawn as idea 8 on "Todo: projects and now" and still open.
