@@ -370,3 +370,6 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
 - **The origin counts are in, and the command is out** (pasted 16 December 2026; out in 0.95.0). 39 in 100 of the owner's values
   stand nowhere else, 19 in the bullet's words, 12 a page it links, 15 a bullet beside it, 7 the journal day, 7 a repeat, 2 the
   parent (README, Origin count). Do not bring the command back unasked. Which way to build was not yet decided.
+- **The three ideas the origin count favoured are tested on the owner's notes, in the order written, by a command run once**
+  (16 December 2026: "Yes, test them"; in 0.96.0): reading what is written, copying from around the bullet, telling first whether a
+  property is filled. Counts only, taken out again once pasted. Nothing is filled by it; whether to build any is still open.

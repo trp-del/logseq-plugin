@@ -1122,6 +1122,28 @@ a way can only find a value that stands somewhere it looks.
   - Filled or empty: "always empty" is right for 53 in 100. Each property of a tag answered by what it mostly is would be right
     for 75 in 100 (304 of 405, worked out from the same counts afterwards, so a little flattering).
 
+### Three ideas for filling, replayed (to be run once, from 0.96.0; the ideas and their counts in `core/replay.js`)
+
+One command in the command palette, **Auto-fill: Test three ideas for filling on my notes and copy the counts**
+(`beside/replay.js`), to be taken out again once the owner has pasted its counts. The owner, 16 December 2026: "Yes, test them",
+of the three ideas the origin count favoured.
+
+- **In the order written:** the newest 3,000 tagged bullets (`ground/read.js` `replayNotes`) are gone through by when they were
+  made, and each is answered from the ones made before it alone; only then is it learned from. A page made after the bullet is
+  not offered it, nor what a later bullet beside it holds. Links and values are read as they stand today, which Logseq keeps no
+  earlier state of. Harder than the Fill ways test, whose ways also learned from later bullets, so the two are not compared;
+  the nearest earlier bullet, the value used last and the most common one are replayed here as yardsticks.
+- **1. Reading what is written:** a day, an amount, or the name of a page or choice the property may hold, as it is or one
+  letter off. **2. Copying from around:** a page the bullet links, if it is of a kind the property takes; the bullet beside it;
+  the journal day; the parent's value; a page the parent links. **3. Filled at all?** How often the property was filled so far
+  under that tag, then the same told apart by whether something is found in the words or a link.
+- **Which place is trusted:** the one whose first answer was right most often so far, for that tag and property, leaning on the
+  same kind of property while there is little to go by; places that agree make a value surer. Nothing was set by trying it on
+  the owner's notes.
+- **What it copies:** for each way, how often the first guess was right, and the right value among three offered; the same by
+  kind of property, for bullets that link a page and those that do not, and for the later half; each place by itself; filled or
+  empty against "always empty". Counts and percentages only. Nothing is written, kept or suggested.
+
 ## What it writes
 
 Only what you do, where you do it. Into the graph:
@@ -2483,3 +2505,10 @@ The owner pasted the counts of where their filled values came from, the day 0.93
 
 - **The command "Auto-fill: Count where my filled values came from and copy the counts" is taken out**, as it was meant to be run once.
 - What it found on your notes: about 4 in 10 of your values stand nowhere else, so nothing could have guessed them. About 2 in 10 are written in the bullet's words, 1 in 10 is a page the bullet links, and the rest are mostly the same as in a bullet beside it, the journal day, or a value used before. Auto-fill still fills nothing.
+
+### Added in 0.96.0
+
+The owner, 16 December 2026, of the three ideas the last count favoured: "Yes, test them".
+
+- **A new command, to run once: "Auto-fill: Test three ideas for filling on my notes and copy the counts".** It goes through your tagged bullets in the order you wrote them and, for each, guesses its properties from the earlier ones alone: by reading what is written, by copying from around the bullet (a page it links, the bullet beside it, the journal day), and by telling first whether a property is filled at all. Nothing is written. Only counts are copied, for you to paste back. It will be taken out again once the counts are in.
+- Auto-fill itself is unchanged: it suggests a tag and fills nothing.

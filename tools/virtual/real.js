@@ -1350,6 +1350,50 @@ const CHECKS = [
       return (!typing && !chips && !got.held.length && !got.proposed && !got.command && !got.switches.length && got.tagSwitch) || JSON.stringify({ typing, chips, got });
     } finally { await page.keyboard.press('Escape'); await page.evaluate(u => window.logseq.api.remove_block(u), made); }
   }],
+  ['three ideas for filling, replayed once on the person\'s own notes (the owner, 16 December 2026: "Yes, test them"): on bullets made in a known order, each idea finds what it should from the bullets before it alone, nothing is written, and the copied report of counts names no word, tag, property or page', async (page, frame) => {
+    const stamp = Date.now().toString(36), names = ['Zorbic', 'Vantly', 'Quossel'].map(n => `${n}${stamp}`), tops = [];
+    const count = () => frame().evaluate(async () => { const G = PluginDoor; G.read.forget(); const { notes, names } = await G.read.replayNotes(); return G.replay.tally(await G.replay.replay(notes, names)); });
+    const stamps = () => page.evaluate(async () => JSON.stringify((await window.logseq.api.datascript_query('[:find ?b ?t :where [?b :block/updated-at ?t]]')).sort((a, b) => a[0] - b[0])));
+    try {
+      const was = await count();
+      await frame().evaluate(async ([names, stamp, tops]) => {
+        const G = PluginDoor, E = logseq.Editor, q = x => logseq.DB.datascriptQuery(x), wait = ms => new Promise(r => setTimeout(r, ms));
+        const ident = async title => String((await q(`[:find ?i :where [?p :block/title "${title}"] [?p :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.property")]]`))[0][0]).replace(/^:/, '');
+        const who = await ident('Charged by'), amount = await ident('Dollar Amount'), done = await ident('Completed');
+        const pages = []; for (const n of names) pages.push(await E.createPage(n, {}, { redirect: false, createFirstBlock: false }));
+        // pages of the kind the property takes: a link to any other page is no value of it
+        const known = await G.read.schema(), kind = (await G.read.tags()).get([...known.props.values()].find(x => x.title === 'Charged by').range[0]).uuid; for (const z of pages) await G.write.tag(z.uuid, kind);
+        const now = new Date(), number = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+        const today = (await q(`[:find ?p ?u :where [?p :block/journal-day ${number}] [?p :block/uuid ?u]]`))[0];
+        const bill = [...(await G.read.tags()).values()].find(t => t.title === 'Bill payment').uuid;
+        const top = async words => { const b = await E.appendBlockInPage(today[1], `${words} ${stamp}`); tops.push(b.uuid); window.__replayTops = [...tops]; return b.uuid; };
+        const under = async (up, words, held) => { const b = await E.insertBlock(up, words, { sibling: false }); await G.write.tag(b.uuid, bill); for (const [i, v] of held) await E.upsertBlockProperty(b.uuid, i, v); await wait(30); };
+        const [z1, z2, z3] = pages;
+        await under(await top('morning'), `paid $21 to [[${z1.uuid}]]`, [[amount, 21], [who, z1.id], [done, today[0]]]);   // the words, a link, the day
+        await under(await top(`about [[${z2.uuid}]]`), 'settled', [[who, z2.id]]);                                        // the parent's link
+        const round = await top('round'); await under(round, 'one', [[who, z3.id]]); await under(round, 'two', [[who, z3.id]]);   // beside each other
+        await under(await top('evening'), 'once more', [[who, z3.id]]);                                                    // a repeat, the last used and the most common
+        await under(await top('later'), 'again', [[who, z1.id], [amount, 7]]);                                             // a repeat, neither, and new
+      }, [names, stamp, tops]);
+      await sleep(1500);
+      const is = await count(), more = read => read(is) - read(was), places = Object.fromEntries(Object.keys(is.places).map(p => [p, [more(t => t.places[p].said), more(t => t.places[p].right)]]));
+      // nine filled: 21 is read in the words; a page is linked, and the parent links one; the second of two beside each other, and
+      // every later bullet with one before it, takes the one beside it; the day is the journal's
+      const got = { filled: more(t => t.sizes.all), places, reading: more(t => t.ways.reading.first.all), around: more(t => t.ways.around.first.all), both: more(t => t.ways.both.first.all) };
+      const want = { filled: 9, places: { read: [1, 1], link: [1, 1], side: [1, 1], day: [1, 1], up: [0, 0], upLink: [1, 1] }, reading: 1, around: 4, both: 5 };
+      const before = await stamps();
+      const out = await frame().evaluate(async () => { const G = PluginDoor, said = [], copy = G.touch.copy, say = G.say; let got = '';
+        G.touch.copy = async t => { got = t; return true; }; G.say = Object.assign((...a) => { said.push(a[0]); return say(...a); }, { count: say.count, kept: say.kept });
+        try { await G.touch.commands().find(c => c.name === 'lk-replay').run(); return { said, got }; } finally { G.touch.copy = copy; G.say = say; } });
+      const after = await stamps(), named = [...names, stamp, 'Bill', 'Dollar', 'Charged', 'Completed', 'settled', 'morning'].filter(w => out.got.toLowerCase().includes(w.toLowerCase()));
+      const ok = JSON.stringify(got) === JSON.stringify(want) && /^# Three ideas for filling/.test(out.got) && out.got.includes('| 1 and 2 together |') && !named.length && before === after && /on the clipboard/.test(out.said.at(-1));
+      return ok || JSON.stringify({ got, named, wrote: before !== after, said: out.said.at(-1), report: out.got.slice(0, 300) });
+    } finally {
+      const made = await frame().evaluate(() => window.__replayTops || []).catch(() => []);
+      for (const u of made) await page.evaluate(u => window.logseq.api.remove_block(u), u).catch(() => {});
+      for (const n of names) await page.evaluate(n => window.logseq.api.delete_page(n), n).catch(() => {});
+    }
+  }],
   ['the origin count, run once on the owner\'s notes in 0.94.0, is taken out again now that its counts are in: its command is not in the palette and no part of the plugin answers to it', async (page, frame) => {
     const got = await frame().evaluate(() => ({ command: PluginDoor.touch.commands().some(c => c.name === 'lk-origins'), part: PluginDoor.parts.some(p => p.key === 'origins'), steps: !!PluginDoor.origins, read: !!PluginDoor.read.originNotes }));
     return (!got.command && !got.part && !got.steps && !got.read) || JSON.stringify(got);

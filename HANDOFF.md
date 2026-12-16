@@ -541,3 +541,10 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   property (75 in 100 in hindsight against 53). Weak: **test 3**, memory (13 values only it can reach; where used, the value
   used last, 31 of 41, beats the most common, 22), and 7 (recurring series). Leave text properties (30 of 49 new). Judge each
   by replay in written order, first guess right, against the nearest twin. Nothing more is to be built until the owner says.
+- **0.96.0** (16 December 2026, "Yes, test them"): a command to run once, `lk-replay` (`beside/replay.js`, "Auto-fill: Test three
+  ideas for filling on my notes and copy the counts"): `ground/read.js` `replayNotes`, `core/replay.js` (pure,
+  `test/replay.test.js`), README "Three ideas for filling, replayed". Real check "three ideas for filling", needs the command.
+  **Next, when the owner pastes the counts:** write them here and in the README, take it out in the next release as the origin
+  count was in 0.95.0, and say which idea, or all together, is right more often as a first guess than the nearest earlier bullet
+  (the line "Right where the nearest earlier bullet was wrong" compares them value by value). About 190 values: a figure can be
+  off by about 7 either way.
