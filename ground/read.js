@@ -599,11 +599,14 @@ async function plans(ids) {
   return { projects, of, now: new Set(ticked.map(([b]) => b)), tag: root?.id || 0, taskOf: taskOf?.ident || '', taskOfUuid: taskOf?.uuid || '', nowIdent: nowProp?.type === 'checkbox' ? nowProp.ident : '', isProject: isProp?.type === 'checkbox' ? isProp.ident : '' };
 }
 /* A bullet's note (the owner, 16 December 2026: "add a subtitle to bullets so they are always seen like in workflowy"): the
-   person's property named Note that holds words, its value Logseq's own bullet of words. note() -> { ident, uuid } or null
-   where there is none (or one of that name holds something else); notes(uuids) -> Map(bullet uuid -> { uuid, words }), the
+   property named Note that holds words (Notes was asked for and taken back the same day: "actually just do Note"), its value
+   Logseq's own bullet of words. note() -> { ident, uuid } or null where there is none; notes(uuids) -> Map(bullet uuid -> { uuid, words }), the
    note's own uuid and its words, for those of these bullets that have one. */
-const NOTE = 'note';
-const note = async () => [...(await properties()).values()].find(prop => prop.title.trim().toLowerCase() === NOTE && prop.type === 'default') || null;
+const note = () => once('notes property', async () => {
+  const rows = await q('[:find ?i ?u ?ty :where [?p :block/tags :logseq.class/Property] [?p :block/title ?t] [(clojure.string/lower-case ?t) ?l] [(= ?l "note")] [?p :db/ident ?i] [?p :block/uuid ?u] [(get-else $ ?p :logseq.property/type :default) ?ty] (not [?p :logseq.property/deleted-at])]');
+  const [ident, uuid] = rows.find(([, , type]) => bare(type) === 'default') || [];
+  return ident ? { ident: bare(ident), uuid: String(uuid) } : null;
+});
 async function notes(uuids) {
   const prop = await note(), list = [...uuids].map(u => String(u).toLowerCase()).filter(u => UUID.test(u));
   if (!prop || !list.length) return new Map();

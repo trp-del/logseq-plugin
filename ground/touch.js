@@ -1225,28 +1225,36 @@ function key(combo, fn) {
 /* A bullet's note, as Workflowy draws one (the owner, 16 December 2026: "add a subtitle to bullets so they are always seen like
    in workflowy", "make it look like workflowy", "it should not dissappear when folded", "don't put Notes"). It is the property
    Note, one of words: Logseq draws it as a row of the bullet's properties, and NOTE draws that row as the bullet's second
-   line: no name before it, smaller and grey, right under the words and before any other property. Logseq draws no properties
-   under a folded bullet, so there the plugin draws the note's words itself (noteSpots), in the same place and look; that line
-   stands only where Logseq's own row does not.
+   line: no name before it, smaller and grey, right under the words and before any other property. The plugin draws the note's
+   words itself under every bullet (spots), folded ones too, where Logseq draws no properties; Logseq's row shows only while
+   the note is written in.
      note.row               Logseq's row for the note, as a selector
      note.owner(box)        the uuid of the bullet whose note is being written in that box, or null
-     note.spots()           the bullets on screen whose note Logseq does not draw (folded): { uuid, at, put(el) }
+     note.spots()           the bullets on screen, for the note drawn under their words: { uuid, at, put(el) }
+     note.opening(uuid, on) a bullet marked while its note is opened to be written in
      note.bullet(el), note.lineOf(el), note.shown(noteUuid)   the bullet an element stands in; the bullet whose drawn note
                             was pressed; whether Logseq draws a note now
      note.folded(uuid), note.fold(uuid, on)   whether a bullet is folded, and folding or unfolding it
      note.newLine(box)      a new line typed in the box, as Logseq's own typing (its Undo takes it back) */
 const NOTE_ROW = '.property-pair[data-property-title="note" i]';
+const NOTE_OPEN = 'data-lk-note-open', NOTE_WRITING = `.ls-block[blockid]:is([${NOTE_OPEN}], :has(> .ls-block-content-indent ${NOTE_ROW}:focus-within))`, NOTE_PANEL = '> .ls-block-content-indent > .ls-block-properties';
+/* The note is drawn by the plugin under every bullet, open or folded (.lk-note-line, right under the words, before the line of
+   properties): Logseq's own row stands under that line, and is drawn again in two steps as every property is shown (p a), which
+   made the note flash and the bullet jump. Logseq's row is shown only while the note is written in (NOTE_WRITING, marked by the
+   part as it opens a note: a box out of sight takes no caret), the drawn line and the line of properties then out of sight so
+   that the row stands where the line stood. */
 const NOTE_CSS = `
 .ls-block-properties .properties-panel > div:has(> ${NOTE_ROW}) { display: flex; flex-wrap: wrap; }
 ${NOTE_ROW} { order: -1; flex-basis: 100%; min-height: 0 !important; padding: 0 !important; margin: 0 !important; }
-:is(#lk-none, html) :is(#lk-none, body) .ls-block[blockid] > .ls-block-content-indent > .ls-block-properties:has(> .properties-panel > div > ${NOTE_ROW}) { height: auto !important; overflow: visible !important; }
-:is(#lk-none, html) :is(#lk-none, body) .ls-block[blockid] > .ls-block-content-indent > .ls-block-properties > .properties-panel > div > ${NOTE_ROW} { display: flex !important; }   /* a note just begun, empty, shows too: the empty properties kept out of sight are not it (a note left empty is taken off) */
+:is(#lk-none, html) :is(#lk-none, body) .ls-block[blockid] ${NOTE_PANEL} > .properties-panel > div > ${NOTE_ROW} { display: none !important; }
+:is(#lk-none, html) :is(#lk-none, body) ${NOTE_WRITING} ${NOTE_PANEL} > .properties-panel > div > ${NOTE_ROW} { display: flex !important; }   /* a note just begun, empty, shows too: the empty properties kept out of sight are not it (a note left empty is taken off) */
+:is(#lk-none, html) :is(#lk-none, body) ${NOTE_WRITING} ${NOTE_PANEL} { height: auto !important; overflow: visible !important; }
+${NOTE_WRITING} > .block-main-container :is(.lk-note-line, .positioned-properties.block-below) { display: none !important; }
 ${NOTE_ROW} > .property-key-panel { display: none !important; }
 ${NOTE_ROW} .property-value-container, ${NOTE_ROW} .property-value-inner, ${NOTE_ROW} [id^="ls-property-"] { min-height: 0 !important; padding: 0 !important; margin: 0 !important; }
 ${NOTE_ROW} .property-block-container .block-control-wrap { display: none !important; }
 ${NOTE_ROW} .property-block-container :is(.block-content, .block-title-wrap, textarea), .lk-note-line { font-family: inherit !important; font-size: var(--lk-note-size) !important; line-height: var(--lk-note-lead) !important; color: var(--lk-off) !important; }   /* the face of the bullet's own words, not a property's (the owner: "a san-serif") */
 .lk-note-line { display: block; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; margin: 4px 0 4px; }   /* where Logseq's own row stands under an open bullet (measured in Logseq 2.0.4) */
-.ls-block:has(> .ls-block-content-indent ${NOTE_ROW}) > .block-main-container .lk-note-line { display: none; }
 :root { --lk-note-size: 14px; --lk-note-lead: 20px; }`;
 const note = {
   row: NOTE_ROW,
@@ -1257,12 +1265,14 @@ const note = {
   },
   spots() {
     const own = (block, selector) => [...block.querySelectorAll(selector)].find(el => el.closest('.ls-block[blockid]') === block);
-    return [...host().querySelectorAll('.ls-block[blockid]')].filter(block => !block.querySelector(`:scope > .ls-block-content-indent ${NOTE_ROW}`) && !block.closest(NOTE_ROW)).map(block => {
-      const column = own(block, '.block-main-content')?.parentElement;
-      if (!column) return null;
-      return { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-note-line'), put: el => column.append(el) };
+    return [...host().querySelectorAll('.ls-block[blockid]')].filter(block => !block.closest(NOTE_ROW)).map(block => {
+      const main = own(block, '.block-main-content');
+      if (!main) return null;
+      return { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-note-line'), put: el => main.after(el) };
     }).filter(Boolean);
   },
+  // A bullet marked as its note is opened, so that Logseq's row shows and can take the caret; unmarked once it is left.
+  opening(uuid, on) { for (const block of host().querySelectorAll(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`)) block.toggleAttribute(NOTE_OPEN, !!on); },
   bullet: el => el?.closest?.('.ls-block[blockid]')?.getAttribute('blockid')?.toLowerCase() || null,   // the bullet an element stands in
   lineOf: el => { const line = el?.closest?.('.lk-note-line'); return line ? line.closest('.ls-block[blockid]')?.getAttribute('blockid')?.toLowerCase() || null : null; },   // the bullet whose drawn note was pressed
   inside: (el, uuid) => !!el?.closest?.(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`),   // whether an element stands within that bullet (under it too)
@@ -3109,7 +3119,7 @@ const BULLET = `${AREA} .ls-block[blockid]${OUT}`, ROWS_OF = '> .ls-block-conten
 const PRESSED = ':has(> .block-main-container [data-lk-hidden-toggle="shown"])';
 const AT_REST = `body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all]):not(${PRESSED})`;
 const LINE_SHOWS = ':has(> .block-main-container .positioned-properties.block-below :is(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, .bottom-property-pill:focus-within, [data-lk-fill], .lk-filled))';
-const ROW_SHOWS = `${ROWS_OF} > .properties-panel:first-child .property-pair:not(${NO_VALUE}), ${ROWS_OF} .property-pair:focus-within, ${ROWS_OF} [data-lk-fill]`;
+const ROW_SHOWS = `${ROWS_OF} > .properties-panel:first-child .property-pair:not(${NO_VALUE}):not(${NOTE_ROW}), ${ROWS_OF} .property-pair:focus-within, ${ROWS_OF} [data-lk-fill]`;
 const ROWS = `
 ${BULLET} ${ROWS_OF} { font-size: 14px !important; margin: 4px 0 0 -3px !important; padding-bottom: 4px !important; }
 body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all])${LINE_SHOWS} ${ROWS_OF} { margin-top: -4px !important; }   /* right under the line, a line's height on: the line keeps 4 under it for what follows */

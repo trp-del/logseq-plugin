@@ -548,6 +548,10 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   count was in 0.95.0, and say which idea, or all together, is right more often as a first guess than the nearest earlier bullet
   (the line "Right where the nearest earlier bullet was wrong" compares them value by value). About 190 values: a figure can be
   off by about 7 either way.
+- **0.96.1** (16 December 2026): the note is drawn by the plugin under every bullet (`.lk-note-line`, right after the words,
+  before the line of properties), Logseq's row of Note hidden except while written in (`touch.note.opening` marks the bullet as
+  the note opens; then the drawn line and the line of properties are out of sight). Before, the row stood under the line of
+  properties and flashed as p a drew it in two steps ("a row of properties…" failed on height). Notes was tried and taken back.
 - **0.97.0** (16 December 2026): the owner pasted the replay's counts (README, Three ideas for filling); `lk-replay`, its part and
   `replayNotes` are out, `core/replay.js` is in `tools/`. Ideas 1 and 2 together: the first guess right for 73 of 191 values (38%),
   against 28 (15%) for the nearest earlier bullet; without text properties 71 of 142. Falling back on what earlier bullets held adds

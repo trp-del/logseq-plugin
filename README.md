@@ -2536,6 +2536,11 @@ The owner, 16 December 2026, of the three ideas the last count favoured: "Yes, t
 - **A new command, to run once: "Auto-fill: Test three ideas for filling on my notes and copy the counts".** It goes through your tagged bullets in the order you wrote them and, for each, guesses its properties from the earlier ones alone: by reading what is written, by copying from around the bullet (a page it links, the bullet beside it, the journal day), and by telling first whether a property is filled at all. Nothing is written. Only counts are copied, for you to paste back. It will be taken out again once the counts are in.
 - Auto-fill itself is unchanged: it suggests a tag and fills nothing.
 
+### Fixed in 0.96.1
+
+- **A bullet's note stands right under its words**, above the line of its other properties, and no longer flickers when you show all of a bullet's properties. While you write in it, the line of properties steps aside so the note stays where it was.
+- It stays called **Note** (the owner, 16 December 2026: "actually just do Note").
+
 ### Changed in 0.97.0
 
 The owner pasted the counts of the three ideas for filling, the day 0.96.0 came out.
