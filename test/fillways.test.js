@@ -1,6 +1,6 @@
-// node --test test/     The ways of filling a bullet's properties (core/fillways.js), on made-up notes.
+// node --test test/     The ways of filling a bullet's properties (tools/fillways.js), on made-up notes.
 const test = require('node:test'), assert = require('node:assert/strict');
-const F = require('../core/fillways.js');
+const F = require('../tools/fillways.js');
 const shops = ['Zorbic', 'Flanner', 'Quossel'], who = ['Mirtlow', 'Vantly', 'Brisket'];
 const notes = [];
 for (let i = 0; i < 90; i++) {

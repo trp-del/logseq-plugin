@@ -1266,22 +1266,9 @@ const CHECKS = [
       return (!typing && !chips && !got.held.length && !got.proposed && !got.command && !got.switches.length && got.tagSwitch) || JSON.stringify({ typing, chips, got });
     } finally { await page.keyboard.press('Escape'); await page.evaluate(u => window.logseq.api.remove_block(u), made); }
   }],
-  ['the comparison of ways of filling properties, run once on the person\'s own notes (the owner, 16 December 2026: "Compare all seprately first to see"): on twelve bullets tagged Bill payment, each with its amount in its words and in Dollar Amount, it reads them, runs the six ways, writes nothing, and copies a report of counts that names no word, tag, property or page', async (page, frame) => {
-    const stamp = Date.now().toString(36), made = [];
-    try {
-      const ident = await page.evaluate(async () => String((await window.logseq.api.datascript_query('[:find ?i :where [?p :block/title "Dollar Amount"] [?p :db/ident ?i]]'))[0][0]).replace(/^:/, ''));
-      for (let i = 0; i < 12; i++) made.push(await page.evaluate(async w => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid; }, `paid $${20 + i} to Zorbic ${stamp}`));
-      await frame().evaluate(async ([uuids, ident]) => { const G = PluginDoor; G.read.forget(); const bill = [...(await G.read.tags()).values()].find(t => t.title === 'Bill payment');
-        for (const [i, u] of uuids.entries()) { await G.write.tag(u, bill.uuid); await logseq.Editor.upsertBlockProperty(u, ident, 20 + i); } G.read.forget(); }, [made, ident]); await sleep(1500);
-      const before = await page.evaluate(async () => JSON.stringify(await window.logseq.api.datascript_query('[:find (count ?b) :where [?b :block/updated-at _]]')));
-      const out = await frame().evaluate(async () => { const G = PluginDoor, said = [], copy = G.touch.copy, say = G.say; let got = '';
-        G.touch.copy = async t => { got = t; return true; }; G.say = Object.assign((...a) => { said.push(a[0]); return say(...a); }, { count: say.count, kept: say.kept });
-        try { await G.touch.commands().find(c => c.name === 'lk-fillways').run(); return { said, got }; } finally { G.touch.copy = copy; G.say = say; } });
-      const after = await page.evaluate(async () => JSON.stringify(await window.logseq.api.datascript_query('[:find (count ?b) :where [?b :block/updated-at _]]')));
-      const named = ['Zorbic', stamp, 'Bill', 'Dollar', 'paid', 'Plugin test'].filter(w => out.got.toLowerCase().includes(w.toLowerCase()));
-      const place = /\| Where in the sentence \| (\d+)%/.exec(out.got)?.[1];
-      return (/^# Ways of filling/.test(out.got) && out.got.includes('| Learns from corrections |') && Number(place) >= 50 && !named.length && before === after && /on the clipboard/.test(out.said.at(-1))) || JSON.stringify({ named, place, before, after, said: out.said.at(-1), got: out.got.slice(0, 300) });
-    } finally { for (const u of made) await page.evaluate(u => window.logseq.api.remove_block(u), u).catch(() => {}); }
+  ['the comparison of ways of filling properties, run once on the owner\'s notes in 0.89.0, is taken out again now that its counts are in (as the tag ways test was in 0.84.0): its command is not in the palette and no part of the plugin answers to it', async (page, frame) => {
+    const got = await frame().evaluate(() => ({ command: PluginDoor.touch.commands().some(c => c.name === 'lk-fillways'), part: PluginDoor.parts.some(p => p.key === 'fillways'), ways: !!PluginDoor.fillWays, read: !!PluginDoor.read.fillWayNotes }));
+    return (!got.command && !got.part && !got.ways && !got.read) || JSON.stringify(got);
   }],
   ['several selected bullets are tagged from one list and untagged from it; a new page named after a tag has that tag suggested, unlit; the untagged pages stand on a page of their own, where a suggested tag is one press and the line then leaves', async (page, frame, shots) => {
     const plain = 'A bullet with nothing under it', stamp = Date.now().toString(36), tag = 'Bongo ' + stamp;

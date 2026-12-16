@@ -21,7 +21,7 @@
    (five folds; corrections in the order written). tally(rows) counts them. */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
-const TW = node ? require('./tagweights.js') : root.PluginDoor.tagWeights;
+const TW = node ? require('../core/tagweights.js') : root.PluginDoor.tagWeights;
 
 const NONE = '∅';
 // an amount reads as its number ("$45.10" is 45.1), whichever way it is written

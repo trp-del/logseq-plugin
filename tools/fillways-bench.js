@@ -3,7 +3,7 @@
    line: { text, tag, held: { property: value }, at }. Each graph is made as a person's may be: --tags tags drawn at random, and
    at most --size of their notes, in the order written; each is measured on its own notes only, and the graphs counted together.
      node --max-old-space-size=8192 tools/fillways-bench.js notes.jsonl [--size 400] [--tags 10] [--graphs 8] */
-const fs = require('node:fs'), F = require('../core/fillways.js');
+const fs = require('node:fs'), F = require('./fillways.js');
 const arg = (name, d) => process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : d;
 const file = process.argv[2], size = Number(arg('--size', 400)), graphs = Number(arg('--graphs', 8)), tagsEach = Number(arg('--tags', 10));
 const notes = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));

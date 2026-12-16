@@ -63,8 +63,6 @@
      read.favoriteKinds()     Logseq's Favorites, in their order, the same way
      read.tagLessons(most, was) the newest tagged bullets, as Auto-fill learns a bullet's tag from them (core/tagweights.js):
                               { sign, notes: [{ text, tags }] | null }, notes null where the sign is still `was`
-     read.fillWayNotes(most)  the newest tagged bullets with the values they hold, for the comparison of ways of filling
-                              properties (core/fillways.js): [{ text, tags, held, kinds, given }]
      read.plainWords(texts)   texts as they read, a link by its name and Logseq's marks taken away
      read.bulletNames()       the bullets holding one of the person's tags, by their words: [{ uuid, title }]
      read.pageNames()         every page of the person's own by name, journal days left out: [{ id, uuid, title }]
@@ -686,40 +684,6 @@ async function tagLessons(most = 3000, was = '') {
   }
   return { sign, notes };
 }
-/* The person's tagged bullets for the comparison of ways of filling properties (beside/fillways.js, core/fillways.js; the owner,
-   16 December 2026: "Compare all seprately first to see"), the newest `most`, with what each holds:
-   [{ text, tags, held: { ident: [value as words] }, kinds: { ident: kind } }]. text: its words as they read, a link by its name,
-   its own tags taken out; held: under each property its tags give it, the values it holds (a node or a choice by its name, a
-   number, a day as Logseq keeps it, yes or no, words); kind: 'node', 'choice', 'number', 'date', 'yes/no' or 'text'. Reads only. */
-async function fillWayNotes(most = 3000) {
-  const tagIndex = await tags(), mine = [...tagIndex.keys()];
-  if (!mine.length) return [];
-  const rows = await q(`[:find ?b ?t ?c :where ${among('?t', mine)} [?b :block/tags ?t] [?b :block/page _] (not [?b :block/name _]) (not [?b :logseq.property/created-from-property _]) [(get-else $ ?b :block/created-at 0) ?c] ${LIVE}]`);
-  const tagsBy = new Map(), made = new Map();
-  for (const [b, t, c] of rows) { (tagsBy.get(b) || tagsBy.set(b, []).get(b)).push(t); made.set(b, Number(c) || 0); }
-  const ids = [...made.keys()].sort((x, y) => made.get(y) - made.get(x) || x - y).slice(0, most);
-  const [known, picks] = await Promise.all([schema(), choices()]), own = new Map([...tagIndex.values()].map(t => [String(t.uuid).toLowerCase(), t.id])), out = [];
-  for (let i = 0; i < ids.length; i += 400) {
-    const part = ids.slice(i, i + 400), titles = new Map(await q(`[:find ?b ?w :where ${among('?b', part)} [?b :block/title ?w]]`));
-    const raw = part.map(b => { const here = new Set(tagsBy.get(b)); return String(titles.get(b) ?? '').replace(/#?\[\[([0-9a-f-]{36})\]\]/gi, (m, u) => here.has(own.get(u.toLowerCase())) ? ' ' : m); });
-    const named = await plainNamed(raw);
-    const props = givenBy([...new Set(part.flatMap(b => tagsBy.get(b)))].filter(t => tagIndex.has(t)), tagIndex, known);
-    const holds = await heldMany(part, props, picks);
-    part.forEach((b, j) => {
-      const text = String(named[j] || '').replace(/\s+/g, ' ').trim(), mineHere = (tagsBy.get(b) || []).filter(t => tagIndex.has(t));
-      if (!text || !mineHere.length) return;
-      const given = new Set(givenBy(mineHere, tagIndex, known).map(p => p.ident)), held = {}, kinds = {};
-      for (const [ident, values] of holds.get(b)?.held || []) {
-        if (!given.has(ident)) continue;
-        const prop = props.find(p => p.ident === ident);
-        held[ident] = values.map(v => typeof v.value === 'boolean' ? (v.value ? 'yes' : 'no') : String(v.name || v.value));
-        kinds[ident] = picks.has(ident) ? 'choice' : { node: 'node', number: 'number', date: 'date', checkbox: 'yes/no' }[prop?.type] || 'text';
-      }
-      out.push({ text, tags: mineHere, held, kinds, given: [...given] });
-    });
-  }
-  return out;
-}
 /* The tagged bullets used to suggest properties in Ontology. */
 function tagNotes() {
   return once('tag notes', async () => {
@@ -1157,5 +1121,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { tagLessons, fillWayNotes, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldMany, tagNotes, wordsOf, among, amongUuids, bulletNames, mentions, formalising, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { tagLessons, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldMany, tagNotes, wordsOf, among, amongUuids, bulletNames, mentions, formalising, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

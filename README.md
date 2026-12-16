@@ -1023,16 +1023,17 @@ tools (`tools/tagways.js`, `tools/tagways-bench.js`, `test/tagways.test.js`), ou
   Today's way 12. Short bullets: Learned weights 81; medium: All together 80. With 117 bullets a figure can be off by about 8
   either way, so the first three are not told apart; all three are far above today's way.
 
-### Fill ways test, run once (from 0.89.0; the ways and their counts in `core/fillways.js`)
+### Fill ways test, run once (in 0.89.0 only; the ways and their counts in `tools/fillways.js`)
 
 One command in the command palette, **Auto-fill: Compare the ways of filling properties on my notes and copy the counts**
-(`beside/fillways.js`), to be taken out again once the owner has pasted its counts, as the tag ways test was. The owner, 16
+taken out again in 0.90.0 once the owner had pasted its counts, as the tag ways test was. The ways, the bench and their
+checks stay among the tools (`tools/fillways.js`, `tools/fillways-bench.js`, `test/fillways.test.js`), out of the plugin. The owner, 16
 December 2026, after "It is not that very good at filling in the properties. create proposals that don't use LLM": "Compare all
 seprately first to see, then, if needed, we can combine them to complement each other. get rid of the current system of
 filling properties first". The old filling went in the same release.
 
 - **What it takes:** the newest 3,000 bullets that carry a tag of the owner's, their words with their own tags taken out, and
-  what each holds in the properties its tags give it (`ground/read.js` `fillWayNotes`). Each bullet is counted under its tag
+  what each holds in the properties its tags give it. Each bullet is counted under its tag
   that most bullets have; tags with fewer than five bullets are left out with their bullets.
 - **The six ways** (`core/fillways.js`, pure, none of them a language model): *Words point to the value* (each word learns how
   far it points to each value of a property, as tags are learned), *Where in the sentence* (learns which run of words is the
@@ -1054,6 +1055,13 @@ filling properties first". The old filling went in the same release.
   corrections 23, 19, 21; Values that go together 2, 3, 23. Where in the sentence got 87 in 100 of the values that are in the
   words, and none of those that are not; filling by itself at 9 right in 10, it filled 37, 20 and 42 in 100 rightly, with 3, 1
   and 2 wrong.
+- **On the owner's notes** (0.89.0, 16 December 2026, in under a second): 139 tagged bullets, of which 118 under 10 tags of
+  five bullets or more were tested (90 values on short bullets, 51 on medium, none long), with 19 properties between them: 141
+  values filled, 204 left empty. Only 23 in 100 of the values are in the bullet's words. Right, wrong, left empty, out of 100
+  values: The nearest twin 29, 39, 32; Words point to the value 28, 28, 45; Learns from corrections 18, 43, 38; The usual value
+  12, 83, 5; Where in the sentence 5, 1, 94; Values that go together 1, 14, 84. No way was ever sure enough to fill by itself
+  at 9 right in 10. The two best are right mostly where the value is not in the words (31 and 32 in 100 of those): they copy
+  what alike bullets hold. With 141 values a figure can be off by about 8 either way, so those two are not told apart.
 
 ## What it writes
 
@@ -2364,3 +2372,10 @@ The owner, 16 December 2026: "It is not that very good at filling in the propert
 - **Auto-fill no longer fills your properties.** The old way of reading a bullet's words to fill its properties is gone, with its two switches in Preferences ("Fill as I leave a bullet" and the one for the menu) and its command. Auto-fill now only suggests a tag, as before with "Suggest a tag".
 - **A new command, to run once: "Auto-fill: Compare the ways of filling properties on my notes and copy the counts".** It tries six ways of filling properties, none of them a language model, on your own tagged bullets: each value you filled is hidden in turn and every way guesses it. Nothing is written. The counts (no words, no names) are copied for you to paste back. It will be taken out again once the counts are in.
 - The plugin is smaller: the sentence reader and the word lists it carried are gone.
+
+### Changed in 0.90.0
+
+The owner pasted the counts from the comparison of ways of filling properties, the day 0.89.0 came out.
+
+- **The command "Auto-fill: Compare the ways of filling properties on my notes and copy the counts" is taken out**, as it was meant to be run once.
+- What it found on your notes: only about a quarter of your values are written in the bullet's words. The best two ways (copying from the most alike bullet, and learning which words point to which value) each got about 3 in 10 right, and none was ever sure enough to fill a value by itself. Auto-fill still fills nothing.

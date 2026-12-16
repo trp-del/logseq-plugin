@@ -322,7 +322,8 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   (mine; the owner was asked whether it goes too).
 - **The six ways of filling are compared on the owner's own notes by a command run once** ("Auto-fill: Compare the ways
   of filling properties on my notes and copy the counts", 0.89.0; mine, following the tag ways test of 0.83.0 the owner
-  ran and pasted). Counts only. To be taken out once its counts are pasted.
+  ran and pasted). Counts only. Pasted the same day and taken out in 0.90.0: on their notes most values are not in the
+  words, no way is sure enough to fill by itself, the best (the nearest twin, words point) are right about 3 in 10.
 - **A task belongs to a project three ways, all counted** (16 December 2026, on the page of Todo ideas "Todo: projects and
   now": asked whether a task should count as part of a project only through a property, or also when it links to one or
   sits under one: "all of them"). A project is a node tagged #Project. A task counts when a node property on the Task tag

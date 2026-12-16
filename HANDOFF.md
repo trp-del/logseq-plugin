@@ -485,3 +485,9 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   counts into the README, and propose the way, or a combination, the counts favour.
   Full real run for 0.89.0: four checks fail alone the same way on 0.88.0's code (Ontology's put-away properties, the Calm
   look's switches in Preferences, properties one step apart, a page opened from the scrolled journal), so not from this work.
+- **0.90.0** (16 December 2026): the owner pasted the fill ways counts (README, Fill ways test); the command `lk-fillways`,
+  its part and `ground/read.js` `fillWayNotes` are taken out, `core/fillways.js` moved to `tools/`. On their notes 77 in 100
+  values are not in the bullet's words, no way reaches 9 right in 10, the best two (nearest twin, words point) are right about
+  3 in 10 as a first guess. Proposed to the owner: fill nothing by itself; in a property's list of values, put first the values
+  their most alike bullets hold, to press. Waiting on yes/no.
+
