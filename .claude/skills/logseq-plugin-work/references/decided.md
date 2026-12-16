@@ -272,3 +272,12 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   look's switches. Do not offer those for cutting again unasked, and do not bring the five back unasked.
 - **Focus in Quiet cut too** (16 December 2026, the same day, after 0.81.0: "Also remove 17"; in 0.82.0): the command, the
   bullet's and the page's menu line. Preferences' last group is now called Upkeep. Do not bring it back unasked.
+- **Telling a bullet's tag: ways compared on many notes, short, medium and long apart** (16 December 2026: "create a set of
+  different approaches and statistical methods to associate meaning with tags, then test them over a large sample size, then
+  we will compare results", and "the notes should be a mix of short, medium, long"). Before that, lining up a tag's bullets
+  word for word to read their properties was turned down: "I don't wrote bullet in the same format for eveery tag". Eleven
+  ways and all of them together were tested on 23,694 public notes (forum comments, short requests, emails): together named
+  the right tag first for 47, 93 and 74 in 100, the way Auto-fill tags today for 5, 33 and 39 (it stays quiet when unsure);
+  long notes easiest. The ways, the test, and a command that runs it on their own notes (counts only) are on the branch
+  `claude/amazing-goodall-8stbpq`, not released: the same day the owner cut the Auto-fill test, so ask before adding a
+  command. Auto-fill's tagging stays as it is until they have compared.
