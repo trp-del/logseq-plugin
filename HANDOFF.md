@@ -533,3 +533,11 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   Full real run for 0.94.0: four checks failed in the full run and pass alone (rows of properties, quick Search, own-line
   properties, Relations' days); three fail alone the same way on 0.93.0's code (a page made under a deleted page's name: "made is
   not defined" in the check itself; properties one step apart; a page opened from the scrolled journal), so not from this work.
+- **0.95.0** (16 December 2026): the owner pasted the origin counts (README, Origin count); `lk-origins`, its part, `originNotes`
+  and its Preferences lines are out, `core/origins.js` is in `tools/`. Of 199 values 78 (39%) are new, so about 6 in 10 is the
+  most any way without a language model can reach. What the counts favour, of the report's shortlist: **test 1** for links (23),
+  the journal day (13) and the bullet beside (30, only 17 written earlier), not the parent (4); **test 5**, written dates, names
+  and amounts (38 values, the largest single source: raise it from fifth); **test 2**, filled or empty, learned per tag and
+  property (75 in 100 in hindsight against 53). Weak: **test 3**, memory (13 values only it can reach; where used, the value
+  used last, 31 of 41, beats the most common, 22), and 7 (recurring series). Leave text properties (30 of 49 new). Judge each
+  by replay in written order, first guess right, against the nearest twin. Nothing more is to be built until the owner says.

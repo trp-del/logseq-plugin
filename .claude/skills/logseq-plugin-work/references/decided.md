@@ -367,3 +367,6 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   bullet's second line: no name, smaller and grey, in the face of the bullet's own words, folded too. **Ctrl-Return** goes into
   the note and back: Shift-Return stays Logseq's new line in a bullet ("no shift return add a new line"), Cmd-Return its task
   status, Option-Return takes suggestions. Return in a note is a new line of it; a note left empty is taken off.
+- **The origin counts are in, and the command is out** (pasted 16 December 2026; out in 0.95.0). 39 in 100 of the owner's values
+  stand nowhere else, 19 in the bullet's words, 12 a page it links, 15 a bullet beside it, 7 the journal day, 7 a repeat, 2 the
+  parent (README, Origin count). Do not bring the command back unasked. Which way to build was not yet decided.

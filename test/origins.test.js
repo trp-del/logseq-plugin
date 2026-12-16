@@ -1,6 +1,6 @@
-// node --test test/     Where the values a person filled came from (core/origins.js), on made-up notes.
+// node --test test/     Where the values a person filled came from (tools/origins.js), on made-up notes.
 const test = require('node:test'), assert = require('node:assert/strict');
-const O = require('../core/origins.js');
+const O = require('../tools/origins.js');
 const KIND = { zpayee: 'node', zamount: 'number', zday: 'date', zstate: 'choice', zmemo: 'text' }, GIVEN = Object.keys(KIND);
 let turn = 0;
 const page = name => ({ key: '#' + name, name }), day = d => ({ key: 'd' + d, name: String(d), day: d }), num = n => ({ key: 'number:' + n, name: String(n) });

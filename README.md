@@ -1087,15 +1087,16 @@ filling properties first". The old filling went in the same release.
   at 9 right in 10. The two best are right mostly where the value is not in the words (31 and 32 in 100 of those): they copy
   what alike bullets hold. With 141 values a figure can be off by about 8 either way, so those two are not told apart.
 
-### Origin count, to be run once (from 0.93.0; the steps and their counts in `core/origins.js`)
+### Origin count, run once (in 0.93.0 and 0.94.0 only; the steps and their counts in `tools/origins.js`)
 
-One command in the command palette, **Auto-fill: Count where my filled values came from and copy the counts**
-(`beside/origins.js`), to be taken out again once the owner has pasted its counts, as the two tests above were. The owner, 16
+One command in the command palette, **Auto-fill: Count where my filled values came from and copy the counts**,
+taken out again in 0.95.0 once the owner had pasted its counts, as the two tests above were. The steps and their
+checks stay among the tools (`tools/origins.js`, `test/origins.test.js`), out of the plugin. The owner, 16
 December 2026, from a report on ways of filling that use no language model: before any is built, see where the values live, since
 a way can only find a value that stands somewhere it looks.
 
 - **What it takes:** the newest 3,000 bullets that carry a tag of the owner's, with no tag left out for being small, and every
-  value they hold in the properties their tags give them (`ground/read.js` `originNotes`). A property is counted under the
+  value they hold in the properties their tags give them. A property is counted under the
   bullet's tag that gives it.
 - **The steps**, each value in the first that holds: written in the bullet's words (as it is, or one letter off; a day as "Dec
   4" or "tomorrow"); a page the bullet links; a page its parent bullet links, or what its parent holds in that property; the
@@ -1108,6 +1109,18 @@ a way can only find a value that stands somewhere it looks.
   that link a page, and those under a bullet that does. Tick boxes are counted apart, on a line of their own.
 - **What it copies:** counts and percentages only. Tags and properties are "tag 1", "property 3", numbered by how many bullets
   hold them. Nothing is written, kept or suggested.
+- **On the owner's notes** (0.94.0, 16 December 2026, in 0.1 seconds): 142 tagged bullets; 64 link a page, 21 stand under a
+  bullet that links one, 77 one or the other; 72 are on a journal day. 191 properties filled, 216 empty, 199 values (69 page
+  links, 26 numbers, 55 dates, 49 texts). Where they came from, of all values: the words 38 (19%), a page the bullet links 23
+  (12%), the parent 4 (2%), a bullet beside it 30 (15%; in 17 of them it was written earlier), the journal day 13 (7%), a repeat
+  13 (7%), new 78 (39%).
+  - By kind: page links: linked 21, words 12, beside 7, parent 4, repeat 2, new 23. Numbers: beside 9, words 6, repeat 3, new 8.
+    Dates: the day 13, words 11, beside 10, linked 2, repeat 2, new 17. Texts: words 9, repeat 6, beside 4, new 30.
+  - Seen only once: 129 of 199 (65%; texts 73%, dates 67%, page links 62%, numbers 50%). Used before, whatever the step: 41
+    (21%); in 31 of those it was the value used last, in 22 the most common so far.
+  - These are ceilings: a value that stands in the words or under a link can still be missed, or the wrong one taken.
+  - Filled or empty: "always empty" is right for 53 in 100. Each property of a tag answered by what it mostly is would be right
+    for 75 in 100 (304 of 405, worked out from the same counts afterwards, so a little flattering).
 
 ## What it writes
 
@@ -2463,3 +2476,10 @@ The owner, 16 December 2026: "Can we add a subtitle to bullets so they are alway
 - The note is the bullet's second line: smaller, grey, in the same face as the bullet's words, with no name before it, right under the words. It stays when the bullet is folded; a press on it there opens the bullet for you to write in the note, and folds it again once you leave.
 - It is kept as a property called **Note**, made the first time you write one, so your notes stay in your graph without the plugin.
 - Checks: a new check in the real Logseq writes a two-line note with Ctrl-Return and Return, goes back, finds it with no name and smaller under the words, folds the bullet and finds it still there, and leaves an empty one that goes.
+
+### Changed in 0.95.0
+
+The owner pasted the counts of where their filled values came from, the day 0.93.0 came out.
+
+- **The command "Auto-fill: Count where my filled values came from and copy the counts" is taken out**, as it was meant to be run once.
+- What it found on your notes: about 4 in 10 of your values stand nowhere else, so nothing could have guessed them. About 2 in 10 are written in the bullet's words, 1 in 10 is a page the bullet links, and the rest are mostly the same as in a bullet beside it, the journal day, or a value used before. Auto-fill still fills nothing.
