@@ -59,7 +59,8 @@
                               the graph keeps its id). Gives back what stops it. Only looks on: nothing of Logseq's editor is
                               touched while it is written in
      touch.tagList(show)      Logseq's own list of tags (the one on "#") drawn out of sight, what it holds handed to show
-     touch.key(combo, fn)     a key taken before Logseq sees it ('mod+k', 'mod+.'), matched by its place on the keyboard; gives
+     touch.note               a bullet's note drawn as its second line, as Workflowy does (see there)
+     touch.key(combo, fn)     a key taken before Logseq sees it ('mod+k', 'mod+.', 'ctrl+enter': Ctrl alone), matched by its place on the keyboard; gives
                               back what lets it go. fn answers false to leave the press to Logseq after all
      touch.glide              focusing into a bullet and out, in the main view (beside/glide.js decides, this draws):
                               moves(leaving, arrived) hears each change of view, before and after; view() what the view shows
@@ -1210,16 +1211,74 @@ function writingLine(uuid) {
 }
 const KEY_CODES = { '.': 'Period', ',': 'Comma', enter: 'Enter' };
 function key(combo, fn) {
-  const parts = combo.toLowerCase().split('+'), code = parts.pop(), want = { mod: parts.includes('mod'), shift: parts.includes('shift'), alt: parts.includes('alt') };
+  const parts = combo.toLowerCase().split('+'), code = parts.pop(), want = { mod: parts.includes('mod'), ctrl: parts.includes('ctrl'), shift: parts.includes('shift'), alt: parts.includes('alt') };
   const onKey = event => {
-    const mod = event.metaKey || event.ctrlKey;
-    if (event.code !== (KEY_CODES[code] || (code.length === 1 ? 'Key' + code.toUpperCase() : code)) || mod !== want.mod || event.shiftKey !== want.shift || event.altKey !== want.alt) return;
+    // mod: Cmd or Ctrl; ctrl: Ctrl alone, Cmd not held (Cmd-Return is Logseq's for a task's status)
+    const mod = want.ctrl ? event.ctrlKey && !event.metaKey : event.metaKey || event.ctrlKey;
+    if (event.code !== (KEY_CODES[code] || (code.length === 1 ? 'Key' + code.toUpperCase() : code)) || mod !== (want.mod || want.ctrl) || event.shiftKey !== want.shift || event.altKey !== want.alt) return;
     if (fn(event) === false) return;
     event.preventDefault(); event.stopPropagation();
   };
   host().addEventListener('keydown', onKey, true);
   return () => host().removeEventListener('keydown', onKey, true);
 }
+/* A bullet's note, as Workflowy draws one (the owner, 16 December 2026: "add a subtitle to bullets so they are always seen like
+   in workflowy", "make it look like workflowy", "it should not dissappear when folded", "don't put Notes"). It is the property
+   Note, one of words: Logseq draws it as a row of the bullet's properties, and NOTE draws that row as the bullet's second
+   line: no name before it, smaller and grey, right under the words and before any other property. Logseq draws no properties
+   under a folded bullet, so there the plugin draws the note's words itself (noteSpots), in the same place and look; that line
+   stands only where Logseq's own row does not.
+     note.row               Logseq's row for the note, as a selector
+     note.owner(box)        the uuid of the bullet whose note is being written in that box, or null
+     note.spots()           the bullets on screen whose note Logseq does not draw (folded): { uuid, at, put(el) }
+     note.bullet(el), note.lineOf(el), note.shown(noteUuid)   the bullet an element stands in; the bullet whose drawn note
+                            was pressed; whether Logseq draws a note now
+     note.folded(uuid), note.fold(uuid, on)   whether a bullet is folded, and folding or unfolding it
+     note.newLine(box)      a new line typed in the box, as Logseq's own typing (its Undo takes it back) */
+const NOTE_ROW = '.property-pair[data-property-title="note" i]';
+const NOTE_CSS = `
+.ls-block-properties .properties-panel > div:has(> ${NOTE_ROW}) { display: flex; flex-wrap: wrap; }
+${NOTE_ROW} { order: -1; flex-basis: 100%; min-height: 0 !important; padding: 0 !important; margin: 0 !important; }
+:is(#lk-none, html) :is(#lk-none, body) .ls-block[blockid] > .ls-block-content-indent > .ls-block-properties:has(> .properties-panel > div > ${NOTE_ROW}) { height: auto !important; overflow: visible !important; }
+:is(#lk-none, html) :is(#lk-none, body) .ls-block[blockid] > .ls-block-content-indent > .ls-block-properties > .properties-panel > div > ${NOTE_ROW} { display: flex !important; }   /* a note just begun, empty, shows too: the empty properties kept out of sight are not it (a note left empty is taken off) */
+${NOTE_ROW} > .property-key-panel { display: none !important; }
+${NOTE_ROW} .property-value-container, ${NOTE_ROW} .property-value-inner, ${NOTE_ROW} [id^="ls-property-"] { min-height: 0 !important; padding: 0 !important; margin: 0 !important; }
+${NOTE_ROW} .property-block-container .block-control-wrap { display: none !important; }
+${NOTE_ROW} .property-block-container :is(.block-content, .block-title-wrap, textarea), .lk-note-line { font-family: inherit !important; font-size: var(--lk-note-size) !important; line-height: var(--lk-note-lead) !important; color: var(--lk-off) !important; }   /* the face of the bullet's own words, not a property's (the owner: "a san-serif") */
+.lk-note-line { display: block; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; margin: 4px 0 4px; }   /* where Logseq's own row stands under an open bullet (measured in Logseq 2.0.4) */
+.ls-block:has(> .ls-block-content-indent ${NOTE_ROW}) > .block-main-container .lk-note-line { display: none; }
+:root { --lk-note-size: 14px; --lk-note-lead: 20px; }`;
+const note = {
+  row: NOTE_ROW,
+  CSS: NOTE_CSS,
+  owner(box) {
+    const row = box?.closest?.(NOTE_ROW);
+    return row ? row.closest('.ls-block[blockid]')?.getAttribute('blockid')?.toLowerCase() || null : null;
+  },
+  spots() {
+    const own = (block, selector) => [...block.querySelectorAll(selector)].find(el => el.closest('.ls-block[blockid]') === block);
+    return [...host().querySelectorAll('.ls-block[blockid]')].filter(block => !block.querySelector(`:scope > .ls-block-content-indent ${NOTE_ROW}`) && !block.closest(NOTE_ROW)).map(block => {
+      const column = own(block, '.block-main-content')?.parentElement;
+      if (!column) return null;
+      return { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-note-line'), put: el => column.append(el) };
+    }).filter(Boolean);
+  },
+  bullet: el => el?.closest?.('.ls-block[blockid]')?.getAttribute('blockid')?.toLowerCase() || null,   // the bullet an element stands in
+  lineOf: el => { const line = el?.closest?.('.lk-note-line'); return line ? line.closest('.ls-block[blockid]')?.getAttribute('blockid')?.toLowerCase() || null : null; },   // the bullet whose drawn note was pressed
+  inside: (el, uuid) => !!el?.closest?.(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`),   // whether an element stands within that bullet (under it too)
+  shown: uuid => !!host().querySelector(`${NOTE_ROW} .ls-block[blockid="${String(uuid).toLowerCase()}"]`),   // whether Logseq draws that note now
+  folded(uuid) { const block = host().querySelector(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`); return !!block && (block.getAttribute('data-collapsed') === 'true' || block.matches(CLOSED_LONE)); },
+  /* Folded or unfolded as a press on the arrow before it does: Logseq's own call (setBlockCollapsed) changes what the graph
+     holds but leaves a bullet on screen open once its note has been written in (tried in Logseq 2.0.4, 16 December 2026). */
+  async fold(uuid, on) {
+    const block = [...host().querySelectorAll(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`)].find(el => el.querySelector(':scope > .block-main-container > .block-control-wrap .block-control'));
+    if (!block) return logseq.Editor.setBlockCollapsed(String(uuid), !!on);
+    if ((block.getAttribute('data-collapsed') === 'true') === !!on) return;
+    block.querySelector(':scope > .block-main-container > .block-control-wrap .block-control').click();
+    for (let i = 0; i < 20 && (block.getAttribute('data-collapsed') === 'true') !== !!on; i++) await new Promise(done => host().defaultView.setTimeout(done, 25));
+  },
+  newLine() { host().execCommand('insertText', false, '\n'); },
+};
 const TAG_LIST = '.ui__popover-content[data-editor-popup-ref="page-search-hashtag"]';
 // Logseq's list of tags out of sight, its holder and all in it, which would catch the presses meant for ours.
 const TAGGING = `${TAG_LIST}, [data-base-ui-portal]:has(${TAG_LIST}) { opacity: 0 !important; } ${TAG_LIST}, ${TAG_LIST} *, [data-base-ui-portal]:has(${TAG_LIST}), [data-base-ui-portal]:has(${TAG_LIST}) * { pointer-events: none !important; }`;
@@ -3724,5 +3783,5 @@ async function mainPage() {
 // Logseq's right sidebar: whether it is open, and opening or shutting it (Search puts it back as it was).
 const sidebar = { isOpen: sideOpen, setOpen };
 const ownVersion = () => logseq.baseInfo?.version || '';
-G.touch = { paused, ownVersion, writingLine, progress, ready, finished, menuDress, emptyValue, gone, scrolled, hyperLink, linkShortcut, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, TAGGING, openPage: mainPage, file, pdfText, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, sidebar, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+G.touch = { note, paused, ownVersion, writingLine, progress, ready, finished, menuDress, emptyValue, gone, scrolled, hyperLink, linkShortcut, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, TAGGING, openPage: mainPage, file, pdfText, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, sidebar, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

@@ -350,3 +350,10 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   properties so that is independent even of Todo plugin?", and, of six names, "Is project". A checkbox property **Is project**:
   ticked on a tag's page, every page of that tag (and of the tags under it) is a project; ticked on a page or bullet, that one
   is. The tag Project keeps working. It lives in the notes, so it holds without the plugin.
+- **A bullet's note, as in Workflowy** (16 December 2026: "Can we add a subtitle to bullets so they are always seen like in
+  workflowy? maybe just make it notes property? ... access it with a modifier enter"; then "make it look like workflowy", "it
+  should not dissappear when folded", "don't put Notes", "a different font than regular properties, a san-serif"; in 0.93.0).
+  The note is the property **Note** (words), made on first use, so it stays in the notes without the plugin. It shows as the
+  bullet's second line: no name, smaller and grey, in the face of the bullet's own words, folded too. **Ctrl-Return** goes into
+  the note and back: Shift-Return stays Logseq's new line in a bullet ("no shift return add a new line"), Cmd-Return its task
+  status, Option-Return takes suggestions. Return in a note is a new line of it; a note left empty is taken off.

@@ -16,6 +16,7 @@
                                     is made where there is none, kept out of sight on the bullet
      write.setIsProject(uuid, on)   a page, bullet or tag ticked Is project, or the tick taken off; the checkbox made where there
                                     is none
+     write.note(uuid), write.dropNote(uuid)   a bullet's note begun (the property Note made where there is none), and taken off
      write.addToday(words)          a new bullet at the end of today's journal, the words as typed; answers its uuid
      write.setNode(uuid, ident, id) a node (or a day's journal page) put under one of the person's properties
      write.newTag(name)             a new tag of the person's, at the top; answers its uuid (made in ground/touch.js)
@@ -209,6 +210,19 @@ G.write = {
     })).ident;
     return logseq.Editor.upsertBlockProperty(at, ident, true);
   },
+  /* A bullet's note begun: the property Note (one of words) made where there is none, and an empty note put on the bullet where
+     it holds none. Answers the note's own uuid, for the caret to go into. dropNote takes an empty note off again. */
+  async note(uuid) {
+    const at = sure(uuid), had = (await G.read.notes([at])).get(at.toLowerCase());
+    if (had) return had.uuid;
+    const ident = (await G.read.note())?.ident || (await making('Note', () => G.write.newProperty('Note', 'default', false))).ident;
+    await logseq.Editor.upsertBlockProperty(at, ident, '');
+    G.read.forget();
+    const made = (await G.read.notes([at])).get(at.toLowerCase());
+    if (!made) throw no('the note could not be made');
+    return made.uuid;
+  },
+  async dropNote(uuid) { const prop = await G.read.note(); return prop ? logseq.Editor.removeBlockProperty(sure(uuid), prop.ident) : null; },
   setDeadline(uuid, day) {
     if (!day) return logseq.Editor.removeBlockProperty(sure(uuid), 'logseq.property/deadline');
     if (!G.days.valid(day)) throw no('that is not a day');

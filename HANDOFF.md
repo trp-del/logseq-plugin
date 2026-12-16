@@ -507,3 +507,12 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   nodes of a tag so ticked or of a tag under it (`heads`); `write.setIsProject`; command `lk-is-project` on `touch.actingNode`
   (the page in view, a tag's page too, or the selected bullet). `write.taskOf` makes Task of with no range now, and opens a
   Task of held to Project (0.91.0) once a project outside it is asked for. Real check "a tag ticked Is project…", fails on 0.91.0.
+- **0.93.0** (16 December 2026, a note under a bullet, as in Workflowy): `beside/notes.js` (part `notes`, in Preferences under
+  Writing); `ground/read.js` `note()`, `notes(uuids)`; `ground/write.js` `note(uuid)` (the property Note, type default, made
+  first) and `dropNote`; `ground/touch.js` `note` (NOTE_CSS: the row of Note drawn as the second line, its name hidden, shown
+  even empty while written in; `spots()` where Logseq draws none, folded, for the part's `.lk-note-line`; `fold()` presses the
+  arrow, as Logseq's `setBlockCollapsed` left a bullet open on screen once its note was written in) and `key('ctrl+enter')`
+  (Ctrl alone). Real check "A note under a bullet…".
+  Full real run for 0.93.0: four checks failed in the full run and pass alone (rows of properties, quick Search, own-line
+  properties, Relations' days); three fail alone the same way on 0.92.0's code (a page made under a deleted page's name: "made is
+  not defined" in the check itself; properties one step apart; a page opened from the scrolled journal), so not from this work.

@@ -54,6 +54,7 @@
      read.withLines(ids)      which of these nodes keep lines under them (kept until the graph changes)
      read.recycled()          Logseq's Recycle, newest first: [{ uuid, words, isPage, from, at }]
      read.tasks(done, keep)   the open tasks (a status named in done counts as finished; finished ones of the statuses in keep too), each a node whose day is the day it is due (Deadline, else Scheduled), with its priority's name
+     read.note(), read.notes(uuids)   the property Note, and the notes these bullets hold under it
      read.plans(ids)          Todo's projects and Now for these tasks: { projects, of, now, tag, taskOf, nowIdent }
      read.nowFinished(ids)    the uuids of the tasks ticked Now whose status is one of these
      read.journal(day)        the uuid of a day's journal page, or '' when the graph has none
@@ -596,6 +597,18 @@ async function plans(ids) {
     }
   }
   return { projects, of, now: new Set(ticked.map(([b]) => b)), tag: root?.id || 0, taskOf: taskOf?.ident || '', taskOfUuid: taskOf?.uuid || '', nowIdent: nowProp?.type === 'checkbox' ? nowProp.ident : '', isProject: isProp?.type === 'checkbox' ? isProp.ident : '' };
+}
+/* A bullet's note (the owner, 16 December 2026: "add a subtitle to bullets so they are always seen like in workflowy"): the
+   person's property named Note that holds words, its value Logseq's own bullet of words. note() -> { ident, uuid } or null
+   where there is none (or one of that name holds something else); notes(uuids) -> Map(bullet uuid -> { uuid, words }), the
+   note's own uuid and its words, for those of these bullets that have one. */
+const NOTE = 'note';
+const note = async () => [...(await properties()).values()].find(prop => prop.title.trim().toLowerCase() === NOTE && prop.type === 'default') || null;
+async function notes(uuids) {
+  const prop = await note(), list = [...uuids].map(u => String(u).toLowerCase()).filter(u => UUID.test(u));
+  if (!prop || !list.length) return new Map();
+  const rows = await q(`[:find ?u ?vu ?w :where ${amongUuids('?u', list)} [?b :block/uuid ?u] [?b :${prop.ident} ?v] [?v :block/uuid ?vu] [?v :block/title ?w]]`);
+  return new Map(rows.map(([u, vu, w]) => [String(u).toLowerCase(), { uuid: String(vu).toLowerCase(), words: String(w ?? '') }]));
 }
 // The uuids of the tasks still ticked Now whose status is one of these (finished): finishing a task takes it out of Now.
 async function nowFinished(statusIds) {
@@ -1172,5 +1185,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { plans, nowFinished, tagLessons, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldMany, tagNotes, wordsOf, among, amongUuids, bulletNames, mentions, formalising, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { note, notes, plans, nowFinished, tagLessons, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldMany, tagNotes, wordsOf, among, amongUuids, bulletNames, mentions, formalising, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

@@ -12,7 +12,7 @@ const G = window.PluginDoor, H = G.hidden;
    two groups). */
 const GROUPS = [
   ['Search and moving around', ['search', 'graphs', 'glide', 'keys', 'calm-ready', 'readyAt', 'calm-search', 'calm-chrome'], 'search'],
-  ['Writing', ['headings', 'dollar', 'hyper', 'names', 'sure'], 'pencil'],
+  ['Writing', ['headings', 'notes', 'dollar', 'hyper', 'names', 'sure'], 'pencil'],
   ['Tags', ['ontology', 'where', 'placing', 'kind', 'place'], 'tag'],
   ['Properties', ['formalise', 'propmenu', 'moving', 'calm-pills', 'calm-empties', 'ownLineText', 'ownLineNames', 'calm-add'], 'list-details'],
   ['Tasks', ['todo', 'finishedNames', 'calm-overdue', 'calm-times', 'calm-today'], 'checkbox'],
@@ -50,6 +50,7 @@ const SKETCH = {
   headings: () => r(k('⌘2'), q('→'), '<span class="lk-pv-t" style="font-size:1.35em;font-weight:600">A heading</span>') + r(k('⌘0'), q('→'), t('A plain bullet')),
   hyper: () => G.setting('linkShortcut') ? r(k(G.esc(G.setting('linkShortcut'))), q('→'), t('[['), gap, q('the list of pages opens')) : '',
   names: () => r(q('You write'), t('paid Wells Fargo'), q('→'), t('paid [[Wells Fargo]]')),
+  notes: () => r(dot, t('Electricity, November')) + r(in1, k('⌃↩'), q('paid late, call them about the fee')),
   dollar: () => r(q('You type'), k('$'), q('→'), t('$97.10'), gap, q('not'), '<s class="lk-pv-q">$$97.10$$</s>'),
   ontology: () => `<div class="lk-pv-two"><div>${r(dot, t('Continuant'), gap, q('37'))}${r(in1, dot, t('Entity'), gap, q('17'))}${r(in1, in1, dot, t('Person'), gap, q('2'))}</div><div>${r(dot, t('Occurent'), gap, q('14'))}${r(in1, dot, t('Bill payment'), gap, q('7'))}</div></div>`,
   moving: () => r(chip('Paid by'), q('→'), chip('Payee', ' lk-pv-on'), gap, q('12 values')) + r(btn('Look first'), btn('Move')),

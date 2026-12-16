@@ -2425,3 +2425,12 @@ The owner, 16 December 2026, asked how to treat a tag like Product Return, a pro
 - **Is project: tick or untick this page** in the command palette ticks the page on screen, or the bullet selected. You can also add the property by hand. It is in your notes, so it holds without the plugin.
 - Task of now takes any project, not only those tagged Project.
 - Checks: a new check in the real Logseq ticks a tag of its own and a lone page with the command, and finds a task on that tag's page and a task naming the lone page each in its project.
+
+### Added in 0.93.0
+
+The owner, 16 December 2026: "Can we add a subtitle to bullets so they are always seen like in workflowy?", to be reached with a modifier and Return, looking like Workflowy's, staying when folded, with no name before it and in a plain face.
+
+- **A note under a bullet.** While writing a bullet, **Ctrl-Return** puts you in its note; Ctrl-Return again takes you back to the bullet's words. Return in a note starts a new line of the note, as in Workflowy. A note you leave empty goes away.
+- The note is the bullet's second line: smaller, grey, in the same face as the bullet's words, with no name before it, right under the words. It stays when the bullet is folded; a press on it there opens the bullet for you to write in the note, and folds it again once you leave.
+- It is kept as a property called **Note**, made the first time you write one, so your notes stay in your graph without the plugin.
+- Checks: a new check in the real Logseq writes a two-line note with Ctrl-Return and Return, goes back, finds it with no name and smaller under the words, folds the bullet and finds it still there, and leaves an empty one that goes.
