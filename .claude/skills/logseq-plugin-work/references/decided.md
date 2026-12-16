@@ -376,3 +376,6 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   The same day the owner asked for Notes ("the default that comes with logseq"), then took it back: "actually just do Note
   and I was wrong that came with Logseq". The note stays **Note**. It stands right under the words, above the line of other
   properties (0.96.1).
+- **Return in a note makes the next bullet; Shift-Return is a new line of the note** (16 December 2026, after 0.96.1 made
+  Return a new line: "enter should go and create a new bullet. If I want to add a new line, ill use shift-enter like the
+  common hotkey"; in 0.97.0). The next bullet is the first under it where it shows bullets under it, else the next beside it.

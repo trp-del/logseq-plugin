@@ -1235,7 +1235,7 @@ function key(combo, fn) {
      note.bullet(el), note.lineOf(el), note.shown(noteUuid)   the bullet an element stands in; the bullet whose drawn note
                             was pressed; whether Logseq draws a note now
      note.folded(uuid), note.fold(uuid, on)   whether a bullet is folded, and folding or unfolding it
-     note.newLine(box)      a new line typed in the box, as Logseq's own typing (its Undo takes it back) */
+     note.hasOpenChildren(uuid)   whether a bullet shows bullets under it */
 const NOTE_ROW = '.property-pair[data-property-title="note" i]';
 const NOTE_OPEN = 'data-lk-note-open', NOTE_WRITING = `.ls-block[blockid]:is([${NOTE_OPEN}], :has(> .ls-block-content-indent ${NOTE_ROW}:focus-within))`, NOTE_PANEL = '> .ls-block-content-indent > .ls-block-properties';
 /* The note is drawn by the plugin under every bullet, open or folded (.lk-note-line, right under the words, before the line of
@@ -1271,6 +1271,8 @@ const note = {
       return { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-note-line'), put: el => main.after(el) };
     }).filter(Boolean);
   },
+  // Whether a bullet shows bullets under it (open, with some), where Return makes its first one.
+  hasOpenChildren(uuid) { const block = host().querySelector(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`); return !!block && block.getAttribute('haschild') === 'true' && block.getAttribute('data-collapsed') !== 'true'; },
   // A bullet marked as its note is opened, so that Logseq's row shows and can take the caret; unmarked once it is left.
   opening(uuid, on) { for (const block of host().querySelectorAll(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`)) block.toggleAttribute(NOTE_OPEN, !!on); },
   bullet: el => el?.closest?.('.ls-block[blockid]')?.getAttribute('blockid')?.toLowerCase() || null,   // the bullet an element stands in
@@ -1287,7 +1289,6 @@ const note = {
     block.querySelector(':scope > .block-main-container > .block-control-wrap .block-control').click();
     for (let i = 0; i < 20 && (block.getAttribute('data-collapsed') === 'true') !== !!on; i++) await new Promise(done => host().defaultView.setTimeout(done, 25));
   },
-  newLine() { host().execCommand('insertText', false, '\n'); },
 };
 const TAG_LIST = '.ui__popover-content[data-editor-popup-ref="page-search-hashtag"]';
 // Logseq's list of tags out of sight, its holder and all in it, which would catch the presses meant for ours.

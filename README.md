@@ -2517,3 +2517,10 @@ The owner, 16 December 2026, of the three ideas the last count favoured: "Yes, t
 
 - **A bullet's note stands right under its words**, above the line of its other properties, and no longer flickers when you show all of a bullet's properties. While you write in it, the line of properties steps aside so the note stays where it was.
 - It stays called **Note** (the owner, 16 December 2026: "actually just do Note").
+
+### Changed in 0.97.0
+
+The owner, 16 December 2026: "enter should go and create a new bullet. If I want to add a new line, ill use shift-enter like the common hotkey".
+
+- **Return in a note now starts the next bullet**, with the caret in it: the first bullet under it when it shows bullets under it, otherwise the next one beside it, as Return does at the end of a bullet's words.
+- **Shift-Return adds a new line to the note.**

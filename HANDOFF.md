@@ -552,3 +552,5 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   before the line of properties), Logseq's row of Note hidden except while written in (`touch.note.opening` marks the bullet as
   the note opens; then the drawn line and the line of properties are out of sight). Before, the row stood under the line of
   properties and flashed as p a drew it in two steps ("a row of properties…" failed on height). Notes was tried and taken back.
+- **0.97.0** (16 December 2026): Return in a note makes the next bullet (`write.nextAfter`, `touch.note.hasOpenChildren`),
+  Shift-Return is Logseq's own new line; `touch.note.newLine` went. Real check "A note under a bullet…" now presses both.

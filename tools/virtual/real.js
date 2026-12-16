@@ -1176,7 +1176,7 @@ const CHECKS = [
       && inNow.under === 'Now' && inNow.none === 'Now' && first === 'Now' && stays === 0 && hint === name;
     return ok || JSON.stringify({ byProject, shows, inNow, first, stays, hint });
   }],
-  ['A note under a bullet: Ctrl-Return writes it and goes back, Return is a new line of it, it shows with no name in the words\' face right under them, folded too, and an empty one goes (the owner, 16 December 2026: "add a subtitle to bullets ... like in workflowy")', async (page, frame) => {
+  ['A note under a bullet: Ctrl-Return writes it and goes back, Shift-Return is a new line of it and Return the next bullet, it shows with no name in the words\' face right under them, folded too, and an empty one goes (the owner, 16 December 2026: "add a subtitle to bullets ... like in workflowy")', async (page, frame) => {
     const stamp = Date.now().toString(36), name = `Znotes ${stamp}`;
     const [top, other] = await frame().evaluate(async name => { const pg = await logseq.Editor.createPage(name, {}, { redirect: false }); const a = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zwith a note'); await logseq.Editor.insertBlock(a.uuid, 'Zunder it', { sibling: false }); const b = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zleft empty'); return [a.uuid, b.uuid]; }, name);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), name); await sleep(2500);
@@ -1185,11 +1185,17 @@ const CHECKS = [
     await frame().evaluate(u => logseq.Editor.editBlock(u), top); await sleep(600);
     await page.keyboard.press('Control+Enter'); await sleep(1500);
     out.inNote = !!(await box()) && (await box()).id !== `edit-block-${top}`;
-    await page.keyboard.type('Zfirst'); await page.keyboard.press('Enter'); await page.keyboard.type('Zsecond'); await sleep(300);
+    await page.keyboard.type('Zfirst'); await page.keyboard.press('Shift+Enter'); await page.keyboard.type('Zsecond'); await sleep(300);
     out.oneBox = (await box())?.value === 'Zfirst\nZsecond';
     await page.keyboard.press('Control+Enter'); await sleep(1000);
     out.back = (await box())?.id === `edit-block-${top}`;
+    // Return in the note: the next bullet, here the first under it (it shows one), the caret in it
+    await page.keyboard.press('Control+Enter'); await sleep(1500);
+    await page.keyboard.press('Enter'); await sleep(1500);
+    const made = await box();
+    out.next = !!made && made.value === '' && await frame().evaluate(async ([u, id]) => { const t = await logseq.Editor.getBlock(u, { includeChildren: true }); return t.children.length === 2 && 'edit-block-' + t.children[0].uuid === id; }, [top, made.id]);
     await page.keyboard.press('Escape'); await sleep(1000);
+    if (made) await page.evaluate(id => window.logseq.api.remove_block(id.replace('edit-block-', '')), made.id); await sleep(500);
     out.held = (await frame().evaluate(async u => (await PluginDoor.read.notes([u])).get(u)?.words, top)) === 'Zfirst\nZsecond';
     out.look = await page.evaluate(u => { const b = document.querySelector(`.ls-block[blockid="${u}"]`), row = b?.querySelector('.property-pair[data-property-title="Note"]'), key = row?.querySelector('.property-k'), words = b?.querySelector('.lk-note-line'), title = b?.querySelector('.block-title-wrap'), line = b?.querySelector('.positioned-properties.block-below');
       if (!words || !title || !words.getClientRects().length) return 'no note line';

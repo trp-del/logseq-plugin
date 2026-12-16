@@ -6,8 +6,8 @@
    its words under every bullet, and Logseq's own row stands in only while the note is written in.
    Ctrl-Return while writing a bullet puts the caret in its note, beginning one where there is none; Ctrl-Return in the note goes
    back to the bullet's words (the owner chose Ctrl, 16 December 2026: Shift-Return stays Logseq's new line in a bullet, Cmd-Return
-   its task status, Option-Return takes the suggestions). Return in a note is a new line of the note, as in Workflowy, not a bullet
-   under it. A note left empty is taken off. A folded bullet is unfolded for its note to be written and folded again once the note
+   its task status, Option-Return takes the suggestions). Return in a note makes the next bullet; Shift-Return is a new line of the
+   note (the owner, 16 December 2026, after 0.96.1 made Return a new line). A note left empty is taken off. A folded bullet is unfolded for its note to be written and folded again once the note
    is left. A press on a folded bullet's note opens it the same way. */
 (function () {
 const G = window.PluginDoor, T = () => G.touch.note;
@@ -53,10 +53,20 @@ G.part({
       into(uuid);
       return true;
     }));
+    /* Return in a note makes the next bullet, as Return does at the end of a bullet's words: its first one under it where it
+       shows bullets under it, else the next beside it (the owner, 16 December 2026: "enter should go and create a new bullet.
+       If I want to add a new line, ill use shift-enter like the common hotkey"). Shift-Return stays Logseq's new line. */
     base.onStop(G.touch.key('enter', event => {
-      const box = G.touch.writing();
-      if (!box || event.isComposing || !T().owner(box) || G.touch.busy()) return false;
-      T().newLine();
+      const box = G.touch.writing(), owner = box && !event.isComposing && !G.touch.busy() ? T().owner(box) : null;
+      if (!owner) return false;
+      (async () => {
+        try {
+          const under = T().hasOpenChildren(owner);
+          await G.touch.setDown();
+          const made = await G.write.nextAfter(owner, under);
+          if (made) await G.touch.edit(made);
+        } catch (error) { console.warn('Logseq Plugin: no bullet after the note', error); G.say('The next bullet could not be made.', 'warning'); }
+      })();
       return true;
     }));
     /* Which note is being written, looked at as the screen changes: Logseq takes the box away without a blur (Escape), so leaving
