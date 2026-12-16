@@ -300,3 +300,9 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   where the learned one agrees, the tag is too new to learn, or the words name the tag (their 13 December fix stays). Mine,
   not theirs: that last rule, chosen from the public notes (the rules where the two agree were right 8 or 9 in 10, the rules
   alone 5 to 8). Still only offered, never put on unasked. Do not make it more eager without their counts or their word.
+- **The old rules for telling a bullet's tag are taken out; only the learned way offers a tag** (16 December 2026, after
+  0.85.0: "I don't like the old ways tag system"; in 0.87.0). This replaces the fallback in the entry above and the 13 December
+  rule that a bullet naming a tag is offered it: "Called the dentist" is offered Call only if their own Call bullets taught it.
+  Gone with it: the tag guessed from properties the words fit, the tag's name in the words, and the old word rules; suggestions
+  those had left waiting are cleared. A tag with fewer than five bullets is never offered. Do not bring any of them back as a
+  fallback. Untagged pages' guess of a tag from the properties a bullet holds is a separate thing and was left as it is.

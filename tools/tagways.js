@@ -11,11 +11,11 @@
             they read (a link by its name), without its own tags
    A way:   { key, name, train(notes, tags) -> model, rank(model, note) -> { scores: Float64Array (one per tag, higher likelier),
             conf } | null (nothing to say) }; tags: [{ key, title }] in a fixed order, scores in that order.
-   WAYS     the ways, in the order they were proposed to the owner, then the two to measure against (today's, the commonest tag)
-   bench(notes, { tags, folds, ways, seed, stack, pause, facts })   (a promise) each note's tag hidden in turn (folds: trained on the
+   WAYS     the ways, in the order they were proposed to the owner, then the floor to measure against (the commonest tag). The
+            rules Auto-fill told a tag by until 0.85.0 ("Today's way" in the counts of 16 December 2026) went in 0.87.0, from here too
+   bench(notes, { tags, folds, ways, seed, stack, pause })   (a promise) each note's tag hidden in turn (folds: trained on the
             other folds), every way asked: [{ tag, truth, band, by: way key -> { top, second, conf } }]. stack: All together learns from
-            the others (true by default). pause(): awaited between pieces of work, so Logseq stays free to draw. facts: { byTag,
-            props, plain } for today's way, as Auto-fill has them (tags: [{ key, title, parents: [key] }])
+            the others (true by default). pause(): awaited between pieces of work, so Logseq stays free to draw.
    tally(results, ways, { sure, near })   counts per way and band: right first, right in two, and, at the line where nine in ten of what
             it says are right (drawn on one half of the notes, counted on the other, and the other way round), how many it tags
             right, wrong, and leaves alone; near(a, b): a tag above or under the right one, counted apart. Counts only: never a word or
@@ -23,7 +23,6 @@
    report(counts, about)   the counts as a page of text (markdown tables), to paste to a language model. */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
-const Kind = () => node ? require('../core/extract.js') : root.PluginDoor.extract;
 
 // ---------------------------------------------------------------- reading a note
 const WORD = /[\p{L}\p{N}][\p{L}\p{N}'’]*/gu;
@@ -372,29 +371,6 @@ const learned = {
   },
 };
 
-// ---------------------------------------------------------------- today's way, to measure against (core/extract.js kind)
-// The plugin's own reading of an untagged bullet's tag, given the same notes: telling words (two notes at least, a fifth of the
-// tag's, six in ten of the word's), the tag's name said in the words, and pages linked; it answers only where it is sure enough.
-const today = {
-  key: 'today', name: "Today's way",
-  train(notes, tags, opts = {}) {
-    const at = new Map(tags.map((t, i) => [t.key, i])), seen = new Map();
-    const tagIndex = new Map(tags.map((t, i) => [i, { id: i, title: t.title || String(t.key), parents: (t.parents || []).map(k => at.get(k)).filter(p => p != null) }]));
-    for (const n of notes) { const t = at.get(n.tag); (seen.get(t) || seen.set(t, []).get(t)).push(String(n.text)); }
-    const linkedBy = new Map(); for (const n of notes) for (const l of n.links || []) { const by = linkedBy.get(l) || linkedBy.set(l, new Map()).get(l), t = at.get(n.tag); by.set(t, (by.get(t) || 0) + 1); }
-    // the properties each tag gives (facts.byTag, by the tag's key), so a linked page that fits one counts as Auto-fill counts it
-    const f = opts.facts || {}, byTag = new Map(); for (const [k, idents] of f.byTag || []) if (at.has(k)) byTag.set(at.get(k), idents);
-    const props = new Map([...(f.props || new Map())].map(([ident, p]) => [ident, { ...p, range: (p.range || []).map(k => at.get(k)).filter(i => i != null) }]));
-    return { T: tags.length, seen, tagIndex, linkedBy, byTag, props, plain: f.plain || [], at };
-  },
-  rank(m, note) {
-    const linked = (note.links || []).map(id => ({ id, tags: ((note.linkedTags || {})[id] || []).map(k => m.at.get(k)).filter(i => i != null) }));
-    const found = Kind().kind({ text: note.text, linked, tagIndex: m.tagIndex, props: m.props, byTag: m.byTag, seen: m.seen, plain: m.plain, linkedBy: m.linkedBy });
-    if (!found) return null;
-    const scores = new Float64Array(m.T).fill(-1); scores[found.tag] = found.score;
-    return { scores, conf: found.score, only: true };
-  },
-};
 // The commonest tag, every time: what a way must beat to have learned anything.
 const commonest = {
   key: 'commonest', name: 'Commonest tag',
@@ -405,7 +381,7 @@ const commonest = {
 // ---------------------------------------------------------------- 9. all together
 // A judge that learns, from notes the other ways had not seen, which of them to trust and how much: for each tag a way puts in its
 // first three, where it put it and how sure it was; a logistic regression over those says how likely the tag is right.
-const STACK_FROM = ['counts', 'similar', 'pieces', 'shared', 'telling', 'together', 'place', 'shape', 'learned', 'today'];
+const STACK_FROM = ['counts', 'similar', 'pieces', 'shared', 'telling', 'together', 'place', 'shape', 'learned'];
 function stackRow(by, keys, t) {
   const x = [1];
   for (const k of keys) {
@@ -432,7 +408,7 @@ function stackList(r) {   // a way's first three tags, best first, and how sure 
 }
 
 // ---------------------------------------------------------------- the bench
-const WAYS = [wordCounts, similar, wordPieces, shared, telling, together, place, shapeWay, learned, today, commonest];
+const WAYS = [wordCounts, similar, wordPieces, shared, telling, together, place, shapeWay, learned, commonest];
 const ALL_TOGETHER = { key: 'together9', name: 'All together' };
 
 function foldsOf(notes, folds, rand) {   // each tag's notes dealt round the folds in a shuffled order, so every fold has some of each
@@ -452,7 +428,7 @@ async function ask(ways, train, test, tags, opts) {   // test notes' answers fro
   }
   return out;
 }
-async function bench(notes, { tags, folds = 5, ways = WAYS, seed = 7, stack = true, clock, pause, facts, progress } = {}) {
+async function bench(notes, { tags, folds = 5, ways = WAYS, seed = 7, stack = true, clock, pause, progress } = {}) {
   const rand = random(seed), fold = foldsOf(notes, folds, rand), at = new Map(tags.map((t, i) => [t.key, i]));
   // A note may carry several tags (tags): any of them is right. It is learned under its first (tag).
   const results = notes.map(n => ({ tag: at.get(n.tag), truth: (n.tags || [n.tag]).map(k => at.get(k)).filter(i => i != null), band: band(n.text), by: {} }));
@@ -462,7 +438,7 @@ async function bench(notes, { tags, folds = 5, ways = WAYS, seed = 7, stack = tr
     const trainIdx = [], testIdx = [];
     notes.forEach((n, i) => (fold[i] === f ? testIdx : trainIdx).push(i));
     const train = trainIdx.map(i => notes[i]), test = testIdx.map(i => notes[i]);
-    const answers = await ask(ways, train, test, tags, { seed: seed + f, clock, pause, facts });
+    const answers = await ask(ways, train, test, tags, { seed: seed + f, clock, pause });
     testIdx.forEach((i, j) => { for (const way of ways) { const r = answers[j][way.key]; results[i].by[way.key] = r ? { ...best(r.scores), conf: r.conf, ...(r.only ? { second: -1 } : {}) } : null; } });
     if (!stack) continue;
     // The judge learns on the training notes, each half answered by ways trained on the other half; then reads the test notes'
@@ -470,7 +446,7 @@ async function bench(notes, { tags, folds = 5, ways = WAYS, seed = 7, stack = tr
     const half = foldsOf(train, 2, rand), rows = [], ys = [];
     for (let h = 0; h < 2; h++) {
       const a = train.filter((_, i) => half[i] !== h), b = train.filter((_, i) => half[i] === h);
-      const got = await ask(ways.filter(w => keys.includes(w.key)), a, b, tags, { seed: seed + 100 + f, pause, facts });
+      const got = await ask(ways.filter(w => keys.includes(w.key)), a, b, tags, { seed: seed + 100 + f, pause });
       got.forEach((by, i) => {
         const lists = Object.fromEntries(keys.map(k => [k, stackList(by[k])])), truth = new Set((b[i].tags || [b[i].tag]).map(k => at.get(k)));
         for (const t of new Set(keys.flatMap(k => lists[k]?.list || []))) { rows.push(stackRow(lists, keys, t)); ys.push(truth.has(t) ? 1 : 0); }
@@ -515,12 +491,12 @@ function tally(results, ways, { sure = .9, seed = 5, near = null } = {}) {
   return out;
 }
 
-/* The counts as a page of text to paste to a language model: the ways in the order they were proposed, then today's way and the
+/* The counts as a page of text to paste to a language model: the ways in the order they were proposed, then the
    commonest tag; for all notes and for each length, of N: right first, right in its first two, and when it may say nothing
    (nine in ten right): tagged right, tagged wrong (near: a tag above or under the right one, counted among the wrong).
    about: { title, version, when, notes, tags, left, seconds, lines: [more lines of counts] }. Counts and plain names only. */
 function report(t, about = {}) {
-  const pct = (a, b) => b ? `${Math.round(100 * a / b)}%` : '–', order = [...WAYS.slice(0, 8), ALL_TOGETHER, WAYS[8], WAYS[9], WAYS[10]].filter(w => t[w.key]);
+  const pct = (a, b) => b ? `${Math.round(100 * a / b)}%` : '–', order = [...WAYS.slice(0, 8), ALL_TOGETHER, WAYS[8], WAYS[9]].filter(w => t[w.key]);
   const out = [`# ${about.title || 'Ways of telling a note’s tag'}`, ''];
   for (const line of [about.version && `Plugin ${about.version}`, about.when && `Run ${about.when}`, about.seconds != null && `${about.seconds} s`].filter(Boolean)) out.push(line);
   out.push('', ...(about.lines || []), '');

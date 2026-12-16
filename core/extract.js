@@ -263,102 +263,6 @@ function byCue(text, at, open, cues) {
   const n = open.map(prop => cues.get(prop.ident)?.get(word) || 0), top = Math.max(...n);
   return top >= 2 && n.filter(x => x * 3 > top).length === 1 ? open[n.indexOf(top)] : null;
 }
-/* The tag a bullet with no tag reads like, from what its words would fill: kind(facts) answers { tag, score } or null.
-     facts.text      the bullet's words
-     facts.linked    the nodes its words link: [{ id, tags: [tag id] }]
-     facts.tagIndex  id -> { id, title, parents }; facts.props: ident -> { ident, title, type, range }; facts.byTag: tag id -> [ident]
-   Each tag is counted by the properties its nodes get (its own and those of the tags above it): a property that takes a node
-   and has a linked node of the kind it must have counts 2, an amount with a number property 1, "Name: value" for a property
-   by that name 2; each counts 1 more where the tag itself gives the property (so the tag that gives it stands over the tags
-   under it, which only get it). A tag is answered only where it counts 3 at least (an amount alone never says a kind) and
-   stands alone at the top: two tags that fit the same are no answer. Never written by itself: it is offered.
-     facts.seen, facts.plain, facts.linkedBy   what the notes written before say (ground/read.js kindSeen, linkedBy), counted
-   in as said below; the answer's words are the words of the bullet that told the tag. */
-const INDEX = new WeakMap();   // the words of earlier notes, counted once for each reading of them
-function wordsBy(seen, plain) {
-  if (INDEX.has(seen)) return INDEX.get(seen);
-  const by = new Map(), sizes = new Map(), count = (text, tag) => { for (const stem of new Set(M.terms(blank(text)).map(t => t.stem))) { const at = by.get(stem) || by.set(stem, { tags: new Map(), plain: 0 }).get(stem); if (tag == null) at.plain++; else at.tags.set(tag, (at.tags.get(tag) || 0) + 1); } };
-  for (const [tag, texts] of seen) { sizes.set(tag, texts.length); for (const text of texts) count(text, tag); }
-  for (const text of plain || []) count(text, null);
-  const index = { by, sizes }; INDEX.set(seen, index); return index;
-}
-/* A tag the words call by its name (the owner, 13 December 2026: the suggested tags were wrong and missed the plain ones:
-   "Called Cloudline…" was offered no Call, "Paid the electricity bill" was offered Bills). Each word of the tag's name is
-   in the words, in any of its forms ("called" is Call, "cancelled" Cancellation, "paid" the pay of Bill payment): 4, and 1
-   more for each word past the first (a name said outweighs a linked page two tags could both hold). A name inside a longer name the words also say gets nothing ("bill" of Bill payment is
-   not Bills), nor does a word that only describes the next ("car" of "car insurance", "water" of "water bill").
-   Answers [[tag id, score, word]]. */
-const IRREGULAR = { paid: 'pay', bought: 'buy', sent: 'send', met: 'meet', wrote: 'write', written: 'write', spoke: 'speak', spent: 'spend', gave: 'give', given: 'give', took: 'take', taken: 'take', made: 'make', held: 'hold', told: 'tell', sold: 'sell', ate: 'eat', flew: 'fly', drove: 'drive', ran: 'run', began: 'begin', left: 'leave', felt: 'feel', saw: 'see', seen: 'see', brought: 'bring', thought: 'think', taught: 'teach', caught: 'catch', found: 'find', kept: 'keep', lost: 'lose', won: 'win', built: 'build', heard: 'hear' };
-const NAME_ENDS = [['ations', ''], ['ation', ''], ['ments', ''], ['ment', ''], ['ings', ''], ['ing', ''], ['ies', 'y'], ['ied', 'y'], ['es', ''], ['ed', ''], ['s', '']];
-const LINKING = new Set('a an the and or but of to for in on at by with from into about over via per is was are were be been it its this that my our your their i we you they he she me us them so as if then than not no up out off re vs'.split(' '));
-function nameForm(word) {
-  let w = String(word).toLowerCase().replace(/['’]s$/, '');
-  w = IRREGULAR[w] || w;
-  const end = NAME_ENDS.find(([s]) => w.endsWith(s) && w.length - s.length >= 3);
-  if (end) w = w.slice(0, -end[0].length) + end[1];
-  if (/([b-df-hj-np-tv-z])\1$/.test(w)) w = w.slice(0, -1);
-  return w.length > 3 ? w.replace(/e$/, '') : w;
-}
-function nameSaid(text, tagIndex) {
-  const words = [...String(text).matchAll(/[\p{L}][\p{L}'’-]*/gu)].map(m => { const low = m[0].toLowerCase(); return { word: m[0], at: m.index, end: m.index + m[0].length, form: nameForm(m[0]), plain: !IRREGULAR[low] && !NAME_ENDS.some(([s]) => low.endsWith(s) && low.length - s.length >= 3) }; });
-  // a word followed straight by another word of the same phrase (no mark between, not a small joining word) only describes it
-  const describes = i => { const next = words[i + 1]; return !!next && /^\s+$/.test(String(text).slice(words[i].end, next.at)) && !LINKING.has(next.word.toLowerCase()) && words[i].plain; };
-  // "called off" is not a call, and the Bank of "Northwind Bank" is part of a name, not the kind of thing the bullet is
-  const beside = (i, j) => !!words[i] && !!words[j] && /^\s+$/.test(String(text).slice(words[Math.min(i, j)].end, words[Math.max(i, j)].at));
-  const phrasal = i => beside(i, i + 1) && words[i + 1].word.toLowerCase() === 'off';
-  const capital = w => /^\p{Lu}/u.test(w.word);
-  const inName = i => i > 0 && capital(words[i]) && capital(words[i - 1]) && beside(i - 1, i);
-  const found = [];
-  for (const tag of tagIndex.values()) {
-    const parts = [...String(tag.title || '').matchAll(/[\p{L}][\p{L}'’-]*/gu)].map(m => nameForm(m[0])).filter(f => f && !LINKING.has(f));
-    if (!parts.length) continue;
-    const hit = parts.map(part => words.findIndex((w, i) => w.form === part && (parts.length > 1 || !describes(i) && !phrasal(i) && !inName(i))));
-    if (hit.some(i => i < 0)) continue;
-    found.push({ tag: tag.id, parts: new Set(parts), n: 4 + parts.length - 1, word: words[hit[0]].word.toLowerCase() });
-  }
-  return found.filter(one => !found.some(other => other !== one && other.parts.size > one.parts.size && [...one.parts].every(p => other.parts.has(p)))).map(one => [one.tag, one.n, one.word]);
-}
-function kind(facts) {
-  const { text = '', linked = [], tagIndex = new Map(), props = new Map(), byTag = new Map(), seen = null, plain = [], linkedBy = new Map() } = facts || {};
-  const up = id => { const got = new Set([id]), go = at => { for (const parent of tagIndex.get(at)?.parents || []) if (!got.has(parent)) { got.add(parent); go(parent); } }; go(id); return got; };
-  const nodes = linked.map(one => ({ id: one.id, kinds: new Set((one.tags || []).flatMap(tag => [...up(tag)])) }));
-  const amount = money(String(text)).length > 0;
-  const bare = String(text).replace(/\[\[[^\]]*\]\]/g, ' ');
-  const says = prop => { const at = bare.toLowerCase().indexOf(String(prop.title).toLowerCase() + ':'); return !!prop.title && at >= 0 && (at === 0 || /[\s,;(]/.test(bare[at - 1])) && /\S/.test(bare.slice(at + prop.title.length + 1)); };
-  const total = new Map(), why = new Map(), add = (tag, n, word) => { total.set(tag, (total.get(tag) || 0) + n); if (word) (why.get(tag) || why.set(tag, []).get(tag)).push(word); };
-  for (const tag of tagIndex.values()) {
-    const own = new Set(byTag.get(tag.id) || []), reach = [...new Set([...up(tag.id)].flatMap(id => byTag.get(id) || []))].map(ident => props.get(ident)).filter(Boolean);
-    let score = 0, moneyed = false; const used = new Set();
-    for (const prop of reach.sort((a, b) => Number(own.has(b.ident)) - Number(own.has(a.ident)))) {
-      const mine = own.has(prop.ident) ? 1 : 0;
-      if (says(prop)) { score += 2 + mine; continue; }
-      if (prop.type === 'node' && (prop.range || []).length) { const fit = nodes.find(node => !used.has(node.id) && prop.range.some(id => node.kinds.has(id))); if (fit) { used.add(fit.id); score += 2 + mine; } }
-      else if (prop.type === 'number' && amount && !moneyed) { moneyed = true; score += 1 + mine; }
-    }
-    if (score) add(tag.id, score);
-  }
-  /* What the notes written before say (the owner, 5 December 2026: learn from the notes). A word tells a tag where two of its
-     bullets at least have it, a fifth of them at least, and six in ten of all the bullets that have the word are that tag's
-     (the bullets with no tag counted in, so a word written everywhere tells nothing): 1.5 each, three words at most. A node
-     the words link tells a tag where two bullets of that tag at least link or hold it, six in ten of the tagged bullets that
-     do: 2 each. */
-  if (seen) {
-    const { by, sizes } = wordsBy(seen, plain), told = new Map();
-    for (const term of M.terms(blank(text))) {
-      const at = by.get(term.stem); if (!at) continue;
-      const counts = [...at.tags], all = counts.reduce((sum, [, n]) => sum + n, 0) + at.plain;
-      for (const [tag, n] of counts) if (tagIndex.has(tag) && n >= 2 && n / all >= 0.6 && n / (sizes.get(tag) || 1) >= 0.2) { const had = told.get(tag) || told.set(tag, new Set()).get(tag); if (!had.has(term.stem) && had.size < 3) { had.add(term.stem); add(tag, 1.5, term.word); } }
-    }
-  }
-  for (const [tag, n, word] of nameSaid(bare, tagIndex)) add(tag, n, word);
-  for (const node of linked) {
-    const by = linkedBy.get(node.id); if (!by) continue;
-    const all = [...by.values()].reduce((sum, n) => sum + n, 0);
-    for (const [tag, n] of by) if (tagIndex.has(tag) && n >= 2 && n / all >= 0.6) add(tag, 2);
-  }
-  const scores = [...total].filter(([, score]) => score >= 3).map(([tag, score]) => ({ tag, score, words: why.get(tag) || [] })).sort((a, b) => b.score - a.score);
-  return scores.length && (scores.length === 1 || scores[0].score > scores[1].score) ? scores[0] : null;
-}
 /* A value the words name that two or more empty properties could each take, and that nothing above gave to one of them (the
    owner, 7 December 2026: "build 2"): an amount and two
    number properties, a day and two date properties, a page linked or named and two properties whose kind of page it is.
@@ -382,7 +286,7 @@ function loose(facts, got = []) {
   }
   return out;
 }
-const api = { extract, money, dates, cue, choice, identifier, names, slips, kind, nameSaid, learnCues, loose };
+const api = { extract, money, dates, cue, choice, identifier, names, slips, learnCues, loose };
 if (node) module.exports = api;
 else (root.PluginDoor ||= {}).extract = api;
 })(typeof window !== 'undefined' ? window : globalThis);

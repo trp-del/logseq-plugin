@@ -28,6 +28,29 @@ const madeDocx = text => {
   end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(2, 8); end.writeUInt16LE(2, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(at, 16);
   return Buffer.concat([...parts, cd, end]);
 };
+// Tags the learned weights can tell apart, for the checks of a tag offered to a bullet with none: Auto-fill tells that tag only
+// by what it learned from the tagged bullets (the owner, 16 December 2026, "I don't like the old ways tag system"), and the test
+// graph's own tags have too few bullets to be learned. Twelve made-up bullets for each tag, each worded by its own four words and
+// one shared, then learned at once. A name that is a tag already is used as it is (its properties come with it); the others are
+// made, and taken away again by the cleanup returned.
+async function teachTags(page, frame, stamp, names, own) {
+  const shared = ['today', 'later', 'again', 'with Sam', 'after work'], lessons = names.map(() => []);
+  const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
+  const cleanup = async made => {
+    for (const u of lessons.flat()) await page.evaluate(u => window.logseq.api.remove_block(u), u).catch(() => {});
+    for (const name of made || []) await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), name).catch(() => {});
+    await frame().evaluate(() => PluginDoor.formalise.teach(true)).catch(() => {});
+  };
+  try {
+    for (const k of names.keys()) for (let i = 0; i < 12; i++) lessons[k].push(await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, `${own[k][i % 4]} ${own[k][(i + 1) % 4]} ${shared[(i + k) % 5]} ${stamp}`]));
+    const learnt = await frame().evaluate(async ([names, lessons]) => { const G = PluginDoor; G.read.forget(); const had = [...(await G.read.tags()).values()], tags = [], made = [];
+      for (const name of names) { const old = had.find(t => t.title === name); if (old) tags.push(String(old.uuid)); else { tags.push(await G.write.newTag(name)); made.push(name); } }
+      G.read.forget(); for (const k of names.keys()) for (const uuid of lessons[k]) await G.write.tag(uuid, tags[k]);
+      G.read.forget(); const model = await G.formalise.teach(true), index = await G.read.tags(), ids = tags.map(u => [...index.values()].find(t => String(t.uuid) === String(u))?.id);
+      return { made, knows: ids.map(id => G.tagWeights.knows(model, id)), line: model && model.line }; }, [names, lessons]);
+    return { anchorUuid, learnt, done: () => cleanup(learnt.made) };
+  } catch (error) { await cleanup(names.filter(n => n.includes(stamp))); throw error; }
+}
 // The pointer brought to the end of a bullet's words and left there: where the mark of empty properties comes (only near its own
 // place, since the owner's recording of 4 December 2026).
 const CHECKS = [
@@ -688,50 +711,50 @@ const CHECKS = [
       && Object.keys(one).length === 1 && rest.length === shown.length - 1 && all['Charged by'] && all['Dollar Amount'] && writing === made && kept['Dollar Amount'] && /ok$/.test(text) && !errors.length;
     return ok || JSON.stringify({ shown, before, one, rest, all, writing, kept, text, errors });
   }],
-  ['"last time" is offered only where the bullets with the same named value agree: an account that paid two companies\' bills does not say who charged a new one, while a bill named does; a bullet that calls a tag by its name is offered that tag', async (page, frame) => {
+  ['"last time" is offered only where the bullets with the same named value agree: an account that paid two companies\' bills does not say who charged a new one, while a bill named does', async (page, frame) => {
     const stamp = Date.now().toString(36);
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
     const add = async (words, tag) => { const u = await page.evaluate(async words => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return (await window.logseq.api.insert_block(u, words, { sibling: true })).uuid; }, words);
       if (tag) await page.evaluate(async ([u, tag]) => { const [[t]] = await window.logseq.api.datascript_query(`[:find ?u :where [?b :block/title "${tag}"] [?b :block/tags ?c] [?c :db/ident :logseq.class/Tag] [?b :block/uuid ?u]]`); await window.logseq.api.add_block_tag(u, t); }, [u, tag]);
       await sleep(1200); return u; };
-    const gym = await add(`Gym membership ${stamp}, auto-pay from [[Everyday Checking]]`, 'Bills'), net = await add(`Internet ${stamp}, $60, [[Internet]]`, 'Bill payment'), call = await add(`Called the plumber ${stamp} about the leak`);
-    const got = await frame().evaluate(async ([gym, net, call]) => { const G = PluginDoor; G.read.forget(); const at = async u => (await G.formalise.proposals(u)).got.filter(v => v.how === 'last').map(v => `${v.title}: ${v.label}`); return { gym: await at(gym), net: await at(net), call: (await G.formalise.guess(call)).map(v => v.label) }; }, [gym, net, call]);
-    for (const u of [gym, net, call]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
-    return (!got.gym.length && got.net.includes('Charged by: Cloudline Internet') && got.call.join() === 'Call') || JSON.stringify(got);
+    const gym = await add(`Gym membership ${stamp}, auto-pay from [[Everyday Checking]]`, 'Bills'), net = await add(`Internet ${stamp}, $60, [[Internet]]`, 'Bill payment');
+    const got = await frame().evaluate(async ([gym, net]) => { const G = PluginDoor; G.read.forget(); const at = async u => (await G.formalise.proposals(u)).got.filter(v => v.how === 'last').map(v => `${v.title}: ${v.label}`); return { gym: await at(gym), net: await at(net) }; }, [gym, net]);
+    for (const u of [gym, net]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    return (!got.gym.length && got.net.includes('Charged by: Cloudline Internet')) || JSON.stringify(got);
+  }],
+  ['a tag is offered to a bullet with none only by what was learned from the tagged bullets (the owner, 16 December 2026, "I don\'t like the old ways tag system"): a bullet that calls a tag by its name, or whose words fit a tag\'s properties, is offered no tag while that tag has too few bullets to learn', async (page, frame) => {
+    const stamp = Date.now().toString(36);
+    await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const made = await page.evaluate(async list => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); const out = []; for (const words of list) out.push((await window.logseq.api.insert_block(u, words, { sibling: true })).uuid); return out; }, [`Called the plumber ${stamp} about the leak`, `Rules check ${stamp} paid $45.10 to Streamly`]); await sleep(1200);
+    try {
+      const got = await frame().evaluate(async made => { const G = PluginDoor; G.read.forget(); await G.formalise.teach(true); const out = []; for (const uuid of made) out.push((await G.formalise.guess(uuid)).map(v => `${v.label} ${v.how}`)); return out; }, made);
+      return got.every(one => !one.length) || JSON.stringify(got);
+    } finally { for (const u of made) await page.evaluate(u => window.logseq.api.remove_block(u), u); }
   }],
   ['a suggestion is reached by the keys: Escape goes back to the bullet, selected, and Enter fills it', async (page, frame) => {
-    const stamp = Date.now().toString(36), words = 'Keys check ' + stamp, errors = [];
+    const stamp = Date.now().toString(36), words = 'Keys check ' + stamp, errors = [], names = ['Zkeyone ' + stamp, 'Zkeytwo ' + stamp];
     const heard = error => errors.push(String(error?.message || error)); page.on('pageerror', heard);
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
-    const made = await page.evaluate(async words => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return (await window.logseq.api.insert_block(u, words, { sibling: true })).uuid; }, words); await sleep(800);
-    await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' paid $45.10 to Streamly', { delay: 10 }); await page.keyboard.press('Escape'); await sleep(6000);
-    const chip = `.ls-block[blockid="${made}"] .lk-pending .lk-pend`, count = () => page.evaluate(sel => document.querySelectorAll(sel).length, chip);
-    const had = await count();
-    await page.focus(chip).catch(() => {}); await sleep(200); await page.keyboard.press('Escape'); await sleep(700);
-    const selected = await page.evaluate(uuid => !!document.querySelector(`.ls-block.selected[blockid="${uuid}"]`), made);
-    await page.focus(chip).catch(() => {}); await sleep(200); await page.keyboard.press('Enter'); await sleep(7000);
-    const tags = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid), tags = await G.read.tags(); return (await G.read.tagPairs()).filter(([, node]) => node === n.id).map(([t]) => tags.get(t)?.title).filter(Boolean); }, made);
-    page.off('pageerror', heard);
-    await page.keyboard.press('Escape'); await page.evaluate(u => window.logseq.api.remove_block(u), made);
-    return (had === 1 && selected && tags.join() === 'Bill payment' && !errors.length) || JSON.stringify({ had, selected, tags, errors });
-  }],
-  ['a bullet with no tag whose words fit one tag\'s properties is offered that tag after its words; pressed, it is tagged and its properties are filled', async (page, frame, shots) => {
-    const stamp = Date.now().toString(36), words = 'Kind check ' + stamp;
-    await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
-    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
-    const made = await page.evaluate(async words => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return (await window.logseq.api.insert_block(u, words, { sibling: true })).uuid; }, words); await sleep(800);
-    await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' paid $45.10 to Streamly', { delay: 10 }); await page.keyboard.press('Escape'); await sleep(6000);
-    const chip = await page.evaluate(uuid => [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-pending .lk-pend`)].map(el => el.innerText.replace(/\s+/g, ' ').trim()), made);
-    if (shots) await page.screenshot({ path: path.join(shots, 'kind.png') });
-    const tagsNow = () => frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid), tags = await G.read.tags(); return { tags: (await G.read.tagPairs()).filter(([, node]) => node === n.id).map(([t]) => tags.get(t)?.title).filter(Boolean), held: Object.keys((await G.read.held([n.id])).get(n.id) || {}) }; }, made);
-    const before = await tagsNow();
-    if (chip.length) { await page.click(`.ls-block[blockid="${made}"] .lk-pending .lk-pend`); await sleep(7000); }
-    const after = await tagsNow();
-    await page.evaluate(u => window.logseq.api.remove_block(u), made);
-    const ok = chip.length === 1 && /Tag:\s*Bill payment/.test(chip[0]) && !/\?/.test(chip[0]) && !before.tags.length && after.tags.join() === 'Bill payment' && after.held.includes('Dollar Amount') && after.held.includes('Charged by');
-    return ok || JSON.stringify({ chip, before, after });
+    const taught = await teachTags(page, frame, stamp, names, [['zorbic', 'flanner', 'quossel', 'mirtlow'], ['vantly', 'brisket', 'pomble', 'yarrish']]);
+    let made;
+    try {
+      made = await page.evaluate(async ([u, words]) => (await window.logseq.api.insert_block(u, words, { sibling: true })).uuid, [taught.anchorUuid, words]); await sleep(800);
+      await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' the pomble and the yarrish again', { delay: 10 }); await page.keyboard.press('Escape'); await sleep(6000);
+      const chip = `.ls-block[blockid="${made}"] .lk-pending .lk-pend`, count = () => page.evaluate(sel => document.querySelectorAll(sel).length, chip);
+      const had = await count();
+      await page.focus(chip).catch(() => {}); await sleep(200); await page.keyboard.press('Escape'); await sleep(700);
+      const selected = await page.evaluate(uuid => !!document.querySelector(`.ls-block.selected[blockid="${uuid}"]`), made);
+      await page.focus(chip).catch(() => {}); await sleep(200); await page.keyboard.press('Enter'); await sleep(7000);
+      const tags = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid), tags = await G.read.tags(); return (await G.read.tagPairs()).filter(([, node]) => node === n.id).map(([t]) => tags.get(t)?.title).filter(Boolean); }, made);
+      return (taught.learnt.knows.every(Boolean) && had === 1 && selected && tags.join() === names[1] && !errors.length) || JSON.stringify({ learnt: taught.learnt, had, selected, tags, errors });
+    } finally {
+      page.off('pageerror', heard);
+      await page.keyboard.press('Escape'); if (made) await page.evaluate(u => window.logseq.api.remove_block(u), made);
+      await taught.done();
+    }
   }],
   ['the name of a bullet that has a tag, written as plain words in another bullet, becomes a link to that bullet', async (page, frame) => {
     const stamp = Date.now().toString(36), name = 'Zeppelin Motors ' + stamp, words = 'Link check ' + stamp;
@@ -777,51 +800,52 @@ const CHECKS = [
     await page.evaluate(u => window.logseq.api.remove_block(u), made);
     return (/A node for Charged by/.test(opened.mine) && !opened.theirs && rows.length >= 1 && /^Streamly/.test(rows[0]) && held.join() === 'Streamly') || JSON.stringify({ opened, rows, held });
   }],
-  ['what earlier notes say is learned: a bullet with no tag that reads like the bullets of a tag is offered that tag, and once tagged, the node it links goes under the property that node was held under before', async (page, frame, shots) => {
+  ['what earlier notes say is learned: in a bullet given a tag, a node its words name goes under the property that node was held under before', async (page, frame) => {
     const stamp = Date.now().toString(36), tagName = 'Zreturn ' + stamp, propName = 'Zcarrier ' + stamp, ups = 'Zups ' + stamp, words = 'Learn check ' + stamp;
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
     const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
     const olds = []; for (let i = 0; i < 3; i++) olds.push(await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, `Zreturned box ${'abc'[i]} zshipped`]));
     const made = await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, words]); await sleep(800);
-    const set = await frame().evaluate(async ([tagName, propName, ups, olds]) => { const G = PluginDoor; const tag = await G.write.newTag(tagName), prop = await G.write.newProperty(propName, 'node', false), page = await G.write.newPage(ups); G.read.forget();
-      const propId = (await G.read.node(prop.uuid)).id, pageId = (await G.read.node(page)).id; await G.write.tagProperties(tag, [propId]);
-      for (const uuid of olds) { await G.write.tag(uuid, tag); await G.write.setNode(uuid, prop.ident, pageId); }
-      G.read.forget({ kind: true }); return { tag, prop: prop.uuid }; }, [tagName, propName, ups, olds]); await sleep(1500);
-    await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(` zreturned gadget zshipped zups ${stamp}`, { delay: 10 }); await page.keyboard.press('Escape'); await sleep(7000);
-    const chip = await page.evaluate(uuid => [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-pending .lk-pend`)].map(el => el.innerText.replace(/\s+/g, ' ').trim() + ' / ' + el.title), made);
-    if (shots) await page.screenshot({ path: path.join(shots, 'learned.png') });
-    if (chip.length) { await page.click(`.ls-block[blockid="${made}"] .lk-pending .lk-pend`); await sleep(8000); }
-    const after = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid), tags = await G.read.tags(); return { tags: (await G.read.tagPairs()).filter(([, node]) => node === n.id).map(([t]) => tags.get(t)?.title).filter(Boolean), held: (await G.read.held([n.id])).get(n.id) || {} }; }, made);
-    for (const u of [made, ...olds]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
-    for (const name of [tagName, ups]) await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), name);
-    await frame().evaluate(async uuid => { try { await PluginDoor.write.remove?.(uuid); } catch (error) { /* left in the test graph */ } }, set.prop);
-    const ok = chip.length === 1 && chip[0].startsWith(`Tag: ${tagName}`) && /zreturned/.test(chip[0]) && after.tags.join() === tagName && (after.held[propName] || []).join() === ups;
-    return ok || JSON.stringify({ chip, after });
+    let set;
+    try {
+      set = await frame().evaluate(async ([tagName, propName, ups, olds, made]) => { const G = PluginDoor; const tag = await G.write.newTag(tagName), prop = await G.write.newProperty(propName, 'node', false), page = await G.write.newPage(ups); G.read.forget();
+        const propId = (await G.read.node(prop.uuid)).id, pageId = (await G.read.node(page)).id; await G.write.tagProperties(tag, [propId]);
+        for (const uuid of olds) { await G.write.tag(uuid, tag); await G.write.setNode(uuid, prop.ident, pageId); }
+        await G.write.tag(made, tag); G.read.forget(); return { tag, prop: prop.uuid, page }; }, [tagName, propName, ups, olds, made]); await sleep(1500);
+      await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(` zreturned gadget zshipped zups ${stamp}`, { delay: 10 }); await page.keyboard.press('Escape'); await sleep(8000);
+      const after = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid), tags = await G.read.tags(); return { tags: (await G.read.tagPairs()).filter(([, node]) => node === n.id).map(([t]) => tags.get(t)?.title).filter(Boolean), held: (await G.read.held([n.id])).get(n.id) || {} }; }, made);
+      return (after.tags.join() === tagName && (after.held[propName] || []).join() === ups) || JSON.stringify({ after });
+    } finally {
+      for (const u of [made, ...olds]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+      await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), tagName);
+      // The page and the property go as the plugin deletes them (by their uuid; a property through dropProperty): by name they
+      // were left in the test graph.
+      if (set) for (const uuid of [set.page, set.prop]) await frame().evaluate(async uuid => { try { await PluginDoor.write.remove(uuid, true); } catch (error) { /* left in the test graph */ } }, uuid);
+    }
   }],
-  ['Auto-fill learns a bullet’s tag from the tagged bullets (the owner, 16 December 2026, "yes build it"): a bullet with no tag worded like many bullets of one tag is offered that tag by what was learned, and the tag’s words are said', async (page, frame, shots) => {
-    const stamp = Date.now().toString(36), names = ['Zlearnt ' + stamp, 'Zother ' + stamp], words = 'Weights check ' + stamp;
-    const own = [['zorbic', 'flanner', 'quossel', 'mirtlow'], ['vantly', 'brisket', 'pomble', 'yarrish']], shared = ['today', 'later', 'again', 'with Sam', 'after work'];
+  ['Auto-fill learns a bullet’s tag from the tagged bullets (the owner, 16 December 2026, "yes build it"): a bullet with no tag worded like many bullets of one tag is offered that tag by what was learned, and the tag’s words are said; pressed, the bullet is tagged and the tag’s properties are filled from its words', async (page, frame, shots) => {
+    const stamp = Date.now().toString(36), names = ['Zlearnt ' + stamp, 'Bill payment'], words = 'Weights check ' + stamp;
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
-    const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
-    const lessons = [[], []];
-    for (const k of [0, 1]) for (let i = 0; i < 12; i++) lessons[k].push(await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, `${own[k][i % 4]} ${own[k][(i + 1) % 4]} ${shared[(i + k) % 5]} ${stamp}`]));
-    const made = await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, words]); await sleep(800);
-    const learnt = await frame().evaluate(async ([names, lessons]) => { const G = PluginDoor; const tags = []; for (const name of names) tags.push(await G.write.newTag(name)); G.read.forget();
-      for (const k of [0, 1]) for (const uuid of lessons[k]) await G.write.tag(uuid, tags[k]);
-      G.read.forget(); const model = await G.formalise.teach(true), index = await G.read.tags(), ids = tags.map(u => [...index.values()].find(t => String(t.uuid) === String(u))?.id);
-      return { tags, knows: ids.map(id => G.tagWeights.knows(model, id)), line: model && model.line }; }, [names, lessons]);
-    await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' the pomble and the yarrish again', { delay: 10 }); await page.keyboard.press('Escape'); await sleep(7000);
-    const told = await frame().evaluate(async uuid => (await PluginDoor.formalise.guess(uuid)).map(v => `${v.label} ${v.how} ${(v.rests || []).join(',')}`), made);
-    const chip = await page.evaluate(uuid => [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-pending .lk-pend`)].map(el => el.innerText.replace(/\s+/g, ' ').trim() + ' / ' + el.title), made);
-    if (shots) await page.screenshot({ path: path.join(shots, 'learned-weights.png') });
-    for (const u of [made, ...lessons.flat()]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
-    for (const name of names) await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), name);
-    await frame().evaluate(() => PluginDoor.formalise.teach(true));
-    const ok = learnt.knows.every(Boolean) && Number.isFinite(learnt.line) && told.length === 1 && told[0].startsWith(`${names[1]} learned `) && /pomble|yarrish/.test(told[0])
-      && chip.length === 1 && chip[0].startsWith(`Tag: ${names[1]}`) && new RegExp(`your earlier ${names[1]} notes say “(pomble|yarrish)”`).test(chip[0]);
-    return ok || JSON.stringify({ learnt, told, chip });
+    const taught = await teachTags(page, frame, stamp, names, [['zorbic', 'flanner', 'quossel', 'mirtlow'], ['vantly', 'brisket', 'pomble', 'yarrish']]);
+    let made;
+    try {
+      made = await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [taught.anchorUuid, words]); await sleep(800);
+      await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' the pomble and the yarrish again, paid $45.10 to Streamly', { delay: 10 }); await page.keyboard.press('Escape'); await sleep(7000);
+      const told = await frame().evaluate(async uuid => (await PluginDoor.formalise.guess(uuid)).map(v => `${v.label} ${v.how} ${(v.rests || []).join(',')}`), made);
+      const chip = await page.evaluate(uuid => [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-pending .lk-pend`)].map(el => el.innerText.replace(/\s+/g, ' ').trim() + ' / ' + el.title), made);
+      if (shots) await page.screenshot({ path: path.join(shots, 'learned-weights.png') });
+      if (chip.length) { await page.click(`.ls-block[blockid="${made}"] .lk-pending .lk-pend`); await sleep(7000); }
+      const after = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid), tags = await G.read.tags(); return { tags: (await G.read.tagPairs()).filter(([, node]) => node === n.id).map(([t]) => tags.get(t)?.title).filter(Boolean), held: Object.keys((await G.read.held([n.id])).get(n.id) || {}) }; }, made);
+      const ok = taught.learnt.knows.every(Boolean) && Number.isFinite(taught.learnt.line) && told.length === 1 && told[0].startsWith(`${names[1]} learned `) && /pomble|yarrish/.test(told[0])
+        && chip.length === 1 && chip[0].startsWith(`Tag: ${names[1]}`) && new RegExp(`your earlier ${names[1]} notes say “[^/]*(pomble|yarrish)`).test(chip[0])
+        && after.tags.join() === names[1] && after.held.includes('Dollar Amount') && after.held.includes('Charged by');
+      return ok || JSON.stringify({ learnt: taught.learnt, told, chip, after });
+    } finally {
+      if (made) await page.evaluate(u => window.logseq.api.remove_block(u), made);
+      await taught.done();
+    }
   }],
   ['a property seldom filled on a tag (1 of 11) is left out of the count of empty properties and listed apart; the tag’s properties on the Ontology page say "seldom", and To tidy lists it with its count, and a property no note holds; its Take off… there opens a box with the bullet that fills it, and its answer takes the property off the tag', async (page, frame) => {
     const stamp = Date.now().toString(36), tagName = 'Zseld ' + stamp, [all, rare, none] = ['Zall', 'Zrare', 'Znone'].map(w => `${w} ${stamp}`), words = [...Array(11).keys()].map(i => `Seldom check ${i} ${stamp}`);

@@ -27,10 +27,3 @@ test('To tidy lists tags no note holds (the topmost of a branch), tags one note 
   assert.deepEqual(got[3].items.map(i => i.title), ['Unused'], 'a hidden property is left out');
   assert.deepEqual(T.tidy({ tags: new Map(), pairs: [], byTag: new Map(), props: new Map(), held: new Map() }), []);
 });
-test('earlier notes tell a tag: a word two of its bullets have', () => {
-  const tagIndex = new Map([[1, { id: 1, title: 'Call', parents: [] }], [2, { id: 2, title: 'Visit', parents: [] }]]);
-  const self = 'phoned the plumber about the leak', seen = new Map([[1, [self, 'phoned the plumber again', 'phoned the bank']], [2, ['drove to the shop']]]);
-  const facts = { text: self, tagIndex, seen, plain: ['shop list'] };
-  assert.equal(E.kind(facts)?.tag, 1, '"phoned" and "plumber" say Call');
-  assert.equal(E.kind({ ...facts, seen: new Map([[1, ['phoned the bank']], [2, ['drove to the shop']]]) }), null, 'one bullet alone says nothing');
-});

@@ -1066,38 +1066,6 @@ test('extract: a property named with a colon takes the words after it', () => {
   assert.strictEqual(X.extract({ text: 'no installment here', props, today: 20261204 }).some(v => v.how === 'label'), false);
 });
 
-// The tag an untagged bullet reads like.
-{
-  const E = require('../core/extract.js');
-  const tagIndex = new Map([[1, { id: 1, title: 'Occurent', parents: [] }], [2, { id: 2, title: 'Bill payment', parents: [1] }], [3, { id: 3, title: 'Bills', parents: [] }], [4, { id: 4, title: 'Organization', parents: [] }], [5, { id: 5, title: 'Bank', parents: [4] }], [6, { id: 6, title: 'Refund', parents: [2] }]]);
-  const props = new Map([['amount', { ident: 'amount', title: 'Dollar Amount', type: 'number' }], ['by', { ident: 'by', title: 'Charged by', type: 'node', range: [4] }], ['freq', { ident: 'freq', title: 'Frequency', type: 'default' }]]);
-  const byTag = new Map([[2, ['amount', 'by']], [3, ['by', 'freq']]]);
-  const facts = more => ({ tagIndex, props, byTag, linked: [], text: '', ...more });
-  test('kind: a linked node and an amount say the tag that gives both', () => {
-    assert.equal(E.kind(facts({ text: 'paid [[x]] $45.20', linked: [{ id: 9, tags: [5] }] }))?.tag, 2);
-  });
-  test('kind: two tags that fit the same are no answer, and an amount alone says nothing', () => {
-    assert.equal(E.kind(facts({ text: 'called [[x]]', linked: [{ id: 9, tags: [5] }] })), null);
-    assert.equal(E.kind(facts({ text: 'spent $12 on lunch' })), null);
-    assert.equal(E.kind(facts({ text: 'nothing here' })), null);
-  });
-  test('kind: a tag the words call by its name, in any of its forms; the longer name the words say wins; a word that only describes the next is not its name', () => {
-    const more = new Map([...tagIndex, [7, { id: 7, title: 'Call', parents: [] }], [8, { id: 8, title: 'Cancellation', parents: [] }], [9, { id: 9, title: 'Car', parents: [] }]]);
-    const one = text => { const got = E.kind({ ...facts({ text }), tagIndex: more }); return got && more.get(got.tag).title; };
-    assert.equal(one('Called the plumber about the leak'), 'Call');
-    assert.equal(one('Cancelled the magazine'), 'Cancellation');
-    assert.equal(one('Paid the electricity bill'), 'Bill payment');   // not Bills: "bill" is part of the longer name
-    assert.equal(one('Bills to look at'), 'Bills');
-    assert.equal(one('Car insurance renewal next month'), null);   // "car" describes insurance
-    assert.equal(one('Water bill due Friday'), null);
-    assert.equal(one('Called off the wine club'), null);   // not Call: "called off"
-    assert.equal(one('Rang Northwind Car about the card'), null);   // a name's last word is not the kind
-  });
-  test('kind: a property named with a colon counts for the tag that gives it', () => {
-    assert.equal(E.kind(facts({ text: 'water, Frequency: monthly, [[x]]', linked: [{ id: 9, tags: [4] }] }))?.tag, 3);
-  });
-}
-
 // Learned from the notes written before.
 {
   const E = require('../core/extract.js');
@@ -1120,17 +1088,6 @@ test('extract: a property named with a colon takes the words after it', () => {
     assert.deepEqual(E.extract({ text: 'label cost $11', props, tagIndex, cueRows }).map(v => [v.ident, v.value]), [['cost', 11]]);
     assert.equal(E.extract({ text: 'somehow $100', props, tagIndex, cueRows }).length, 0);
     assert.equal(E.extract({ text: 'Returned Picco today for $100', props, tagIndex }).length, 0);   // nothing learned: as before
-  });
-  test('learned: the words of earlier bullets of a tag, and the nodes they link, say the tag', () => {
-    const seen = new Map([[1, ['Returned shoes today, shipped with [[a]]', 'Returned the lamp, shipped [[a]]', 'returned kettle']], [2, ['Called the bank', 'called mum']]]);
-    const plain = ['went home today', 'today was long', 'bought milk'];
-    const base = { tagIndex, props: new Map(), byTag: new Map(), seen, plain };
-    assert.deepEqual(E.kind({ ...base, text: 'Returned Picco today for $100, shipped UPS' })?.tag, 1);
-    assert.deepEqual(E.kind({ ...base, text: 'Returned Picco today for $100, shipped UPS' })?.words.sort(), ['returned', 'shipped']);
-    assert.equal(E.kind({ ...base, text: 'today I went home' }), null);   // words written everywhere tell nothing
-    assert.equal(E.kind({ ...base, text: 'returned home' }), null);   // one word is not enough
-    assert.equal(E.kind({ ...base, text: 'returned [[x]]', linked: [{ id: 7, tags: [] }], linkedBy: new Map([[7, new Map([[1, 3]])]]) })?.tag, 1);   // a word and a node
-    assert.equal(E.kind({ ...base, seen: null, text: 'Returned Picco today via UPS' }), null);
   });
 }
 

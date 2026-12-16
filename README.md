@@ -559,12 +559,11 @@ learned from the same bullets: each fifth told by weights learned on the other f
 10 of what was at least that sure were right. Learned in the background, giving Logseq the screen every 12 ms (in the cloud test,
 3,000 bullets under 52 tags took about 9 s, the longest piece 33 ms; the owner's 138 a fraction of a second): 8 s after Auto-fill
 starts, then when asked once ten minutes have passed, and only where which bullets hold which tags changed; let go of when
-another graph is opened. Offered (never put on unasked): the learned tag where it reaches the line; else the tag the rules tell
-(`core/extract.js` `kind`: the tag's name in the words, the nodes it links and the amount it names fitting the tag's properties,
-words that keep coming with the tag) only where the learned weights put the same tag first, or the tag has too few bullets to be
-learned, or the words call it by its name. Before anything is learned, or with too few tagged bullets, the rules alone, as
-before. Measured on the public notes, the rules where the learned weights agree were right 8 or 9 times in 10 of what they
-offered, the rules alone 5 to 8; on the owner's notes the learned weights reached the line for 59 bullets in 100, 6 of them wrong.
+another graph is opened. Offered (never put on unasked) only where it reaches the line; nothing else tells a tag (the owner, 16
+December 2026: "I don't like the old ways tag system"). The rules that told it before, through 0.86.0 (`core/extract.js` `kind`:
+the tag's name in the words, the nodes it links and the amount it names fitting the tag's properties, words that keep coming with
+the tag), are gone, and so are suggestions they had left waiting. Before anything is learned, or for a tag with fewer than five
+bullets, no tag is offered. On the owner's notes the learned weights reached the line for 59 bullets in 100, 6 of them wrong.
 The suggestion says the words that pointed to the tag most ("your earlier Call notes say “called”, “dentist” too").
 
 **By meaning** (`core/meaning.js`; word statistics on this computer, no model, no network): words that do not name a value can
@@ -1046,7 +1045,7 @@ tools (`tools/tagways.js`, `tools/tagways-bench.js`, `test/tagways.test.js`), ou
   that nearly always come with one tag), *Words that go together* (the most alike notes after grouping words that come
   together), *Links and place* (the pages linked, the page, the bullet above), *Shape* (length, numbers, dates, money,
   questions, links), *Learned weights* (a weight for each word and piece, learned), *Today's way* (`core/extract.js` `kind`,
-  as Auto-fill tags now), *Commonest tag* (the floor), and *All together*, which learns on a part of the learning bullets
+  as Auto-fill told a tag then; taken out with it in 0.87.0), *Commonest tag* (the floor), and *All together*, which learns on a part of the learning bullets
   how far to trust each of the others.
 - **How it counts:** each way learns from four fifths of the bullets and names a tag for the fifth it has not seen, five times
   round. For each way: right first, right among its first two, and, at the score above which 9 in 10 were right (drawn on one
@@ -2352,3 +2351,12 @@ The owner, 16 December 2026, after comparing the ways of telling a bullet's tag 
 ### Added in 0.86.0
 
 A folded bullet's summary now counts emails too: an envelope with the number of bullets tagged Email under it, at any depth, counted the way unfinished tasks are (the owner, 16 December 2026: "we should at emails as part of the items to count", then "Bullets tagged #Email"). The tag is found whatever its capitals, and a tag under Email counts as well. Preferences' picture of the folded summary shows it.
+
+### Changed in 0.87.0
+
+The owner, 16 December 2026, after 0.85.0 kept the old way as a fallback: "I don't like the old ways tag system".
+
+- **A tag is now suggested only by the way that learns from your own tagged bullets**, and only where it is sure enough to be right 9 times in 10. Where it is not that sure, no tag is offered.
+- The old way is gone: a tag offered because your words name it ("Called the dentist" was offered Call), because the amount and names you typed fit its properties, or because of words that often came with it. A tag your bullets have taught still comes; "Called the dentist" gets Call only if your Call bullets taught it.
+- Tag suggestions the old way had left waiting under your bullets are cleared.
+- A tag needs at least five bullets before it is suggested.

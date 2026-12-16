@@ -36,7 +36,7 @@ developed, not listed.
 | Looks-like | `core/read-engine.js` | Each earlier bullet is a bag of words, links and tags, weighted by rarity. The nearest ones vote for a value. |
 | Meaning by word counts | `core/meaning.js` | A value known by its name, its description and the words of earlier bullets that hold it. No model. Offered, never written. |
 | History | `core/extract.js` (`last`), `core/read-propose.js` (`alike-money`) | What the last bullet of this tag held; which number property earlier bullets put a sum in. |
-| Tag for an untagged bullet | `core/tagweights.js` `tell`, then `core/extract.js` `kind()` | Learned from the tagged bullets (since 0.85.0): offered where 9 in 10 as sure were right; else the rules' tag where the learned one agrees, the tag is too new to learn, or its name is said. Offered, never put on unasked. |
+| Tag for an untagged bullet | `core/tagweights.js` `tell` | Learned from the tagged bullets (since 0.85.0): offered where 9 in 10 as sure were right, and nothing else (0.87.0: the rules of `core/extract.js` `kind()` and `nameSaid` taken out, "I don't like the old ways tag system"). A tag with fewer than five bullets is not offered. Offered, never put on unasked. |
 | Tag for a new page | `core/tags.js` `suggester` | From the names of pages that already have tags. |
 
 `core/extract.js` and `core/read-propose.js` put these together. `write/formalise.js` decides what is written unasked
@@ -53,7 +53,7 @@ was taken out of the releases and lives on the branch `ontology-review`.
   apart (`tools/tagways.js`, `tools/tagways-bench.js`, out of the plugin). A command ran the same test once on the owner's
   notes (0.83.0 only, taken out in 0.84.0): Learned weights did best there, 74 in 100 right first and 59 in 100 sure enough
   to tag alone at 9 right in 10, against 27 and 12 for Auto-fill's way then. In Auto-fill since 0.85.0 ("yes build it"):
-  `core/tagweights.js`, which `tools/tagways.js` measures in its place. How often it is right on their notes now can only be
+  `core/tagweights.js`, which `tools/tagways.js` measures in its place; alone since 0.87.0, the old rules taken out. How often it is right on their notes now can only be
   told by them (what they see, or a screenshot). Results: the README's "Tag ways test" and `references/decided.md` of the logseq-plugin-work skill.
 - **Unit checks:** `node tools/check.js` (197 checks). Sentence cases live in `test/reader/sentences.js`.
 - **Real Logseq:** `sh tools/virtual/start.sh` (in the background; it stops after two hours), then
@@ -462,3 +462,9 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   capitals) or extends it (`emailTags` in `ground/read.js`); `beside/folded.js` draws Tabler's `mail` with the number after
   the tasks. Of the 31 look changes on that page (artifact 44e7135e-830f-40c8-93d3-0ba00e518894) the owner
   then said "Keep all 31": none taken out.
+- **0.87.0** (16 December 2026, "I don't like the old ways tag system"): a tag is offered to a bullet with none only by
+  `core/tagweights.js`. Taken out: `core/extract.js` `kind` and `nameSaid` with their word lists, `ground/read.js` `kindSeen`
+  and `linkedBy`, the `how: 'kind'` suggestions (those left waiting are let go of in `write/formalise.js` `live`), and Today's
+  way from `tools/tagways.js`. The real checks of a tag offered now teach two tags first (`teachTags` in
+  `tools/virtual/real.js`: the test graph's own tags have too few bullets to learn); a new one fails on 0.86.0, where
+  "Called the plumber…" was still offered Call.

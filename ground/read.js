@@ -64,8 +64,6 @@
      read.tagLessons(most, was) the newest tagged bullets, as Auto-fill learns a bullet's tag from them (core/tagweights.js):
                               { sign, notes: [{ text, tags }] | null }, notes null where the sign is still `was`
      read.plainWords(texts)   texts as they read, a link by its name and Logseq's marks taken away
-     read.kindSeen(), read.linkedBy(ids, self)   what earlier notes say of a bullet's tag: the words of tagged bullets by tag and of
-                              bullets with none; the tags of the bullets that link each of those nodes
      read.bulletNames()       the bullets holding one of the person's tags, by their words: [{ uuid, title }]
      read.pageNames()         every page of the person's own by name, journal days left out: [{ id, uuid, title }]
      read.allFiles()          every file in the graph: [{ id, uuid, type, title }], newest first
@@ -133,7 +131,6 @@ const kept = new Map();
    bullets; any other change, or none told, lets go of everything. */
 function forget(what) {
   if (what?.words) { const named = kept.get('names by uuid'); if (named) for (const uuid of what.nodes) named.delete(uuid); return; }   // a name is a node's words
-  if (what?.kind) kindKept = null;   // the words of earlier notes, kept five minutes, read anew (the checks ask this)
   kept.clear();
 }
 const once = (name, ask) => { if (!kept.has(name)) { const asked = ask(); kept.set(name, asked); asked.catch(() => kept.delete(name)); } return kept.get(name); };
@@ -811,30 +808,6 @@ async function habits(id, text, open) {
   }
   return out;
 }
-/* What says the tag of a bullet that has none, from the notes written before (core/extract.js kind), read at most every five
-   minutes: seen, the words of the bullets holding each of the person's tags (tag id -> [words], pages left out: a page's
-   words are a name); plain, the words of bullets with no tag (the newest 4000), so that a word written everywhere says
-   nothing. linkedBy(ids): which tags the earlier bullets that link or hold each of those nodes have, id -> Map(tag id -> n). */
-let kindKept = null;
-async function kindSeen() {
-  if (kindKept && Date.now() - kindKept.at < 300000) return kindKept.facts;
-  const mine = [...(await tags()).keys()];
-  const [tagged, plain] = await Promise.all([
-    mine.length ? q(`[:find ?b ?t ?w :where ${among('?t', mine)} [?b :block/tags ?t] [?b :block/title ?w] (not [?b :block/name _]) ${LIVE}]`) : [],
-    q(`[:find ?w ?c :where [?b :block/title ?w] [?b :block/page _] (not [?b :block/tags _]) (not [?b :logseq.property/created-from-property]) [(get-else $ ?b :block/created-at 0) ?c] ${LIVE}]`).catch(() => [])]);
-  const seen = new Map();
-  for (const [, t, w] of tagged) (seen.get(t) || seen.set(t, []).get(t)).push(String(w));
-  const facts = { seen, plain: plain.sort((x, y) => y[1] - x[1]).slice(0, 4000).map(([w]) => String(w)) };
-  kindKept = { at: Date.now(), facts };
-  return facts;
-}
-async function linkedBy(ids, self) {
-  const out = new Map(), list = [...new Set(ids)].filter(isId), mine = [...(await tags()).keys()];
-  if (!list.length || !mine.length) return out;
-  const rows = await q(`[:find ?n ?t ?b :where ${among('?n', list)} [?b :block/refs ?n] ${among('?t', mine)} [?b :block/tags ?t] (not [?b :block/name _]) [(not= ?b ${isId(self) ? self : 0})] ${LIVE}]`);
-  for (const [n, t] of rows) { const by = out.get(n) || out.set(n, new Map()).get(n); by.set(t, (by.get(t) || 0) + 1); }
-  return out;
-}
 /* What Auto-fill reads by meaning (core/meaning.js) for the properties it may read so: the descriptions of those properties, of
    the pages they may take and of their set choices; and for each, the words of the earlier bullets holding each value, newest
    first, ten a value, links read as names. Nothing where no such property is empty. */
@@ -1307,5 +1280,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { tagLessons, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { tagLessons, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();
