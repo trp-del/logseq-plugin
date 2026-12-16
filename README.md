@@ -564,7 +564,10 @@ December 2026: "I don't like the old ways tag system"). The rules that told it b
 the tag's name in the words, the nodes it links and the amount it names fitting the tag's properties, words that keep coming with
 the tag), are gone, and so are suggestions they had left waiting. Before anything is learned, or for a tag with fewer than five
 bullets, no tag is offered. On the owner's notes the learned weights reached the line for 59 bullets in 100, 6 of them wrong.
-The suggestion says the words that pointed to the tag most ("your earlier Call notes say “called”, “dentist” too").
+The suggestion says the words that pointed to the tag most ("your earlier Call notes say “called”, “dentist” too"). It has
+a switch of its own in Preferences, **Suggest a tag** (the owner, 16 December 2026: "yes give tags their own switch"), apart
+from **Fill as I leave a bullet**: either works without the other, and a tag pressed fills its properties from the same words
+only where filling as a bullet is left is on. Off, nothing is learned, and a tag already waiting under a bullet is not shown.
 
 **By meaning** (`core/meaning.js`; word statistics on this computer, no model, no network): words that do not name a value can
 still point at one. Each value a narrowed range holds (a page) or a set choice is known by its name, its description (Logseq's
@@ -2360,3 +2363,11 @@ The owner, 16 December 2026, after 0.85.0 kept the old way as a fallback: "I don
 - The old way is gone: a tag offered because your words name it ("Called the dentist" was offered Call), because the amount and names you typed fit its properties, or because of words that often came with it. A tag your bullets have taught still comes; "Called the dentist" gets Call only if your Call bullets taught it.
 - Tag suggestions the old way had left waiting under your bullets are cleared.
 - A tag needs at least five bullets before it is suggested.
+
+### Added in 0.88.0
+
+The owner, 16 December 2026, asked whether the new tag suggestion had settings of its own: "yes give tags their own switch".
+
+- **Tag suggestions have their own switch: "Suggest a tag", in Preferences under Auto-fill.** It is on to start with. Switch it off and no tag is suggested, while your properties are still filled as you leave a bullet.
+- The two work apart: with "Fill as I leave a bullet" off and "Suggest a tag" on, a tag is still suggested; pressing it puts the tag on and fills nothing.
+- Auto-fill's description and its picture in Preferences now say that it suggests a tag too.

@@ -847,6 +847,30 @@ const CHECKS = [
       await taught.done();
     }
   }],
+  ['"Suggest a tag" is a switch of its own (the owner, 16 December 2026, "yes give tags their own switch"): off, a bullet worded like a learned tag is offered none; on with "Fill as I leave a bullet" off, the tag is still offered, and pressed it is put on with nothing filled', async (page, frame) => {
+    const stamp = Date.now().toString(36), names = ['Zlearnt ' + stamp, 'Bill payment'], words = ['Switch off check ' + stamp, 'Switch on check ' + stamp];
+    const settings = values => frame().evaluate(values => logseq.updateSettings(values), values).then(() => sleep(500));
+    await settings({ formaliseAutoOn: true, formaliseTagOn: false });
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const taught = await teachTags(page, frame, stamp, names, [['zorbic', 'flanner', 'quossel', 'mirtlow'], ['vantly', 'brisket', 'pomble', 'yarrish']]);
+    const made = [];
+    const chips = uuid => page.evaluate(uuid => [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-pending .lk-pend`)].map(el => el.innerText.replace(/\s+/g, ' ').trim()), uuid);
+    const write = async w => { const u = await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [taught.anchorUuid, w]); made.push(u); await sleep(800);
+      await page.click(`text=${w}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' the pomble and the yarrish again, paid $45.10 to Streamly', { delay: 10 }); await page.keyboard.press('Escape'); await sleep(7000); return u; };
+    try {
+      const off = await write(words[0]), offChips = await chips(off), offGuess = await frame().evaluate(async uuid => (await PluginDoor.formalise.guess(uuid)).length, off);
+      await settings({ formaliseAutoOn: false, formaliseTagOn: true });
+      const on = await write(words[1]), onChips = await chips(on);
+      if (onChips.length) { await page.click(`.ls-block[blockid="${on}"] .lk-pending .lk-pend`); await sleep(7000); }
+      const after = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid), tags = await G.read.tags(); return { tags: (await G.read.tagPairs()).filter(([, node]) => node === n.id).map(([t]) => tags.get(t)?.title).filter(Boolean), held: Object.keys((await G.read.held([n.id])).get(n.id) || {}) }; }, on);
+      const ok = taught.learnt.knows.every(Boolean) && !offChips.length && !offGuess && onChips.length === 1 && /^Tag: Bill payment/.test(onChips[0]) && after.tags.join() === 'Bill payment' && !after.held.includes('Dollar Amount') && !after.held.includes('Charged by');
+      return ok || JSON.stringify({ learnt: taught.learnt, offChips, offGuess, onChips, after });
+    } finally {
+      await settings({ formaliseAutoOn: true, formaliseTagOn: true });
+      for (const u of made) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+      await taught.done();
+    }
+  }],
   ['a property seldom filled on a tag (1 of 11) is left out of the count of empty properties and listed apart; the tag’s properties on the Ontology page say "seldom", and To tidy lists it with its count, and a property no note holds; its Take off… there opens a box with the bullet that fills it, and its answer takes the property off the tag', async (page, frame) => {
     const stamp = Date.now().toString(36), tagName = 'Zseld ' + stamp, [all, rare, none] = ['Zall', 'Zrare', 'Znone'].map(w => `${w} ${stamp}`), words = [...Array(11).keys()].map(i => `Seldom check ${i} ${stamp}`);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);

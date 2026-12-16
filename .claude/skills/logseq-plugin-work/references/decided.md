@@ -306,3 +306,7 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   Gone with it: the tag guessed from properties the words fit, the tag's name in the words, and the old word rules; suggestions
   those had left waiting are cleared. A tag with fewer than five bullets is never offered. Do not bring any of them back as a
   fallback. Untagged pages' guess of a tag from the properties a bullet holds is a separate thing and was left as it is.
+- **Tag suggestions have their own switch, "Suggest a tag", under Auto-fill** (16 December 2026: asked whether tag
+  suggestions had settings of their own, told they rode on "Fill as I leave a bullet", then "yes give tags their own switch";
+  in 0.88.0). On by default. Either switch works without the other; with filling off, a tag pressed is put on and nothing is
+  filled. Auto-fill's text and picture in Preferences now say it suggests a tag.

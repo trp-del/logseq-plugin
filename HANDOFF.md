@@ -468,3 +468,8 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   way from `tools/tagways.js`. The real checks of a tag offered now teach two tags first (`teachTags` in
   `tools/virtual/real.js`: the test graph's own tags have too few bullets to learn); a new one fails on 0.86.0, where
   "Called the plumber…" was still offered Call.
+- **0.88.0** (16 December 2026, "yes give tags their own switch"): `formaliseTagOn` ("Suggest a tag", default on) in
+  `write/formalise.js`: `guess` gives nothing while it is off, the learning starts by it, `onLeft` and `preview` run for
+  either switch (properties only with `formaliseAutoOn`), a tag taken while writing fills its properties only with
+  `formaliseAutoOn`, and `live` hides waiting tags while it is off (`draw` reads the switch again). Preferences' picture of
+  Auto-fill has a tag line (`beside/settings.js`). Real check: "Suggest a tag" is a switch of its own, fails on 0.87.0.
