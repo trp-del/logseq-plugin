@@ -511,44 +511,20 @@ or a / after. Mail addresses, file names, code, page names and a property's valu
 in are touched, and never one you are writing in at that moment: gone back into at once, a bullet gets its link when you
 next leave it.
 
-### Auto-fill (`write/formalise.js`, decided in `core/extract.js` and `core/reader.js`, read in `ground/read.js`)
+### Auto-fill (`write/formalise.js`, read in `ground/read.js`)
 
-Select a bullet (or write in it) and run **Auto-fill this bullet’s properties** from the command palette. A menu under the bullet's line
-(above it where the window has no room below, never over it) lists what the bullet's
-plain words say for the empty properties its tags give it, each with where it was read: an amount ($97.10, or "refund of
-12.99"), a day (Dec 1, 12/1, "today" said from the journal day it is written on; a day without its year after "due", "ends"
-or "renews" is next year's when its month has passed), yes or no ("not on autopay"), a set choice ("every month"), a labelled
-number ("conf BU-1201", "member no. M-9917"), a mail address you have a node for, and the name of a node a property's range
-takes (one slip allowed in a name of six letters or more, said as spelled differently). What the words leave empty may come
-from the last node of the same tag with the same name ("last time"); never an amount.
-
-**The sentence reader** (`core/reader.js` over `core/read-*.js`, since 0.43.0): the pages, the sums and the days in a bullet are
-read by the reading engine of the plugin's first weeks, which reads the part each one plays in the sentence.
-- **A page set aside fills nothing:** "not Starbucks", "instead of Dr. Patel", "about Dr. Patel's report", "did not see Dr. Chen",
-  "Dr. Chen was away". No other rule may fill it either (where it went before, by meaning).
-- **A page goes to the property named for its part:** "Deposited $250 into Chase Checking" is To account and "out of Chase
-  Checking" From account; "Referred by Dr. Patel" is Referred by, not Provider; "Borrowed $40 from Sam" makes Sam the Lender;
-  "Paid Comcast" names who billed. A property named for one part leaves a page the words give another ("Lunch with Sam" is not
-  Bought for). Where two empty properties could take a page and the words do not say which, it waits as a suggestion.
-- **A link is read as the page it is**, with its part, as a name in plain words is. A plain name counts only written whole, and a
-  name of one word only as its page writes it ("Target", never "target").
-- **Two names for a property that holds several are both filled** ("Met Ben and Chloe").
-- **A sum goes by the part it plays:** "$5 tip" is the Tip and never the Amount, "$40 back" a Refund; a sum only compared with
-  or replaced ("was $200", "$7 less than", "$50 of the $95") is none. The price goes to the one number named for money.
-- **A day goes to the date the words make it:** due ("due Friday", "by the 4th"), set for ("scheduled for", "booked for"), a
-  start and an end ("from Jan 5 to Jun 30", "until Dec 12"), done ("paid Nov 20", "fixed the leak on Nov 12"), or the date whose
-  own name stands before it ("renews Mar 3"). Far more ways of saying a day are read ("a week from Monday", "the first Monday
-  of December", "end of the month"). A day set aside for another ("moved from Dec 5 to Dec 12", "not Dec 1") is not read.
-  The year of a day said without one is as decided on 2 December 2026: this year's, and next year's only after a word that
-  looks ahead and in a month already past; 12/1 is December 1.
-- What the notes written before taught still comes first (the word before a sum or a day says which of several properties).
-- It needs a grammar library (`vendor/compromise.js`: compromise 14.19.0, MIT, 350 KB, other people's code, unchanged). It
-  comes with the plugin, nothing is fetched; it is loaded when a bullet is first read (`ground/grammar.js`), not when the plugin
-  starts. Without it the plainer rules read as they did before.
-- Measured on the 151 hand-labelled sentences of `test/reader/`: every one read whole, none wrong (the rules before it: 18
-  whole, 114 with a value missed, 19 with a wrong one); what is written unasked: 146 whole, none wrong, the other 5 waiting as
-  suggestions. English only.
-- Not read yet, though the old engine could: what earlier bullets like this one held, the journal day, the page the bullet is on.
+**Filling a bullet's properties from its words was taken out in 0.89.0** (the owner, 16 December 2026, of the filling: "It is
+not that very good at filling in the properties. create proposals that don't use LLM", then "get rid of the current system of
+filling properties first"). Gone with it: the sentence reader and its grammar library (`core/reader.js`, `core/read-*.js`,
+`vendor/compromise.js`, the verb dictionary), the rules of `core/extract.js` (an amount, a day, yes or no, a set choice, a
+labelled number, a mail address, a name with a slip), reading by meaning (`core/meaning.js`), "last time", where a value went
+before, the notes around a bullet (`core/context.js`), the grammar frames (`core/frames.js`) and the scorer learned from presses
+(`core/score.js`); the switches **Fill as I leave a bullet** and **Fill from the menu** and the command **Auto-fill this bullet’s
+properties** left Preferences and the palette with it (what they were set to is kept). `core/extract.js` keeps only the amount,
+day and slip readers Search and Ontology use. What writes, offers and takes back a value stays in `write/formalise.js`
+(`decide`, which proposes nothing for now): the new ways, none of them a language model, are to be compared each on its own
+first ("Compare all seprately first to see, then, if needed, we can combine them to complement each other"). Certain values
+(`write/sure.js`) is a feature of its own and stays.
 
 **The tag of a bullet with none** (`core/tagweights.js`, asked in `write/formalise.js` `guess`, its bullets read by `ground/read.js`
 `tagLessons`; the owner, 16 December 2026: "yes build it"): learned from the person's own tagged bullets, *Learned weights* of the
@@ -565,38 +541,15 @@ the tag's name in the words, the nodes it links and the amount it names fitting 
 the tag), are gone, and so are suggestions they had left waiting. Before anything is learned, or for a tag with fewer than five
 bullets, no tag is offered. On the owner's notes the learned weights reached the line for 59 bullets in 100, 6 of them wrong.
 The suggestion says the words that pointed to the tag most ("your earlier Call notes say “called”, “dentist” too"). It has
-a switch of its own in Preferences, **Suggest a tag** (the owner, 16 December 2026: "yes give tags their own switch"), apart
-from **Fill as I leave a bullet**: either works without the other, and a tag pressed fills its properties from the same words
-only where filling as a bullet is left is on. Off, nothing is learned, and a tag already waiting under a bullet is not shown.
+a switch of its own in Preferences, **Suggest a tag** (the owner, 16 December 2026: "yes give tags their own switch"). Off,
+nothing is learned, and a tag already waiting under a bullet is not shown. A tag pressed is put on; since 0.89.0 nothing is
+filled after it.
 
-**By meaning** (`core/meaning.js`; word statistics on this computer, no model, no network): words that do not name a value can
-still point at one. Each value a narrowed range holds (a page) or a set choice is known by its name, its description (Logseq's
-Description property) and the words of the bullets that held it before; the words a bullet left unused are weighed against them,
-a word counting by how few values share it, words taken to their stem ("electric bill" is Electricity) or their start ("home
-ins" is Home Insurance). A description is evidence ("wifi" is Internet where Internet's description says so). It stays quiet:
-a value is offered only on its own words (a word of its description, or more than half the words of its name; words of earlier
-bullets add weight, never a reason, so "electric bill" does not say who charged it), only where one value stands clearly above
-the others ("electric or internet" offers neither), never on a lower-case word that is a one-word name ("the water company" is
-not Water); a value two empty properties could take goes to the one the other words speak of (by the properties' names and
-descriptions), else to none. What it reads is never filled unasked: it waits as a suggestion underlined with dashes, saying the words it rests
-on. Free-text properties are not read by meaning.
-
-A line fills that property, **Fill all** fills them all. **Filling is off until you switch on "Fill from the menu"**;
-until then the menu is a preview. Nothing is written without a press; a property that holds a value is never changed (it is
-read again right before each write); where the bullet's words changed since they were read, nothing is written. A property
-that holds any node is filled only from links; free words are never guessed. Each value is one step of Logseq's Undo, and the
-Undo arrow takes back all that one press wrote. Values show on the screen and never go to the console.
-**As you leave a bullet** (Preferences, **Fill as I leave a bullet**): what its words say
-plainly (an amount with $, a day, a labelled number, a node's exact name, a clear yes or no, a choice named) is written into its
-empty properties and simply stands there as a property; for a quarter of a minute a small arrow after each value just written
-(in the line, or after the words of one that stands as a row under it) takes that one value back, and a value written into a property Logseq hides on the bullet is shown for that while as a
-property is, with the same arrow, on a line right under the others (or under the words, where no other shows); as it fades its line closes, so what stands under the bullet glides up. Nothing while you type in it. What is less sure (a name read with
-a slip, a value from last time, an amount without $) waits after its words as a temporary suggestion: its name and its value,
-a shade quieter than what is written, the value underlined with dashes. A press fills it, its × (under the pointer) leaves it for good. Suggestions are kept on this Mac, not in the graph, for 30 days. A value it wrote
-and you took away is not written again (`lk.formalise-written`). The keys reach a suggestion too, and Tab stays Logseq's: where
-no bullet is selected, Tab and Shift-Tab come to it in the window's order (where a bullet is selected, Tab indents it, as
-ever); Enter or Space fills it, Delete leaves it, Left and Right go along the bullet's suggestions, Escape goes back to the
-bullet, selected. After a fill or a leave the keys stay on the bullet's next suggestion.
+**As a bullet is left, or written in:** the tag waits after the bullet's words as a temporary suggestion, dashed, or stands under
+the words a second after the typing stops (Option-Return accepts it there). A press puts it on, its × leaves it for good.
+Suggestions are kept on this Mac, not in the graph, for 30 days. The keys reach a suggestion too, and Tab stays Logseq's: where
+no bullet is selected, Tab and Shift-Tab come to it in the window's order; Enter or Space takes it, Delete leaves it, Left and
+Right go along the bullet's suggestions, Escape goes back to the bullet, selected.
 
 ### Single $ (`beside/dollar.js`, written in `ground/touch.js`)
 
@@ -1070,6 +1023,38 @@ tools (`tools/tagways.js`, `tools/tagways-bench.js`, `test/tagways.test.js`), ou
   Today's way 12. Short bullets: Learned weights 81; medium: All together 80. With 117 bullets a figure can be off by about 8
   either way, so the first three are not told apart; all three are far above today's way.
 
+### Fill ways test, run once (from 0.89.0; the ways and their counts in `core/fillways.js`)
+
+One command in the command palette, **Auto-fill: Compare the ways of filling properties on my notes and copy the counts**
+(`beside/fillways.js`), to be taken out again once the owner has pasted its counts, as the tag ways test was. The owner, 16
+December 2026, after "It is not that very good at filling in the properties. create proposals that don't use LLM": "Compare all
+seprately first to see, then, if needed, we can combine them to complement each other. get rid of the current system of
+filling properties first". The old filling went in the same release.
+
+- **What it takes:** the newest 3,000 bullets that carry a tag of the owner's, their words with their own tags taken out, and
+  what each holds in the properties its tags give it (`ground/read.js` `fillWayNotes`). Each bullet is counted under its tag
+  that most bullets have; tags with fewer than five bullets are left out with their bullets.
+- **The six ways** (`core/fillways.js`, pure, none of them a language model): *Words point to the value* (each word learns how
+  far it points to each value of a property, as tags are learned), *Where in the sentence* (learns which run of words is the
+  value from the words around it, its shape and its place), *Values that go together* (the value that comes with the bullet's
+  other values), *The nearest twin* (the value of the most alike bullet under the same tag), *The usual value* (the commonest
+  one, the floor), *Learns from corrections* (answers each bullet in the order written, then learns from what was really there).
+- **How it counts:** each property holding a value is hidden in turn and every way guesses it, learning from four fifths of
+  the bullets and answering the fifth, five times round (Learns from corrections goes in time order instead). Counted: right,
+  wrong, left empty; filled where nothing belonged; and, at the sureness above which 9 in 10 were right (drawn on one half,
+  counted on the other), how many each way would fill by itself and how many of those were wrong; apart for short and long
+  bullets, for each kind of property, and for values in the bullet's words or not.
+- **What it gives:** a Markdown report of counts and the ways' names, copied to paste to a language model (saved to a file
+  where the clipboard cannot be reached). No words, tag, property or page names. Nothing is written or kept. It works in
+  pieces, giving Logseq the screen between them.
+- **On public notes** (`tools/fillways-bench.js`, 16 December 2026; eight graphs of 400 notes under ten tags each): short
+  requests to an assistant with their slots marked (median 6 words), and restaurant, hotel and train bookings from
+  conversations, one turn at a time (median 12) and whole (median 31). Right, out of 100 values: Where in the sentence 50, 52
+  and 64; Words point to the value 33, 26, 35; The nearest twin 30, 29, 28; The usual value 23, 24, 28; Learns from
+  corrections 23, 19, 21; Values that go together 2, 3, 23. Where in the sentence got 87 in 100 of the values that are in the
+  words, and none of those that are not; filling by itself at 9 right in 10, it filled 37, 20 and 42 in 100 rightly, with 3, 1
+  and 2 wrong.
+
 ## What it writes
 
 Only what you do, where you do it. Into the graph:
@@ -1221,7 +1206,7 @@ The notes below skip 0.12.0 to 0.13.3; for those see the git log.
   taking itself back once you write; a merge's Undo leaves bullets you changed since. Faint words and the red of a delete
   reach WCAG AA contrast.
 - **Development:** `tools/messy-graph.js` puts hurried, messy bullets into the test graph; `tools/virtual/formalise-score.js`
-  scores Auto-fill on them and `tools/virtual/formalise-real.js` tries its writes, both in real Logseq.
+  scores Auto-fill on them and `tools/virtual/formalise-real.js` tries its writes, both in real Logseq (both taken out with the filling in 0.89.0).
 
 ### Added in 0.15.0
 
@@ -2371,3 +2356,11 @@ The owner, 16 December 2026, asked whether the new tag suggestion had settings o
 - **Tag suggestions have their own switch: "Suggest a tag", in Preferences under Auto-fill.** It is on to start with. Switch it off and no tag is suggested, while your properties are still filled as you leave a bullet.
 - The two work apart: with "Fill as I leave a bullet" off and "Suggest a tag" on, a tag is still suggested; pressing it puts the tag on and fills nothing.
 - Auto-fill's description and its picture in Preferences now say that it suggests a tag too.
+
+### Changed in 0.89.0
+
+The owner, 16 December 2026: "It is not that very good at filling in the properties. create proposals that don't use LLM", then, offered six ways: "Compare all seprately first to see, then, if needed, we can combine them to complement each other. get rid of the current system of filling properties first".
+
+- **Auto-fill no longer fills your properties.** The old way of reading a bullet's words to fill its properties is gone, with its two switches in Preferences ("Fill as I leave a bullet" and the one for the menu) and its command. Auto-fill now only suggests a tag, as before with "Suggest a tag".
+- **A new command, to run once: "Auto-fill: Compare the ways of filling properties on my notes and copy the counts".** It tries six ways of filling properties, none of them a language model, on your own tagged bullets: each value you filled is hidden in turn and every way guesses it. Nothing is written. The counts (no words, no names) are copied for you to paste back. It will be taken out again once the counts are in.
+- The plugin is smaller: the sentence reader and the word lists it carried are gone.

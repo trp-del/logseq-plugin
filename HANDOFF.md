@@ -30,17 +30,12 @@ developed, not listed.
 | Way | File | What it does |
 |---|---|---|
 | Certain rules | `core/sure.js` | A linked page that fits exactly one empty property; the page the bullet is on; the journal day, where earlier bullets were always dated that way. |
-| Grammar | `core/read-roles.js`, `core/reader.js`, `vendor/compromise.js` | Reads the part each named page plays from the sentence: set aside ("not X", "instead of X"), given a part by a small word or a verb ("paid to", "referred by"), or against a property's name. English only, through the compromise library. |
-| Days and sums | `core/read-dates.js` | Days and amounts in plain words, and which kind of day or sum the words make it. |
-| Plain names | `core/read-names.js` | A page named without brackets. |
-| Looks-like | `core/read-engine.js` | Each earlier bullet is a bag of words, links and tags, weighted by rarity. The nearest ones vote for a value. |
-| Meaning by word counts | `core/meaning.js` | A value known by its name, its description and the words of earlier bullets that hold it. No model. Offered, never written. |
-| History | `core/extract.js` (`last`), `core/read-propose.js` (`alike-money`) | What the last bullet of this tag held; which number property earlier bullets put a sum in. |
+| Filling a tagged bullet's properties | `write/formalise.js` `decide` | Nothing since 0.89.0 (the owner: "get rid of the current system of filling properties first"). The grammar reader, days and sums, plain names, look-alike, meaning and history were taken out; six new ways, none a language model, are to be compared each on its own first. |
 | Tag for an untagged bullet | `core/tagweights.js` `tell` | Learned from the tagged bullets (since 0.85.0): offered where 9 in 10 as sure were right, and nothing else (0.87.0: the rules of `core/extract.js` `kind()` and `nameSaid` taken out, "I don't like the old ways tag system"). A tag with fewer than five bullets is not offered. Offered, never put on unasked. |
 | Tag for a new page | `core/tags.js` `suggester` | From the names of pages that already have tags. |
 
-`core/extract.js` and `core/read-propose.js` put these together. `write/formalise.js` decides what is written unasked
-(`auto`) and what waits as a suggestion. Two parts overlap: "Auto-fill" (on) and "Certain values" (`write/sure.js`, off).
+`write/formalise.js` still writes what a way calls sure (`auto`) and offers the rest as a suggestion; `decide` is where a new
+way proposes. "Certain values" (`write/sure.js`, off unless switched on) still fills from links, the page and the journal day.
 
 An earlier experiment had a local language model (through Ollama) review the ontology against rules the owner wrote. It
 was taken out of the releases and lives on the branch `ontology-review`.
@@ -473,3 +468,20 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   either switch (properties only with `formaliseAutoOn`), a tag taken while writing fills its properties only with
   `formaliseAutoOn`, and `live` hides waiting tags while it is off (`draw` reads the switch again). Preferences' picture of
   Auto-fill has a tag line (`beside/settings.js`). Real check: "Suggest a tag" is a switch of its own, fails on 0.87.0.
+- **0.89.0** (16 December 2026, "It is not that very good at filling in the properties. create proposals that don't use LLM",
+  then, offered six ways: "Compare all seprately first to see, then, if needed, we can combine them to complement each other.
+  get rid of the current system of filling properties first"): taken out `core/reader.js`, `core/read-*.js` (the look-alike
+  engine and its text helpers moved to `tools/` for `tools/tagways.js`), `core/meaning.js`, `core/context.js`,
+  `core/score.js`, `core/frames.js`, `ground/grammar.js`, `vendor/` (compromise, VerbNet frames), the rules of
+  `core/extract.js` (it keeps `money`, `dates`, `slips`), `ground/read.js` `heldAs`, `context`, `notesOf`, `lastLike`,
+  `habits`, `meaningFacts`, `agreement`, the scorer's learning (`relearn`; presses are still kept in `lk.autofill-presses`
+  for a way that learns from them), the tools `formalise-auto.js`, `formalise-score.js`, `verbnet-frames.py` and their tests.
+  `decide` in `write/formalise.js` proposes nothing; the delivery (written when `auto`, waiting chips, undo arrows, the
+  typing line, keys) stays. The switches `formaliseAutoOn`/`formaliseFillOn` and the command `lk-formalise` left the
+  settings and palette; their stored values stay, and `formalise-real.js` went too. The six ways are measured apart by `core/fillways.js`
+  (pure; `test/fillways.test.js`), on public notes by `tools/fillways-bench.js` (README, Fill ways test), and on the owner's
+  notes by the once-only command `lk-fillways` (`beside/fillways.js`, counts only; real check "the comparison of ways of
+  filling properties"). Next: the owner pastes its counts; then take the command out (as 0.84.0 did for tags), write the
+  counts into the README, and propose the way, or a combination, the counts favour.
+  Full real run for 0.89.0: four checks fail alone the same way on 0.88.0's code (Ontology's put-away properties, the Calm
+  look's switches in Preferences, properties one step apart, a page opened from the scrolled journal), so not from this work.

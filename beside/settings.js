@@ -19,7 +19,7 @@ const GROUPS = [
   ['Pages', ['relations', 'through', 'folded', 'calm-title', 'calm-actions', 'calm-pictures', 'calm-files', 'calm-quotes', 'calm-table', 'calm-side'], 'file-text'],
   ['Look', ['calm', 'calm-bar', 'calm-left', 'calm-floats', 'calm-colors', 'calm-notices'], 'eye'],
   ['Deleting, import and export', ['recycle', 'backups', 'imports', 'export'], 'trash'],
-  ['Upkeep', ['update', 'hidden'], 'settings'],   // "and other apps" went with Alfred and Quiet (0.81.0, 0.82.0)
+  ['Upkeep', ['update', 'fillways', 'hidden'], 'settings'],   // "and other apps" went with Alfred and Quiet (0.81.0, 0.82.0)
 ];
 /* A small sketch of each feature, under its name (the owner, 3 December 2026: "add previews of the visual section for each"):
    drawn here in the page's own inks, so it follows the theme and no picture is shipped. Made-up words, never the graph's. */
@@ -40,8 +40,8 @@ const SKETCH = {
   through: () => r(chip('Billed by', ' lk-pv-on'), chip('Ordered by', ' lk-pv-dash'), chip('Consulted by', ' lk-pv-dash')) + r(dot, t('Electricity, November')) + r(dot, t('Gas, November')),
   place: () => r(t('<b>Nick Wilmers</b>'), gap, q('Person / Entity / Continuant')),
   folded: () => r('<i class="lk-pv-ringed"></i>', t('Kitchen renovation'), q('○ 2 &nbsp;✉ 1 &nbsp;▣ 3 &nbsp;Dec 8')),   // no arrow since 10 December; the envelope since 16 December
-  // a tag offered to a bullet with none since 16 December (its own switch, "Suggest a tag")
-  formalise: () => r(dot, t('Gas bill $45.20 due Dec 20'), q('filled 2')) + r(in1, q('Amount:'), t('45.20'), q('&nbsp; Due:'), t('Dec 20'), chip('Payee: Bright Utilities ?', ' lk-pv-dash')) + r(dot, t('Called the dentist about Friday'), chip('Tag: Call ?', ' lk-pv-dash')),
+  // since 0.89.0 only the tag: the filling of properties was taken out until new ways are compared
+  formalise: () => r(dot, t('Called the dentist about Friday'), chip('Tag: Call ?', ' lk-pv-dash')),
   sure: () => r(dot, t('See <u>example.com</u> for the form')) + r(q('a value read plainly from the words is written for you')),
   where: () => r(dot, t('Paid the plumber #')) + pop(lit(t('Continuant')), r(in1, t('Entity')), r(in1, in1, t('Person')), r(t('Occurent')), r(in1, t('Bill payment'))),
   placing: () => r(dot, t('Met the new #Electrician')) + pop(r(q('Put “Electrician” under')), lit(in1, t('Person')), r(in1, t('Organization'))),
@@ -60,6 +60,7 @@ const SKETCH = {
   calm: () => r(t('<b>Mortgage</b>')) + r(prop('Amount'), t('2410')) + r(prop('Due'), t('Dec 1')) + r(q('quiet names, no boxes or grey grounds')),
   hidden: () => pop(r(t('Open in sidebar')), r('<s class="lk-pv-q">Copy block embed</s>', gap, q('hidden')), r('<span class="lk-pv-t lk-pv-red">Delete</span>')),
   update: () => r(k('u'), k('p'), q('→'), t('Nodus 0.21.0'), q('updated')),
+  fillways: () => r(t('Where in the sentence'), gap, q('52% right')) + r(t('The nearest twin'), gap, q('30% right')) + r(btn('Copy counts')),   // made-up figures
   /* The switches of the Calm look, each with its own sketch under it (the owner, 4 December 2026, of the Appearance group: "add
      visual just like for the rest of settings"). What is left out is struck through; "not" stands before Logseq's own way. */
   'calm-search': () => pop(r(t('bank')), '<hr>', r(q('<b>Pages</b>'), q('2')), lit(q('◇'), t('Northwind <b>Bank</b>')), r(q('•'), t('Called the <b>bank</b> about the card'))),

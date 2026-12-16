@@ -1,7 +1,7 @@
 // node --test test/     What needs tidying and what is seldom filled (core/tags.js usage, seldom, tidy), and the tag suggested from
 // what earlier notes say (core/extract.js kind). Made-up tags and notes.
 const test = require('node:test'), assert = require('node:assert/strict');
-const T = require('../core/tags.js'), E = require('../core/extract.js');
+const T = require('../core/tags.js');
 
 const TAGS = new Map([[1, { id: 1, title: 'Payment', uuid: 'u1', parents: [] }], [2, { id: 2, title: 'Bill', uuid: 'u2', parents: [1] }],
   [3, { id: 3, title: 'Trip', uuid: 'u3', parents: [] }], [4, { id: 4, title: 'Old', uuid: 'u4', parents: [] }], [5, { id: 5, title: 'Older', uuid: 'u5', parents: [4] }]]);

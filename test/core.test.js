@@ -945,37 +945,6 @@ const through = require('../core/through.js');
   });
 }
 
-// Auto-fill by meaning (the owner, 3 December 2026): word statistics on this computer, quiet unless one value stands clearly above.
-{
-  const M = require('../core/meaning.js');
-  const bills = [{ value: 1, label: 'Electricity', oneWord: true }, { value: 2, label: 'Water', oneWord: true }, { value: 3, label: 'Internet', oneWord: true }, { value: 4, label: 'Alarm Monitoring' }, { value: 6, label: 'Home Insurance' }];
-  const seen = { p: { 1: ['Electricity, November', 'Electricity, October'], 2: ['Water, Q3'], 6: ['Home Insurance, 2026'] } };
-  const guess = (text, extra = {}) => M.guess({ text, props: [{ ident: 'p', title: 'Bill Occurence of' }], candidates: { p: bills }, seen, ...extra });
-  test('meaning: a word of the same stem, or the start of a word, finds the value; numbers and links say nothing', () => {
-    assert.equal(M.stem('electricity'), M.stem('electric'));
-    assert.deepEqual(guess('Electric bill $103.40 went out of everyday checking').map(v => [v.label, v.rests]), [['Electricity', ['electric']]]);
-    assert.deepEqual(guess('renew home ins w/ Evergreen').map(v => v.label), ['Home Insurance']);
-    assert.deepEqual(guess('$60 12/1 2026'), []);
-  });
-  test('meaning: a description is evidence; a lower-case one-word name alone is not; a close second keeps it quiet', () => {
-    assert.deepEqual(guess('wifi $60 for the month'), []);
-    assert.deepEqual(guess('wifi $60 for the month', { described: { values: { 3: 'Home wifi and broadband' } } }).map(v => v.label), ['Internet']);
-    assert.deepEqual(guess('the bank and the water company both want $$ this week'), []);
-    assert.deepEqual(guess('electric or internet, not sure', { described: { values: { 3: 'internet' } } }), []);   // two values alike: none
-    // words only earlier bullets share are no reason: "electric bill" does not say who charged it
-    const orgs = [{ value: 20, label: 'Bright Utilities' }, { value: 21, label: 'Metro Water' }];
-    assert.deepEqual(M.guess({ text: 'Electric bill $103.40', props: [{ ident: 'c', title: 'Charged by' }], candidates: { c: orgs }, seen: { c: { 20: ['Electricity, October', 'Electricity, November'] } } }), []);
-    // one word of a two-word name is not that name: "check" is not Everyday Checking
-    const accounts = [{ value: 30, label: 'Everyday Checking' }, { value: 31, label: 'Rainy Day Savings' }];
-    assert.deepEqual(M.guess({ text: 'Sentinel Alarms yearly or monthly?? check', props: [{ ident: 's', title: 'Payment Source' }], candidates: { s: accounts } }), []);
-  });
-  test('meaning: one value two empty properties could take goes to the one the words speak of, else to none', () => {
-    const two = [{ ident: 'a', title: 'Payment Source' }, { ident: 'b', title: 'Bank backed by' }], banks = [{ value: 9, label: 'Northwind Bank' }, { value: 8, label: 'Summit Mutual' }];
-    const both = text => M.guess({ text, props: two, candidates: { a: banks, b: banks }, described: { props: { a: 'the account a bill is paid from' } } }).map(v => v.ident);
-    assert.deepEqual(both('paid from my northwind bank account'), ['a']);
-    assert.deepEqual(both('northwind bank'), []);
-  });
-}
 // Copies before a delete for good (the owner, 3 December 2026): a restore writes over nothing that stands.
 {
   const copies = require('../core/copies.js');
@@ -1056,49 +1025,6 @@ test('naming: a page name in plain words becomes a link, carefully', () => {
   assert.strictEqual(Sure.naming('paid Wells Fargo', names, page => page === u(1)), null);   // taken away before
 });
 
-test('extract: a property named with a colon takes the words after it', () => {
-  const X = require('../core/extract.js');
-  const props = [{ ident: 'i', title: 'Installment', type: 'default', range: [] }, { ident: 'n', title: 'Notes', type: 'default', range: [] }, { ident: 'a', title: 'Dollar Amount', type: 'number', range: [] }];
-  const got = X.extract({ text: 'Paid the plumber, installment: third of four, Notes: call them back Dollar Amount: 45.10', props, today: 20261204 });
-  const by = Object.fromEntries(got.map(v => [v.ident, v]));
-  assert.strictEqual(by.i.value, 'third of four'); assert.strictEqual(by.i.how, 'label'); assert.strictEqual(by.i.auto, true);
-  assert.strictEqual(by.n.value, 'call them back'); assert.strictEqual(by.a.value, 45.1);
-  assert.strictEqual(X.extract({ text: 'no installment here', props, today: 20261204 }).some(v => v.how === 'label'), false);
-});
-
-// Learned from the notes written before.
-{
-  const E = require('../core/extract.js');
-  const tagIndex = new Map([[1, { id: 1, title: 'Product Return', parents: [] }], [2, { id: 2, title: 'Call', parents: [] }], [4, { id: 4, title: 'Organization', parents: [] }]]);
-  test('learned: a linked node goes under the property it was held under before, a property that takes any node included', () => {
-    const props = [{ ident: 'ship', title: 'Shipped by', type: 'node', range: [] }, { ident: 'sold', title: 'Sold by', type: 'node', range: [] }];
-    const facts = more => ({ text: 'returned it via [[u]]', props, tagIndex, linked: [{ id: 9, name: 'UPS', tags: [4] }], went: new Map([[9, new Map([['ship', 4]])]]), ...more });
-    const got = E.extract(facts({}));
-    assert.deepEqual(got.map(v => [v.ident, v.value, v.how, v.auto, v.times]), [['ship', 9, 'habit', true, 4]]);
-    assert.equal(E.extract(facts({ went: new Map([[9, new Map([['ship', 1]])]]) }))[0].auto, false);   // once before: it waits
-    assert.equal(E.extract(facts({ went: new Map([[9, new Map([['ship', 3], ['sold', 2]])]]) })).length, 0);   // no clear habit
-    assert.equal(E.extract(facts({ holds: new Set([9]) })).length, 0);   // held already
-    assert.equal(E.extract(facts({ went: new Map() })).length, 0);
-  });
-  test('learned: the word before an amount says which of two numbers it is', () => {
-    const props = [{ ident: 'refund', title: 'Refund', type: 'number' }, { ident: 'cost', title: 'Shipping', type: 'number' }];
-    const cueRows = [{ ident: 'refund', type: 'number', text: 'Returned shoes for $80', value: 80 }, { ident: 'refund', type: 'number', text: 'sent back for $12.50', value: 12.5 }, { ident: 'cost', type: 'number', text: 'label cost $9', value: 9 }, { ident: 'cost', type: 'number', text: 'it cost $7', value: 7 }];
-    assert.equal(E.learnCues(cueRows).get('refund').get('for'), 2);
-    assert.deepEqual(E.extract({ text: 'Returned Picco today for $100', props, tagIndex, cueRows }).map(v => [v.ident, v.value]), [['refund', 100]]);
-    assert.deepEqual(E.extract({ text: 'label cost $11', props, tagIndex, cueRows }).map(v => [v.ident, v.value]), [['cost', 11]]);
-    assert.equal(E.extract({ text: 'somehow $100', props, tagIndex, cueRows }).length, 0);
-    assert.equal(E.extract({ text: 'Returned Picco today for $100', props, tagIndex }).length, 0);   // nothing learned: as before
-  });
-}
-
-// A bare "the 15th": the one that went where the words tell of what was done, the next one where they do not.
-test('dates: "paid on the 15th" is the 15th that went; "on the 15th" alone the next', () => {
-  const R = require('../core/read-dates.js').reader;
-  assert.deepEqual(R.daysInWords('Internet, paid on the 15th', 20261213), [20261115]);
-  assert.deepEqual(R.daysInWords('paid on the 2nd', 20261213), [20261202]);
-  assert.deepEqual(R.daysInWords('Dentist on the 15th', 20261213), [20261215]);
-  assert.deepEqual(R.daysInWords('call on the 2nd', 20261213), [20270102]);
-});
 test('a query\'s table in Markdown: a bar in a cell never splits it, also in code, where a backslash before it is written as it is (code scanning, 15 December 2026)', () => {
   const q = { ...X.node({ words: 'Found', query: '(task todo)' }), children: [] };
   q.query.columns = ['block'];

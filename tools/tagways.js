@@ -81,8 +81,8 @@ const wordCounts = {
 
 // ---------------------------------------------------------------- 2. the most similar old notes (the plugin's look-alike engine)
 // The notes nearest by their words, a rare word weighing more; each votes for its tag with the square of its likeness. This is
-// how Auto-fill finds values like last time (core/read-engine.js), here asked for the tag.
-const Engine = () => node ? require('../core/read-engine.js') : root.PluginDoor.readEngine;
+// how Auto-fill once found values like last time (tools/read-engine.js, kept here for this comparison), here asked for the tag.
+const Engine = () => node ? require('./read-engine.js') : root.PluginDoor.readEngine;
 const similar = {
   key: 'similar', name: 'Rare words count more',
   train(notes, tags) {

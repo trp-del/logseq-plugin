@@ -310,3 +310,16 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   suggestions had settings of their own, told they rode on "Fill as I leave a bullet", then "yes give tags their own switch";
   in 0.88.0). On by default. Either switch works without the other; with filling off, a tag pressed is put on and nothing is
   filled. Auto-fill's text and picture in Preferences now say it suggests a tag.
+- **The old way of filling properties is taken out, before new ways are compared** (16 December 2026: "It is not that very
+  good at filling in the properties. create proposals that don't use LLM"; offered six ways, then "Compare all seprately
+  first to see, then, if needed, we can combine them to complement each other. get rid of the current system of filling
+  properties first"; in 0.89.0). Until a new way is chosen, Auto-fill fills nothing and only suggests a tag; its two filling
+  switches and its command are out of Preferences and the palette. The six ways to compare, each on its own, none a language
+  model: (1) each property learned like the tags (words point to a value); (2) where in the sentence a value sits, learned
+  from their filled bullets; (3) values that go together (an account and the company it pays); (4) the nearest earlier
+  bullet of the tag, copied; (5) the usual value of a property; (6) learning from what they drop or change. Combine only if
+  the counts say so. Certain values (`write/sure.js`, off unless switched on) is a feature of its own and was left as it is
+  (mine; the owner was asked whether it goes too).
+- **The six ways of filling are compared on the owner's own notes by a command run once** ("Auto-fill: Compare the ways
+  of filling properties on my notes and copy the counts", 0.89.0; mine, following the tag ways test of 0.83.0 the owner
+  ran and pasted). Counts only. To be taken out once its counts are pasted.
