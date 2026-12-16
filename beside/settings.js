@@ -19,7 +19,7 @@ const GROUPS = [
   ['Pages', ['relations', 'through', 'folded', 'calm-title', 'calm-actions', 'calm-pictures', 'calm-files', 'calm-quotes', 'calm-table', 'calm-side'], 'file-text'],
   ['Look', ['calm', 'calm-bar', 'calm-left', 'calm-floats', 'calm-colors', 'calm-notices'], 'eye'],
   ['Deleting, import and export', ['recycle', 'backups', 'imports', 'export'], 'trash'],
-  ['Upkeep', ['update', 'hidden'], 'settings'],   // "and other apps" went with Alfred and Quiet (0.81.0, 0.82.0)
+  ['Upkeep', ['update', 'origins', 'hidden'], 'settings'],   // "and other apps" went with Alfred and Quiet (0.81.0, 0.82.0)
 ];
 /* A small sketch of each feature, under its name (the owner, 3 December 2026: "add previews of the visual section for each"):
    drawn here in the page's own inks, so it follows the theme and no picture is shipped. Made-up words, never the graph's. */
@@ -60,6 +60,7 @@ const SKETCH = {
   export: () => r(t('Mortgage'), q('→'), chip('PDF'), chip('Markdown')),
   calm: () => r(t('<b>Mortgage</b>')) + r(prop('Amount'), t('2410')) + r(prop('Due'), t('Dec 1')) + r(q('quiet names, no boxes or grey grounds')),
   hidden: () => pop(r(t('Open in sidebar')), r('<s class="lk-pv-q">Copy block embed</s>', gap, q('hidden')), r('<span class="lk-pv-t lk-pv-red">Delete</span>')),
+  origins: () => r(t('A page the bullet links'), gap, q('41 of 141')) + r(t('A repeat'), gap, q('38 of 141')) + r(btn('Copy counts')),   // made-up figures
   update: () => r(k('u'), k('p'), q('→'), t('Nodus 0.21.0'), q('updated')),
   /* The switches of the Calm look, each with its own sketch under it (the owner, 4 December 2026, of the Appearance group: "add
      visual just like for the rest of settings"). What is left out is struck through; "not" stands before Logseq's own way. */
