@@ -47,12 +47,8 @@ was taken out of the releases and lives on the branch `ontology-review`.
 
 ## How to measure an idea
 
-- **The Auto-fill test** (`core/filltest.js`, `beside/filltest.js`; the command "Auto-fill test" in Logseq). It reads every
-  bullet the owner filled as if its properties were empty and counts right, wrong and missed, by kind of value and by rule.
-  It runs only on the owner's Mac and copies counts to the clipboard. **Ask the owner to run it and paste the counts**:
-  that is the baseline, and I do not have it. The "missed" counts say why (the value was in the words, was the journal
-  day, was the page, or was not said at all), which shows where a new method could gain most.
-- **It does not judge tags yet**, as far as I read it. Add that first if the work is about suggesting tags.
+- **The Auto-fill test** (the command that counted right, wrong and missed on the owner's own notes) was taken out in
+  0.81.0 at the owner's word. There is no measure on their notes now: ask them what they see, or for a screenshot.
 - **Unit checks:** `node tools/check.js` (197 checks). Sentence cases live in `test/reader/sentences.js`.
 - **Real Logseq:** `sh tools/virtual/start.sh` (in the background; it stops after two hours), then
   `node tools/virtual/real.js --port 9333`. Never run two real runs at once. The test graph is small, so it shows that
@@ -439,3 +435,13 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
 
 - **0.75.2** (13 December 2026, "test it with EmbeddingGemma and Qwen3 0.6B and the writing model"): about 180 made-up bullets put into the test Logseq (a scratch script, removed after), the Auto-fill test and bullets typed by hand run with each model. Tags, alone: built-in 66/76 own, EmbeddingGemma 75/76; on 14 new bullets EmbeddingGemma 13/14, built-in 6 (+2 pairs). Found: the words' tag lost every disagreement, so `write/formalise.js guess` now offers the meaning's tag where it is one sure tag; `core/extract.js nameSaid` leaves "called off" and the last word of a capitalised name. Not fixed, for the owner to see: EmbeddingGemma offers a tag to bullets that have none of the kinds (made-up "Lunch with…" got Project), since calibration learns only from tagged notes. "Values like last time" with EmbeddingGemma: 19 right, 3 wrong (built-in 22/0). The writing model was never asked in the test graph: every value it could choose (an amount, a day, a name in the words) the rules had filled already; with the sentence reader not yet loaded, right after a reload, a day such as "paid on the 15th" is left for a while.
 - **0.75.4** (13 December 2026, "I found embeddinggemma not useful and overly tagging", then "back to the small model"): `ground/sense.js` sets the tag model back to the built-in one once per Mac (localStorage `lk.meaning-back-to-built-in`), keeping EmbeddingGemma's files; `write/formalise.js guess` offers nothing again where words and meaning disagree (0.75.2's meaning-wins taken back). Checked by hand in the test Logseq: picked EmbeddingGemma, reload, built-in; picked again, it stays.
+
+- **0.81.0** (16 December 2026, "I have begun to trim nodus. i want to go further", then, from a page of seventeen numbered
+  cuts, "Cut 1, 2, 5, 10, 13"): taken out, with what only they used: the Auto-fill test (`core/filltest.js`,
+  `beside/filltest.js`; `labelOf` moved to `core/score.js`, which `relearn` in `write/formalise.js` still uses: Auto-fill
+  learns from presses, and from the bullets the test kept in `lk.autofill-local-tested` where a Mac holds them), Diagnostics
+  (`core/diagnose.js`, `ground/diagnose.js`, `beside/diagnose.js`, `G.clock`, the key-press log and the page probes in
+  `ground/touch.js`, the stack kept with every notice), "Update itself" (`touch.plugins.self`, `core/update.js` `newer`),
+  Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`, `read.holds`, `search.rank`, `markdown.page` and `outline`,
+  `touch.inPage`) and Side-by-side pages (`beside/split.js`, the right half in `ground/touch.js`; Search keeps
+  `touch.sidebar.isOpen`/`setOpen`). Kept, though offered: the other twelve (`references/decided.md`).

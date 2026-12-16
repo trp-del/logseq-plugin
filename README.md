@@ -28,7 +28,7 @@ Each layer uses only the layers under it. `node tools/layers.js` fails if a file
 | 3 Arriving | `arrive/` | Search: a section of the right sidebar to reach any node by its words, a kind or a value, opening in the main view. Todo: your open tasks by day, on a page of its own and in the right sidebar. |
 | 4 Writing | `write/` | Certain values: on leaving a bullet, what its words say for certain is written into its empty properties. Typing # shows your tags as an outline. A new tag asks where it goes, and a new page asks what it is. Auto-fill: a command lists what a bullet's plain words say for its empty properties, each filled only on a press (filling off until switched on). |
 | 5 Tending | `tend/` | Ontology: your tags as an outline and your properties as a table, on a page of its own and in the right sidebar; a press on a name goes to its page. Move values: the values of one property put into another. |
-| Beside the stack | `beside/` | Side-by-side pages: ⌘-click a link and its page opens beside the one you are on. Focusing into a bullet and out glides. Key sheet: Option held alone shows the keys. Export: a page or some bullets out as a printed page (PDF) or as Markdown, with a preview whose words can be changed first. Plugin updates: two keys bring every plugin to its newest: Logseq's own updater for those it installed (from its marketplace or a GitHub release), a reload for those from a folder. Alfred: the plugin answers the Alfred workflow (`alfred/`), so a node is found, seen whole and changed from Alfred as on its own page. Quiet (`beside/quiet.js`): Focus in Quiet starts a focus session in Quiet from a bullet or a page, its words as the sentence. |
+| Beside the stack | `beside/` | Focusing into a bullet and out glides. Key sheet: Option held alone shows the keys. Export: a page or some bullets out as a printed page (PDF) or as Markdown, with a preview whose words can be changed first. Plugin updates: two keys bring every plugin to its newest: Logseq's own updater for those it installed (from its marketplace or a GitHub release), a reload for those from a folder. Quiet (`beside/quiet.js`): Focus in Quiet starts a focus session in Quiet from a bullet or a page, its words as the sentence. |
 
 `core/` holds the pieces that decide (how words read, how rows are grouped and ordered, how a tag's path runs). They know
 nothing of Logseq and are checked without it (`node tools/check.js`, which runs each test file by name: `node --test test/` fails on Node 22). Each thing is decided in one of them: a day said in words
@@ -88,7 +88,6 @@ A row:
 | Click the arrow, or Escape once nothing is being written | The opened node closes; Escape closes the innermost first. The arrow then fades again |
 | Click the bullet | Goes to that node, as Logseq's bullet does (in Search, Todo and Relations alike) |
 | Shift-click, or Shift-Enter | Opens the node in the right sidebar |
-| ⌘-click | In the main view, opens the node beside the page you are on (Side-by-side pages) |
 | Click a link in the line | Goes to that node |
 | Click a task's circle | Lists Logseq's statuses; a press sets one |
 | Right-click | Open, Open in sidebar, Tags…, Set property… (the property, then its value, as Select several asks for them), the statuses of a task, Delete (in red): words alone, a status with its circle |
@@ -412,34 +411,6 @@ time the plugin is loaded. Under a feature's name stands a small sketch of what 
 the Calm look (Appearance) a sketch of what that switch changes: what it leaves out struck through, Logseq's own way after
 "not". A switch pressed, a feature's or an option's, takes effect at once: the plugin loads itself again a moment later and
 the page comes back where it was.
-
-### Side-by-side pages (`beside/split.js`, Logseq's markup in `ground/touch.js`)
-
-⌘-click (Ctrl-click away from the Mac) a link to a page in the main view: a link in the words or in a property's value, a
-tag, a tag in a page's place, or a line of the plugin's lists. That page opens beside the one you are on: the main area splits
-into two equal halves, your page on the left, the one you ⌘-clicked on the right, both whole Logseq pages you write in. A
-plain click and a Shift-click do what they did before; without the plugin Logseq treats ⌘-click as a plain click.
-
-| Do | Result |
-|---|---|
-| ⌘-click another link in the left page | That page takes the right half; the one before leaves the sidebar, unless it was there before the split |
-| Drag the hairline between the halves | One half grows; neither gets narrower than 320 px. It is held just right of the line, so the left page's scroll bar stays free |
-| Double-click the hairline | Equal halves again |
-| The two arrows, top right | The two pages change places (where the left shows no page, as on the journals, a notice says so) |
-| The ×, top right | The right page leaves by the right edge, then the left one takes the whole width; the sidebar holds what it held, open or shut, as before. To close the left page, swap first |
-| Open anything in the sidebar (Shift-click, Search, Todo) | The split ends and the sidebar is shown as always, the page from the right among what it holds |
-| Shut the sidebar (its button, t r) | The split ends; the page stays in the sidebar for the next time |
-
-The two icons are drawn as Logseq's own at the top of the window. The right half is Logseq's own right sidebar drawn as a page
-(its other sections wait unseen), so the page there reads as it does on the left: its name as a title over it (a tag's with
-Logseq's #, a property's with its P), a tag's Parent line, its place under the title, its properties, Relations and bullets,
-with no rule or empty Add property that Logseq's sidebar would add, and no list of a tag's or a property's own settings. Two
-things differ: its place stands under the title rather than at its end, and Logseq draws no Unlinked references for a page in
-its sidebar. The right half comes in from the right as it opens, and another page taking it rolls out (no motion where less
-motion is asked for). If it cannot be shown within a
-couple of seconds, the split closes, the sidebar goes back to how it was, and a notice says so: a half never stands blank.
-Loading the plugin again closes the split. Nothing is written to the graph. Switch it off with **Side-by-side pages** in
-the plugin's settings.
 
 ### Key sheet (`beside/keys.js`, its lines in `core/sheet.js`)
 
@@ -908,9 +879,7 @@ answer, or Logseq could not update it). With nothing of its own to say, the firs
 The keys do nothing while you write in a bullet, and can be changed in Logseq's own keyboard settings. A folder is not fetched
 from anywhere: the key loads what the folder holds.
 
-**Update itself** (Preferences, off by default): when switched on, a copy installed from a GitHub release asks Logseq's
-updater for a newer release of itself twenty seconds after start and every six hours, and Logseq puts it in unasked. Off, a
-new release comes in only through u p or Logseq's own plugins page, when you choose.
+A new release of Nodus comes in only through u p or Logseq's own plugins page, when you choose.
 
 ### Export (`beside/export.js`, decided in `core/export.js`, written by `core/markdown.js` and `core/paper.js`)
 
@@ -1039,173 +1008,6 @@ Not done: a chosen few pages in one copy (one page, or all of them; a pasted exp
 page that already stands are not added to it; where Logseq's log cannot be read (not the desktop app), the invalid things are
 counted but not named.
 
-### Diagnostics (`beside/diagnose.js`, its shape and score in `core/diagnose.js`, gathered by `ground/diagnose.js`)
-
-One command in the command palette, **Diagnostics: Run health check and copy to clipboard** (about a minute; leave Logseq
-alone and in front meanwhile; where the clipboard cannot be reached it offers the report as a file). It makes
-one Markdown report of the plugin's health as a whole, to paste to a language model, with a note at its top telling the model how
-to read it (a sample: `shots/diagnostic-report.md`, made by 0.8.2 and older than the rest of this page). In order:
-
-- **What looks wrong**, then a **health score** out of 100 with a grade: five areas (Start 25, Compatibility 20, Errors 20,
-  Speed 20, Responsiveness 15), each rule that took points saying why;
-- the **start timeline**: when the plugin began watching, its look went in, the graph answered, the parts began and ended, and the
-  page settled, in ms from the moment the plugin's frame began to load;
-- **timing since the start**: every read of the graph and every write by its name in `ground/read.js` and `ground/write.js`,
-  every command, and every query to Logseq, each with calls, failures, p50, p95, max and total;
-- a short **benchmark**, run with the report: the reads every list draws from, cold and kept, and Logseq's own round trip;
-- **responsiveness and resources**: how late a 500 ms tick came (the page's stalls), long tasks on Logseq's page since the
-  plugin started, the page's memory, the plugin's elements, style sheets, listeners and stored keys;
-- **your ontology's shape**, counts only: tags, depth, tags under several tags, loops, properties by kind;
-- **the task key and the heading keys**: the key Logseq has in force for a task (⌘↩) and for the headings (⌘0 to ⌘6), any other
-  command on one of those keys, and the last twelve presses of them since the plugin started: where each was pressed (a bullet
-  being written, another field, the page), what stood open, the list Logseq's own state says the bullet had open, whether the
-  plugin's heading command ran, the bullet's status or heading before and after, and what the press came to: worked, or why it
-  changed nothing. To have a key that does nothing explained: press it in a bullet, wait two seconds, make the report. What a
-  bullet held before a press is read as Cmd goes down (a read asked at the press is answered after Logseq has written), and
-  trusted only where it was answered before the press. Logseq gives ⌘↩ to a list of its own while one is open in the bullet
-  (`#`, `[[`, `/`: `cycle-todo!` starts with `when-not get-editor-action`, read in 2.0.4), so the press makes no task then;
-- the versions and window, the graph as counts, each part (started, failed or off), the settings, what the plugin relies on in
-  Logseq's page, read-only self-tests, where it showed notices and met errors; then all of it again as JSON.
-
-The same command then measures the plugin's cost to Logseq itself, for the report's on against off table. The same ordinary work is timed twice, after an untimed warm round: opening the journals, the page you were on and your
-largest page (each until Logseq's main view is still, the median of three), ten of Logseq's smallest queries, and eight idle
-seconds (stalls, long tasks), then the page's elements and memory. First with every part running, then with every part stopped as
-when Logseq unloads the plugin; the report is then copied and the plugin loads itself again. The report shows each
-row on and off and what the plugin adds, and the Speed area loses points where a page opens more than 100 ms slower. The result is
-kept on this computer as numbers only; the names of the pages visited are used to go there and never kept.
-
-What the plugin knows of itself is gathered first, while every part runs. The timing is kept from the start, so a report made after some use says more than one made at once. Logseq's own query call is not
-wrapped (its plugin API refuses every query once it is: tried, 30 November 2026); `ground/read.js` tells the frame's clock
-(`G.clock`) instead.
-
-**Private by construction, so nothing needs reading before it is shared.** Nothing that came from outside is copied in as words:
-each line is a number, a yes or no, a fixed phrase from the plugin's code, or a place in the plugin's own files (`ground/touch.js:120`).
-The graph is counts only, never a page's name, a bullet's words or the graph's name. A setting that holds words or a list shows only
-its size; only the plugin's own settings are listed. A notice is kept as where in the code it was said, not its words. An error is
-kept as its kind (`TypeError`…), the JavaScript engine's own fixed phrase when it is one ("Cannot read properties of undefined",
-the name inside left out), and where in the plugin it was thrown and said; any other words it carried are withheld. Other plugins
-are a count. `test/diagnose.test.js` plants private words in every place the report reads from and fails if any reaches it.
-
-### Auto-fill test (`beside/filltest.js`, judged and counted in `core/filltest.js`)
-
-One command in the command palette, **Auto-fill: Test on my own notes and copy the counts**. It answers how good Auto-fill is
-on the owner's own notes, which the checks cannot: their sentences were written for the reader they check (the owner, 5
-December 2026: "are you just basing these numbers off a test made for it?").
-
-- **What it takes:** the bullets that carry a tag of the owner's and hold a value under at least one of their properties, the
-  newest 500 (`G.read.filledBullets`). Never a page, never a value's own bullet.
-- **How it reads:** each bullet as if its properties were still empty (`G.read.formalising(uuid, true)`: nothing held, and
-  itself left out of what earlier notes teach, as always), once as Auto-fill reads today, with the sentence reader, and once by
-  the plainer rules alone, as up to 0.42.4 (`G.formalise.gather` once, `G.formalise.decide` twice).
-- **How it judges** (`core/filltest.js`), property by property, against what the bullet holds (`G.read.heldAs`): *right* where
-  every value Auto-fill offers is one the owner put there, *wrong* where one is not; apart for what would have been written
-  unasked and what would have waited as a suggestion. Where nothing is offered, whether the value was in the bullet's words at
-  all (linked, named, the number, the day or the choice standing there), was the journal day, was the page the bullet is on,
-  or was not in the words. A value offered for a property the owner left empty cannot be judged (it may be one never got to)
-  and is counted apart, unless the owner put that very value under another property: then it is wrong.
-- **Left out:** a value the plugin remembers writing itself (`lk.formalise-written`, `lk.sure-written`, kept on this Mac, the
-  last 2000 each), which would only be the plugin agreeing with itself; and properties of a type Auto-fill never fills.
-- **The report** is counts only: by outcome, by kind of value (page, number, day, yes or no, choice, words) and by what a
-  value was read from. No words, no values, no names of properties, tags or pages; a rule's name not known to the report is
-  cut to letters. It goes to the clipboard, or to a file where the clipboard cannot be reached, and a short line of it shows
-  on screen. Nothing is written to the graph, no suggestion is made or kept, nothing of a bullet goes to the console.
-- **What it cannot see** (said at the report's end): a value an earlier version wrote and the owner never corrected counts
-  as theirs; notes written after a bullet teach its reading here, which they could not when it was written; Certain values
-  is not part of it.
-
-
-**How sure, learned** (`core/score.js`, since 0.48.0; the owner, 6 December 2026, said "ok" to it as the ground of every new way
-of filling): every rule of Auto-fill proposes what it would give (`core/extract.js` with `propose`), and none takes a property or a
-stretch of the words from the others. Proposals of one value by several rules are one. A scorer (logistic regression, about 30
-numbers: which rules proposed it, the kind of value, whether today's first rule would have taken it, how many rival values,
-how many times held before, the meaning score…) says how likely each is right. A resolver gives the likeliest first: one value
-a property (several where it holds several), one property a stretch of the words. Written unasked from the chance at which
-proposals were right 98 times in 100, offered from 70 in 100; what is read by meaning is never written unasked.
-- **Where it learns:** in the Auto-fill test and from local corrections. Each proposal is held against what the owner put there.
-  The test learns on each half of the bullets and judges the other half, so its column "Learned" never judges a bullet it
-  learned from, and a table shows how often proposals so sure were right.
-- **When it is used:** only where, in that test, it offered more right values than the rules alone without writing more wrong
-  ones (or as many right and fewer wrong). Then it is kept (`lk.autofill-local-learned`, on this Mac: the names of the features and a
-  number each, nothing of the graph) and Auto-fill uses it as bullets are left and in its menu. Otherwise what was kept is let
-  go, and Auto-fill reads as before.
-- **The notes around a bullet** (`core/context.js`, read in `ground/read.js` `context`, since 0.49.0; the owner, 6 December 2026:
-  "understand the node within the context of other nodes"): what the bullet's neighbours hold under one of its empty properties
-  is proposed for it, with how each stands to it: the note it is under and those further up, the notes beside it, the other
-  notes of the person's tags on its page, the pages its words link, other notes linking those pages (the newest 12), the
-  journal day it is on (for a date) and the page it is on (for a property whose range its tags fit). For each property and
-  kind of neighbour the plugin also counts, over the person's other bullets, how often that kind of neighbour held the same
-  value (the bullet itself never counted). The scorer weighs these beside the other rules; the test's report says how often
-  each kind was right.
-- **The plainer rules too** (since 0.49.0): what the rules as up to 0.42.4 propose is weighed beside the sentence reader's, so a
-  value only they read right is not lost. The line for offering is never drawn under 50 in 100.
-- **What you do teaches it** (since 0.49.0): what Auto-fill proposed for each bullet left is kept on this Mac (its last 300
-  bullets, `lk.autofill-local-seen`), with every press: a suggestion taken counts as right, one left (its ×) as wrong, a value
-  written unasked and taken back (its arrow) as wrong twice over (`lk.autofill-presses`). A minute after start and after every
-  ten presses it learns again from all of it, with the test's own bullets (`lk.autofill-local-tested`): each value proposed then is
-  held against what the bullet holds now, so a value typed by hand that a neighbour held teaches that kind of neighbour. A
-  value the plugin wrote and nobody touched counts half. What it learns is used only where, on bullets it did not learn from,
-  it gives more right values without writing more wrong ones.
-- **Local grammar** (core/frames.js) uses Compromise and VerbNet to recognise actions and their roles.
-  It identifies parts (who did it, to what or whom, each phrase "to", "for", "from", "into" brings in, each sum and day). VerbNet 3.4
-    (`vendor/verbnet-frames.json`, from `tools/verbnet-frames.py`; its licence and citation in `vendor/VERBNET-LICENSE.txt`)
-    says which role each part plays for that verb ("into" after deposit: where it went; "from" after borrow: where it came
-    from). From the person's own filled notes the plugin counts which part and role held which property, so a value is
-    weighed by whether its words stand where, in the person's notes, that property's values stood; a pronoun where a value
-    would stand ("paid him") is counted too.
-- **Local predictions** use words, links, nearby notes and corrections. Tag suggestions use the existing rule-based reader.
-  Nodus no longer bundles or downloads neural models. Ontology still checks names and usage but no longer compares note meanings.
-  Earlier scoring weights and pending suggestions are ignored. New scoring starts with the rules and learns from new examples.
-  Previously downloaded files are left alone.
-
-
-### Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`)
-
-The Alfred workflow in `alfred/` (its own README says what its panels do) asks the plugin through Logseq's HTTP APIs server,
-which must be switched on in Logseq's settings. The plugin answers by name.
-
-What it reads, writing nothing:
-
-- `find`: Logseq's own search. `browse`: Alfred's Home, found as Search finds: with nothing typed the kinds with the most
-  nodes, with how many each holds, and the pages opened last; with words, the kinds whose name holds them and what holds the
-  words; with a kind taken, its nodes (and those of the kinds under it), newest first, narrowed by the words.
-- `node`: a node whole: its name and tags, each property its tags give it with what it holds and its set choices, its bullets
-  as an outline (each bullet with every tag it has), and what points at it, as Relations lists it. A property set to "Hide by
-  default" in Logseq is not among them, as it is not on the node's own page.
-- `candidates` (what a node property can hold), `tags` (your tags as an outline), `markdown` (a bullet with those under it, or a
-  node whole, written by `core/markdown.js`), `todoList` (your open tasks, grouped as Todo's sidebar section groups them),
-  `todoRead` (what `todoAdd` would write: the words, and the day they say). A link to another node reads by that node's name,
-  a link to a bullet as much as a link to a page.
-- For files: `check` (each file's name, and the node it already is in the graph) and `progress` (how far the last `add` is).
-- `show` sends Logseq to a node: a page is shown; a bullet is shown on its page, scrolled to, as Logseq's own
-  `scrollToBlockInPage` does, and the bullets it is folded under are unfolded first (each unfold is a step of Logseq's Undo, as
-  one by hand is).
-
-What it writes, each through the same writes as in Logseq:
-
-- `setWords` (a bullet's words, as they were read and changed: every link and tag the bullet already held stays the link it
-  is), `newBullet`, `move` (a bullet in or out, as Tab and Shift-Tab), `remove` (a bullet, with those under it), `tag` (a tag
-  put on, or taken off where it is on), `status` and `todoStatus` (a task's status). A node no longer in the graph is refused
-  before anything is written, so no step of Undo is counted for it; `todoStatus` leaves a node that is not a task as it is
-  (Home lights pages too).
-- `setValue`: a property's value: a set choice or a node picked, words, a number, a day (its journal page made if there is
-  none, and taken back with the value by `undo`), a tick box turned over; asked to clear, it empties a property of any kind. A change the ground refuses because a value
-  has bullets written under it is answered in the plugin's words, with what to do.
-- `todoAdd`: a task at the end of today's journal; a day said in its words becomes its Deadline.
-- `append`: a bullet at the end of a page. `note`: a note from outside at the end of today's journal, of the page open in
-  Logseq or of a page by its name (made if there is none), with the tag picked and the person's own words under it.
-- `add`: files put into the graph as Logseq puts a dropped file (a node of its own, the file copied into the graph's `assets`
-  folder), at the end of today's journal, of the open page or of a page by its name; a file already in the graph is refused,
-  or linked instead where asked, and one whose node lies on a page in the Recycle is left out. A page made by name for files
-  that are then refused is taken away again, so nothing is left behind. `unadd` deletes again the
-  bullets an `add` made.
-
-Every change answers the node read afresh and how many steps of Logseq's Undo it took. Every refusal reaches a panel in
-the plugin's words, never Logseq's, and shows no notice in Logseq; an answer that only reads says only what could not be read. `undo` (and Todo's `todoUndo`) takes
-back only what Alfred changed last on the node it names, in as many steps as that change took, and refuses, taking nothing
-back, once anything else has changed in the graph: Logseq's Undo would then take back that later change. A day typed as words
-("nov 18", "2026-11-18", "tomorrow") is read by `core/days.js`; what it cannot read is refused, never guessed. The part can
-be switched off in the plugin's settings like any other.
-
 ## What it writes
 
 Only what you do, where you do it. Into the graph:
@@ -1231,10 +1033,8 @@ Only what you do, where you do it. Into the graph:
 - **Move values**: values copied or moved from one property into another, a new property made for them where one is asked
   for, and that property taken away again by the move's Undo.
 - **Recycle list**: a page brought back, or deleted for good.
-- **Alfred**: the changes under Alfred above (a bullet's words, a new bullet, a bullet moved or deleted, a property's value, a
-  tag, a status, a task, a note, a bullet at the end of a page, files and the bullets made for them).
 - A day's journal page, made where a day is written and the graph has no page for it yet (a date given as a value, a bullet or
-  a task added to today), and a page named as the place for a note or files from Alfred, made if there is none.
+  a task added to today).
 
 Each is made through Logseq's own calls, so **Undo is Logseq's own Undo** (Cmd-Z), the same as on the node's own page, with
 these exceptions: Delete for good and Delete all in the Recycle list cannot be taken back; a tag deleted with nodes, child tags
@@ -1254,10 +1054,9 @@ Outside the graph, the plugin keeps:
   values, with what each node held before the move, until Done; how Todo is grouped and sorted, the statuses it leaves out and
   where a task's day stands; where a result's day stands in Search; the order your graphs were last opened in, for the graph
   switcher; and, for one minute while Plugin updates reloads this plugin, what to say once it is back.
-- **Only while Logseq runs**: the tab and the order of the table each place of Ontology was left on, and what Alfred changed
-  last.
+- **Only while Logseq runs**: the tab and the order of the table each place of Ontology was left on.
 
-A bullet added while another is being written (from Todo, a list's + line or Alfred) leaves that one for a moment and
+A bullet added while another is being written (from Todo or a list's + line) leaves that one for a moment and
 opens it again, the caret where it was: Logseq 2.0.2 would otherwise make a tag named by an id out of a #tag in it.
 
 ## Checking
@@ -2449,3 +2248,14 @@ The owner, 14 December 2026: "emails shouldn't have this. propose a different ic
 - Nodus no longer bundles or downloads neural models. This removes MiniLM, both ONNX runtimes and the optional model controls.
 - Auto-fill still uses grammar, links, word patterns, nearby notes and feedback. It starts fresh with local scoring and ignores earlier pending suggestions. Existing note values and previously downloaded files are left alone.
 - Ontology still checks spelling, abbreviations and property usage. Suggestions based on comparing the meaning of notes are gone.
+
+### Changed in 0.81.0
+
+The owner, 16 December 2026: "I have begun to trim nodus. i want to go further", then, from a page of seventeen features that could still go, each with its picture from Preferences: "Cut 1, 2, 5, 10, 13".
+
+- **Auto-fill test is gone.** The command that read your filled bullets and copied counts was made to compare the writing models, which went in 0.80.0. Auto-fill still learns how sure to be from what you press, and from the bullets an earlier test kept on this Mac.
+- **Diagnostics is gone.** Its command and everything that kept watch for its report all day: the timing of every read, the record of the heading and task keys, and where each message came from.
+- **"Update itself" is gone from Preferences.** A new release comes in when you press u p, or from Logseq's plugins page, as it did with the setting off.
+- **Alfred is gone**: the plugin's side of it and the workflow kept with Nodus. Search, Todo and Export work as before inside Logseq.
+- **Side-by-side pages is gone.** ⌘-click on a link is Logseq's own again; Shift-click still opens the page in the right sidebar.
+- Nodus is about 1,900 lines (8%) smaller, besides the Alfred workflow, and Preferences lists four features and one option fewer.

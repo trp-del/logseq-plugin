@@ -46,19 +46,4 @@ test('the local scorer uses grammar and neighbouring notes without embeddings', 
   const x = S.features(cands[0]), at = name => x[S.NAMES.indexOf(name)];
   assert.equal(x.length, S.NAMES.length);
   assert.equal(at('grammar: how often that part held this property'), .5);
-  const bullets = [{ cands, labels: [1] }];
-  assert.equal(S.without(bullets, 'grammar')[0].cands[0].x[S.NAMES.indexOf('grammar: how often that part held this property')], 0);
-  assert.equal(S.without(bullets, 'near')[0].cands.length, 0);
-  const h = S.halvings(9, 3);
-  assert.deepEqual(h, S.halvings(9, 3)); assert.equal(h.length, 3);
-  assert.ok(h.every(split => split.filter(s => s === 0).length === 5)); assert.notDeepEqual(h[0], h[1]);
-});
-test('the report says what each reading adds, as averages and halvings won and lost', () => {
-  const T = require('../core/filltest.js');
-  const one = (right, writtenWrong = 0, suggestedWrong = 0) => ({ right, writtenWrong, suggestedWrong });
-  const text = T.report({ modes: [], learned: { title: 'Learned', rows: 1, bands: [], offer: .5, parts: { halvings: 2, all: [one(10), one(8)], without: { near: [one(9), one(8, 0, 1)], grammar: [one(11), one(8)] } } } });
-  assert.match(text, /### What each way of reading adds/);
-  assert.match(text, /\| everything \| 9\.0 \| 0\.0 \| 0\.0 \|  \|  \|/);
-  assert.match(text, /\| everything but the notes around it \| 8\.5 \| 0\.0 \| 0\.5 \| 2 \| 0 \|/);
-  assert.match(text, /\| everything but the grammar \| 9\.5 \| 0\.0 \| 0\.0 \| 0 \| 1 \|/);
 });

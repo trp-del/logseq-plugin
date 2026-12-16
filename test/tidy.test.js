@@ -1,7 +1,7 @@
-// node --test test/     What needs tidying and what is seldom filled (core/tags.js usage, seldom, tidy), and the test of suggested tags
-// (core/extract.js kind with leave, core/filltest.js report). Made-up tags and notes.
+// node --test test/     What needs tidying and what is seldom filled (core/tags.js usage, seldom, tidy), and the tag suggested from
+// what earlier notes say (core/extract.js kind). Made-up tags and notes.
 const test = require('node:test'), assert = require('node:assert/strict');
-const T = require('../core/tags.js'), E = require('../core/extract.js'), F = require('../core/filltest.js');
+const T = require('../core/tags.js'), E = require('../core/extract.js');
 
 const TAGS = new Map([[1, { id: 1, title: 'Payment', uuid: 'u1', parents: [] }], [2, { id: 2, title: 'Bill', uuid: 'u2', parents: [1] }],
   [3, { id: 3, title: 'Trip', uuid: 'u3', parents: [] }], [4, { id: 4, title: 'Old', uuid: 'u4', parents: [] }], [5, { id: 5, title: 'Older', uuid: 'u5', parents: [4] }]]);
@@ -27,20 +27,10 @@ test('To tidy lists tags no note holds (the topmost of a branch), tags one note 
   assert.deepEqual(got[3].items.map(i => i.title), ['Unused'], 'a hidden property is left out');
   assert.deepEqual(T.tidy({ tags: new Map(), pairs: [], byTag: new Map(), props: new Map(), held: new Map() }), []);
 });
-test('a tagged bullet read as if it had none: what its own words taught its tag is left out', () => {
+test('earlier notes tell a tag: a word two of its bullets have', () => {
   const tagIndex = new Map([[1, { id: 1, title: 'Call', parents: [] }], [2, { id: 2, title: 'Visit', parents: [] }]]);
   const self = 'phoned the plumber about the leak', seen = new Map([[1, [self, 'phoned the plumber again', 'phoned the bank']], [2, ['drove to the shop']]]);
   const facts = { text: self, tagIndex, seen, plain: ['shop list'] };
-  assert.equal(E.kind(facts)?.tag, 1, 'with its own words counted, "phoned" and "plumber" say Call');
-  assert.equal(E.kind({ ...facts, leave: { text: self, tags: [1] } }), null, 'without them, "plumber" is in one other bullet of Call only');
-  const more = new Map([[1, [self, 'phoned the plumber again', 'phoned the bank', 'phoned the plumber twice']], [2, ['drove to the shop']]]);
-  assert.equal(E.kind({ ...facts, seen: more, leave: { text: self, tags: [1] } })?.tag, 1, 'two other bullets of Call still say it');
-});
-test('the report says how often the tag suggested was the bullet\'s own', () => {
-  const text = F.report({ modes: [], tagged: { read: 10, right: 6, near: 1, wrong: 1, none: 2 } });
-  assert.match(text, /## The tag it would suggest/);
-  assert.match(text, /\| Its own tag \| 6 \| 60% \|/);
-  assert.match(text, /\| No tag suggested \| 2 \| 20% \|/);
-  assert.match(text, /Of the tags suggested, its own: 75%/);
-  assert.doesNotMatch(F.report({ modes: [] }), /The tag it would suggest/);
+  assert.equal(E.kind(facts)?.tag, 1, '"phoned" and "plumber" say Call');
+  assert.equal(E.kind({ ...facts, seen: new Map([[1, ['phoned the bank']], [2, ['drove to the shop']]]) }), null, 'one bullet alone says nothing');
 });

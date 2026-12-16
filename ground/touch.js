@@ -47,7 +47,6 @@
      touch.editor             Logseq's own editor for a node, placed in an element of the plugin's:
                               start(), can(), show(el, uuid) -> what takes it out again
      touch.open(uuid, side)   go to a node's page, or open it in the sidebar
-     touch.inPage(uuid)       go to the page a bullet is on, scrolled to the bullet, as Logseq's scrollToBlockInPage does
      touch.openUrl(url)       a web address, in the browser; an app's too; a file's only through Logseq; never a script's
      touch.hiddenToggles(base)  the Show / Collapse hidden properties button, drawn as the plugin's P mark
      touch.addresses(base)    a web address held as plain text in a property's row said short, opened by Cmd-click
@@ -95,16 +94,9 @@
      touch.foldedSpots()      Logseq's folded bullets on screen, each { uuid, at, put(el), bare(on) }: at, what the plugin put after its
                               words before; put(el) places el right after its words. touch.FOLDED the stylesheet that shows
                               it only while the bullet is folded
-     touch.beside             Logseq's right sidebar shown as the right half of two pages (beside/split.js):
-                              presses(fn) fn(to, 'beside' | 'sidebar', click) on a Cmd- or Shift-press on a link in the main
-                              view ('beside' answering true takes the press); list(), isOpen(), setOpen(on), put(uuid) the
-                              sidebar's list and what changes it; mark(id, head) draws the node as the right half, unmark()
-                              takes that off; shown(id) whether it is really on screen; body(id) what it holds; takeOut(id),
-                              reorder(ids); openProps(); until(fn, ms), mainLeft(), mainSized(fn), headIcons(), mainPage()
-     touch.keyPresses(base, ears) each press of Cmd-Return and Cmd-0 to Cmd-6 told as it happens, for the diagnostic report
+     touch.sidebar            Logseq's right sidebar: isOpen(), and setOpen(on) to open or shut it
      touch.openPage()         the uuid of the page (or bullet) open in Logseq's main view; '' where it shows none (the
-                              journals, a page of the plugin's own). The same read as touch.beside.mainPage()
-     touch.SPLIT              the stylesheet for the sidebar as the right half
+                              journals, a page of the plugin's own)
      touch.tagFirstProperties(base)   the properties of the node's tags at the top of Logseq's list for adding a property
      touch.valueButtons(base)         a button after a node, a day, a choice or an address in a bullet's line of properties, with a page row's icon, asking for its editor
      touch.menuLineWords(base, named, words)   a line the plugin put in a bullet's menu says words() as the menu opens
@@ -1642,11 +1634,6 @@ const plugins = {
     }
     return out;
   },
-  // This plugin alone, handed to Logseq's updater when Logseq installed it from a GitHub release; null for one loaded from a folder.
-  async self() {
-    const own = logseq.baseInfo.id, me = (await plugins.market()).filter(one => one.id === own);
-    return me.length ? plugins.updates(me) : null;
-  },
   async reload(ids) {
     const core = host().defaultView.LSPluginCore, own = logseq.baseInfo.id;
     for (const id of ids.filter(one => one !== own)) { try { await core.reload(id); } catch (error) { console.error(`Logseq Plugin: ${id} could not be reloaded`, error); } }
@@ -1746,13 +1733,6 @@ async function open(to, side = false) {
   if (!side) return logseq.App.pushState('page', { name: to });
   const uuid = G.read.UUID.test(to) ? to : (await logseq.Editor.getPage(to).catch(() => null))?.uuid;
   if (uuid) return logseq.Editor.openInRightSidebar(uuid);
-}
-
-// A bullet on its page: Logseq's own scrollToBlockInPage (the page, with the bullet's anchor). A node that is not on a page is opened.
-async function inPage(uuid) {
-  const at = await logseq.Editor.getBlock(String(uuid)).catch(() => null), page = at?.page?.id ? await logseq.Editor.getPage(at.page.id).catch(() => null) : null;
-  if (!page?.uuid) return open(String(uuid));
-  return logseq.Editor.scrollToBlockInPage(String(page.uuid), String(at.uuid));
 }
 
 /* Out of Logseq: the right-click items, the clipboard, a file, the print window, the graph's pictures. */
@@ -2012,34 +1992,6 @@ function actingBlocks() {
   const doc = host(), active = doc.activeElement, editing = active?.tagName === 'TEXTAREA' ? active.closest('.ls-block[blockid]') : null;
   if (editing) return [editing.getAttribute('blockid')];
   return [...doc.querySelectorAll('.ls-block.selected[blockid]')].map(block => block.getAttribute('blockid'));
-}
-/* The presses of Cmd-Return (Logseq's own key for a task) and Cmd-0 to Cmd-6 (the heading keys), told as they happen, for the
-   diagnostic report: what the page was doing at the press, in fixed words, never what was typed. ears.press(press, uuid):
-   press { key, where, selected, lists, action }: lists, what stood open (Logseq's lists by the name its page gives them, the
-   plugin's by their class); action, the list Logseq's own state says the bullet has open (while one is, Logseq gives
-   Cmd-Return to that list: read in its code, 2.0.4, cycle-todo! starts with when-not get-editor-action); uuid, the bullet the
-   key acts on, '' where none. ears.ready(uuid) comes first, as Cmd (or Ctrl) itself goes down over a bullet: what the bullet
-   holds can only be read before the press then, a read asked at the press itself is answered after Logseq has written. */
-function keyPresses(base, ears) {
-  const doc = host(), view = doc.defaultView;
-  const word = value => { const said = String(value ?? '').replace(/^:/, ''); return /^[\w./-]{1,40}$/.test(said) ? said : said ? 'other' : ''; };
-  const OPEN = '.ui__popover-content, .ui__dialog-content, .ui__dropdown-menu-content, .ui__context-menu-content, .cp__cmdk, .lk-menu, .lk-sheet, .lk-pop';
-  const named = el => el.matches('.lk-menu, .lk-sheet, .lk-pop') ? 'plugin ' + word([...el.classList].find(name => /^lk-(?!menu$|swapped$)/.test(name)) || el.classList[0])
-    : word(el.getAttribute('data-editor-popup-ref')) || (el.matches('.cp__cmdk') ? 'search' : el.matches('.ui__dialog-content') ? 'dialog' : 'menu');
-  base.listen(view, 'keydown', event => {
-    if (event.repeat) return;
-    if (event.key === 'Meta' || event.key === 'Control') { const [uuid = ''] = actingBlocks(); if (uuid) ears.ready(String(uuid)); return; }
-    if (event.metaKey === event.ctrlKey || event.altKey || event.shiftKey) return;
-    const key = event.key === 'Enter' ? 'Return' : /^[0-6]$/.test(event.key) ? event.key : '';
-    if (!key) return;
-    const box = doc.activeElement, writing = box?.tagName === 'TEXTAREA' && /^edit-block/.test(box.id || '');
-    let action = '';
-    try { action = word(view.logseq.api.get_state_from_store('editor/action')); } catch (error) { action = 'unread'; }
-    const lists = [...new Set([...doc.querySelectorAll(OPEN)].filter(el => el.getClientRects().length).map(named))].slice(0, 6);
-    const [uuid = ''] = actingBlocks();
-    ears.press({ key: `${event.metaKey ? 'Cmd' : 'Ctrl'}-${key}`, where: writing ? 'a bullet being written' : box && (/^(INPUT|TEXTAREA|SELECT)$/.test(box.tagName) || box.isContentEditable) ? 'another field' : 'the page',
-      selected: doc.querySelectorAll('.ls-block.selected[blockid]').length, lists, action }, String(uuid || ''));
-  }, true);
 }
 /* The node a list is acting on: the bullet being written, else the first selected, else the page on screen. */
 async function actingNode() {
@@ -3080,7 +3032,9 @@ function quotePages() {
    picture of both). One sheet for each thing, so each can be switched off on its own. Nothing here is inside an opened node:
    those rows are laid out by OPENED. */
 const AREA = ':is(#main-content-container, #right-sidebar)', OUT = ':not(.lk-editor *)';
-const PLAIN_SIDE = '#right-sidebar:not([data-lk-split]) .sidebar-item.item-type-page';   // a page in the sidebar, not one shown as the right half
+/* A page in the sidebar. :not([data-lk-split]), here and on the sidebar's list below, always holds now (Side-by-side pages, which
+   set it, was taken out in 0.81.0): kept so that these rules weigh what they were tuned to weigh against Logseq's own. */
+const PLAIN_SIDE = '#right-sidebar:not([data-lk-split]) .sidebar-item.item-type-page';
 /* A bullet's properties in every state (the owner's recording, 4 December 2026: "how properties are shown in different view
    (pages, bullets, zoomed in bullets, etc) and the relationship between hidden ones"). Logseq draws those that hold a number,
    a node or a day in the line under the words, and those that hold words as rows under that line. Three states:
@@ -3749,57 +3703,10 @@ function sidePages(within = SIDE_PAGE) {
   doc.addEventListener('click', onName, true); doc.addEventListener('click', onToggle, true);
   return () => { off(); doc.removeEventListener('click', onName, true); doc.removeEventListener('click', onToggle, true); for (const title of doc.querySelectorAll('.page-title[data-lk-kind]')) if (title.closest(SIDE_PAGE)) delete title.dataset.lkKind; };
 }
-/* Two pages side by side: Logseq's right sidebar shown as the right half of the main area, so the page there is a whole page of
-   Logseq's own, written in as anywhere. While it is shown so (data-lk-split on the sidebar, data-lk-split-item on the one
-   section), the other sections wait unseen, the section has no head or card, a band as tall as Logseq's header stands over it,
-   and the page's name stands over it as a title. Logseq's list of what its sidebar holds is changed only by Logseq's own calls
-   and its own ×. Seen in Logseq 2.0.2: anything opened in the sidebar, there already or not, goes to the top of that list. */
-const RIGHT = '#right-sidebar', HALF = `${RIGHT}[data-lk-split]`, MINE = `${HALF} [data-lk-split-item]`, PROPS = '.ls-sidebar-page-properties';
-const SPLIT = `
-${HALF} { width: var(--lk-split-w, 50vw) !important; min-width: 0 !important; max-width: none !important; transition: none !important; background: var(--lk-split-ground, var(--lk-paper)) !important; border-left: 0 !important; }
-${HALF} .resizer { display: none !important; }
-/* The band over the right page, the header's height: the page scrolls under it, so nothing runs behind the two icons. */
-${HALF}${HALF} .cp__right-sidebar-topbar { display: block !important; position: sticky; top: 0; z-index: 8; height: 48px; min-height: 48px; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: var(--lk-split-ground, var(--lk-paper)) !important; }
-${HALF} .cp__right-sidebar-topbar > * { visibility: hidden !important; }
-${HALF} .cp__right-sidebar-inner, ${HALF} .cp__right-sidebar-scrollable { background: transparent !important; }
-${HALF}${HALF} .cp__right-sidebar-topbar::before, ${HALF}${HALF} .cp__right-sidebar-topbar::after { display: none !important; }
-/* Every other section and the places to drop one: unseen, by a rule weightier than any that shows a section. */
-${HALF}${HALF} .sidebar-item-list > :not([data-lk-split-item]):not([data-lk-split-item]) { display: none !important; }
-${HALF}${HALF} .sidebar-item-list { margin: 0 !important; padding: 0 0 96px !important; }
-${HALF}${HALF} .sidebar-item-list > [data-lk-split-item] { display: flex !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
-${MINE} .sidebar-item-header { display: none !important; }
-${MINE} .sidebar-panel-content { display: block !important; padding: 0 clamp(16px, 4%, 40px) !important; }
-${MINE} .sidebar-panel-content > .cp__page-inner-wrap { margin: 0 !important; }
-/* The page's name over it, as a title stands on the main view (its size and weight are read from there). A tag's page has
-   Logseq's # before its name and a property's its P, as on the main view. */
-.lk-split-title { display: flex; align-items: flex-start; gap: 10px; margin: 32px 0 6px var(--lk-split-col, 20px); color: var(--lk-text); overflow-wrap: anywhere; }
-.lk-split-title > span:last-child { min-width: 0; }
-.lk-split-title > .lk-split-sign { flex: none; display: inline-flex; align-items: center; height: 1.3em; color: var(--lk-quiet); }
-.lk-parent:not([hidden]) + .lk-split-title { margin-top: 0; }
-${MINE} .sidebar-panel-content > .lk-split-title:first-child + * { margin-top: 0; }
-${HALF} .sidebar-item-list .lk-parent:not([hidden]) { margin-top: 12px; margin-left: var(--lk-split-col, 20px); }
-/* As on the main view: no rule under the properties; no empty "Add property" on a page with no property; and no list of a tag's
-   or a property's own settings, which the main view keeps in Logseq's windows and in Ontology's lines. */
-${MINE} ${PROPS} > hr, ${MINE} ${PROPS} > div:first-child:has(> button:only-child) { display: none !important; }   /* nor Logseq's press to hide them */
-${MINE} ${PROPS}:not(:has(.property-pair)), ${HALF} [data-lk-split-item][data-lk-split-kind] ${PROPS} { display: none !important; }
-${MINE} .sidebar-panel-content .page-inner > .-mb-8 { margin-bottom: 0 !important; }
-${MINE} .sidebar-panel-content .ls-page-blocks { margin-top: 8px; }
-/* The place under the title and the air round it, as where it stands under the main view's title in a window this narrow. */
-${HALF} [data-lk-split-item] .lk-place { margin: 13px 0 14px calc(var(--lk-split-col, 0px) + 8px); }
-/* In a narrow half a property's words stand under its name (as in a narrow sidebar), not drawn back past the edge and cut. */
-@container lk-side (max-width: 420px) { ${MINE} ${PROPS} .property-block-container { margin-left: 0 !important; } }`;
+// Logseq's own state, by its name in its store; null where it cannot be read.
 const state = id => { try { return host().defaultView.logseq.api.get_state_from_store(id); } catch (error) { return null; } };
-const sideList = () => (state('sidebar/blocks') || []).map(entry => entry?.[1]);
 const sideOpen = () => !!state('ui/sidebar-open?');
-const sections = () => [...host().querySelectorAll(`${RIGHT} .sidebar-item-list > .sidebar-item`)];
-/* The section Logseq drew for an entry of its list, by its place there. Where the list and the screen disagree (Logseq has not
-   drawn it yet, or cannot draw an entry further down), only the top one is sure. */
-const sectionOf = id => {
-  const list = sideList(), all = sections(), i = list.indexOf(id);
-  if (i < 0) return null;
-  return all.length === list.length ? all[i] : i === 0 && all[0]?.querySelector('.sidebar-panel-content') ? all[0] : null;
-};
-const body = id => sectionOf(id)?.querySelector('.sidebar-panel-content') || null;
+const setOpen = on => logseq.App.setRightSidebarVisible(!!on);
 /* fn() asked once a frame until it answers something, or until ms have passed. The first asking waits two frames: Logseq draws
    its sidebar a frame after its list changes, and until then a section's place in the list is not its place on screen. */
 const until = (fn, ms) => new Promise(done => {
@@ -3808,207 +3715,13 @@ const until = (fn, ms) => new Promise(done => {
   const look = () => { const got = fn(); if (got || Date.now() > end) return done(got || null); next(look); };
   next(() => next(look));
 });
-const unfolded = new WeakSet();
-/* Draws the section of a node as the right half. head: { page, title, kind: 'tag' | 'property' | '' }. Put there again at every
-   pass, since Logseq draws its sidebar anew when it likes. Answers whether the section stands on screen. */
-function mark(id, head) {
-  const doc = host(), side = doc.querySelector(RIGHT), item = sectionOf(id);
-  if (!side) return false;
-  if (!side.hasAttribute('data-lk-split')) side.setAttribute('data-lk-split', '');
-  if (!item) return false;
-  for (const other of side.querySelectorAll('[data-lk-split-item]')) if (other !== item) { other.removeAttribute('data-lk-split-item'); other.removeAttribute('data-lk-split-kind'); }
-  for (const stray of side.querySelectorAll('.lk-split-title')) if (!item.contains(stray)) stray.remove();   // Logseq may hand a section's box to another node
-  if (!item.hasAttribute('data-lk-split-item')) item.setAttribute('data-lk-split-item', '');
-  if ((item.getAttribute('data-lk-split-kind') || '') !== head.kind) { if (head.kind) item.setAttribute('data-lk-split-kind', head.kind); else item.removeAttribute('data-lk-split-kind'); }
-  // The right half on the very ground the main view stands on: the first ground painted under it, read as it is now.
-  let ground = '';
-  for (let at = doc.getElementById('main-content-container'); at && !ground; at = at.parentElement) { const painted = doc.defaultView.getComputedStyle(at).backgroundColor; if (!/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(painted)) ground = painted; }
-  if (side.style.getPropertyValue('--lk-split-ground') !== ground) side.style.setProperty('--lk-split-ground', ground);
-  const panel = item.querySelector('.sidebar-panel-content');
-  // A section left folded in the sidebar is unfolded, once: its head, which does that, is unseen here.
-  if (panel && !panel.firstElementChild?.getBoundingClientRect().height && /(^| )hidden( |$)/.test(panel.className) && !unfolded.has(item)) { unfolded.add(item); item.querySelector('.sidebar-item-header button')?.click(); }
-  if (!panel) return false;
-  if (!head.page) { panel.querySelector('.lk-split-title')?.remove(); return true; }
-  let title = panel.querySelector('.lk-split-title');
-  // Where it stands: first in the page, after the tag's Parent line, which stands over the title on the main view too.
-  const box = own(panel, PROPS)?.parentElement || panel;
-  if (!title) { title = doc.createElement('div'); title.className = 'lk-split-title'; title.setAttribute('role', 'heading'); title.setAttribute('aria-level', '1'); }
-  const parent = [...box.children].find(child => child.classList.contains('lk-parent')), after = parent ? parent.nextElementSibling : box.firstElementChild;
-  if (title.parentElement !== box || (after !== title && !(parent && title.previousElementSibling === parent))) { if (parent) parent.after(title); else box.prepend(title); }
-  const said = `${head.kind}\n${head.title}`;
-  if (title.lkSaid !== said) {
-    title.lkSaid = said;
-    title.innerHTML = `${head.kind ? `<span class="lk-split-sign">${icon(head.kind === 'tag' ? 'hash' : 'letterP', 36)}</span>` : ''}<span>${G.esc(head.title)}</span>`;
-  }
-  const main = doc.querySelector('#main-content-container .ls-page-title-container .block-title-wrap'), like = main ? doc.defaultView.getComputedStyle(main) : null;
-  const font = { fontSize: like?.fontSize || '30px', fontWeight: like?.fontWeight || '600', lineHeight: like?.lineHeight || '39px', letterSpacing: like?.letterSpacing || '-.45px', color: like?.color || '' };
-  for (const [name, value] of Object.entries(font)) if (title.style[name] !== value) title.style[name] = value;
-  // The title's left edge on the column of the page's bullets, as the main title stands over the main page's (once they are drawn).
-  const dot = own(panel, '.ls-page-blocks .bullet-container'), at = dot?.getBoundingClientRect();
-  if (at?.width) {
-    const now = parseFloat(doc.defaultView.getComputedStyle(title).marginLeft) || 0, shift = at.left - title.getBoundingClientRect().left;
-    if (Math.abs(shift) > 1) side.style.setProperty('--lk-split-col', `${Math.max(0, Math.round(now + shift))}px`);
-  }
-  return true;
-}
-function unmark() {
-  const doc = host(), side = doc.querySelector(RIGHT);
-  for (const el of doc.querySelectorAll('.lk-split-title')) el.remove();
-  for (const el of doc.querySelectorAll('[data-lk-split-item]')) { el.removeAttribute('data-lk-split-item'); el.removeAttribute('data-lk-split-kind'); }
-  side?.removeAttribute('data-lk-split'); side?.style.removeProperty('--lk-split-col'); side?.style.removeProperty('--lk-split-ground');
-}
-// Whether the right half really shows the page: its section marked, nothing hiding it, and something of Logseq's drawn in it.
-function shown(id) {
-  const item = sectionOf(id), panel = item?.querySelector('.sidebar-panel-content'), view = host().defaultView;
-  if (!item?.hasAttribute('data-lk-split-item') || !panel || !panel.querySelector('.cp__page-inner-wrap, .ls-block')) return false;
-  for (let el = panel; el && el !== host().body; el = el.parentElement) if (view.getComputedStyle(el).display === 'none') return false;
-  return panel.getBoundingClientRect().height > 0;
-}
-// A node's section opened at the top of Logseq's sidebar, the sidebar shown.
-async function put(uuid) { await logseq.Editor.openInRightSidebar(String(uuid)); if (!sideOpen()) logseq.App.setRightSidebarVisible(true); }
-const setOpen = on => logseq.App.setRightSidebarVisible(!!on);
-// An entry taken out of the sidebar by its own ×, once Logseq has drawn the list as it holds it. Answers whether it went.
-async function takeOut(id) {
-  if (!sideList().includes(id)) return true;
-  const item = await until(() => sectionOf(id), 1500);
-  const press = item?.querySelector('.item-actions .ls-icon-x')?.closest('button');
-  if (!press) return false;
-  press.click();
-  return !!(await until(() => !sideList().includes(id), 1500));
-}
-/* The sidebar's list put back in an order it had. Opening what was already there moved it to the top, so what stood above it is
-   opened again too, lowest first; nothing is added or taken out. Logseq's list can be changed only this way, so where it holds
-   something that cannot be opened again (Contents, a graph, another plugin's piece) the order is left as it is. */
-async function reorder(before = []) {
-  const want = before.filter(id => sideList().includes(id)), now = sideList().filter(id => want.includes(id));
-  let k = want.length;   // what already stands in the old order at the bottom stays
-  for (let j = now.length - 1; k > 0 && j >= 0; j--) if (now[j] === want[k - 1]) k--;
-  const move = want.slice(0, k).reverse(), OWN_ID = `:${logseq.baseInfo?.id}/`;
-  if (!move.length) return;
-  const ways = await Promise.all(move.map(async id => typeof id === 'number' ? (await logseq.Editor.getBlock(id).catch(() => null) || await logseq.Editor.getPage(id).catch(() => null))?.uuid
-    : typeof id === 'string' && id.startsWith(OWN_ID) ? id.slice(OWN_ID.length) : null));
-  if (ways.some(way => !way)) return;
-  for (let i = 0; i < move.length; i++) { await logseq.Editor.openInRightSidebar(String(ways[i])); await until(() => sideList()[0] === move[i], 1500); }
-}
-const mainLeft = () => host().getElementById('main-content-container')?.getBoundingClientRect().left || 0;
-// fn runs when the main view changes its width (the left sidebar opened or shut, the window). Gives back what stops it.
-function mainSized(fn) {
-  const main = host().getElementById('main-content-container'), Sized = host().defaultView.ResizeObserver;
-  if (!main || !Sized) return () => {};
-  const watcher = new Sized(() => fn()); watcher.observe(main);
-  return () => watcher.disconnect();
-}
-// The properties of the page shown as the right half opened, where the quiet sidebar is not there to open them.
-const openProps = () => sidePages(MINE);
-// Logseq's own icons at the right of its header, as drawn: where they stand and how they look, for icons drawn the same.
-function headIcons() {
-  const doc = host(), head = doc.querySelector('#head > .r'), view = doc.defaultView;
-  const all = [...(head?.querySelectorAll('button, a.button') || [])].filter(el => el.getBoundingClientRect().width);
-  const last = all[all.length - 1];
-  if (!last) return null;
-  const r = last.getBoundingClientRect(), look = view.getComputedStyle(last), svg = last.querySelector('svg'), before = all[all.length - 2]?.getBoundingClientRect();
-  return { top: r.top, edge: Math.max(0, head.getBoundingClientRect().right - r.right), gap: before ? Math.max(0, r.left - before.right) : 0,
-    width: r.width, height: r.height, padding: look.padding, radius: look.borderRadius, color: look.color, opacity: look.opacity, stroke: svg ? view.getComputedStyle(svg).strokeWidth : '' };
-}
 // The uuid of the page (or bullet) the main view shows; '' where it shows none (the journals, a page of the plugin's own).
 async function mainPage() {
   if (!/#\/page\//.test(host().defaultView.location.hash)) return '';
   const page = await logseq.Editor.getCurrentPage().catch(() => null);
   return String(page?.uuid || '').toLowerCase();
 }
-/* A link, or a line of the plugin's lists, pressed in the main view with Cmd (Ctrl away from the Mac) or with Shift. A Cmd-press
-   the plugin takes is held back from its first event, so that Logseq does not also go to the page. */
-const LINK = 'a.page-ref[data-uuid], a.tag[data-uuid], a[data-to], .lk-row > .lk-line';
-function presses(fn) {
-  const view = host().defaultView, types = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'];
-  const mac = /Mac|iPhone|iPad/.test(view.navigator.platform);
-  const on = event => {
-    const cmd = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-    if (event.button !== 0 || event.altKey || cmd === event.shiftKey) return;
-    const at = event.target.closest?.(`${LINK}, button, input, .lk-url`);
-    if (!at?.matches(LINK) || !at.closest('#main-content-container')) return;
-    const to = at.getAttribute('data-uuid') || at.getAttribute('data-to') || at.parentElement.dataset.uuid;
-    if (!to) return;
-    if (!cmd) { if (event.type === 'click') fn(to, 'sidebar'); return; }
-    if (fn(to, 'beside', event.type === 'click') !== true) return;
-    event.preventDefault(); event.stopImmediatePropagation();
-  };
-  for (const type of types) view.addEventListener(type, on, true);
-  return () => { for (const type of types) view.removeEventListener(type, on, true); };
-}
-/* The right half moved sideways with its line and icons: from and to are how far out it stands (1: off the window's right edge,
-   0: in its place). Held at the end until drop() is called. Where the Mac asks for less motion nothing moves. */
-function slide(from, to, ms, ease) {
-  const doc = host(), view = doc.defaultView, side = doc.querySelector(RIGHT);
-  if (!side || view.matchMedia('(prefers-reduced-motion: reduce)').matches) return { done: Promise.resolve(), drop() {} };
-  const width = parseFloat(doc.documentElement.style.getPropertyValue('--lk-split-w')) || side.getBoundingClientRect().width;
-  const played = [side, ...doc.querySelectorAll('body > .lk-split-line, body > .lk-split-tools')]
-    .map(el => el.animate([{ transform: `translateX(${from * width}px)` }, { transform: `translateX(${to * width}px)` }], { id: 'lk-beside', duration: ms, easing: ease, fill: 'both' }));
-  const done = new Promise(over => { played[0].onfinish = played[0].oncancel = () => over(); view.setTimeout(over, ms + 200); });
-  return { done, drop() { for (const one of played) one.cancel(); } };
-}
-const beside = { slide, mainSized, openProps, presses, list: sideList, isOpen: sideOpen, setOpen, put, mark, unmark, shown, body, takeOut, reorder, until, mainLeft, headIcons, mainPage };
-/* What the plugin reads of Logseq's own page and its calls, for the diagnostic report (beside/diagnose.js). facts() answers what the
-   page and window are; probes() answers a list of { name, ok, detail, needed }: each thing the plugin stands on, found or not, so
-   that a Logseq update that moved one shows as a name in the report. Nothing here reads a page's words. */
-async function facts() {
-  const out = { canDraw: true, theme: '', window: '', system: '', language: '', app: '', installedFrom: '' };
-  try { out.app = String((await logseq.App.getInfo?.('version')) || (await logseq.App.getInfo?.())?.version || ''); if (!/^[\w.+-]{1,32}$/.test(out.app)) out.app = '?'; } catch (error) { out.app = ''; }
-  try {
-    const doc = host(), view = doc.defaultView;
-    out.theme = /^(light|dark)$/.test(doc.documentElement.dataset.theme || '') ? doc.documentElement.dataset.theme : doc.documentElement.classList.contains('dark') ? 'dark' : '?';
-    out.window = `${view.innerWidth}x${view.innerHeight} @${view.devicePixelRatio}`;
-    out.system = `${/^[\w ]{1,20}$/.test(view.navigator.platform || '') ? view.navigator.platform : '?'}; ${(view.navigator.userAgent.match(/(Electron|Chrome)\/[\d.]+/g) || []).join(' ')}`;
-    out.language = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(view.navigator.language || '') ? view.navigator.language : '?';
-  } catch (error) { out.canDraw = false; }
-  // This plugin and the others Logseq runs, from Logseq's whole list: one installed from a release is not among the folder ones.
-  try { const all = host().defaultView.LSPluginCore?.registeredPlugins, own = all?.get(logseq.baseInfo?.id); out.version = String(own?.options?.version || logseq.baseInfo?.version || ''); out.others = all ? all.size - 1 : null; } catch (error) { out.others = null; }
-  out.installedFrom = String(location.protocol).replace(':', '') + (/\/plugins\/|\.logseq\//.test(location.pathname) ? ' (installed)' : ' (folder or other)');
-  return out;
-}
-function probes() {
-  const out = [], has = (name, found, detail = '', needed = true) => out.push({ name, ok: !!found, detail: found ? '' : detail, needed });
-  let doc = null; try { doc = host(); } catch (error) { has('Logseq’s own document', false, 'not reachable from the plugin’s frame'); return out; }
-  const view = doc.defaultView, E = (() => { try { return logseq.Experiments; } catch (error) { return null; } })();
-  has('main content (#main-content-container)', doc.querySelector('#main-content-container'), 'the page area Logseq draws in');
-  has('right sidebar (#right-sidebar)', doc.querySelector('#right-sidebar'), 'the sidebar', false);
-  has('a page’s blocks (.ls-block[blockid])', doc.querySelector('.ls-block[blockid]'), 'no block on screen now; open a page and run again', false);
-  has('command palette registration', logseq.App?.registerCommandPalette, 'logseq.App.registerCommandPalette');
-  has('LSPluginCore (plugin list, updater)', view.LSPluginCore, 'needed by Update plugins');
-  has('Experiments.React', E?.React, 'needed to draw lists and the Ontology');
-  has('Experiments.Components.Editor', E?.Components?.Editor, 'needed to open a node in place');
-  has('Experiments.registerRouteRenderer', E?.registerRouteRenderer, 'needed for the plugin’s own pages');
-  has('Experiments.registerSidebarRenderer', E?.registerSidebarRenderer, 'needed for the sidebar sections');
-  has('Experiments.registerDaemonRenderer', E?.registerDaemonRenderer, 'needed to open a node in place');
-  has('DB.datascriptQuery', logseq.DB?.datascriptQuery, 'logseq.DB.datascriptQuery');
-  has('clipboard', view.navigator?.clipboard?.writeText, 'the report can be saved as a file instead', false);
-  has('plugin styles on the page', doc.querySelector('style[id^="lk-style-"]'), 'the plugin’s look is not on Logseq’s page');
-  return out;
-}
-// How much of Logseq's page is the plugin's: its elements, its sheets and their size, and the page's whole count beside them.
-function footprint() {
-  try {
-    const doc = host(), sheets = [...doc.querySelectorAll('style[id^="lk-"]')];
-    return { pageElements: doc.getElementsByTagName('*').length, pluginElements: doc.querySelectorAll('[class*="lk-"]').length, sheets: sheets.length, sheetKB: Math.round(sheets.reduce((n, el) => n + el.textContent.length, 0) / 1024),
-      frames: doc.querySelectorAll('iframe').length, ...(() => { try { const at = stored(), mine = []; for (let i = 0; i < at.length; i++) { const key = at.key(i); if (/^lk[.-]/.test(key || '')) mine.push(key); } return { storedKeys: mine.length, storedKB: Math.round(mine.reduce((n, key) => n + key.length + (at.getItem(key) || '').length, 0) / 512) }; } catch (error) { return { storedKeys: null }; } })() };   // only the plugin's own keys (lk.…): Logseq keeps its own beside them; KB at two bytes a letter
-  } catch (error) { return {}; }
-}
-/* A visit timed, for the diagnostic comparison: go() is called, and the time runs until Logseq's main view has been still for
-   300 ms (at most 6 s); answers the ms to the last change, or null where it never changed. route() and back(route) keep and
-   restore where the main view was. */
-async function visitTime(go) {
-  const doc = host(), main = doc.querySelector('#main-content-container') || doc.body, view = doc.defaultView;
-  return new Promise(done => {
-    const t0 = performance.now(); let last = null, quiet = null;
-    const end = () => { seen.disconnect(); view.clearTimeout(quiet); view.clearTimeout(cap); done(last == null ? null : last - t0); };
-    const seen = new view.MutationObserver(() => { last = performance.now(); view.clearTimeout(quiet); quiet = view.setTimeout(end, 300); });
-    // A page held still as it opens (hold) is shown by taking its mark off: that is the visit's last change too (it ended up to
-    // 112 ms before it, 3 December 2026).
-    seen.observe(main, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-lk-hold'] });
-    const cap = view.setTimeout(end, 6000); quiet = view.setTimeout(end, 1200);   // nothing changes at all: done after 1.2 s
-    Promise.resolve(go()).catch(end);
-  });
-}
-const visits = { time: visitTime, route: () => host().defaultView.location.hash, back: route => { host().defaultView.location.hash = route; } };
-G.touch = { paused, writingLine, progress, ready, finished, keyPresses, menuDress, emptyValue, gone, scrolled, hyperLink, linkShortcut, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, facts, probes, footprint, visits, TAGGING, openPage: mainPage, file, pdfText, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, beside, SPLIT, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, inPage, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
+// Logseq's right sidebar: whether it is open, and opening or shutting it (Search puts it back as it was).
+const sidebar = { isOpen: sideOpen, setOpen };
+G.touch = { paused, writingLine, progress, ready, finished, menuDress, emptyValue, gone, scrolled, hyperLink, linkShortcut, ednOut, ednIn, workerLog, copyFile, graphBackup, graphRepair, hiddenToggles, quotePages, TAGGING, openPage: mainPage, file, pdfText, fileInto, kept, keptParts, search, makeProperty, makeTag, addresses, sideKinds, sideNav, notices, destroying, goes, menuLines, topMenu, menuItem, menuLineWords, valueButtons, ownLineCss, ownLines, holdProperties, HELD_PROPERTIES, actingBlocks, actingNode, tagFirstProperties, keep, copy, save, print, settled, pictures, queryShown, dragBand, graphChanged, graphs, sidebar, glide, sidePages, here, MARKS, MENDS, FILL, emptySlots, fillEmpty, busy, floating, CALM, titleEnd, tagCells, hushTags, watch, changed, writing, writingIn, edit, digs, once, seat, names, plugins, tableBar, pages, hold, HELD, starting, pageFoot, pageUnder, pageHead, editor, open, openUrl, left, tagList, key, command, commands, logseqCommands, keysRead, keepPlace, setDown, section, page, toolbar, icon, statusIcon, HIDES, HIDES_TAGS, OPENED, PAGE, foldedSpots, bulletSpots, bulletBox, singleDollar, nativeSideSearch, nativeSearchGroups, unbare, FOLDED, handOver, leave, mayShow, joined, endPresses, unshown };
 })();

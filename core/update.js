@@ -1,4 +1,4 @@
-/* What Update plugins brought that Logseq has not said itself, in one line, and which of two versions is newer. No Logseq here.
+/* What Update plugins brought that Logseq has not said itself, in one line. No Logseq here.
    said(before, now, market) takes the plugins loaded from a folder as they were and as they are, each { id, title, version },
    and those Logseq's own updater could not update: { failed: [{ title, why }] }. It answers the notice: which folder plugins
    now run another version, which are up to date, which plugin could not be updated. '' when there is nothing to say. Of a
@@ -6,8 +6,7 @@
    November 2026: "i get 2 notices").
    plain(why) why a plugin could not be updated, in everyday words: the ground's own reasons as they are, the refusals of
    Logseq's updater that are known said plainly, anything else "Logseq could not update it". Logseq's own error words never
-   reach the notice (the owner, 24 November 2026, of such words: "what is this"); the part writes them to the console.
-   newer(latest, current) whether a release's version ('v1.2.0') is newer than the one installed ('1.1.9'). */
+   reach the notice (the owner, 24 November 2026, of such words: "what is this"); the part writes them to the console. */
 (function (root) {
 const at = one => `${one.title}${one.version ? ' ' + one.version : ''}`;
 const OURS = ['no answer from Logseq', 'it names no GitHub repository to update from', 'this Logseq lends plugins no updater', 'GitHub did not answer'];
@@ -30,14 +29,7 @@ function said(before = [], now = [], market = {}) {
   if (failed.length) parts.push('Could not be updated: ' + failed.join(', '));
   return parts.join('. ');
 }
-const parts = version => String(version || '').trim().replace(/^v/i, '').split(/[.+-]/).slice(0, 3).map(n => parseInt(n, 10) || 0);
-function newer(latest, current) {
-  if (!latest) return false;
-  const a = parts(latest), b = parts(current);
-  for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
-  return false;
-}
-const api = { said, newer, plain };
+const api = { said, plain };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).update = api;
 })(typeof window !== 'undefined' ? window : globalThis);

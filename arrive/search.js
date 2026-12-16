@@ -617,7 +617,7 @@ G.part({
     // The full Search, in the sidebar: from its key, the command, or another place with a kind already taken (or words carried over).
     let before = null;   // what the key puts back when it takes Search away again: the sidebar as it was, and the keys where they were
     const focus = async (how = {}) => {
-      if (!onScreen(false)) before = { shut: !G.touch.beside.isOpen(), keys: G.touch.keepPlace(), at: G.host().defaultView.location.hash };
+      if (!onScreen(false)) before = { shut: !G.touch.sidebar.isOpen(), keys: G.touch.keepPlace(), at: G.host().defaultView.location.hash };
       section.open();
       const box = await reach(false);
       if (!box) return;
@@ -628,7 +628,7 @@ G.part({
       const doc = box.holder.ownerDocument, keys = doc.activeElement, held = !keys || keys === doc.body || box.holder.contains(keys), was = before;
       before = null;
       await section.close();
-      if (was?.shut) G.touch.beside.setOpen(false);
+      if (was?.shut) G.touch.sidebar.setOpen(false);
       if (held && was && was.at === doc.defaultView.location.hash) was.keys();
     };
     G.touch.command('lk-search', 'Search', () => { if (pop.isOpen()) pop.close({ restore: true }); else focusQuick(); });

@@ -15,7 +15,9 @@
                          several), never two answers from one stretch of the words; each { ...c, p, auto } at or over model.offer.
      learn(bullets, as)  bullets [{ cands, labels }] (labels[i]: y for cands[i], or null where it cannot be told) -> a model,
                          with its lines drawn from chances it gave notes it had not learned from (two halves, each judged by
-                         what the other taught). */
+                         what the other taught).
+     labelOf(bullet, c)  1, 0 or null: whether one proposal is a value the person put there (what learning is told)
+     relearn(bullets)    learn() again, and whether what it learned does better than the rules alone (used then only) */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
 const HOWS = ['label', 'id', 'email', 'name', 'money', 'number', 'date', 'cue', 'choice', 'habit', 'meaning', 'last'];
@@ -118,42 +120,13 @@ function choose(model, cands, props) {
 // b.weights[i]: how much a row weighs (a value taken back: 2), where given.
 function rowsOf(bullets) { return bullets.flatMap(b => b.cands.map((c, i) => b.labels[i] == null ? null : { x: c.x || features(c), y: b.labels[i], w: b.weights?.[i] || 1 }).filter(Boolean)); }
 function learn(bullets, as = {}) {
-  const side = (b, i) => as.split ? as.split[i] : i % 2, halves = [bullets.filter((b, i) => side(b, i) === 0), bullets.filter((b, i) => side(b, i) === 1)], scored = [];
-  // each half's chances from the weights the other half taught: what the lines are drawn from, and what the test judges
+  const side = (b, i) => i % 2, halves = [bullets.filter((b, i) => side(b, i) === 0), bullets.filter((b, i) => side(b, i) === 1)], scored = [];
+  // each half's chances from the weights the other half taught: what the lines are drawn from, and what compare() judges
   const held = halves.map((half, h) => { const w = fit(rowsOf(halves[1 - h]), as); return half.map(b => ({ b, w })); }).flat();
   for (const { b, w } of held) b.cands.forEach((c, i) => { if (b.labels[i] != null) scored.push({ p: sigmoid(dot(w, c.x || features(c))), y: b.labels[i] }); });
   const drawn = lines(scored);
-  if (as.heldOnly) return { held: held.map(({ b, w }) => ({ b, model: { w, ...drawn } })) };
   const rows = rowsOf(bullets);
   return { model: { v: 4, names: NAMES, w: fit(rows, as), ...drawn, rows: rows.length }, held: held.map(({ b, w }) => ({ b, model: { w, ...drawn } })), scored };
-}
-/* What each reading adds (the owner, 6 December 2026, "ok go" to measuring it): the same bullets with one reading taken out,
-   its numbers made 0 and a value it alone proposed left out. The other numbers are as they were (a value it alone proposed
-   still counts as a rival of the rest): close enough to tell whether a reading earns its place.
-     without(bullets, part)   part: 'grammar' (core/frames.js), 'near' (the notes around it)
-     halvings(n, k)           k different halvings of n bullets, the same each time it is asked: [[0 | 1, ...], ...] */
-const PARTS = {
-  grammar: { name: n => n.startsWith('grammar: ') },
-  near: { from: 'near', name: n => n.startsWith('near: ') || ['neighbours holding it', 'neighbours holding another', 'how often such a neighbour agreed', 'notes that was counted on'].includes(n) },
-};
-function without(bullets, part) {
-  const one = PARTS[part], off = NAMES.map((n, i) => one.name(n) ? i : -1).filter(i => i >= 0);
-  return bullets.map(b => {
-    const keep = b.cands.map(c => !(one.from && c.from?.size === 1 && c.from.has(one.from)));
-    const cands = b.cands.filter((c, i) => keep[i]).map(c => { const x = [...(c.x || features(c))]; for (const i of off) x[i] = 0; return { ...c, x }; });
-    return { ...b, cands, labels: b.labels.filter((y, i) => keep[i]), ...(b.weights ? { weights: b.weights.filter((w, i) => keep[i]) } : {}) };
-  });
-}
-function halvings(n, k) {
-  const out = [];
-  let seed = 7;
-  const next = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-  for (let h = 0; h < k; h++) {
-    const order = [...Array(n).keys()].map(i => [i, next()]).sort((a, b) => a[1] - b[1]).map(([i]) => i), split = new Array(n);
-    order.forEach((i, at) => { split[i] = at < n / 2 ? 0 : 1; });
-    out.push(split);
-  }
-  return out;
 }
 /* A bullet kept to learn from again later, as numbers and the values proposed (kept on this Mac only, never in a report):
    pack(cands) -> [{ ident, value, x, at, end, m: read by meaning, o: written by today's rule, t: today's rule takes it }].
@@ -165,7 +138,7 @@ const unpack = packed => (packed || []).filter(c => Array.isArray(c.x) && c.x.le
    once: what would be written (or, where nothing would, offered) is right where every value of it is right, wrong where one
    is wrong; a property with no known value is not judged. -> { today: counts, learned: counts }, counts { writtenRight,
    writtenWrong, offeredRight, offeredWrong }. A model that gives more right without writing more wrong does better
-   (better()), as the Auto-fill test judges it. */
+   (better()). */
 function judgeOne(given, b, counts) {
   const label = new Map(b.cands.map((c, i) => [keyOf(c), b.labels[i]]));
   for (const ident of new Set(given.map(v => v.ident))) {
@@ -188,7 +161,7 @@ const right = c => c.writtenRight + (c.suggestedRight ?? c.offeredRight);
 const wrongWritten = c => c.writtenWrong;
 const wrong = c => c.writtenWrong + (c.suggestedWrong ?? c.offeredWrong);
 const better = (learned, today) => (right(learned) > right(today) && wrongWritten(learned) <= wrongWritten(today)) || (right(learned) === right(today) && wrongWritten(learned) <= wrongWritten(today) && wrong(learned) < wrong(today));
-// Learning again from all that is known (the test's bullets, and the bullets left since with what the person did): the
+// Learning again from all that is known (the bullets left since, with what the person did, and any the Auto-fill test kept): the
 // model, and whether it does better than today's rules on bullets it did not learn from.
 function relearn(bullets, as = {}) {
   const usable = bullets.filter(b => b.labels.some(y => y != null));
@@ -196,12 +169,21 @@ function relearn(bullets, as = {}) {
   const { model, held } = learn(usable, as), { today, learned } = compare(held);
   return { model: { ...model, used: better(learned, today) }, today, learned };
 }
-// How often what was so sure was right, in bands of the chance: the person sees whether "80 in 100" was right 80 times in 100.
-function bands(scored) {
-  const edges = [0, .5, .7, .9, .98, 1.0001];
-  return edges.slice(0, -1).map((low, i) => { const in_ = scored.filter(s => s.p >= low && s.p < edges[i + 1]); return { from: low, to: Math.min(1, edges[i + 1]), n: in_.length, right: in_.filter(s => s.y).length }; });
+/* What one proposal would have been, held against what the person put there, to learn from: 1 where it is a value they put
+   under that property, 0 where they put other values there or put this one under another property, null where it cannot be
+   told (a property left empty, one the plugin wrote itself, or of a type Auto-fill never fills). bullet: { props, choices,
+   truth: ident -> [{ value }], skip: Set(ident) }. */
+const FILLS = ['node', 'number', 'date', 'checkbox', 'default'];
+const flat = v => String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+const same = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-9 : typeof a === 'boolean' || typeof b === 'boolean' ? a === b : flat(a) === flat(b);
+function labelOf(b, v) {
+  const truth = b.truth || new Map(), skip = b.skip || new Set(), prop = (b.props || []).find(p => p.ident === v.ident);
+  if (skip.has(v.ident) || !prop || !(b.choices?.has(prop.ident) || FILLS.includes(prop.type))) return null;
+  const mine = truth.get(v.ident);
+  if (mine && mine.length) return mine.some(m => same(m.value, v.value)) ? 1 : 0;
+  return [...truth].some(([ident, values]) => ident !== v.ident && !skip.has(ident) && values.some(m => same(m.value, v.value))) ? 0 : null;
 }
-const api = { NAMES, HOWS, RELATIONS, PARTS, without, halvings, candidates, features, fit, chance, lines, choose, learn, bands, pack, unpack, compare, better, relearn, OFFER_LEAST };
+const api = { NAMES, HOWS, candidates, features, fit, chance, lines, choose, learn, labelOf, pack, unpack, compare, better, relearn, OFFER_LEAST };
 if (node) module.exports = api;
 else (root.PluginDoor ||= {}).score = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,9 +3,6 @@
      kinds(tags, words)         the tags whose name holds every typed word, best first
      narrow(nodes, words)       the nodes that hold every typed word, in their words, their tag, a value of theirs or their day;
                                 each answered with why: the values a word matched that the node's own words do not show
-     rank(nodes, words)         what a search shows: only the nodes whose own words or name hold every typed word (the owner's
-                                marked page, 26 November 2026: "Most results have no 'tadi' in them"), each node once, the
-                                best first: the name itself, then a name that starts with it, a word that does, then the rest
      choices(nodes)             what a kind's nodes hold to narrow by, as Find offered it: [{ prop, values: [{ label, count }] }], then
                                 { months: [{ key: 202610, label: 'Oct 2026', count }] }, newest first. A property with one value, or one
                                 every node holds, narrows nothing and is left out; so are words with a value per node (more than 24)
@@ -92,20 +89,6 @@ function narrow(nodes, words) {
     }
   }
   return out.sort((a, b) => b.starts - a.starts).map(found => found.node);
-}
-function rank(nodes, words) {
-  const want = tokens(words), seen = new Set(), out = [];
-  if (!want.length) return [];
-  const whole = want.join(' ');
-  for (const node of nodes) {
-    if (!node || seen.has(node.uuid)) continue;
-    const own = String(node.words || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    if (!want.every(word => own.includes(word))) continue;
-    seen.add(node.uuid);
-    const score = own === whole ? 0 : own.startsWith(whole) ? 1 : own.split(/[^a-z0-9\u00c0-\uffff]+/).some(part => part.startsWith(want[0])) ? 2 : 3;
-    out.push({ node, score, page: node.isPage ? 0 : 1, at: out.length });
-  }
-  return out.sort((a, b) => a.page - b.page || a.score - b.score || a.at - b.at).map(one => one.node);
 }
 function choices(nodes) {
   const props = new Map(), months = new Map(), total = nodes.length;
@@ -293,7 +276,7 @@ function fileFits(asked, file, inside) {
   const of = typeSaid || (asked.kinds.has(kind) && ![...asked.types].some(one => fileKind(one) === kind) && !starts.some(one => fileKind(one) === kind)) || (!asked.kinds.size && !asked.types.size && !starts.length);
   return of && asked.rest.every(word => name.includes(word) || !!inside?.(word));
 }
-const api = { tokens, ask, wanted, kinds, narrow, rank, choices, holds, kindsAmong, within, taken, marks, score, ranked, index, LIKELY, fileKind, fileAsk, fileFits, fileOp, fileChoices, isOp, FILE_TYPES };
+const api = { tokens, ask, wanted, kinds, narrow, choices, holds, kindsAmong, within, taken, marks, score, ranked, index, LIKELY, fileKind, fileAsk, fileFits, fileOp, fileChoices, isOp, FILE_TYPES };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).search = api;
 })(typeof window !== 'undefined' ? window : globalThis);

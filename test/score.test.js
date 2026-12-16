@@ -2,7 +2,6 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const S = require('../core/score.js');
 const { extract } = require('../core/extract.js');
-const T = require('../core/filltest.js');
 
 const INDEX = new Map([[1, { id: 1, parents: [] }], [3, { id: 3, parents: [] }]]);
 const P = {
@@ -78,17 +77,15 @@ test('learning: each half judged by what the other half taught, and the model ho
   assert.deepEqual(Object.keys(model).sort(), ['names', 'offer', 'rows', 'v', 'w', 'write']);
   assert.ok(model.w.every(Number.isFinite));
   assert.deepEqual(S.choose(model, bullets[0].cands, []).map(v => v.value), [1]);
-  const bands = S.bands(scored);
-  assert.equal(bands.reduce((n, b) => n + b.n, 0), 80);
 });
 test('a proposal held against what the person put there: right, wrong, or not to be told', () => {
   const b = { props: [{ ident: 'a', type: 'node' }, { ident: 'b', type: 'number' }, { ident: 'c', type: 'url' }], choices: new Map(), truth: new Map([['a', [{ value: 5 }]]]), skip: new Set() };
-  assert.equal(T.labelOf(b, { ident: 'a', value: 5 }), 1);
-  assert.equal(T.labelOf(b, { ident: 'a', value: 6 }), 0);
-  assert.equal(T.labelOf(b, { ident: 'b', value: 5 }), 0, 'their value, put under another property');
-  assert.equal(T.labelOf(b, { ident: 'b', value: 9 }), null, 'a property they left empty');
-  assert.equal(T.labelOf(b, { ident: 'c', value: 'x' }), null, 'a type Auto-fill never fills');
-  assert.equal(T.labelOf({ ...b, skip: new Set(['a']) }, { ident: 'a', value: 5 }), null, 'one the plugin wrote itself');
+  assert.equal(S.labelOf(b, { ident: 'a', value: 5 }), 1);
+  assert.equal(S.labelOf(b, { ident: 'a', value: 6 }), 0);
+  assert.equal(S.labelOf(b, { ident: 'b', value: 5 }), 0, 'their value, put under another property');
+  assert.equal(S.labelOf(b, { ident: 'b', value: 9 }), null, 'a property they left empty');
+  assert.equal(S.labelOf(b, { ident: 'c', value: 'x' }), null, 'a type Auto-fill never fills');
+  assert.equal(S.labelOf({ ...b, skip: new Set(['a']) }, { ident: 'a', value: 5 }), null, 'one the plugin wrote itself');
 });
 test('the line for offering is never under 50 in 100, however few were counted', () => {
   const scored = [...Array(12)].map((_, i) => ({ p: .2, y: i < 9 ? 1 : 0 }));

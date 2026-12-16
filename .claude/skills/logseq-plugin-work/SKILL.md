@@ -154,8 +154,8 @@ before, record after.
     (`git stash`) before blaming or clearing your change. Then find the cause; do not only make it pass.
   - A change gets a check that fails without it. Try it once with the change switched off to see that it does.
 - **What the test Logseq cannot tell you:** how often something is right on the owner's own notes (the test graph is
-  small and made up), and how anything looks on their Mac. For the first, the plugin has a command, "Auto-fill test",
-  that the owner runs and pastes the counts from. For the second, ask for a screenshot.
+  small and made up), and how anything looks on their Mac. For both, ask the owner: what they saw, in their words, or a
+  screenshot. (The command "Auto-fill test", which counted on their notes, was taken out in 0.81.0 at their word.)
 
 ## Releasing
 
@@ -185,8 +185,8 @@ sh <this skill>/scripts/wait-release.sh 0.48.0
 
 The owner's graph is their private life. Reports, the README, code comments, test data and pictures hold counts and
 made-up words only: never a real page name, tag, value or sentence of theirs. Examples are invented. Pictures come
-from the test graph, never from their Mac's graph. Anything the plugin itself reports (diagnostics, the Auto-fill test)
-is built to hold counts only; keep it so.
+from the test graph, never from their Mac's graph. Anything the plugin itself ever reports is built to hold counts only;
+keep it so.
 
 ## In the code
 

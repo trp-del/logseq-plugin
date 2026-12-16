@@ -50,21 +50,6 @@ const CHECKS = [
     await page.keyboard.press('Escape');
     return (two === '[[2]]' && one === '[[1]]' && none === '[]') || JSON.stringify({ two, one, none });
   }],
-  ['the diagnostic report tells what each press of the task key and the heading keys came to, and why one changed nothing', async (page, frame) => {
-    const k = page.keyboard, held = async key => { await k.down('Control'); await sleep(150); await k.press(key); await k.up('Control'); await sleep(1900); };   // Cmd a moment before the key, as a hand presses it
-    const anchor = await page.evaluate(async () => (await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title "A bullet with nothing under it"] [?b :block/uuid ?u]]'))[0][0]);
-    const words = 'Keys told ' + Date.now().toString(36), uuid = await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchor, words]); await sleep(800);
-    await page.click(`text=${words}`); await sleep(500); await k.press('End');
-    await held('2'); await held('0'); await held('Enter');
-    await k.type(' /', { delay: 40 }); await sleep(900); await held('Enter');   // Logseq's list of commands is open: the key is that list's
-    await k.press('Escape'); await sleep(400); await k.press('Escape'); await sleep(400);
-    const got = await frame().evaluate(async () => { const G = window.PluginDoor, raw = await G.diagnose.collect(), text = G.report.markdown(raw, new Date());
-      return { rows: raw.keys.presses.slice(-4).map(one => [one.key, one.before, one.after, one.ran, one.action, G.report.pressSays(one).split(':')[0]].join(' ')), force: raw.keys.inForce, said: /## The task key and the heading keys/.test(text), noted: G.report.findings(raw).filter(one => /^Key /.test(one.text)).map(one => one.text) }; });
-    await page.evaluate(u => window.logseq.api.remove_block(u), uuid); await sleep(600);
-    const want = ['Ctrl-2 none 2 true  worked', 'Ctrl-0 2 none true  worked', 'Ctrl-Return none todo   worked', 'Ctrl-Return todo todo  commands changed nothing'];
-    return (got.said && JSON.stringify(got.rows) === JSON.stringify(want) && got.force.headings.join(' ') === '⌘0 ⌘1 ⌘2 ⌘3 ⌘4 ⌘5 ⌘6' && /↩/.test(got.force.task) && !got.force.sharing.length
-      && got.noted.length === 1 && /Logseq had a list open in the bullet \(commands\)/.test(got.noted[0])) || JSON.stringify(got);
-  }],
   ['Cmd-3 on a selected bullet makes it a heading', async page => {
     await page.click('text=A bullet with nothing under it'); await sleep(500); await page.keyboard.press('Escape'); await sleep(500);   // Escape leaves the bullet selected
     await page.keyboard.press('Control+3'); await sleep(1500);
@@ -626,6 +611,22 @@ const CHECKS = [
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
     return (before === true && off === false && on === true && pane === 'Writing' && pane2 === 'Writing') || JSON.stringify({ before, off, on, pane, pane2 });
   }],
+  ['the five taken out in 0.81.0 are gone (the owner, 16 December 2026: "Cut 1, 2, 5, 10, 13"): no command or switch of the Auto-fill test, Diagnostics, Alfred or Side-by-side pages, and no "Update itself" under Plugin updates, which stays; Auto-fill still learns again from what is pressed', async (page, frame) => {
+    const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
+    const got = await frame().evaluate(async () => {
+      const G = window.PluginDoor, names = G.touch.commands().map(c => c.name), keys = G.parts.map(p => p.key);
+      let learned = 'ran'; try { await G.formalise.relearn(); } catch (error) { learned = String(error?.message || error); }
+      return { commands: names.filter(n => ['lk-filltest', 'lk-diagnose-copy'].includes(n)), parts: keys.filter(k => ['filltest', 'diagnose', 'outside', 'split'].includes(k)),
+        self: G.parts.flatMap(p => p.settings || []).some(one => one.key === 'autoUpdateOn'), labelOf: typeof G.score?.labelOf, learned, update: keys.includes('update') };
+    });
+    const lines = async group => { await page.getByText(group, { exact: true }).first().click(); await sleep(600); return page.evaluate(() => [...document.querySelectorAll('.lk-set-pane .lk-set-row b')].map(b => b.innerText.trim())); };
+    await run('lk-settings'); await sleep(1500);
+    const upkeep = await lines('Upkeep and other apps'), moving = await lines('Search and moving around');
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
+    const gone = ['Auto-fill test', 'Diagnostics', 'Alfred', 'Update itself', 'Side-by-side pages'];
+    return (!got.commands.length && !got.parts.length && !got.self && got.labelOf === 'function' && got.learned === 'ran' && got.update
+      && upkeep.includes('Plugin updates') && moving.includes('Search') && ![...upkeep, ...moving].some(line => gone.includes(line))) || JSON.stringify({ got, upkeep, moving });
+  }],
   ['what stands under the words of a bullet being written goes with them: when the words are all deleted, at Escape, and at Return into the next bullet (the owner, 10 December 2026: "Esc does not clear")', async (page, frame) => {
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
@@ -816,10 +817,10 @@ const CHECKS = [
     const rareId = await frame().evaluate(async uuid => (await PluginDoor.read.node(uuid)).id, set.props[1]);
     const offBox = await page.evaluate(() => document.querySelector('.lk-tidy-list > .lk-ask[data-asking]')?.textContent.replace(/\s+/g, ' ').trim() || '');
     const stillOn = await frame().evaluate(async ([tag, id]) => { PluginDoor.read.forget(); return (await PluginDoor.read.gives(tag)).includes(id); }, [set.tag, rareId]);
-    const saidBefore = await frame().evaluate(() => PluginDoor.say.log.length);
+    const saidBefore = await frame().evaluate(() => PluginDoor.say.count);
     await page.evaluate(() => document.querySelector('.lk-tidy-list > .lk-ask [data-do="yes"]')?.click()); await sleep(2500);
     const off = await frame().evaluate(async ([tag, id]) => { PluginDoor.read.forget(); return !(await PluginDoor.read.gives(tag)).includes(id); }, [set.tag, rareId]);
-    const saidDone = await frame().evaluate(n => PluginDoor.say.log.length > n, saidBefore);
+    const saidDone = await frame().evaluate(n => PluginDoor.say.count > n, saidBefore);
     const tookOff = offPressed && offBox.startsWith(`Take ${rare} off ${tagName}`) && offBox.includes(`Seldom check 0 ${stamp}`) && stillOn && off && saidDone;
     await page.click('.lk-ontology .lk-onto-tabs [data-tab="tags"]'); await sleep(800);
     for (const u of uuids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
@@ -1217,58 +1218,6 @@ const CHECKS = [
     const want = { 'Plugin test: folded': 'page', [names[1]]: 'property', Task: 'tag' };
     return (seen.length === 3 && seen.every(one => want[one.name] === one.kind && !one.icon && one.mark)) || JSON.stringify(seen);
   }],
-  ['the Auto-fill test on my own notes reads each filled bullet as if empty and counts what it would have written: right, wrong, missed, a value under a property left empty, and leaves out a value the plugin wrote itself; counts only, nothing written', async (page, frame) => {
-    const stamp = Date.now().toString(36), tagName = 'Zfill ' + stamp, words = ['paid $37 to Alex Rivera', 'paid $12 to Sam Chen', 'nothing to read here', 'paid $8 to Sam Chen', 'paid $55 to Alex Rivera'].map((w, i) => `Fill test ${'ABCDE'[i]} ${stamp}: ${w}`);
-    const run = () => frame().evaluate(async () => { const G = PluginDoor, copy = G.touch.copy, say = G.say; let text = ''; G.touch.copy = async t => { text = t; return true; }; G.say = () => {};
-      try { await G.touch.commands().find(c => c.name === 'lk-filltest').run(); } finally { G.touch.copy = copy; G.say = say; } return text; });
-    const row = (text, label) => { const m = text.match(new RegExp('\\| ' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\| (\\d+) \\| (\\d+) \\|')); return m ? [Number(m[1]), Number(m[2])] : [0, 0]; };
-    const one = (text, label) => Number((text.match(new RegExp(label + ': (\\d+)')) || [0, 0])[1]);
-    const before = await run();
-    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
-    const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
-    const uuids = []; for (const w of words) uuids.push(await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, w])); await sleep(800);
-    const set = await frame().evaluate(async ([tagName, stamp, uuids]) => { const G = PluginDoor; G.read.forget(); const person = [...(await G.read.tags()).values()].find(t => t.title === 'Person').id;
-      const tag = await G.write.newTag(tagName), made = [];
-      for (const [title, type, range] of [[`Paid to ${stamp}`, 'node', [person]], [`Sum ${stamp}`, 'number', []], [`Due ${stamp}`, 'date', []]]) made.push({ title, ...(await G.write.newProperty(title, type, false, range)) });
-      G.read.forget(); const ids = []; for (const prop of made) ids.push((await G.read.node(prop.uuid)).id);
-      await G.write.tagProperties(tag, ids); for (const uuid of uuids) await G.write.tag(uuid, tag);
-      G.read.forget(); const props = [...(await G.read.schema()).props.values()], ident = name => props.find(p => p.title === `${name} ${stamp}`).ident, [to, sum, due] = ['Paid to', 'Sum', 'Due'].map(ident);
-      const who = async name => (await G.read.q(`[:find ?b :where [?b :block/title "${name}"] [?b :block/name _]]`))[0][0], alex = await who('Alex Rivera');
-      // By hand: A both as its words say; B another person than its words say; C a sum and a day its words do not hold; D the sum only; E both, the sum remembered as written by the plugin.
-      await G.write.setNode(uuids[0], to, alex); await G.write.setText(uuids[0], sum, 37);
-      await G.write.setNode(uuids[1], to, alex); await G.write.setText(uuids[1], sum, 12);
-      await G.write.setText(uuids[2], sum, 5); await G.write.setDay(uuids[2], due, 20261224);
-      await G.write.setText(uuids[3], sum, 8);
-      await G.write.setNode(uuids[4], to, alex); await G.write.setText(uuids[4], sum, 55);
-      G.touch.keptParts('lk.formalise-written', 2000).set(`${uuids[4]}|${sum}`, true);
-      G.read.forget(); return { tag, props: made.map(prop => prop.uuid), key: `${uuids[4]}|${sum}` }; }, [tagName, stamp, uuids]); await sleep(1500);
-    const after = await run();
-    // the notes around it: D holds no one under Paid to, and the bullets beside it hold Alex Rivera there (core/context.js)
-    const around = await frame().evaluate(async ([uuid, stamp]) => { const G = PluginDoor; G.read.forget(); const gathered = await G.formalise.gather(uuid); if (!gathered) return null;
-      const t = performance.now(), { cands } = await G.formalise.decide(gathered, { candidates: true, today: true }), ms = Math.round(performance.now() - t), who = (await G.read.q(`[:find ?b :where [?b :block/title "Alex Rivera"] [?b :block/name _]]`))[0][0], to = gathered.facts.props.find(p => p.title === `Paid to ${stamp}`).ident;
-      const near = cands.filter(c => String(c.how).startsWith('near-') && c.ident === to);
-      let relearned = 'ran'; try { await G.formalise.relearn(); } catch (error) { relearned = String(error); }
-      const grammar = cands.filter(c => c.g?.length === 6 && c.g.every(Number.isFinite)).length, inPart = cands.filter(c => c.g?.[0] === 1).length;
-      return { alex: near.some(c => c.value === who && c.f.rel.sibling >= 2), hows: near.map(c => c.how), relearned, grammar, inPart, all: cands.length, ms }; }, [uuids[3], stamp]);
-    // what was learned is kept on this Mac as numbers only, then let go here so no later check reads with it
-    const learnedKept = await frame().evaluate(key => { const G = PluginDoor, m = G.touch.kept(key).get(); G.touch.kept(key).drop(); G.touch.kept(G.formalise.TESTED).drop(); return m && { keys: Object.keys(m).sort().join(), numbers: m.w.every(Number.isFinite) && m.names.length === m.w.length }; }, 'lk.autofill-learned');
-    const heldAfter = await frame().evaluate(async uuids => { const G = PluginDoor; G.read.forget(); const out = []; for (const uuid of uuids) { const n = await G.read.node(uuid); out.push(Object.values((await G.read.held([n.id])).get(n.id) || {}).flat().map(String).sort().join()); } return out; }, uuids);
-    await frame().evaluate(key => PluginDoor.touch.keptParts('lk.formalise-written', 2000).drop(key), set.key);
-    for (const u of uuids) await page.evaluate(u => window.logseq.api.remove_block(u), u);
-    await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), tagName);
-    for (const uuid of set.props) await frame().evaluate(async uuid => { try { await PluginDoor.write.remove?.(uuid); } catch (error) { /* left in the test graph */ } }, uuid);
-    const gain = label => row(after, label).map((n, i) => n - row(before, label)[i]);
-    const got = { right: gain('Written unasked, right'), wrong: gain('Written unasked, wrong'), unsaid: gain('Nothing offered: not in the words'), empty: gain('Would have been written unasked'), said: gain('Nothing offered, though the value is in the words'),
-      skipped: one(after, 'remembers writing them itself') - one(before, 'remembers writing them itself'), tested: one(after, 'tested') - one(before, 'tested'), filled: one(after, 'Properties I filled, in the tested bullets') - one(before, 'Properties I filled, in the tested bullets') };
-    const want = { right: [5, 5], wrong: [1, 1], unsaid: [2, 2], empty: [1, 1], said: [0, 0], skipped: 1, tested: 5, filled: 8 };
-    const untouched = heldAfter.join(' | ') === '37,Alex Rivera | 12,Alex Rivera | 5,Dec 24 | 8 | 55,Alex Rivera';
-    const private_ = !new RegExp(`${stamp}|Alex Rivera|Sam Chen|Fill test`).test(after) && /Counts only/.test(after);
-    const learned = /## How sure, learned from my notes/.test(after) && /Learned/.test(after) && /\| everything but the grammar \|/.test(after) && learnedKept?.keys === 'at,names,offer,rows,used,v,w,write' && learnedKept.numbers;
-    if (process.env.SHOW) console.log(JSON.stringify(around), after.slice(after.indexOf('### What each')).slice(0, 900));
-    const tagsOk = /## The tag it would suggest/.test(after) && /\| Its own tag \| \d+ \| \d+% \|/.test(after);
-    const nearOk = tagsOk && around?.alex && around.relearned === 'ran' && around.grammar === around.all && around.inPart >= 1 && /### The notes around it/.test(after) && /\| a note beside it \| \d+ \| \d+ \|/.test(after);
-    return (JSON.stringify(got) === JSON.stringify(want) && untouched && private_ && learned && nearOk) || JSON.stringify({ got, heldAfter, private_, learnedKept, around, learned: after.slice(after.indexOf('## How sure')).slice(0, 1400) });
-  }],
   ['the sentence reader: a bullet left gives each page the property its words give it ("from", "into"), leaves out a page they set aside ("not …"), and puts two names into a property that holds several', async (page, frame, shots) => {
     const stamp = Date.now().toString(36), tagName = 'Zmove ' + stamp, first = 'Move check ' + stamp, second = 'Meet check ' + stamp;
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
@@ -1389,7 +1338,7 @@ const CHECKS = [
   ['the magnifier in the top bar opens Search in the right sidebar, not the quick one, and pressed again takes it away with the sidebar', async (page, frame) => {
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500); await page.keyboard.press('Escape');
     await page.evaluate(async () => { try { await window.logseq.api.set_right_sidebar_visible(false); } catch (e) { /* as it stands */ } }); await sleep(800);
-    const look = () => page.evaluate(() => { const side = [...document.querySelectorAll('.lk-search:not(.lk-search-pop) .lk-field')].find(f => f.offsetParent); return { side: !!side, typing: !!side && document.activeElement === side, quick: !!document.querySelector('.lk-search-pop[data-on="1"]') }; }).then(async got => ({ ...got, open: await frame().evaluate(() => window.PluginDoor.touch.beside.isOpen()) }));
+    const look = () => page.evaluate(() => { const side = [...document.querySelectorAll('.lk-search:not(.lk-search-pop) .lk-field')].find(f => f.offsetParent); return { side: !!side, typing: !!side && document.activeElement === side, quick: !!document.querySelector('.lk-search-pop[data-on="1"]') }; }).then(async got => ({ ...got, open: await frame().evaluate(() => window.PluginDoor.touch.sidebar.isOpen()) }));
     await page.click('#head a.button[title="Search"]'); await sleep(1500); const first = await look();
     await page.click('#head a.button[title="Search"]'); await sleep(1500); const second = await look();
     return (first.side && first.typing && !first.quick && !second.side && !second.quick && !second.open) || JSON.stringify({ first, second });

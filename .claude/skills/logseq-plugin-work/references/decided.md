@@ -49,7 +49,7 @@ Keep each entry to what was decided and why. No names or words from the owner's 
 - **No message for what already shows on screen**: after putting a tag on several bullets or taking one off them,
   and after choosing from Auto-fill's menu (6 December 2026). The message stays where something was left as it was.
 - **A page of the plugin's own, opened while it is already on screen, is drawn afresh** (6 December 2026).
-- **"Update itself" is off unless the owner switches it on** (2 December 2026).
+- **"Update itself" is off unless the owner switches it on** (2 December 2026). Taken out altogether in 0.81.0 (below).
 - **A text property that holds no words is an empty one**: out of sight at rest, counted in the number of empty ones, listed
   under it. Logseq keeps an empty value once such a property has been pressed; the plugin reads it as empty and writes
   nothing to the notes for it. **The P mark keeps its place when pressed, in a row opened in a list too**, and **a
@@ -62,12 +62,14 @@ Keep each entry to what was decided and why. No names or words from the owner's 
   notes, once it has 10), is said to be seldom filled on the tag, and is listed in Ontology's "To tidy" (6 December
   2026, "ok agree", in 0.51.0).
 - **Auto-fill learns how sure to be from the owner's own notes and presses**, and a new way of reading is used only
-  where the Auto-fill test shows it did better on their notes (6 December 2026, 0.48.0 to 0.50.1).
+  where the Auto-fill test shows it did better on their notes (6 December 2026, 0.48.0 to 0.50.1). Since the test went
+  (0.81.0) it learns from the presses alone (and from the bullets the test kept on their Mac), and what it learned is
+  used only where it does better than the rules alone on bullets it did not learn from.
 - **The ontology review by a language model is not in the releases.** It lives on the branch `ontology-review`.
 
 ## Called "not important" (6 December 2026): do not raise again unasked
 
-- Turning on "Update itself" to save trips to the plugins page.
+- Turning on "Update itself" to save trips to the plugins page (the setting is gone since 0.81.0).
 - Making Auto-fill's menu fill a value on a press without a visit to Preferences.
 - Merging "Auto-fill" and "Certain values" into one feature.
 - Showing money with two decimals.
@@ -103,8 +105,6 @@ fill things in through grammar, statistics and embeddings. The four findings fro
 
 Waiting on the owner (ask at most one of these at a time, and only where it fits what they are talking about):
 
-- The counts from the command "Auto-fill test", run again on their own notes after an update: they say what each way
-  of reading adds, and how often the suggested tag is right.
 - Whether the key for a task (Cmd-Return) still fails on their Mac. They reported it on 5 December 2026; it could not
   be made to fail in the test Logseq, and nothing has been heard since (the README's notes for 0.44.1 say what was
   tried).
@@ -263,3 +263,9 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
 - **An email address is a link like a web one, with an envelope carrying ↗ after it** (14 December 2026: "emails shouldn't
   have this" of Logseq's blue, then "1, envelope with ↗" of three drawn: envelope with ↗, envelope with an arrow going out,
   paper plane; in 0.78.1). The ink, underlined, never blue; the envelope shows in properties too, where a web link has no arrow.
+- **Five features cut** (16 December 2026, from a page of seventeen that could still go, each with its picture from
+  Preferences: "Cut 1, 2, 5, 10, 13"; in 0.81.0): the **Auto-fill test**, **Diagnostics**, the setting **"Update itself"**
+  (u p and Logseq's plugins page stay), **Alfred** (the plugin's side and the workflow in `alfred/`) and **Side-by-side
+  pages** (⌘-click a link to open it beside). Offered and not picked, so kept: Derived relations, Certain values, Auto-fill
+  as a whole, Import from a graph, Export, Smooth focus, Key sheet, Move values, Graph switcher, Auto-link names, the Calm
+  look's switches, Focus in Quiet. Do not offer those for cutting again unasked, and do not bring the five back unasked.

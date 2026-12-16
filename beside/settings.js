@@ -11,7 +11,7 @@ const G = window.PluginDoor, H = G.hidden;
    capture things"; the Calm look held twenty-two switches on unrelated things, and tags and properties were split between
    two groups). */
 const GROUPS = [
-  ['Search and moving around', ['search', 'split', 'graphs', 'glide', 'keys', 'calm-ready', 'readyAt', 'calm-search', 'calm-chrome'], 'search'],
+  ['Search and moving around', ['search', 'graphs', 'glide', 'keys', 'calm-ready', 'readyAt', 'calm-search', 'calm-chrome'], 'search'],
   ['Writing', ['headings', 'dollar', 'hyper', 'names', 'sure'], 'pencil'],
   ['Tags', ['ontology', 'where', 'placing', 'kind', 'place'], 'tag'],
   ['Properties', ['formalise', 'propmenu', 'moving', 'calm-pills', 'calm-empties', 'ownLineText', 'ownLineNames', 'calm-add'], 'list-details'],
@@ -19,7 +19,7 @@ const GROUPS = [
   ['Pages', ['relations', 'through', 'folded', 'calm-title', 'calm-actions', 'calm-pictures', 'calm-files', 'calm-quotes', 'calm-table', 'calm-side'], 'file-text'],
   ['Look', ['calm', 'calm-bar', 'calm-left', 'calm-floats', 'calm-colors', 'calm-notices'], 'eye'],
   ['Deleting, import and export', ['recycle', 'backups', 'imports', 'export'], 'trash'],
-  ['Upkeep and other apps', ['update', 'diagnose', 'filltest', 'outside', 'quiet', 'hidden'], 'settings'],
+  ['Upkeep and other apps', ['update', 'quiet', 'hidden'], 'settings'],
 ];
 /* A small sketch of each feature, under its name (the owner, 3 December 2026: "add previews of the visual section for each"):
    drawn here in the page's own inks, so it follows the theme and no picture is shipped. Made-up words, never the graph's. */
@@ -33,7 +33,6 @@ const pop = (...rows) => `<div class="lk-pv-pop">${rows.join('')}</div>`, lit = 
 const SKETCH = {
   search: () => pop(r(t('bank')), '<hr>', lit(q('#'), t('<b>Bank</b>'), q('Tag')), r(dot, t('Northwind <b>Bank</b>'), q('Bank')), r(dot, t('Everyday Checking'), q('Northwind <b>Bank</b>'))),
   todo: () => r(q('<b>Overdue</b>')) + r(dot, ring, t('Renew the car insurance'), gap, '<span class="lk-pv-red">Nov 30</span>') + r(q('<b>Any time</b>')) + r(dot, ring, t('Call the bank about the card')),
-  split: () => `<div class="lk-pv-two"><div>${r(t('<b>Mortgage</b>'))}${r(dot, t('Paid in December'))}</div><div>${r(t('<b>Northwind Bank</b>'))}${r(dot, t('Everyday Checking'))}</div></div>` + r(k('⌘'), q('click a link: its page opens beside')),
   graphs: () => pop(lit(t('Finance')), r(t('Health')), r(t('House')), r(t('Work'))) + r(k('⌃'), k('Tab'), q('goes through your graphs')),
   glide: () => r(q('Bills / December'), q('↑')) + r(dot, t('Mortgage payment December')) + r(in1, dot, t('Paid from Everyday Checking')),
   keys: () => pop(r(q('<b>Moving around</b>')), r(t('Journals'), gap, k('g'), k('j')), r(t('Todo'), gap, k('g'), k('d')), r(t('Search'), gap, k('⌘K'))) + r(k('⌥'), q('held for a moment')),
@@ -60,10 +59,7 @@ const SKETCH = {
   calm: () => r(t('<b>Mortgage</b>')) + r(prop('Amount'), t('2410')) + r(prop('Due'), t('Dec 1')) + r(q('quiet names, no boxes or grey grounds')),
   hidden: () => pop(r(t('Open in sidebar')), r('<s class="lk-pv-q">Copy block embed</s>', gap, q('hidden')), r('<span class="lk-pv-t lk-pv-red">Delete</span>')),
   update: () => r(k('u'), k('p'), q('→'), t('Nodus 0.21.0'), q('updated')),
-  diagnose: () => r(q('✓'), t('settings are readable')) + r(q('✓'), t('28 parts started')) + r(btn('Copy report')),
-  filltest: () => r(q('✓'), t('212 would be written right')) + r(q('×'), t('9 wrong')) + r(btn('Copy counts')),
   quiet: () => r(t('Write the second chapter'), gap, btn('Focus in Quiet')) + r(q('Quiet opens: I\'m going to write the second chapter')),
-  outside: () => pop(r(t('lq bank')), '<hr>', lit(t('Northwind Bank'), gap, q('Bank')), r(t('Everyday Checking'), gap, q('Bank Account'))),
   /* The switches of the Calm look, each with its own sketch under it (the owner, 4 December 2026, of the Appearance group: "add
      visual just like for the rest of settings"). What is left out is struck through; "not" stands before Logseq's own way. */
   'calm-search': () => pop(r(t('bank')), '<hr>', r(q('<b>Pages</b>'), q('2')), lit(q('◇'), t('Northwind <b>Bank</b>')), r(q('•'), t('Called the <b>bank</b> about the card'))),

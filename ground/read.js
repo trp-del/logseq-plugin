@@ -91,8 +91,6 @@
      read.sheet(what, shown)  that page or those bullets as core/export.js takes them, every bullet with its facts, its names
                               read, embedded nodes and a query's rows in place; on a tag's page the nodes carrying the tag
                               too; null where there is no page. shown(uuid) answers a query's columns and row order on screen
-     read.holds(id)           what one node holds under each of the person's properties: ident -> [{ raw, text, uuid }]
-                              (a date and time reads whole, "Nov 27, 09:00", as in read.holders)
      read.choices()           the set choices of the person's properties: ident -> [{ raw, text }], in Logseq's order
      read.reach(id)           what a tag or a property reaches, for a merge, every one of it, on a page in Logseq's Recycle too;
                               live: the nodes tagged that are not in the Recycle, which the merge's box counts and shows
@@ -108,11 +106,7 @@
    its Recycle: a deleted bullet is gone from the graph with what was under it. Tried 27 November 2026.) */
 (function () {
 const G = window.PluginDoor, W = G.words, D = G.days;
-const q = async query => {
-  const t = performance.now();
-  try { const rows = await logseq.DB.datascriptQuery(query); G.clock('datascriptQuery', performance.now() - t); return Array.isArray(rows) ? rows : []; }
-  catch (error) { G.clock('datascriptQuery', performance.now() - t, true); throw error; }
-};
+const q = async query => { const rows = await logseq.DB.datascriptQuery(query); return Array.isArray(rows) ? rows : []; };
 const isId = v => Number.isSafeInteger(v) && v > 0;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const bare = value => String(value ?? '').replace(/^:/, '');
@@ -615,17 +609,15 @@ async function writing(uuid) {
 
 /* What core/extract.js takes to formalise a bullet: its words, the properties its tags give it, which already hold a value,
    the set choices, and the nodes a plain name may mean (those of a tag at or under the range of an empty node property).
-   Asked afresh. null for a node with no tag of the person's, or no words of its own. Reads only.
-   blank: as if none of its properties held a value yet (what it holds is then asked with heldAs). */
-async function formalising(uuid, blank = false) {
+   Asked afresh. null for a node with no tag of the person's, or no words of its own. Reads only. */
+async function formalising(uuid) {
   const at = await node(uuid);
   if (!at) return null;
   const [tagIndex, known, mine, picks, text] = await Promise.all([tags(), schema(), tagsOf(at.id), choices(), typed(uuid)]);
   const own = mine.filter(id => tagIndex.has(id));
   if (!own.length || text == null) return null;
   const props = givenBy(own, tagIndex, known);
-  // blank (the test on the person's own notes, beside/filltest.js): read as if no property held a value yet.
-  const held = blank ? new Set() : new Set((await q(`[:find ?a :where [${at.id} ?a _] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)).map(([a]) => bare(a)));
+  const held = new Set((await q(`[:find ?a :where [${at.id} ?a _] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)).map(([a]) => bare(a)));
   const ranges = new Set(props.filter(p => p.type === 'node' && !held.has(p.ident)).flatMap(p => p.range || []));
   const within = [...tagIndex.keys()].filter(t => [...G.tags.above(t, tagIndex)].some(up => ranges.has(up)));
   const rows = within.length ? await q(`[:find ?n ?t ?w ?pn :where ${among('?t', within)} [?n :block/tags ?t] [?n :block/title ?w] [(get-else $ ?n :block/name "") ?pn] ${live('?n')}]`) : [];
@@ -633,24 +625,14 @@ async function formalising(uuid, blank = false) {
   for (const [n, t, w, pn] of rows) { if (n === at.id) continue; if (!names.has(n)) names.set(n, { id: n, name: String(w), tags: [], isPage: !!pn }); names.get(n).tags.push(t); }
   const [[day] = []] = await q(`[:find ?d :where [${at.id} :block/page ?p] [?p :block/journal-day ?d]]`);
   const { described, seen } = await meaningFacts(at.id, props.filter(p => !held.has(p.ident) && ((p.type === 'node' && (p.range || []).length) || picks.has(p.ident))), [...names.values()].filter(n => n.isPage).map(n => n.id), picks);
-  const learned = await habits(at.id, text, props.filter(p => !held.has(p.ident)), blank).catch(() => ({}));
+  const learned = await habits(at.id, text, props.filter(p => !held.has(p.ident))).catch(() => ({}));
   return { id: at.id, uuid: at.uuid, text, tags: own, tagIndex, props, held, choices: picks, names: [...names.values()], day: Number(day) || 0, described, seen, ...learned };
 }
-/* For the test of Auto-fill on the person's own notes (beside/filltest.js, core/filltest.js). Reads only.
-   filledBullets()  the bullets (never a page, never a value's own bullet) that carry a tag of the person's and hold a value
-                    under at least one of the person's properties, newest first: [{ id, uuid, at }]
+/* For Auto-fill learning again from what the person did with a bullet (write/formalise.js relearn). Reads only.
    heldAs(id, props, picks)  what a node holds under those properties, each value in the form core/extract.js answers one in
                     (a node's or a set choice's id, a number, a day as Logseq keeps it, true or false, words), with the name
                     of a node or a choice: { held: ident -> [{ value, name? }], page: the id of the page it is on, or 0, other: how
                     many of those properties hold a value of a type Auto-fill never fills (an address, a time, a file) } */
-async function filledBullets() {
-  const mine = [...(await tags()).keys()];
-  if (!mine.length) return [];
-  const rows = await q(`[:find ?b ?u ?c :where ${among('?t', mine)} [?b :block/tags ?t] [?b :block/uuid ?u] [?b :block/page _] (not [?b :block/name _]) (not [?b :logseq.property/created-from-property _]) [(get-else $ ?b :block/created-at 0) ?c] ${LIVE}]`);
-  const all = [...new Map(rows.map(([b, u, c]) => [b, { id: b, uuid: String(u).toLowerCase(), at: Number(c) || 0 }])).values()], holding = new Set();
-  for (let i = 0; i < all.length; i += 400) for (const [b] of await q(`[:find ?b :where ${among('?b', all.slice(i, i + 400).map(one => one.id))} [?b ?a _] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)) holding.add(b);
-  return all.filter(one => holding.has(one.id)).sort((x, y) => y.at - x.at);
-}
 async function heldAs(id, props, picks) {
   if (!isId(id)) return { held: new Map(), page: 0, other: 0 };
   const [[[page] = []], many] = await Promise.all([q(`[:find ?p :where [${id} :block/page ?p]]`), heldMany([id], props, picks)]);
@@ -775,7 +757,7 @@ function agreement(prop, self) {
      cueRows  where two or more empty properties are numbers, or days: the words of earlier nodes with what each held under
               them, [{ ident, type, text, value, day }], the newest 150 a property (core/extract.js learns from these which
               word stands before which property's value: "for $100", "fee $5") */
-async function habits(id, text, open, blank = false) {
+async function habits(id, text, open) {
   const uuids = G.words.linked(text);
   const found = (await Promise.all(uuids.map(node))).filter(Boolean), ids = found.map(one => one.id), out = { linked: [], holds: new Set(), went: new Map(), cueRows: [] };
   if (ids.length) {
@@ -785,7 +767,7 @@ async function habits(id, text, open, blank = false) {
       q(`[:find ?v :where ${among('?v', ids)} [${id} ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`)]);
     const name = new Map(titles.map(([n, t]) => [n, String(t)]));
     out.linked = ids.map(n => ({ id: n, name: name.get(n) || '', tags: tagRows.filter(([one]) => one === n).map(([, t]) => t) }));
-    out.holds = blank ? new Set() : new Set(mine.map(([v]) => v));
+    out.holds = new Set(mine.map(([v]) => v));
     for (const [v, a] of wentRows) { const by = out.went.get(v) || out.went.set(v, new Map()).get(v), key = bare(a); by.set(key, (by.get(key) || 0) + 1); }
   }
   for (const type of ['number', 'date']) {
@@ -1009,31 +991,6 @@ async function asKept(uuid, words) {
     // A tag of one word is read as #Name, with no brackets round it.
     if (/^[^\s#\[\]]+$/.test(name)) out = out.replace(new RegExp(`#${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![^\\s.,;:!?)\\]])`, 'g'), () => `#[[${next()}]]`);
   }
-  return out;
-}
-/* What a node holds under each of the person's properties: ident -> [{ raw, text, uuid }]. raw is what is written to give a node
-   the same value (the id of a node, a day, a file or a set choice; a time; a number; words; true or false). uuid is set where
-   the value is a node, a day or a file, so that it can be gone to. (held(ids), above, answers the words alone, by the property's name, for many nodes.) */
-async function holds(id) {
-  const out = new Map();
-  if (!isId(id)) return out;
-  const [rows, known] = await Promise.all([q(`[:find ?a ?v :where [${id} ?a ?v] [?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")]]`), schema()]);
-  const ids = [...new Set(rows.map(([, v]) => v).filter(v => isId(v) && v < STAMP))];
-  const [titles, numbers, picked] = ids.length ? await Promise.all([
-    q(`[:find ?v ?u ?t ?d :where ${among('?v', ids)} [?v :block/uuid ?u] [(get-else $ ?v :block/title "") ?t] [(get-else $ ?v :block/journal-day 0) ?d]]`),
-    q(`[:find ?v ?n :where ${among('?v', ids)} [?v :logseq.property/value ?n]]`), q(`[:find ?v :where ${among('?v', ids)} [?v :block/closed-value-property _]]`)]) : [[], [], []];
-  const about = new Map(titles.map(([v, u, t, d]) => [v, { uuid: String(u).toLowerCase(), title: String(t ?? ''), day: Number(d) || 0 }])), number = new Map(numbers), choice = new Set(picked.map(([v]) => v));
-  for (const [attr, v] of rows) {
-    const ident = bare(attr), type = known.props.get(ident)?.type || 'default', it = about.get(v);
-    const value = type === 'checkbox' ? { raw: v === true, text: v === true ? 'Yes' : 'No' }
-      : type === 'datetime' && typeof v === 'number' ? { raw: v, text: timeText(v) }
-      : type === 'node' || type === 'date' || type === 'asset' ? { raw: v, text: (type === 'date' && it?.day ? D.short(it.day) : '') || it?.title || '', uuid: it?.uuid || '' }
-      : number.has(v) ? { raw: number.get(v), text: String(number.get(v)) }
-      : it ? { raw: choice.has(v) ? v : it.title, text: it.title } : { raw: v, text: String(v) };
-    if (!out.has(ident)) out.set(ident, []);
-    out.get(ident).push(value);
-  }
-  for (const values of out.values()) values.sort((a, b) => String(a.text).localeCompare(String(b.text)));
   return out;
 }
 // The set choices of the person's properties, in the order Logseq lists them: ident -> [{ raw, text }], raw the choice's id.
@@ -1308,5 +1265,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { allFiles, tagLinks, valuePages, textValues, finished, usage, filledBullets, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, holds, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { allFiles, tagLinks, valuePages, textValues, finished, usage, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

@@ -119,12 +119,6 @@ test('typed words find kinds, the one that starts with them first', () => {
   assert.deepEqual(search.kinds(TAGS, 'on').map(t => t.title), ['Person', 'Consultation']);
   assert.deepEqual(search.kinds(TAGS, ''), []);
 });
-test('a search shows only what holds the words, each node once, pages first, the name itself before the rest', () => {
-  const found = [{ uuid: 'a', words: 'targeted therapies' }, { uuid: 'b', words: 'Ravikanth R Tadi agreed with Nutritionist' }, { uuid: 'c', words: 'Ravikanth R Tadi', isPage: true },
-    { uuid: 'c', words: 'Ravikanth R Tadi', isPage: true }, { uuid: 'd', words: 'Tadi', isPage: true }, { uuid: 'e', words: 'medical device', isPage: true }];
-  assert.deepEqual(search.rank(found, 'tadi').map(n => n.uuid), ['d', 'c', 'b']);
-  assert.deepEqual(search.rank(found, ''), []);
-});
 test('words narrow by a node\'s words, its tag, a value of its, or its day, and say which value', () => {
   const nodes = [{ uuid: 'a', words: 'Video call about the tingling', tag: 'Consultation', day: 20261007, values: ['Dr. Mei Chen', 'Peripheral neuropathy'] },
     { uuid: 'b', words: 'First appointment', tag: 'Consultation', day: 20260820, values: ['Dr. Mei Chen'] }, { uuid: 'c', words: 'Chen family dinner', tag: '', day: 0, values: [] }];
@@ -309,13 +303,6 @@ test('a plugin that could not be updated is said in plain words, never in Logseq
   for (const plain of ['no answer from Logseq', 'it names no GitHub repository to update from', 'this Logseq lends plugins no updater', 'GitHub did not answer']) assert.equal(failed(plain), `Could not be updated: Tabs (${plain})`);
   assert.equal(failed(''), 'Could not be updated: Tabs');
 });
-test('a release is newer only when its version is higher', () => {
-  assert.equal(update.newer('v1.2.0', '1.1.9'), true);
-  assert.equal(update.newer('1.2.0', '1.2.0'), false);
-  assert.equal(update.newer('1.10.0', '1.9.3'), true);
-  assert.equal(update.newer('0.9.0', '1.0.0'), false);
-  assert.equal(update.newer('', '1.0.0'), false);
-});
 
 // ---- how one list of Relations is shown
 const view = require('../core/view.js');
@@ -418,15 +405,6 @@ test('a day as it is typed is read into Logseq\'s number, and nothing is guessed
   assert.equal(days.typed('feb 30', today), 0);
   assert.equal(days.typed('next week', today), 0);
   assert.equal(days.typed('ma 3', today), 0);
-});
-test('a node is written as Markdown: its name, its tags, what it holds, then its bullets', () => {
-  const markdown = require('../core/markdown.js');
-  const lines = [{ depth: 0, words: 'Fatigue worse, ask [[Dr. Mei Chen]]' }, { depth: 1, words: 'Sleeping ten hours\nstill tired' }, { depth: 0, words: 'Book the test', task: 'open' }, { depth: 0, words: 'Paid #[[Side effect]]', task: 'done' }];
-  assert.equal(markdown.page({ title: 'Saw [[Dr. Mei Chen]]', tags: ['Consultation'], properties: [{ name: 'Provider', values: ['Dr. Mei Chen'] }, { name: 'Follow-up', values: [] }], lines }),
-    '# Saw Dr. Mei Chen\n#Consultation\n\nProvider: Dr. Mei Chen\n\n- Fatigue worse, ask Dr. Mei Chen\n  - Sleeping ten hours\n    still tired\n- [ ] Book the test\n- [x] Paid #Side-effect');
-  // A bullet copied from deep in an outline starts at the margin.
-  assert.equal(markdown.outline([{ depth: 2, words: 'deep one' }, { depth: 3, words: 'under it' }]), '- deep one\n  - under it');
-  assert.equal(markdown.page({ title: 'Empty' }), '# Empty');
 });
 
 const S = require('../core/search.js'), sentence = require('../core/sentence.js');
