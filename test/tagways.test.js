@@ -1,6 +1,6 @@
-// node --test test/     The ways of telling a note's tag (core/tagways.js; the owner, 16 December 2026).
+// node --test test/     The ways of telling a note's tag (tools/tagways.js; the owner, 16 December 2026).
 const test = require('node:test'), assert = require('node:assert/strict');
-const W = require('../core/tagways.js');
+const W = require('../tools/tagways.js');
 
 // Made-up notes of three kinds, short, medium and long, with words of their own and words all share.
 const KINDS = { Bill: ['paid', 'electric', 'invoice', 'due', 'water', 'phone', 'amount', 'autopay'], Gym: ['workout', 'squat', 'bench', 'miles', 'reps', 'sets', 'stretch', 'run'], Call: ['called', 'spoke', 'talked', 'voicemail', 'rang', 'chat', 'phone', 'about'] };

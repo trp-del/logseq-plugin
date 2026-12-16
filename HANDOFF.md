@@ -50,9 +50,10 @@ was taken out of the releases and lives on the branch `ontology-review`.
 - **The Auto-fill test** (the command that counted right, wrong and missed on the owner's own notes) was taken out in
   0.81.0 at the owner's word. There is no measure on their notes now: ask them what they see, or for a screenshot.
 - **Ways of telling a bullet's tag** (16 December 2026) are measured on public labelled notes, short, medium and long
-  apart (`core/tagways.js`, `tools/tagways-bench.js`). The command "Tags: Compare the ways of telling a bullet's tag on my
-  notes" (`beside/tagways.js`) is in 0.83.0 to be run once on the owner's notes: take it out (with `G.read.tagWayNotes` and
-  `G.touch.ownVersion`) once they have pasted its counts. Results so far: `references/decided.md` of the logseq-plugin-work skill.
+  apart (`tools/tagways.js`, `tools/tagways-bench.js`, out of the plugin). A command ran the same test once on the owner's
+  notes (0.83.0 only, taken out in 0.84.0): Learned weights did best there, 74 in 100 right first and 59 in 100 sure enough
+  to tag alone at 9 right in 10, against 27 and 12 for Auto-fill's way today. Using it in Auto-fill waits for the owner's
+  word. Results: the README's "Tag ways test" and `references/decided.md` of the logseq-plugin-work skill.
 - **Unit checks:** `node tools/check.js` (197 checks). Sentence cases live in `test/reader/sentences.js`.
 - **Real Logseq:** `sh tools/virtual/start.sh` (in the background; it stops after two hours), then
   `node tools/virtual/real.js --port 9333`. Never run two real runs at once. The test graph is small, so it shows that

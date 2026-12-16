@@ -1,8 +1,9 @@
 /* Ways of telling which tag a note belongs to, from what the person's tagged notes say, each measured the same way (the owner,
    16 December 2026: "create a set of different approaches and statistical methods to associate meaning with tags, then test
    them over a large sample size, then we will compare results", and "the notes should be a mix of short, medium, long").
-   No Logseq here and nothing downloaded: the same code is run on public notes (tools/tagways-bench.js) and on the person's own
-   notes in the plugin, where only counts come out.
+   No Logseq here and nothing downloaded: run on public notes (tools/tagways-bench.js), and once on the person's own notes by a
+   command released in 0.83.0 only, which copied counts alone and was taken out again in 0.84.0 once they had pasted them. It
+   stands among the tools, out of the plugin, until a way of it is chosen for Auto-fill.
 
    A note:  { text, tag, tags?: [tag], links?: [id], linkedTags?: { id: [tag] }, up?: [tag] (the tags of the note above it), page?: id,
             day?: 0..6, hour?: 0..23 }
@@ -22,7 +23,7 @@
    report(counts, about)   the counts as a page of text (markdown tables), to paste to a language model. */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
-const Kind = () => node ? require('./extract.js') : root.PluginDoor.extract;
+const Kind = () => node ? require('../core/extract.js') : root.PluginDoor.extract;
 
 // ---------------------------------------------------------------- reading a note
 const WORD = /[\p{L}\p{N}][\p{L}\p{N}'’]*/gu;
@@ -82,7 +83,7 @@ const wordCounts = {
 // ---------------------------------------------------------------- 2. the most similar old notes (the plugin's look-alike engine)
 // The notes nearest by their words, a rare word weighing more; each votes for its tag with the square of its likeness. This is
 // how Auto-fill finds values like last time (core/read-engine.js), here asked for the tag.
-const Engine = () => node ? require('./read-engine.js') : root.PluginDoor.readEngine;
+const Engine = () => node ? require('../core/read-engine.js') : root.PluginDoor.readEngine;
 const similar = {
   key: 'similar', name: 'Rare words count more',
   train(notes, tags) {

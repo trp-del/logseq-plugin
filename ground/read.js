@@ -61,7 +61,6 @@
      read.recentKinds()       Logseq's list of the pages opened last, in its order: [{ title, kind }] (kind: 'page', 'property'
                               or 'tag')
      read.favoriteKinds()     Logseq's Favorites, in their order, the same way
-     read.tagWayNotes(most)   the newest tagged bullets as the test of the ways of telling a tag reads them (core/tagways.js)
      read.kindSeen(), read.linkedBy(ids, self)   what earlier notes say of a bullet's tag: the words of tagged bullets by tag and of
                               bullets with none; the tags of the bullets that link each of those nodes
      read.bulletNames()       the bullets holding one of the person's tags, by their words: [{ uuid, title }]
@@ -723,42 +722,6 @@ function notesOf(tagIds, props, picks) {
     return newest.filter(b => held.get(b)?.held.size && words.get(b)).slice(0, 300).map(b => ({ id: b, text: words.get(b), held: held.get(b).held, tags: tagsBy.get(b) || [] }));
   });
 }
-/* The person's tagged bullets for the test of the ways of telling a tag (beside/tagways.js, core/tagways.js), the newest `most`:
-   [{ id, text, tags, links, linkedTags, page, up, day, hour }]. text: its words as they read, a link by its name, its own tags
-   taken out (a tag written in the words would tell its own answer); tags: its tags of the person's; links: the nodes its words
-   link (not its tags); linkedTags: { node id: [tag id] } of those; page: the page it is on; up: the person's tags of the bullet
-   it is under (none where it stands on the page itself); day, hour: when it was made (0 Sunday). Reads only. */
-async function tagWayNotes(most = 3000) {
-  const tagIndex = await tags(), mine = [...tagIndex.keys()];
-  if (!mine.length) return [];
-  const rows = await q(`[:find ?b ?t ?c :where ${among('?t', mine)} [?b :block/tags ?t] [?b :block/page _] (not [?b :block/name _]) (not [?b :logseq.property/created-from-property _]) [(get-else $ ?b :block/created-at 0) ?c] ${LIVE}]`);
-  const tagsBy = new Map(), made = new Map();
-  for (const [b, t, c] of rows) { (tagsBy.get(b) || tagsBy.set(b, []).get(b)).push(t); made.set(b, Number(c) || 0); }
-  const ids = [...made.keys()].sort((x, y) => made.get(y) - made.get(x)).slice(0, most), own = new Map([...tagIndex.values()].map(t => [t.uuid, t.id])), out = [];
-  for (let i = 0; i < ids.length; i += 400) {
-    const part = ids.slice(i, i + 400), these = among('?b', part);
-    const [titles, places] = await Promise.all([q(`[:find ?b ?w :where ${these} [?b :block/title ?w]]`), q(`[:find ?b ?g ?p :where ${these} [?b :block/page ?g] [?b :block/parent ?p]]`)]);
-    const titleOf = new Map(titles), placeOf = new Map(places.map(([b, g, p]) => [b, { page: g, parent: p }]));
-    const parents = [...new Set(places.filter(([, g, p]) => p !== g).map(([, , p]) => p))];
-    const upRows = parents.length ? await q(`[:find ?p ?t :where ${among('?p', parents)} [?p :block/tags ?t]]`) : [];
-    const upOf = new Map(); for (const [p, t] of upRows) if (tagIndex.has(t)) (upOf.get(p) || upOf.set(p, []).get(p)).push(t);
-    // its own tags out of the words; the other links kept, to be named and listed
-    const raw = part.map(b => { const mineHere = new Set(tagsBy.get(b)); return String(titleOf.get(b) ?? '').replace(/#?\[\[([0-9a-f-]{36})\]\]/gi, (m, u) => mineHere.has(own.get(u.toLowerCase())) ? ' ' : m); });
-    const linkedUuids = [...new Set(raw.flatMap(t => [...t.matchAll(NAMED)].map(m => m[1].toLowerCase())))];
-    const idOf = new Map(linkedUuids.length ? (await q(`[:find ?u ?x :where ${amongUuids('?u', linkedUuids)} [?x :block/uuid ?u]]`)).map(([u, x]) => [String(u).toLowerCase(), x]) : []);
-    const linkedIds = [...new Set(idOf.values())];
-    const tagsOfLinked = new Map(); if (linkedIds.length) for (const [x, t] of await q(`[:find ?x ?t :where ${among('?x', linkedIds)} [?x :block/tags ?t]]`)) if (tagIndex.has(t)) (tagsOfLinked.get(x) || tagsOfLinked.set(x, []).get(x)).push(t);
-    const named = await plainNamed(raw);
-    part.forEach((b, j) => {
-      const at = placeOf.get(b) || {}, links = [...new Set([...raw[j].matchAll(NAMED)].map(m => idOf.get(m[1].toLowerCase())).filter(isId))], when = new Date(made.get(b) || 0);
-      const text = String(named[j] || '').replace(/\s+/g, ' ').trim();
-      if (!text) return;
-      out.push({ id: b, text, tags: (tagsBy.get(b) || []).filter(t => tagIndex.has(t)), links, linkedTags: Object.fromEntries(links.map(x => [x, tagsOfLinked.get(x) || []])),
-        page: at.page, up: at.parent && at.parent !== at.page ? upOf.get(at.parent) || [] : [], ...(made.get(b) ? { day: when.getDay(), hour: when.getHours() } : {}) });
-    });
-  }
-  return out;
-}
 /* The tagged bullets used to suggest properties in Ontology. */
 function tagNotes() {
   return once('tag notes', async () => {
@@ -1302,5 +1265,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { tagWayNotes, allFiles, tagLinks, valuePages, textValues, finished, usage, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { allFiles, tagLinks, valuePages, textValues, finished, usage, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

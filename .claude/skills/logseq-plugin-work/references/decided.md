@@ -278,6 +278,10 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   word for word to read their properties was turned down: "I don't wrote bullet in the same format for eveery tag". Eleven
   ways and all of them together were tested on 23,694 public notes (forum comments, short requests, emails): together named
   the right tag first for 47, 93 and 74 in 100, the way Auto-fill tags today for 5, 33 and 39 (it stays quiet when unsure);
-  long notes easiest. A command that runs the same test on their own notes (counts only) is released **once**, in 0.83.0,
-  to be taken out again once they have pasted its counts (asked, as they cut the Auto-fill test that day: "yes release it
-  once"). Auto-fill's tagging stays as it is until they have compared.
+  long notes easiest. A command that runs the same test on their own notes (counts only) was released **once**, in 0.83.0,
+  and taken out again in 0.84.0 once they had pasted its counts (asked, as they cut the Auto-fill test that day: "yes release
+  it once"). Do not bring the command back unasked. **Their notes, the same day:** 117 tagged bullets under 10 tags (67 short,
+  49 medium, 1 long; 138 tagged in all, so their graph has few tagged bullets). Right first, in 100: Learned weights and All
+  together 74, Word pieces 70, Auto-fill's way today 27, the commonest tag 18. Sure enough to tag by itself at 9 right in 10:
+  Learned weights 59 (6 of them wrong), Auto-fill's way today 12. Short bullets, most of theirs: Learned weights 81. With so
+  few bullets a figure can be off by about 8 either way. Auto-fill's tagging stays as it is until they say which way to use.

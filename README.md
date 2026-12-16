@@ -1009,19 +1009,20 @@ page that already stands are not added to it; where Logseq's log cannot be read 
 counted but not named.
 
 
-### Tag ways test, for once (`beside/tagways.js`, the ways and their counts in `core/tagways.js`)
+### Tag ways test, run once (in 0.83.0 only; the ways and their counts in `tools/tagways.js`)
 
-One command in the command palette, **Tags: Compare the ways of telling a bullet’s tag on my notes and copy the counts**. It
-answers which way of telling a bullet's tag works best on the owner's own notes (the owner, 16 December 2026: "create a set of
+One command in the command palette of 0.83.0, **Tags: Compare the ways of telling a bullet’s tag on my notes and copy the
+counts**, taken out again in 0.84.0 once the owner had pasted its counts. It answered which way of telling a bullet's tag works best on the owner's own notes (the owner, 16 December 2026: "create a set of
 different approaches and statistical methods to associate meaning with tags, then test them over a large sample size, then we
 will compare results"; "the notes should be a mix of short, medium, long"). Released to be run once and taken out again ("yes
-release it once"), as the Auto-fill test was taken out the same day.
+release it once"), as the Auto-fill test was taken out the same day. The ways, the bench and their checks stay among the
+tools (`tools/tagways.js`, `tools/tagways-bench.js`, `test/tagways.test.js`), out of the plugin.
 
-- **What it takes:** the newest 3,000 bullets that carry a tag of the owner's (`G.read.tagWayNotes`): their words with their own
+- **What it took:** the newest 3,000 bullets that carried a tag of the owner's: their words with their own
   tags taken out, the pages they link and those pages' tags, their page, the tags of the bullet they stand under, and the day and
   hour they were made. Never a page. Tags with fewer than five such bullets are left out with their bullets. A bullet with
   several tags is learned under the most specific one most bullets have, and any of its tags counts as right.
-- **The ways** (`core/tagways.js`, pure): *Word counts* (how often each word comes with each tag), *Rare words count more* (the
+- **The ways** (`tools/tagways.js`, pure): *Word counts* (how often each word comes with each tag), *Rare words count more* (the
   ten most alike notes, as the look-alike engine finds them), *Word pieces* (bits of three to five letters), *Shares the most
   text* (which tag's notes predict the note's letters best, which is to say compress it best), *Telling words* (only words
   that nearly always come with one tag), *Words that go together* (the most alike notes after grouping words that come
@@ -1033,7 +1034,7 @@ release it once"), as the Auto-fill test was taken out the same day.
   round. For each way: right first, right among its first two, and, at the score above which 9 in 10 were right (drawn on one
   half, counted on the other), how many it was sure enough of and how many of those were wrong; also how often its first was a
   tag just above or below the right one. Short (8 words or fewer), medium (9 to 40) and long bullets are counted apart.
-- **What it gives:** a Markdown report of counts and the ways' names, copied to paste to a language model (saved to a file where
+- **What it gave:** a Markdown report of counts and the ways' names, copied to paste to a language model (saved to a file where
   the clipboard cannot be reached). No words, tag names or page names. Nothing is written or kept. It works in pieces, giving
   Logseq the screen between them, so the window stays usable (in the test Logseq the longest pause between two frames was 50 ms).
 - **On public notes** (`tools/tagways-bench.js`, 16 December 2026): 7,200 forum comments (24 forums as tags, a third of each
@@ -1041,6 +1042,13 @@ release it once"), as the Auto-fill test was taken out the same day.
   on an email as links). Right first, out of 100: All together 47, 93 and 74; Learned weights 37, 93, 62; Word counts 42, 87,
   59; Today's way 5, 33, 39 (it names no tag for 90, 57 and 46 in 100). All together, forum comments by length: 25 short, 50
   medium, 67 long.
+- **On the owner's notes** (0.83.0, 16 December 2026, in about a second): 138 tagged bullets, of which 117 under 10 tags of five
+  bullets or more were tested (67 short, 49 medium, 1 long; 49 link a page, 15 stand under a tagged bullet, none has two tags).
+  Right first, out of 100: Learned weights 74, All together 74, Word pieces 70, Shares the most text 65, Word counts 64, Rare
+  words count more 62, Words that go together 57, Telling words 52, Shape 46, Links and place 43, Today's way 27, Commonest tag
+  18. Sure enough to tag by itself at 9 right in 10: Learned weights 59 (6 of them wrong), Word pieces 39, All together 33,
+  Today's way 12. Short bullets: Learned weights 81; medium: All together 80. With 117 bullets a figure can be off by about 8
+  either way, so the first three are not told apart; all three are far above today's way.
 
 ## What it writes
 
@@ -2307,3 +2315,10 @@ The owner, 16 December 2026: "create a set of different approaches and statistic
 
 - **A command, for once, that compares ways of telling a bullet’s tag on your notes.** In the command palette, **Tags: Compare the ways of telling a bullet’s tag on my notes and copy the counts** takes your newest 3,000 tagged bullets, hides each one’s tag in turn, and has eleven ways guess it, each having learned from the other bullets. It copies how often each way was right first time, right among its first two, and how many bullets it was sure enough of to tag by itself, for short, medium and long bullets apart, to paste to a language model. Counts only: no words of your notes, no names of tags or pages. Nothing is written. A few minutes; Logseq stays usable meanwhile. It goes again in a later release, once its counts are in.
 - On public notes (forum comments, short requests and emails, 23,694 in all), putting all the ways together named the right tag first for 47, 93 and 74 in 100; the way the plugin tags today for 5, 33 and 39, as it stays quiet when unsure. Long notes were the easiest, short ones the hardest.
+
+### Changed in 0.84.0
+
+The owner, 16 December 2026, pasting the counts of 0.83.0's command, which was released to be run once ("yes release it once").
+
+- **The command that compared ways of telling a bullet’s tag is gone again.** Its counts are in. Nothing else changes.
+- On your notes (117 tagged bullets under 10 tags), the best ways named the right tag first for about 74 in 100, the way Auto-fill picks a tag today for 27. The best of them, which learns how far each word and each bit of a word points to each tag, was sure enough to tag 59 in 100 by itself, keeping to 9 right in 10; Auto-fill’s way today, 12.

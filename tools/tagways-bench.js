@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-/* The ways of telling a note's tag (core/tagways.js), measured on labelled notes from a file, one JSON note a line:
+/* The ways of telling a note's tag (tools/tagways.js), measured on labelled notes from a file, one JSON note a line:
    { text, tag, title?, group, links?, day?, hour? }. Each group is read as one person's graph: its notes are tested on its own
    notes only. Prints counts per way and per length, and writes them as JSON beside the input (…-results.json).
      node --max-old-space-size=8192 tools/tagways-bench.js notes.jsonl [--only group-prefix] [--no-stack] */
-const fs = require('node:fs'), W = require('../core/tagways.js');
+const fs = require('node:fs'), W = require('./tagways.js');
 const file = process.argv[2], only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : '', stack = !process.argv.includes('--no-stack');
 const notes = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line)).filter(n => !only || n.group.startsWith(only));
 const groups = new Map(); for (const n of notes) (groups.get(n.group) || groups.set(n.group, []).get(n.group)).push(n);
