@@ -367,15 +367,22 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   bullet's second line: no name, smaller and grey, in the face of the bullet's own words, folded too. **Ctrl-Return** goes into
   the note and back: Shift-Return stays Logseq's new line in a bullet ("no shift return add a new line"), Cmd-Return its task
   status, Option-Return takes suggestions. Return in a note is a new line of it; a note left empty is taken off.
+  The same day the owner asked for Notes ("the default that comes with logseq"), then took it back: "actually just do Note
+  and I was wrong that came with Logseq". The note stays **Note**. It stands right under the words, above the line of other
+  properties (0.96.1).
 - **The origin counts are in, and the command is out** (pasted 16 December 2026; out in 0.95.0). 39 in 100 of the owner's values
   stand nowhere else, 19 in the bullet's words, 12 a page it links, 15 a bullet beside it, 7 the journal day, 7 a repeat, 2 the
   parent (README, Origin count). Do not bring the command back unasked. Which way to build was not yet decided.
 - **The three ideas the origin count favoured are tested on the owner's notes, in the order written, by a command run once**
   (16 December 2026: "Yes, test them"; in 0.96.0): reading what is written, copying from around the bullet, telling first whether a
   property is filled. Counts only, taken out again once pasted. Nothing is filled by it; whether to build any is still open.
+- **The counts of the three ideas are in, and the command is out** (pasted 16 December 2026; out in 0.97.0). On their notes reading
+  the words and copying from around the bullet together are right first for 38 in 100 values, against 15 for the nearest earlier
+  bullet and 12 for the commonest value (README, Three ideas for filling). Whether to build it, only offered, was asked; not yet
+  answered. Do not bring the command back unasked.
   The same day the owner asked for Notes ("the default that comes with logseq"), then took it back: "actually just do Note
   and I was wrong that came with Logseq". The note stays **Note**. It stands right under the words, above the line of other
   properties (0.96.1).
 - **Return in a note makes the next bullet; Shift-Return is a new line of the note** (16 December 2026, after 0.96.1 made
   Return a new line: "enter should go and create a new bullet. If I want to add a new line, ill use shift-enter like the
-  common hotkey"; in 0.97.0). The next bullet is the first under it where it shows bullets under it, else the next beside it.
+  common hotkey"; in 0.98.0). The next bullet is the first under it where it shows bullets under it, else the next beside it.

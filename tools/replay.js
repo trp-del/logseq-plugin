@@ -1,9 +1,9 @@
 /* Three ideas for filling a bullet's properties, none a language model, replayed on the person's own notes in the order they were
    written (the owner, 16 December 2026: "Yes, test them", of the three the origin count favoured: reading what is written,
-   copying from what is around the bullet, deciding first whether a property is filled at all). For the command run once,
-   beside/replay.js; to be taken out of the plugin with it. Pure: no Logseq here.
+   copying from what is around the bullet, deciding first whether a property is filled at all). It was a command run once, in
+   0.96.0 (tag v0.96.0: beside/replay.js, and ground/read.js replayNotes, which read the notes). Pure: no Logseq here.
 
-   A note (ground/read.js replayNotes):
+   A note (as replayNotes read it):
      { words, text, held: { prop: [{ key, name, day? }] }, kinds, under: { prop: tag }, given: [prop], at (when it was made), day,
        links: { prop: [key] }, up: { prop: [key] }, upLinks: { prop: [key] }, sides: { prop: [key] } }
    words: its own words, its links taken out; text: the same with the links' names; links, upLinks: the pages it and its parent
@@ -17,7 +17,7 @@
      replay(notes, names, { pause }) -> rows; tally(rows) -> counts; report(counts, { title, lines }) -> Markdown, numbers only */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
-const X = node ? require('./extract.js') : root.PluginDoor.extract;
+const X = node ? require('../core/extract.js') : root.PluginDoor.extract;
 
 const KINDS = [['node', 'page link'], ['number', 'number'], ['date', 'date'], ['choice', 'choice'], ['text', 'text']], TICK = 'yes/no', LEAN = 3;
 // The places looked in, by the idea they belong to: read (1), around (2), before (what earlier bullets held: today's yardsticks).

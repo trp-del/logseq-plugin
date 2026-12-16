@@ -1122,13 +1122,14 @@ a way can only find a value that stands somewhere it looks.
   - Filled or empty: "always empty" is right for 53 in 100. Each property of a tag answered by what it mostly is would be right
     for 75 in 100 (304 of 405, worked out from the same counts afterwards, so a little flattering).
 
-### Three ideas for filling, replayed (to be run once, from 0.96.0; the ideas and their counts in `core/replay.js`)
+### Three ideas for filling, replayed once (in 0.96.0 only; the ideas and their counts in `tools/replay.js`)
 
 One command in the command palette, **Auto-fill: Test three ideas for filling on my notes and copy the counts**
-(`beside/replay.js`), to be taken out again once the owner has pasted its counts. The owner, 16 December 2026: "Yes, test them",
+taken out again in 0.97.0 once the owner had pasted its counts. The ideas and their checks stay among the tools
+(`tools/replay.js`, `test/replay.test.js`), out of the plugin. The owner, 16 December 2026: "Yes, test them",
 of the three ideas the origin count favoured.
 
-- **In the order written:** the newest 3,000 tagged bullets (`ground/read.js` `replayNotes`) are gone through by when they were
+- **In the order written:** the newest 3,000 tagged bullets are gone through by when they were
   made, and each is answered from the ones made before it alone; only then is it learned from. A page made after the bullet is
   not offered it, nor what a later bullet beside it holds. Links and values are read as they stand today, which Logseq keeps no
   earlier state of. Harder than the Fill ways test, whose ways also learned from later bullets, so the two are not compared;
@@ -1143,6 +1144,28 @@ of the three ideas the origin count favoured.
 - **What it copies:** for each way, how often the first guess was right, and the right value among three offered; the same by
   kind of property, for bullets that link a page and those that do not, and for the later half; each place by itself; filled or
   empty against "always empty". Counts and percentages only. Nothing is written, kept or suggested.
+- **On the owner's notes** (16 December 2026, in 0.2 seconds): 142 tagged bullets, 191 properties filled, 216 left empty. (A first
+  run was on another graph, of 26 tagged bullets, and is not counted.)
+
+  | Way | First guess right | Right among three | Had a guess |
+  |---|---|---|---|
+  | The most common value so far | 22 (12%) | 37 (19%) | 151 |
+  | The value used last | 31 (16%) | 31 (16%) | 151 |
+  | The nearest earlier bullet | 28 (15%) | 29 (15%) | 101 |
+  | 1. Reading what is written | 21 (11%) | 21 (11%) | 36 |
+  | 2. Copying from around | 61 (32%) | 68 (36%) | 91 |
+  | 1 and 2 together | 73 (38%) | 82 (43%) | 114 |
+  | 1 and 2, then what earlier bullets held | 75 (39%) | 94 (49%) | 171 |
+
+  - 1 and 2 together by kind: dates 31 of 55, page links 29 of 61, numbers 11 of 26, texts 2 of 49; without the texts 71 of 142
+    (50%). In their surest half, 41 of 57 right. The last way was right 49 times where the nearest earlier bullet was wrong, and the
+    other way round twice.
+  - Each place by itself, right of those it had a guess for: the parent's value 8 of 8, the journal day 23 of 31, a page linked 20
+    of 28, the words 21 of 36, the bullet beside it 22 of 42, a page the parent links 2 of 6. On properties left empty they had a
+    guess 67 times in all, so 1 and 2 together offer on 67 of the 216 at most.
+  - Filled or empty: 282 of 407 right by how it mostly was so far (69%), against 216 (53%) for "always empty"; knowing whether
+    something is found added nothing (280). Put before the last way, it took the right first guesses from 75 to 58, and the
+    guesses on empty properties from 165 to 56.
 
 ## What it writes
 
@@ -2519,6 +2542,13 @@ The owner, 16 December 2026, of the three ideas the last count favoured: "Yes, t
 - It stays called **Note** (the owner, 16 December 2026: "actually just do Note").
 
 ### Changed in 0.97.0
+
+The owner pasted the counts of the three ideas for filling, the day 0.96.0 came out.
+
+- **The command "Auto-fill: Test three ideas for filling on my notes and copy the counts" is taken out**, as it was meant to be run once.
+- What it found on your notes: reading what is written and copying from around the bullet, together, guess right first for 38 in 100 of your values, against 15 for copying the nearest earlier bullet. Leaving text properties out, it is 50 in 100. Auto-fill still fills nothing.
+
+### Changed in 0.98.0
 
 The owner, 16 December 2026: "enter should go and create a new bullet. If I want to add a new line, ill use shift-enter like the common hotkey".
 

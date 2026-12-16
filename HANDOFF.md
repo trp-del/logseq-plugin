@@ -552,5 +552,12 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   before the line of properties), Logseq's row of Note hidden except while written in (`touch.note.opening` marks the bullet as
   the note opens; then the drawn line and the line of properties are out of sight). Before, the row stood under the line of
   properties and flashed as p a drew it in two steps ("a row of properties…" failed on height). Notes was tried and taken back.
-- **0.97.0** (16 December 2026): Return in a note makes the next bullet (`write.nextAfter`, `touch.note.hasOpenChildren`),
+- **0.97.0** (16 December 2026): the owner pasted the replay's counts (README, Three ideas for filling); `lk-replay`, its part and
+  `replayNotes` are out, `core/replay.js` is in `tools/`. Ideas 1 and 2 together: the first guess right for 73 of 191 values (38%),
+  against 28 (15%) for the nearest earlier bullet; without text properties 71 of 142. Falling back on what earlier bullets held adds
+  2 right first guesses for 57 more guesses; idea 3 loses 17 right ones: neither is worth having where a value is only offered.
+  The parent's value was right 8 times of 8 (the origin count had made it look not worth having). Proposed to the owner: under a
+  tagged bullet, offer the value 1 and 2 find, to press, for page links, dates and numbers, not text; nothing filled by itself.
+  Waiting on yes/no.
+- **0.98.0** (16 December 2026): Return in a note makes the next bullet (`write.nextAfter`, `touch.note.hasOpenChildren`),
   Shift-Return is Logseq's own new line; `touch.note.newLine` went. Real check "A note under a bullet…" now presses both.
