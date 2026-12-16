@@ -1176,6 +1176,29 @@ const CHECKS = [
       && inNow.under === 'Now' && inNow.none === 'Now' && first === 'Now' && stays === 0 && hint === name;
     return ok || JSON.stringify({ byProject, shows, inNow, first, stays, hint });
   }],
+  ['Todo: a tag ticked Is project makes its pages projects, a page ticked so is one itself, and Task of takes either (the owner, 16 December 2026: "Is project")', async (page, frame) => {
+    const stamp = Date.now().toString(36);
+    const made = await frame().evaluate(async stamp => {
+      const G = PluginDoor, wait = ms => new Promise(r => setTimeout(r, ms));
+      const project = [...(await G.read.tags()).values()].find(t => t.title === 'Project');
+      const kind = await G.write.newTag(`Zreturn ${stamp}`); await wait(1000);   // a tag of its own, nowhere under Project
+      const one = await G.write.newPage(`Zboox ${stamp}`, kind), lone = await G.write.newPage(`Zlone ${stamp}`); await wait(1000);
+      const under = await G.write.addBullet(one, `Zlabel ${stamp}`, { page: true }); await G.write.setStatus(under, 'Todo');
+      const named = await G.write.addTask(`Zask ${stamp}`, 0); await wait(1200);
+      const ids = async uuids => (await G.read.byUuids(uuids)).map(n => n.id);
+      const [underId, namedId, loneId, oneId] = await ids([under, named, lone, one]);
+      const before = (await G.read.plans([underId])).of.get(underId) || 0;
+      // the command, as on the tag's page and on the lone page
+      for (const at of [kind, lone]) { await logseq.App.pushState('page', { name: (await G.read.byUuids([at]))[0].words }); await wait(1500); await G.touch.commands().find(c => c.name === 'lk-is-project').run(); await wait(1500); }
+      await G.write.taskOf(named, loneId); await wait(1500);
+      const p = await G.read.plans([underId, namedId]);
+      return { kind, one, lone, under, named, before, underIn: p.of.get(underId) === oneId, namedIn: p.of.get(namedId) === loneId, project: !!project };
+    }, stamp);
+    for (const u of [made.under, made.named]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    for (const u of [made.one, made.lone, made.kind]) await page.evaluate(u => window.logseq.api.delete_page(u), u);
+    const ok = made.before === 0 && made.underIn && made.namedIn;
+    return ok || JSON.stringify(made);
+  }],
   ['Todo in the sidebar keeps its place when a status is set from a task’s circle, though something sends the sidebar to its foot just after; the wheel still scrolls it', async (page, frame) => {
     const stamp = Date.now().toString(36);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);

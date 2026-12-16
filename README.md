@@ -469,13 +469,17 @@ faint (the last one listed cannot be left out; **All open** at its foot brings b
 or status, or by project (below), and sorts each group by day or by name. All of it is kept for the next time, on this Mac. A second level of
 grouping is not built.
 
-**Projects** (the owner, 16 December 2026). A project is any page or bullet tagged **Project** (or a tag under it). A task belongs to
+**Projects** (the owner, 16 December 2026). A project is any page or bullet tagged **Project** (or a tag under it), any page or bullet
+ticked **Is project**, and any page or bullet of a tag ticked Is project (or of a tag under that one): so a tag that stands elsewhere
+in your tree, such as Product Return, makes its pages projects without a second parent. **Is project: tick or untick this page**,
+in the command palette, ticks the page on screen (a tag's page too) or the bullet selected, making the checkbox the first time;
+being a property of your notes, it holds without the plugin. A task belongs to
 one in any of three ways, and never has to be moved: it names it under the property **Task of**, it sits anywhere under it (on the
 project's page, or under a bullet tagged Project), or its words link it. Where several say different projects, Task of wins, then
 the nearest one it sits under, then a link. **By project** in the grouping's menu lists each project with its tasks, those of none
 last under **No project**. In every other grouping a task's small grey line says its project instead of the page it sits on,
 except where its own words link it already. **Project…** in a task's right-click lists your projects, the most used first, and
-puts the task under Task of; the property is made the first time it is wanted, its values held to nodes tagged Project. Typed in
+puts the task under Task of; the property is made the first time it is wanted, and takes any node. Typed in
 the line at the top, "for" and a project's name, or the first whole words of it, puts the new task in that project as a day said
 becomes its Deadline ("Fill the cracks for kitchen" goes into Kitchen repaint); the project is said at the line's right before
 Return, after it the day. Two projects that begin so name none.
@@ -2412,3 +2416,12 @@ The owner, 16 December 2026, on a page of ideas for Todo: they wanted to keep ta
 - **Now.** The tasks you pick stand together in **Now**, at the top of every grouping, each with its project, whatever their status. With the pointer on a task the word **Now** shows past its day: press it to add the task, press it again (blue) to take it out. The key **n** does the same, for the task under the pointer or the tasks selected on a page. It is a checkbox Now on the task, out of sight on the bullet, and finishing the task unticks it.
 - **Now only**, at the foot of the first word's menu (All open), lists only Now.
 - Checks: a new check in the real Logseq makes a project with a task under it, one under Task of, one linking it and one with none, groups them by project, puts two in Now with the word and with n, finishes one and finds it out of Now, and reads the project said after "for".
+
+### Added in 0.92.0
+
+The owner, 16 December 2026, asked how to treat a tag like Product Return, a project in practice but placed elsewhere in their tree; a second parent would have mixed its properties, so: "should we just add Project as binary to tags properties so that is independent even of Todo plugin?", and the name "Is project".
+
+- **Is project.** A checkbox you can tick on a tag's page: every page of that tag (and of the tags under it) then counts as a project in Todo, where the tag stands in your tree, with no second parent and no new properties on those pages. Ticked on a single page or bullet, that one is a project.
+- **Is project: tick or untick this page** in the command palette ticks the page on screen, or the bullet selected. You can also add the property by hand. It is in your notes, so it holds without the plugin.
+- Task of now takes any project, not only those tagged Project.
+- Checks: a new check in the real Logseq ticks a tag of its own and a lone page with the command, and finds a task on that tag's page and a task naming the lone page each in its project.

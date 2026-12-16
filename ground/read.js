@@ -556,20 +556,25 @@ async function tasks(done = [], keep = []) {   // done: names of statuses of the
   return ids.map(id => nodes.get(id)).filter(Boolean).map(node => ({ ...node, day: due.get(node.id)?.day || 0, dayFrom: due.get(node.id)?.from || '', priority: String(priority.get(node.id) || '') }));
 }
 /* What Todo knows of tasks besides their status (the owner, 16 December 2026): the projects, the one each task belongs to, and
-   whether it is in Now. A project is a node holding the tag Project, or a tag under it. A task belongs to one through the
+   whether it is in Now. A project is a node holding the tag Project, or a tag under it; a node ticked under the checkbox Is
+   project; or a node holding a tag ticked Is project, or a tag under that one (the owner, 16 December 2026: "Is project", so a
+   tag such as Product Return makes its pages projects where it stands in the tree). A task belongs to one through the
    property Task of, by sitting anywhere under it, or by a link in its words (core/todo.js projectOf says which wins). Now is
    the checkbox property Now, ticked. Both properties are found by their names, so they work once made, by the plugin or by hand.
    plans(ids) -> { projects: Map(id -> { id, uuid, words }), of: Map(task id -> project id), now: Set(task id), tag (the
-   Project tag's id, 0 for none), taskOf, nowIdent (the properties' idents, '' where not made) } */
+   Project tag's id, 0 for none), taskOf, nowIdent, isProject (the properties' idents, '' where not made) } */
 async function plans(ids) {
   const list = [...new Set(ids)].filter(isId), [index, props] = await Promise.all([tags(), properties()]);
   const named = title => [...props.values()].find(prop => prop.title.trim().toLowerCase() === title);
-  const taskOf = named('task of'), nowProp = named('now');
+  const taskOf = named('task of'), nowProp = named('now'), isProp = named('is project');
   const root = [...index.values()].find(tag => tag.title.trim().toLowerCase() === 'project');
-  const kinds = root ? [...index.values()].filter(tag => G.tags.above(tag.id, index).has(root.id)).map(tag => tag.id) : [];
+  // Every node ticked Is project: a tag of the person's among them makes its nodes projects; any other node is one itself.
+  const marked = isProp?.type === 'checkbox' ? (await q(`[:find ?b ?u ?w :where [?b :${isProp.ident} true] [?b :block/uuid ?u] [?b :block/title ?w] ${LIVE}]`)) : [];
+  const heads = new Set([...(root ? [root.id] : []), ...marked.map(([b]) => b).filter(id => index.has(id))]);
+  const kinds = heads.size ? [...index.values()].filter(tag => [...G.tags.above(tag.id, index)].some(id => heads.has(id))).map(tag => tag.id) : [];
   const [found, ticked] = await Promise.all([kinds.length ? q(`[:find ?b ?u ?w :where ${among('?t', kinds)} [?b :block/tags ?t] [?b :block/uuid ?u] [?b :block/title ?w] ${LIVE}]`) : [],
     nowProp?.type === 'checkbox' && list.length ? q(`[:find ?b :where ${among('?b', list)} [?b :${nowProp.ident} true]]`) : []]);
-  const projects = new Map(found.map(([b, u, w]) => [b, { id: b, uuid: String(u).toLowerCase(), words: W.firstLine(String(w ?? '')).line }]));
+  const projects = new Map([...found, ...marked.filter(([b]) => !index.has(b))].map(([b, u, w]) => [b, { id: b, uuid: String(u).toLowerCase(), words: W.firstLine(String(w ?? '')).line }]));
   const of = new Map();
   if (list.length && projects.size) {
     const pids = [...projects.keys()];
@@ -590,7 +595,7 @@ async function plans(ids) {
       if (project) of.set(id, project);
     }
   }
-  return { projects, of, now: new Set(ticked.map(([b]) => b)), tag: root?.id || 0, taskOf: taskOf?.ident || '', nowIdent: nowProp?.type === 'checkbox' ? nowProp.ident : '' };
+  return { projects, of, now: new Set(ticked.map(([b]) => b)), tag: root?.id || 0, taskOf: taskOf?.ident || '', taskOfUuid: taskOf?.uuid || '', nowIdent: nowProp?.type === 'checkbox' ? nowProp.ident : '', isProject: isProp?.type === 'checkbox' ? isProp.ident : '' };
 }
 // The uuids of the tasks still ticked Now whose status is one of these (finished): finishing a task takes it out of Now.
 async function nowFinished(statusIds) {

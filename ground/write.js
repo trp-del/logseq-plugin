@@ -14,6 +14,8 @@
                                     (a node property whose values hold the tag Project); 0 takes it off
      write.setNow(uuid, on)         a task put in Now or taken out of it: the checkbox property Now ticked, or taken off. Now
                                     is made where there is none, kept out of sight on the bullet
+     write.setIsProject(uuid, on)   a page, bullet or tag ticked Is project, or the tick taken off; the checkbox made where there
+                                    is none
      write.addToday(words)          a new bullet at the end of today's journal, the words as typed; answers its uuid
      write.setNode(uuid, ident, id) a node (or a day's journal page) put under one of the person's properties
      write.newTag(name)             a new tag of the person's, at the top; answers its uuid (made in ground/touch.js)
@@ -180,8 +182,21 @@ G.write = {
   async taskOf(uuid, project) {
     const at = sure(uuid), plans = await G.read.plans([]);
     if (!project) return plans.taskOf ? logseq.Editor.removeBlockProperty(at, plans.taskOf) : null;
-    const ident = plans.taskOf || (await making('Task of', () => G.write.newProperty('Task of', 'node', false, plans.tag ? [plans.tag] : []))).ident;
+    /* Task of takes any node: a project is also a page ticked Is project, or one of a tag ticked so, which a range of the tag
+       Project alone would refuse. One made before Is project (0.91.0) held to Project is opened up once, where a project outside
+       that range is asked for. */
+    if (plans.taskOf && plans.taskOfUuid && plans.tag) {
+      const range = await G.read.rangeOf(plans.taskOfUuid), [one] = range.length ? await G.read.q(`[:find ?t :where [${Number(project)} :block/tags ?t] ${G.read.among('?t', range)}]`) : [[1]];
+      if (!one) await G.write.range(plans.taskOfUuid, []);
+    }
+    const ident = plans.taskOf || (await making('Task of', () => G.write.newProperty('Task of', 'node', false, []))).ident;
     return G.write.setNode(at, ident, project);
+  },
+  async setIsProject(uuid, on) {
+    const at = sure(uuid), plans = await G.read.plans([]);
+    if (!on) return plans.isProject ? logseq.Editor.removeBlockProperty(at, plans.isProject) : null;
+    const ident = plans.isProject || (await making('Is project', () => G.write.newProperty('Is project', 'checkbox', false))).ident;
+    return logseq.Editor.upsertBlockProperty(at, ident, true);
   },
   async setNow(uuid, on) {
     const at = sure(uuid), plans = await G.read.plans([]);

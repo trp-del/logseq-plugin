@@ -503,3 +503,7 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   (choosing the day's few). Checked in a Logseq 2.0.4 on the owner's Mac, started with its own empty home folder so their graphs
   stayed out of reach (HOME and `--user-data-dir` in the scratchpad): real check "Todo: a task belongs to a project…", fails on
   0.88.0.
+- **0.92.0** (16 December 2026, "Is project"): `read.plans` also counts nodes ticked under a checkbox named Is project, and the
+  nodes of a tag so ticked or of a tag under it (`heads`); `write.setIsProject`; command `lk-is-project` on `touch.actingNode`
+  (the page in view, a tag's page too, or the selected bullet). `write.taskOf` makes Task of with no range now, and opens a
+  Task of held to Project (0.91.0) once a project outside it is asked for. Real check "a tag ticked Is project…", fails on 0.91.0.

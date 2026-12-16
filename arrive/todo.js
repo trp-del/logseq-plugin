@@ -67,6 +67,16 @@ G.part({
       const on = !(await Promise.all(tasks.map(inNow))).every(Boolean);   // several: all put in, unless all are in already
       for (const uuid of tasks) await flipNow(uuid, on);
     }, 'n');
+    /* Is project on the page in view (a tag's page too), or on the bullet selected: ticked, or the tick taken off (the owner, 16
+       December 2026: "Is project"). The checkbox shows on the page, so no message says it. */
+    G.touch.command('lk-is-project', 'Is project: tick or untick this page', async () => {
+      const uuid = await G.touch.actingNode();
+      if (!uuid) return;
+      const [one] = await G.read.byUuids([uuid]), plans = await G.read.plans([]);
+      const on = !(one && plans.isProject && (await G.read.q(`[:find ?b :where [?b :block/uuid #uuid "${String(uuid).toLowerCase()}"] [?b :${plans.isProject} true]]`)).length);
+      await G.undo.after(uuid, G.write.setIsProject(uuid, on)).catch(refused(on ? 'It could not be made a project' : 'It could not be taken out of the projects'));
+      for (const list of lists) list.again();
+    });
     /* Finishing a task takes it out of Now (the owner, 16 December 2026: "yes, untick Now when it's done"): after any change,
        a task still ticked whose status is a finished one is unticked. */
     base.onStop(G.node.follow(async () => {

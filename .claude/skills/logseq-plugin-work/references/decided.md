@@ -341,6 +341,12 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   under the pointer, that adds it in one press, and the key **n** with the pointer on a task (n again takes it out). The
   mark is **the word "Now"**, small and grey, blue while the task is in Now (picked from three drawn as idea 8 on "Todo:
   projects and now": "A, the word Now").
-- **Built in 0.91.0: ideas 1 to 5 and 8 of "Todo: projects and now"** (16 December 2026: "Yes, build them"): By project, the
+- **Built in 0.91.0 (Is project in 0.92.0): ideas 1 to 5 and 8 of "Todo: projects and now"** (16 December 2026: "Yes, build them"): By project, the
   project under a task, Project… in the right-click and "for <project>" in the line, Now first in every grouping, Now only, the
   word Now and the key n. Ideas 6 (a project's next step, "2 of 6 done") and 7 (choosing the day's few) wait for the owner.
+- **A project can also be a page or a tag ticked "Is project"** (16 December 2026). Asked how to treat a tag like Product
+  Return, a project in practice but placed elsewhere in the tree: a second parent Project was set aside (its pages would get
+  Project's properties, and the tree shows one parent only), then the owner: "should we just add Project as binary to tags
+  properties so that is independent even of Todo plugin?", and, of six names, "Is project". A checkbox property **Is project**:
+  ticked on a tag's page, every page of that tag (and of the tags under it) is a project; ticked on a page or bullet, that one
+  is. The tag Project keeps working. It lives in the notes, so it holds without the plugin.
