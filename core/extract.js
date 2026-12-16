@@ -382,7 +382,7 @@ function loose(facts, got = []) {
   }
   return out;
 }
-const api = { extract, money, dates, cue, choice, identifier, names, slips, kind, learnCues, loose };
+const api = { extract, money, dates, cue, choice, identifier, names, slips, kind, nameSaid, learnCues, loose };
 if (node) module.exports = api;
 else (root.PluginDoor ||= {}).extract = api;
 })(typeof window !== 'undefined' ? window : globalThis);

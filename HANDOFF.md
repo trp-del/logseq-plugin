@@ -36,7 +36,7 @@ developed, not listed.
 | Looks-like | `core/read-engine.js` | Each earlier bullet is a bag of words, links and tags, weighted by rarity. The nearest ones vote for a value. |
 | Meaning by word counts | `core/meaning.js` | A value known by its name, its description and the words of earlier bullets that hold it. No model. Offered, never written. |
 | History | `core/extract.js` (`last`), `core/read-propose.js` (`alike-money`) | What the last bullet of this tag held; which number property earlier bullets put a sum in. |
-| Tag for an untagged bullet | `core/extract.js` `kind()` | Counts which tag's properties the words would fill. Offered, never put on unasked. |
+| Tag for an untagged bullet | `core/tagweights.js` `tell`, then `core/extract.js` `kind()` | Learned from the tagged bullets (since 0.85.0): offered where 9 in 10 as sure were right; else the rules' tag where the learned one agrees, the tag is too new to learn, or its name is said. Offered, never put on unasked. |
 | Tag for a new page | `core/tags.js` `suggester` | From the names of pages that already have tags. |
 
 `core/extract.js` and `core/read-propose.js` put these together. `write/formalise.js` decides what is written unasked
@@ -52,12 +52,17 @@ was taken out of the releases and lives on the branch `ontology-review`.
 - **Ways of telling a bullet's tag** (16 December 2026) are measured on public labelled notes, short, medium and long
   apart (`tools/tagways.js`, `tools/tagways-bench.js`, out of the plugin). A command ran the same test once on the owner's
   notes (0.83.0 only, taken out in 0.84.0): Learned weights did best there, 74 in 100 right first and 59 in 100 sure enough
-  to tag alone at 9 right in 10, against 27 and 12 for Auto-fill's way today. Using it in Auto-fill waits for the owner's
-  word. Results: the README's "Tag ways test" and `references/decided.md` of the logseq-plugin-work skill.
+  to tag alone at 9 right in 10, against 27 and 12 for Auto-fill's way then. In Auto-fill since 0.85.0 ("yes build it"):
+  `core/tagweights.js`, which `tools/tagways.js` measures in its place. How often it is right on their notes now can only be
+  told by them (what they see, or a screenshot). Results: the README's "Tag ways test" and `references/decided.md` of the logseq-plugin-work skill.
 - **Unit checks:** `node tools/check.js` (197 checks). Sentence cases live in `test/reader/sentences.js`.
 - **Real Logseq:** `sh tools/virtual/start.sh` (in the background; it stops after two hours), then
   `node tools/virtual/real.js --port 9333`. Never run two real runs at once. The test graph is small, so it shows that
   something works, not how often it is right.
+  On 16 December 2026 (0.84.0 and 0.85.0 alike) three checks failed run alone in the cloud test Logseq, before and after the
+  tag change: "the count of empty properties leaves out a hidden property", "a bullet's properties stand one step apart",
+  "a page opened from the scrolled journal". Four more failed only inside the full run and passed alone (property rows,
+  the quick Search's hints, lines of their own, a Relations task opened). Not looked into yet.
 
 ## The directions, developed
 

@@ -360,45 +360,15 @@ const shapeWay = {
 
 // ---------------------------------------------------------------- 10. learned weights (a line drawn between tags, by logistic regression)
 // Words and word pieces each get a weight for each tag, learned by going through the notes a few times and nudging the weights
-// toward the right tag every time a note is read (softmax regression). Pieces share a fixed number of places (hashed).
-function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-function features(text, bits) {
-  const mask = (1 << bits) - 1, out = new Map();
-  for (const w of uniq(words(text))) out.set(hash('w' + w) & mask, 1);
-  for (const g of pieces(text).keys()) out.set(hash('g' + g) & mask, 1);
-  const idx = Int32Array.from(out.keys()), scale = 1 / Math.sqrt(idx.length || 1);
-  return { idx, scale };
-}
+// toward the right tag every time a note is read (softmax regression).
+// The plugin's own (core/tagweights.js, in Auto-fill since 0.85.0): every feature its own weights, rather than hashed places.
+const Weights = () => node ? require('../core/tagweights.js') : root.PluginDoor.tagWeights;
 const learned = {
   key: 'learned', name: 'Learned weights',
-  train(notes, tags, opts = {}) {
-    const T = tags.length, bits = T > 60 ? 16 : 18, D = 1 << bits, W = new Float32Array(T * D), b = new Float64Array(T);
-    const at = new Map(tags.map((t, i) => [t.key, i])), xs = notes.map(n => features(n.text, bits)), ys = notes.map(n => at.get(n.tag));
-    const rand = random(opts.seed || 13), order = [...notes.keys()], p = new Float64Array(T), EPOCHS = 15, L2 = 1e-6, RATE = 8;   // the best of seven settings tried on three samples
-    let step = 0;
-    for (let e = 0; e < EPOCHS; e++) {
-      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-      for (const i of order) {
-        const { idx, scale } = xs[i], rate = RATE / (1 + step++ / notes.length);
-        let most = -Infinity;
-        for (let t = 0; t < T; t++) { let s = b[t]; const base = t * D; for (const f of idx) s += W[base + f] * scale; p[t] = s; if (s > most) most = s; }
-        let sum = 0; for (let t = 0; t < T; t++) { p[t] = Math.exp(p[t] - most); sum += p[t]; }
-        for (let t = 0; t < T; t++) {
-          const g = p[t] / sum - (t === ys[i] ? 1 : 0); if (Math.abs(g) < 1e-4) continue;
-          const base = t * D; b[t] -= rate * g * .1;
-          for (const f of idx) W[base + f] -= rate * (g * scale + L2 * W[base + f]);
-        }
-      }
-    }
-    return { T, D, bits, W, b };
-  },
+  train(notes, tags, opts = {}) { return Weights().learn(notes, tags.map(t => t.key), { seed: opts.seed || 13 }); },
   rank(m, note) {
-    const { idx, scale } = features(note.text, m.bits);
-    if (!idx.length) return null;
-    const scores = new Float64Array(m.T);
-    for (let t = 0; t < m.T; t++) { let s = m.b[t]; const base = t * m.D; for (const f of idx) s += m.W[base + f] * scale; scores[t] = s; }
-    const p = shares(scores);
-    return { scores, conf: p[best(scores).top] };
+    const p = Weights().scores(m, note.text);
+    return p ? { scores: p, conf: p[best(p).top] } : null;
   },
 };
 
@@ -475,7 +445,7 @@ function foldsOf(notes, folds, rand) {   // each tag's notes dealt round the fol
 async function ask(ways, train, test, tags, opts) {   // test notes' answers from ways trained on train: [{ key -> rank }]
   const out = test.map(() => ({}));
   for (const way of ways) {
-    const t0 = Date.now(), model = way.train(train, tags, opts);
+    const t0 = Date.now(), model = await way.train(train, tags, opts);
     if (opts.pause) await opts.pause();
     for (let i = 0; i < test.length; i++) { out[i][way.key] = way.rank(model, test[i]); if (opts.pause && i % 200 === 199) await opts.pause(); }
     if (opts.clock) opts.clock(way.key, Date.now() - t0);

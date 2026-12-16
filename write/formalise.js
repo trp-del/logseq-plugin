@@ -170,10 +170,36 @@ async function relearn() {
 async function proposals(uuid) { const gathered = await gather(uuid); return gathered && decide(gathered, { record: true }); }
 const prop = (facts, ident) => facts.props.find(p => p.ident === ident) || { ident, title: ident, type: 'default' };
 const shown = v => v.how === 'money' ? (Number.isInteger(v.value) ? String(v.value) : v.value.toFixed(2)) : v.label;
-/* A bullet with none of the person's tags has no properties to fill. Where its words read like one tag's nodes (core/extract.js
-   kind: the nodes it links and the amount it names fit that tag's properties, and no other tag's as well), the tag is offered
-   after its words as a suggestion, dashed and with a ?, as a less sure value is. Pressed, the bullet gets the tag and its
-   properties are filled from the same words. A tag is only offered. */
+/* The tag a bullet's words read like, learned from the person's own tagged bullets (core/tagweights.js, "Learned weights": on
+   the owner's notes it named the right tag first for 74 in 100 and was sure enough of 59 in 100 keeping to 9 right in 10, where
+   the rules below did 27 and 12; the owner, 16 December 2026: "yes build it"). Learned in the background, in pieces so the
+   screen stays free: a little after Auto-fill starts, then again when asked once ten minutes have passed, and only where which
+   bullets hold which tags has changed. A tag with fewer than five bullets is not learned. Until it is learned, or where the
+   graph has too few tagged bullets to learn from, the rules alone tell the tag, as before. */
+const TW = G.tagWeights, AGAIN = 600000, MOST_LESSONS = 3000;
+const taught = { model: null, sign: '', at: 0, busy: null, graph: 0 };   // graph: counts the graphs opened, so a lesson begun in one is not kept in another
+function teach(now = false) {
+  if (taught.busy) return taught.busy;
+  if (!now && Date.now() - taught.at < AGAIN) return Promise.resolve(taught.model);
+  const graph = taught.graph, busy = (async () => {
+    try {
+      const got = await G.read.tagLessons(MOST_LESSONS, taught.sign), model = got.notes ? await TW.build(got.notes, { pause: () => new Promise(done => setTimeout(done, 0)) }) : taught.model;
+      if (graph === taught.graph) Object.assign(taught, { model, sign: got.sign });
+    } catch (error) { console.error('Logseq Plugin: Auto-fill could not learn the tags from your bullets', error?.message); }
+    finally { if (graph === taught.graph) taught.at = Date.now(); if (taught.busy === busy) taught.busy = null; }
+    return taught.model;
+  })();
+  taught.busy = busy;
+  return busy;
+}
+/* A bullet with none of the person's tags has no properties to fill. The tag its words read like is offered after its words as
+   a suggestion, dashed, as a less sure value is; pressed, the bullet gets the tag and its properties are filled from the same
+   words. A tag is only offered, never written unasked. Which tag:
+     1. the learned one, where it is sure enough to be right 9 times in 10;
+     2. else the tag the rules tell (core/extract.js kind: the tag named in the words, the nodes it links and the amount it names
+        fitting that tag's properties, words that keep coming with the tag), only where the learned weights put the same tag
+        first, or the tag is one too new to be learned, or the words call it by its name (the owner, 13 December 2026). On the
+        public notes, the rules where the learned weights agree were right 8 or 9 times in 10, the rules alone 5 to 8. */
 async function guess(uuid) {
   const at = await G.read.node(uuid), text = at ? await G.read.typed(uuid) : null;
   if (!at || text == null || String(text).trim().length < 6) return [];
@@ -185,8 +211,15 @@ async function guess(uuid) {
   // What the notes written before say too: the words of the bullets of each tag, and the tags of the bullets that link the same nodes.
   const [{ seen, plain }, linkedBy] = await Promise.all([G.read.kindSeen().catch(() => ({ seen: null, plain: [] })), G.read.linkedBy(ids, at.id).catch(() => new Map())]);
   const found = G.extract.kind({ text, linked, tagIndex, props: known.props, byTag: known.byTag, seen, plain, linkedBy });
-  const tag = found && tagIndex.get(found.tag);
-  return tag ? [{ ident: '#tag', value: String(tag.uuid), label: tag.title, how: 'kind', title: 'Tag', kind: 'tag', ...(found.words.length ? { rests: found.words } : {}) }] : [];
+  const model = taught.model; teach();   // learned again in the background once it is ten minutes old
+  let pick = found && { tag: found.tag, how: 'kind', words: found.words };
+  if (model) {
+    const told = TW.tell(model, (await G.read.plainWords([text]))[0]);
+    if (told?.sureEnough && tagIndex.has(told.tag)) pick = { tag: told.tag, how: 'learned', words: told.words };
+    else if (found && told && told.tag !== found.tag && TW.knows(model, found.tag) && !G.extract.nameSaid(String(text).replace(/\[\[[^\]]*\]\]/g, ' '), tagIndex).some(([tag]) => tag === found.tag)) pick = null;
+  }
+  const tag = pick && tagIndex.get(pick.tag);
+  return tag ? [{ ident: '#tag', value: String(tag.uuid), label: tag.title, how: pick.how, title: 'Tag', kind: 'tag', ...(pick.words.length ? { rests: pick.words } : {}) }] : [];
 }
 const NEAR = { parent: 'the note it is under', ancestor: 'a note above it', sibling: 'the notes beside it', page: 'other notes on this page', linked: 'the page it links', 'co-linked': 'other notes about the same page', journal: 'the journal day', 'on page': 'the page it is on' };
 const from = (facts, v) => v.said ? v.said : String(v.how).startsWith('near-') ? `as ${NEAR[v.how.slice(5)] || 'the notes around it'}` : v.how === 'habit' ? `held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? 'last time' : v.how === 'meaning' ? `by meaning: “${(v.rests || []).join(' ')}”` : v.spelled ? `spelled “${v.spelled}”` : `“${facts.text.slice(v.at, v.end)}”`;
@@ -256,6 +289,11 @@ G.part({
     const written = G.touch.keptParts('lk.formalise-written', 2000), waiting = G.touch.keptParts('lk.formalise-local-pending', 500), left = G.touch.keptParts('lk.formalise-dismissed', 2000), filled = new Map(), busy = new Set(), taking = new Set(), drawn = new Set();   // drawn: bullets that show suggestions, so they are taken away once none wait
     let stopped = false;
     base.onStop(() => { stopped = true; for (const el of G.host().querySelectorAll('.lk-pending, .lk-filled, .lk-fill-undo')) el.remove(); });
+    // The tags learned from the bullets a little after Auto-fill starts, so they are ready by the first bullet; another graph's
+    // are let go of when another graph is opened, and that graph's learned anew.
+    const firstLesson = setTimeout(() => { if (!stopped && G.on('formaliseAuto')) teach(); }, 8000);
+    base.onStop(() => clearTimeout(firstLesson));
+    base.onStop(G.touch.graphChanged(() => { Object.assign(taught, { model: null, sign: '', at: 0, busy: null, graph: taught.graph + 1 }); if (!stopped && G.on('formaliseAuto')) setTimeout(() => teach(), 8000); }));
     base.style('formalise', CSS + G.touch.HELD_PROPERTIES);
     const live = () => { const now = Date.now(), out = new Map(); for (const uuid of waiting.keys()) { const one = waiting.get(uuid); if (!one || now - one.at > DAYS30 || !one.items?.length) waiting.drop(uuid); else out.set(uuid, one); } return out; };
     let pending = live();
@@ -284,7 +322,7 @@ G.part({
     function chips(uuid, items) {
       const doc = G.host(), el = doc.createElement('span');
       el.className = 'lk-pending'; el.dataset.key = JSON.stringify(items);
-      const why = v => `Not written yet${v.how === 'kind' ? (v.rests?.length ? `: your earlier ${v.label} notes say “${v.rests.join('”, “')}” too` : ': its words fit this tag’s properties') : v.how === 'habit' ? `: held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : v.said ? `: read from ${v.said}, and not plainly enough to write unasked` : ''}`;
+      const why = v => `Not written yet${v.how === 'learned' ? (v.rests?.length ? `: your earlier ${v.label} notes say “${v.rests.join('”, “')}” too` : `: worded like your earlier ${v.label} notes`) : v.how === 'kind' ? (v.rests?.length ? `: your earlier ${v.label} notes say “${v.rests.join('”, “')}” too` : ': its words fit this tag’s properties') : v.how === 'habit' ? `: held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : v.said ? `: read from ${v.said}, and not plainly enough to write unasked` : ''}`;
       el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" tabindex="0" role="button" aria-label="${G.esc(`${v.title}: ${shown(v)}. ${why(v)}. Enter fills it, Delete leaves it.`)}" title="${G.esc(why(v))}. Click or Enter to fill it; × or Delete to leave it."><span class="lk-pend-name">${G.esc(v.title)}:</span><span class="lk-pend-value">${G.esc(shown(v))}</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('');
       const stop = event => { event.preventDefault(); event.stopPropagation(); };
       for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // Logseq's own press would open the bullet (and a press gives no focus, so no wash stays)
@@ -530,5 +568,5 @@ G.part({
     G.formalise.pending = () => Object.fromEntries(pending);   // the suggestions waiting, for tools/virtual/formalise-auto.js
   },
 });
-G.formalise = { guess, proposals, said, fill, relearn, SEEN, PRESSES };
+G.formalise = { guess, teach, taught, proposals, said, fill, relearn, SEEN, PRESSES };
 })();

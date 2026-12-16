@@ -285,3 +285,10 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   together 74, Word pieces 70, Auto-fill's way today 27, the commonest tag 18. Sure enough to tag by itself at 9 right in 10:
   Learned weights 59 (6 of them wrong), Auto-fill's way today 12. Short bullets, most of theirs: Learned weights 81. With so
   few bullets a figure can be off by about 8 either way. Auto-fill's tagging stays as it is until they say which way to use.
+- **Auto-fill tells an untagged bullet's tag by Learned weights** (16 December 2026: asked "so what works best?", told Learned
+  weights, then asked whether Auto-fill should suggest tags this way only where it is right 9 times in 10: "yes build it"; in
+  0.85.0). Learned from their own tagged bullets in the background (the newest 3,000; a tag needs five bullets), and offered
+  only where 9 in 10 as sure were right on their own bullets. Where it is not that sure, the old rules' tag is offered only
+  where the learned one agrees, the tag is too new to learn, or the words name the tag (their 13 December fix stays). Mine,
+  not theirs: that last rule, chosen from the public notes (the rules where the two agree were right 8 or 9 in 10, the rules
+  alone 5 to 8). Still only offered, never put on unasked. Do not make it more eager without their counts or their word.

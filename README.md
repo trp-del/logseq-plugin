@@ -550,6 +550,23 @@ read by the reading engine of the plugin's first weeks, which reads the part eac
   suggestions. English only.
 - Not read yet, though the old engine could: what earlier bullets like this one held, the journal day, the page the bullet is on.
 
+**The tag of a bullet with none** (`core/tagweights.js`, asked in `write/formalise.js` `guess`, its bullets read by `ground/read.js`
+`tagLessons`; the owner, 16 December 2026: "yes build it"): learned from the person's own tagged bullets, *Learned weights* of the
+comparison of ways (the README's "Tag ways test"): each word and each piece of three to five letters of a word gets a weight for
+each tag, learned by going through the newest 3,000 tagged bullets fifteen times (softmax regression), each bullet's words as they
+read, a link by its name, its own tags taken out. A tag with fewer than five bullets is not learned. How sure it must be is
+learned from the same bullets: each fifth told by weights learned on the other four, the line is the least sureness at which 9 in
+10 of what was at least that sure were right. Learned in the background, giving Logseq the screen every 12 ms (in the cloud test,
+3,000 bullets under 52 tags took about 9 s, the longest piece 33 ms; the owner's 138 a fraction of a second): 8 s after Auto-fill
+starts, then when asked once ten minutes have passed, and only where which bullets hold which tags changed; let go of when
+another graph is opened. Offered (never put on unasked): the learned tag where it reaches the line; else the tag the rules tell
+(`core/extract.js` `kind`: the tag's name in the words, the nodes it links and the amount it names fitting the tag's properties,
+words that keep coming with the tag) only where the learned weights put the same tag first, or the tag has too few bullets to be
+learned, or the words call it by its name. Before anything is learned, or with too few tagged bullets, the rules alone, as
+before. Measured on the public notes, the rules where the learned weights agree were right 8 or 9 times in 10 of what they
+offered, the rules alone 5 to 8; on the owner's notes the learned weights reached the line for 59 bullets in 100, 6 of them wrong.
+The suggestion says the words that pointed to the tag most ("your earlier Call notes say “called”, “dentist” too").
+
 **By meaning** (`core/meaning.js`; word statistics on this computer, no model, no network): words that do not name a value can
 still point at one. Each value a narrowed range holds (a page) or a set choice is known by its name, its description (Logseq's
 Description property) and the words of the bullets that held it before; the words a bullet left unused are weighed against them,
@@ -1012,7 +1029,8 @@ counted but not named.
 ### Tag ways test, run once (in 0.83.0 only; the ways and their counts in `tools/tagways.js`)
 
 One command in the command palette of 0.83.0, **Tags: Compare the ways of telling a bullet’s tag on my notes and copy the
-counts**, taken out again in 0.84.0 once the owner had pasted its counts. It answered which way of telling a bullet's tag works best on the owner's own notes (the owner, 16 December 2026: "create a set of
+counts**, taken out again in 0.84.0 once the owner had pasted its counts; Learned weights, the best on their notes, has
+told Auto-fill's tags since 0.85.0 (`core/tagweights.js`, which the comparison now measures in its place). It answered which way of telling a bullet's tag works best on the owner's own notes (the owner, 16 December 2026: "create a set of
 different approaches and statistical methods to associate meaning with tags, then test them over a large sample size, then we
 will compare results"; "the notes should be a mix of short, medium, long"). Released to be run once and taken out again ("yes
 release it once"), as the Auto-fill test was taken out the same day. The ways, the bench and their checks stay among the
@@ -2322,3 +2340,11 @@ The owner, 16 December 2026, pasting the counts of 0.83.0's command, which was r
 
 - **The command that compared ways of telling a bullet’s tag is gone again.** Its counts are in. Nothing else changes.
 - On your notes (117 tagged bullets under 10 tags), the best ways named the right tag first for about 74 in 100, the way Auto-fill picks a tag today for 27. The best of them, which learns how far each word and each bit of a word points to each tag, was sure enough to tag 59 in 100 by itself, keeping to 9 right in 10; Auto-fill’s way today, 12.
+
+### Added in 0.85.0
+
+The owner, 16 December 2026, after comparing the ways of telling a bullet's tag on their own notes: "so what works best?", then, asked whether Auto-fill should suggest tags the best way, only where it is right 9 times in 10, "yes build it".
+
+- **The tag offered to a bullet with none is now learned from your own tagged bullets.** Each word, and each bit of a word, learns how far it points to each of your tags. On your notes this way named the right tag first for 74 in 100 bullets, where Auto-fill's old way got 27. A tag is offered only where it is sure enough to be right 9 times in 10 on your own bullets: on your notes, that was 59 bullets in 100, against 12 before. The suggestion says which of your words pointed to it. It is still only offered, never put on by itself.
+- Where it is not that sure, the old way's tag is offered only when the new way agrees, when the tag is too new to have been learned (fewer than five bullets), or when your words name the tag ("Called the dentist" still gets Call).
+- It learns quietly in the background a few seconds after Logseq starts, then again every ten minutes or so if your tags have changed, in small pieces so typing never waits. For your notes that takes well under a second.

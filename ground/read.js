@@ -61,6 +61,9 @@
      read.recentKinds()       Logseq's list of the pages opened last, in its order: [{ title, kind }] (kind: 'page', 'property'
                               or 'tag')
      read.favoriteKinds()     Logseq's Favorites, in their order, the same way
+     read.tagLessons(most, was) the newest tagged bullets, as Auto-fill learns a bullet's tag from them (core/tagweights.js):
+                              { sign, notes: [{ text, tags }] | null }, notes null where the sign is still `was`
+     read.plainWords(texts)   texts as they read, a link by its name and Logseq's marks taken away
      read.kindSeen(), read.linkedBy(ids, self)   what earlier notes say of a bullet's tag: the words of tagged bullets by tag and of
                               bullets with none; the tags of the bullets that link each of those nodes
      read.bulletNames()       the bullets holding one of the person's tags, by their words: [{ uuid, title }]
@@ -722,6 +725,31 @@ function notesOf(tagIds, props, picks) {
     return newest.filter(b => held.get(b)?.held.size && words.get(b)).slice(0, 300).map(b => ({ id: b, text: words.get(b), held: held.get(b).held, tags: tagsBy.get(b) || [] }));
   });
 }
+/* What Auto-fill learns a bullet's tag from (core/tagweights.js; the owner, 16 December 2026, "yes build it"): the newest `most`
+   bullets holding one of the person's tags, as the comparison of ways read them on the owner's notes in 0.83.0: text, its words
+   as they read (a link by its name), its own tags taken out (a tag written in the words would tell its own answer); tags, its
+   tags of the person's. sign says which bullets hold which tags, so the words are read again only where that changed: where it
+   is still `was`, notes is null. Reads only. */
+async function tagLessons(most = 3000, was = '') {
+  const tagIndex = await tags(), mine = [...tagIndex.keys()];
+  if (!mine.length) return { sign: '', notes: [] };
+  const rows = await q(`[:find ?b ?t ?c :where ${among('?t', mine)} [?b :block/tags ?t] [?b :block/page _] (not [?b :block/name _]) (not [?b :logseq.property/created-from-property _]) [(get-else $ ?b :block/created-at 0) ?c] ${LIVE}]`);
+  const tagsBy = new Map(), made = new Map();
+  for (const [b, t, c] of rows) { (tagsBy.get(b) || tagsBy.set(b, []).get(b)).push(t); made.set(b, Number(c) || 0); }
+  const ids = [...made.keys()].sort((x, y) => made.get(y) - made.get(x) || x - y).slice(0, most);
+  let h = 0;
+  for (const b of ids) for (const t of tagsBy.get(b).sort((x, y) => x - y)) h = (Math.imul(h, 31) + Math.imul(b, 7) + t) | 0;
+  const sign = `${ids.length}.${h >>> 0}`;
+  if (sign === was) return { sign, notes: null };
+  const own = new Map([...tagIndex.values()].map(t => [String(t.uuid).toLowerCase(), t.id])), notes = [];
+  for (let i = 0; i < ids.length; i += 400) {
+    const part = ids.slice(i, i + 400), titles = new Map(await q(`[:find ?b ?w :where ${among('?b', part)} [?b :block/title ?w]]`));
+    const raw = part.map(b => { const mineHere = new Set(tagsBy.get(b)); return String(titles.get(b) ?? '').replace(/#?\[\[([0-9a-f-]{36})\]\]/gi, (m, u) => mineHere.has(own.get(u.toLowerCase())) ? ' ' : m); });
+    const named = await plainNamed(raw);
+    part.forEach((b, j) => { const text = String(named[j] || '').replace(/\s+/g, ' ').trim(); if (text) notes.push({ text, tags: tagsBy.get(b).filter(t => tagIndex.has(t)) }); });
+  }
+  return { sign, notes };
+}
 /* The tagged bullets used to suggest properties in Ontology. */
 function tagNotes() {
   return once('tag notes', async () => {
@@ -1265,5 +1293,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { allFiles, tagLinks, valuePages, textValues, finished, usage, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { tagLessons, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldAs, heldMany, context, notesOf, tagNotes, wordsOf, among, amongUuids, kindSeen, linkedBy, bulletNames, mentions, formalising, lastLike, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();

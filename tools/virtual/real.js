@@ -784,6 +784,30 @@ const CHECKS = [
     const ok = chip.length === 1 && chip[0].startsWith(`Tag: ${tagName}`) && /zreturned/.test(chip[0]) && after.tags.join() === tagName && (after.held[propName] || []).join() === ups;
     return ok || JSON.stringify({ chip, after });
   }],
+  ['Auto-fill learns a bullet’s tag from the tagged bullets (the owner, 16 December 2026, "yes build it"): a bullet with no tag worded like many bullets of one tag is offered that tag by what was learned, and the tag’s words are said', async (page, frame, shots) => {
+    const stamp = Date.now().toString(36), names = ['Zlearnt ' + stamp, 'Zother ' + stamp], words = 'Weights check ' + stamp;
+    const own = [['zorbic', 'flanner', 'quossel', 'mirtlow'], ['vantly', 'brisket', 'pomble', 'yarrish']], shared = ['today', 'later', 'again', 'with Sam', 'after work'];
+    await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
+    const anchorUuid = await page.evaluate(async () => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return u; });
+    const lessons = [[], []];
+    for (const k of [0, 1]) for (let i = 0; i < 12; i++) lessons[k].push(await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, `${own[k][i % 4]} ${own[k][(i + 1) % 4]} ${shared[(i + k) % 5]} ${stamp}`]));
+    const made = await page.evaluate(async ([u, w]) => (await window.logseq.api.insert_block(u, w, { sibling: true })).uuid, [anchorUuid, words]); await sleep(800);
+    const learnt = await frame().evaluate(async ([names, lessons]) => { const G = PluginDoor; const tags = []; for (const name of names) tags.push(await G.write.newTag(name)); G.read.forget();
+      for (const k of [0, 1]) for (const uuid of lessons[k]) await G.write.tag(uuid, tags[k]);
+      G.read.forget(); const model = await G.formalise.teach(true), index = await G.read.tags(), ids = tags.map(u => [...index.values()].find(t => String(t.uuid) === String(u))?.id);
+      return { tags, knows: ids.map(id => G.tagWeights.knows(model, id)), line: model && model.line }; }, [names, lessons]);
+    await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' the pomble and the yarrish again', { delay: 10 }); await page.keyboard.press('Escape'); await sleep(7000);
+    const told = await frame().evaluate(async uuid => (await PluginDoor.formalise.guess(uuid)).map(v => `${v.label} ${v.how} ${(v.rests || []).join(',')}`), made);
+    const chip = await page.evaluate(uuid => [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-pending .lk-pend`)].map(el => el.innerText.replace(/\s+/g, ' ').trim() + ' / ' + el.title), made);
+    if (shots) await page.screenshot({ path: path.join(shots, 'learned-weights.png') });
+    for (const u of [made, ...lessons.flat()]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    for (const name of names) await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), name);
+    await frame().evaluate(() => PluginDoor.formalise.teach(true));
+    const ok = learnt.knows.every(Boolean) && Number.isFinite(learnt.line) && told.length === 1 && told[0].startsWith(`${names[1]} learned `) && /pomble|yarrish/.test(told[0])
+      && chip.length === 1 && chip[0].startsWith(`Tag: ${names[1]}`) && new RegExp(`your earlier ${names[1]} notes say “(pomble|yarrish)”`).test(chip[0]);
+    return ok || JSON.stringify({ learnt, told, chip });
+  }],
   ['a property seldom filled on a tag (1 of 11) is left out of the count of empty properties and listed apart; the tag’s properties on the Ontology page say "seldom", and To tidy lists it with its count, and a property no note holds; its Take off… there opens a box with the bullet that fills it, and its answer takes the property off the tag', async (page, frame) => {
     const stamp = Date.now().toString(36), tagName = 'Zseld ' + stamp, [all, rare, none] = ['Zall', 'Zrare', 'Znone'].map(w => `${w} ${stamp}`), words = [...Array(11).keys()].map(i => `Seldom check ${i} ${stamp}`);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
