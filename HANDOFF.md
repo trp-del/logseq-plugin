@@ -548,3 +548,10 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   count was in 0.95.0, and say which idea, or all together, is right more often as a first guess than the nearest earlier bullet
   (the line "Right where the nearest earlier bullet was wrong" compares them value by value). About 190 values: a figure can be
   off by about 7 either way.
+- **0.97.0** (16 December 2026): the owner pasted the replay's counts (README, Three ideas for filling); `lk-replay`, its part and
+  `replayNotes` are out, `core/replay.js` is in `tools/`. Ideas 1 and 2 together: the first guess right for 73 of 191 values (38%),
+  against 28 (15%) for the nearest earlier bullet; without text properties 71 of 142. Falling back on what earlier bullets held adds
+  2 right first guesses for 57 more guesses; idea 3 loses 17 right ones: neither is worth having where a value is only offered.
+  The parent's value was right 8 times of 8 (the origin count had made it look not worth having). Proposed to the owner: under a
+  tagged bullet, offer the value 1 and 2 find, to press, for page links, dates and numbers, not text; nothing filled by itself.
+  Waiting on yes/no.

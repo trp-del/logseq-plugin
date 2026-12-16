@@ -1,6 +1,6 @@
-// node --test test/     Three ideas for filling, replayed in the order written (core/replay.js), on made-up notes.
+// node --test test/     Three ideas for filling, replayed in the order written (tools/replay.js), on made-up notes.
 const test = require('node:test'), assert = require('node:assert/strict');
-const R = require('../core/replay.js');
+const R = require('../tools/replay.js');
 const KIND = { zpayee: 'node', zamount: 'number', zday: 'date' }, GIVEN = Object.keys(KIND), none = () => Object.fromEntries(GIVEN.map(p => [p, []]));
 const page = name => ({ key: '#' + name, name }), num = n => ({ key: 'number:' + n, name: String(n) }), day = d => ({ key: 'd' + d, name: String(d), day: d });
 const note = (at, words, held, more = {}) => ({ at, words, text: words, held, kinds: KIND, given: GIVEN, under: Object.fromEntries(GIVEN.map(p => [p, 'zbill'])), day: 20261201, made: 20261201, linking: false, ...more, links: { ...none(), ...more.links }, up: { ...none(), ...more.up }, upLinks: { ...none(), ...more.upLinks }, sides: { ...none(), ...more.sides } });

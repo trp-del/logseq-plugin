@@ -373,3 +373,7 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
 - **The three ideas the origin count favoured are tested on the owner's notes, in the order written, by a command run once**
   (16 December 2026: "Yes, test them"; in 0.96.0): reading what is written, copying from around the bullet, telling first whether a
   property is filled. Counts only, taken out again once pasted. Nothing is filled by it; whether to build any is still open.
+- **The counts of the three ideas are in, and the command is out** (pasted 16 December 2026; out in 0.97.0). On their notes reading
+  the words and copying from around the bullet together are right first for 38 in 100 values, against 15 for the nearest earlier
+  bullet and 12 for the commonest value (README, Three ideas for filling). Whether to build it, only offered, was asked; not yet
+  answered. Do not bring the command back unasked.
