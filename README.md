@@ -244,7 +244,7 @@ As the plugin drew them before the rebuild; each can be switched off on its own 
   of tags or values shows about eight lines, the rest by scrolling, so it opens under the press where there is room and stays there as you type.
 - A folded bullet says after its words, small and grey, what waits under it (a part of its own, `beside/folded.js`): an
   open circle with the number of unfinished tasks at any depth (done of all, "1/3", once some are done, the circle ticked when
-  all are), the pictures, documents (a PDF, a Word or Pages file, a text file: one mark, a rectangle with ¶), videos (a play
+  all are), an envelope with the number of bullets tagged Email (or a tag under Email) at any depth, the pictures, documents (a PDF, a Word or Pages file, a text file: one mark, a rectangle with ¶), videos (a play
   triangle) and other files right under it, each a small line drawing with its number where more than one, and the nearest day a task is due ("due
   Oct 19", "was due Oct 12"). Only while it is folded. A bullet folding would hide nothing from (no bullet under it, only
   properties that are empty or hidden) has no fold arrow and, folded, no ring round its dot.
@@ -2348,3 +2348,7 @@ The owner, 16 December 2026, after comparing the ways of telling a bullet's tag 
 - **The tag offered to a bullet with none is now learned from your own tagged bullets.** Each word, and each bit of a word, learns how far it points to each of your tags. On your notes this way named the right tag first for 74 in 100 bullets, where Auto-fill's old way got 27. A tag is offered only where it is sure enough to be right 9 times in 10 on your own bullets: on your notes, that was 59 bullets in 100, against 12 before. The suggestion says which of your words pointed to it. It is still only offered, never put on by itself.
 - Where it is not that sure, the old way's tag is offered only when the new way agrees, when the tag is too new to have been learned (fewer than five bullets), or when your words name the tag ("Called the dentist" still gets Call).
 - It learns quietly in the background a few seconds after Logseq starts, then again every ten minutes or so if your tags have changed, in small pieces so typing never waits. For your notes that takes well under a second.
+
+### Added in 0.86.0
+
+A folded bullet's summary now counts emails too: an envelope with the number of bullets tagged Email under it, at any depth, counted the way unfinished tasks are (the owner, 16 December 2026: "we should at emails as part of the items to count", then "Bullets tagged #Email"). The tag is found whatever its capitals, and a tag under Email counts as well. Preferences' picture of the folded summary shows it.

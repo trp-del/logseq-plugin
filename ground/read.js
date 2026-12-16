@@ -69,8 +69,9 @@
      read.bulletNames()       the bullets holding one of the person's tags, by their words: [{ uuid, title }]
      read.pageNames()         every page of the person's own by name, journal days left out: [{ id, uuid, title }]
      read.allFiles()          every file in the graph: [{ id, uuid, type, title }], newest first
-     read.folded(uuids)       what each folded node holds under it: uuid -> { task, done, image, doc, video, file, due, bare } (tasks
-                              open and done at any depth, files right under it, the nearest day an open task is due; bare:
+     read.folded(uuids)       what each folded node holds under it: uuid -> { task, done, email, image, doc, video, file, due, bare }
+                              (tasks open and done at any depth, bullets tagged Email at any depth, files right under it, the
+                              nearest day an open task is due; bare:
                               true where unfolding it would show nothing, no bullet under it and no property drawn under it)
      read.holdersOfMany(ids)  who holds any of those nodes under one of the person's properties, in one question: [[holder id,
                               property ident (bare), member id]]
@@ -1245,6 +1246,14 @@ async function reach(id) {
   return { tagged: tagged.map(([u]) => String(u)), live: live.map(([u]) => String(u)), named: named.map(([u, t]) => ({ uuid: String(u), words: String(t) })), held: heldRaws,
     bullets: bullets.sort((a, b) => (String(a[1]) < String(b[1]) ? -1 : 1)).map(([u]) => String(u)), props: props.map(([p]) => p), ranges: rangeOf };
 }
+// The tag Email (by its name, whatever its capitals) and every tag under it, by id: one way the person keeps their emails.
+async function emailTags() {
+  const tags = await q('[:find ?t ?name :where [?t :block/tags :logseq.class/Tag] [?t :block/title ?name]]'), out = new Set(tags.filter(([, name]) => String(name).trim().toLowerCase() === 'email').map(([t]) => t));
+  if (!out.size) return out;
+  const under = await q('[:find ?t ?p :where [?t :logseq.property.class/extends ?p]]');
+  for (let grew = true; grew;) { grew = false; for (const [t, p] of under) if (out.has(p) && !out.has(t)) { out.add(t); grew = true; } }
+  return out;
+}
 async function folded(uuids) {
   const out = new Map(), roots = await q(`[:find ?u ?r ?pg :where ${amongUuids('?u', uuids)} [?r :block/uuid ?u] [?r :block/page ?pg]]`);
   if (!roots.length) return out;
@@ -1253,17 +1262,22 @@ async function folded(uuids) {
   const below = new Map(), near = new Map();
   for (const [, r] of roots) { const all = [], seen = new Set(), walk = (b, depth) => { for (const c of kids.get(b) || []) if (!seen.has(c)) { seen.add(c); all.push(c); walk(c, depth + 1); } }; walk(r, 0); below.set(r, all); near.set(r, new Set(kids.get(r) || [])); }
   const ids = [...new Set([...below.values()].flat())];
-  const [all, status, deadline, scheduled, files] = ids.length ? await Promise.all([statuses(),
+  const [all, status, deadline, scheduled, files, tagged] = ids.length ? await Promise.all([statuses(),
     q(`[:find ?b ?s :where ${among('?b', ids)} [?b :logseq.property/status ?s]]`),
     q(`[:find ?b ?v :where ${among('?b', ids)} [?b :logseq.property/deadline ?v]]`), q(`[:find ?b ?v :where ${among('?b', ids)} [?b :logseq.property/scheduled ?v]]`),
-    q(`[:find ?b ?type :where ${among('?b', ids)} (or-join [?b ?a] [(identity ?b) ?a] [?b :logseq.property/asset ?a]) [?a :logseq.property.asset/type ?type]]`).catch(() => [])]) : [[], [], [], [], []];
+    q(`[:find ?b ?type :where ${among('?b', ids)} (or-join [?b ?a] [(identity ?b) ?a] [?b :logseq.property/asset ?a]) [?a :logseq.property.asset/type ?type]]`).catch(() => []),
+    q(`[:find ?b ?t :where ${among('?b', ids)} [?b :block/tags ?t]]`)]) : [[], [], [], [], [], []];
+  /* The emails under it (the owner, 16 December 2026: "for 30, we should at emails as part of the items to count", then "Bullets
+     tagged #Email" of three ways asked): a bullet tagged Email, whatever its capitals, or a tag under Email, at any depth. */
+  const mail = tagged.length ? await emailTags() : new Set(), mails = new Set(tagged.filter(([, t]) => mail.has(t)).map(([b]) => b));
   const doneIds = new Set(all.filter(s => s.name === 'done').map(s => s.id)), shut = new Set(all.filter(s => /^(done|canceled|cancelled)$/.test(s.name)).map(s => s.id));
   const statusOf = new Map(status), kindOf = new Map(files.map(([b, type]) => { const k = G.search.fileKind(bare(type)); return [b, k === 'audio' ? 'file' : k]; }));   // a recording is counted with the other files
   const journals = deadline.length || scheduled.length ? new Map(await q('[:find ?p ?d :where [?p :block/journal-day ?d]]')) : new Map(), dayOf = v => v > STAMP ? dayOfTime(v) : Number(journals.get(v)) || 0;
   const dueOf = new Map(); for (const [b, v] of [...scheduled, ...deadline]) { const day = dayOf(v); if (day && (!dueOf.has(b) || day < dueOf.get(b))) dueOf.set(b, day); }
   for (const [u, r] of roots) {
-    const held = { task: 0, done: 0, image: 0, doc: 0, video: 0, file: 0, due: 0 };
+    const held = { task: 0, done: 0, email: 0, image: 0, doc: 0, video: 0, file: 0, due: 0 };
     for (const b of below.get(r)) {
+      if (mails.has(b)) held.email++;
       const s = statusOf.get(b);
       if (s != null && doneIds.has(s)) held.done++;
       else if (s != null && !shut.has(s)) { held.task++; const day = dueOf.get(b); if (day && (!held.due || day < held.due)) held.due = day; }

@@ -428,6 +428,21 @@ const CHECKS = [
     const ok = !before && found && shown && shown.title === 'Bill payment' && shown.right && shown.rows.includes('Dollar Amount') && shown.groups[0] === 'Properties' && kidFound && below && below.title === kid && below.groups.includes('From Bill payment') && below.rows.includes('Dollar Amount') && kidOffs === 0 && fills && added && taken && other && other.title === 'Bills' && !other.rows.includes('Dollar Amount') && !shut;
     return ok || JSON.stringify({ before, found, shown, fills, added, taken, other, kidFound, below, kidOffs, shut });
   }],
+  // The owner, 16 December 2026: "for 30, we should at emails as part of the items to count", then "Bullets tagged #Email".
+  ['a folded bullet’s note counts the bullets tagged Email under it, at any depth, with an envelope', async page => {
+    const stamp = Date.now().toString(36), name = 'Zmail page ' + stamp;
+    const top = await page.evaluate(async name => {
+      const api = window.logseq.api; await api.create_page(name, {}, { redirect: false });
+      const top = await api.append_block_in_page(name, 'Thread with the otter bank'), one = await api.insert_block(top.uuid, 'First answer #Email', { sibling: false });
+      await api.insert_block(one.uuid, 'Second answer #email', { sibling: false }); await api.insert_block(top.uuid, 'A plain line', { sibling: false });
+      return top.uuid;
+    }, name); await sleep(800);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), name); await sleep(2000);
+    await page.evaluate(u => window.logseq.api.set_block_collapsed(u, true), top); await sleep(2500);
+    const note = await page.evaluate(u => { const n = document.querySelector(`.ls-block[blockid="${u}"] > .block-main-container .lk-held-note`); return n && { title: n.title, pairs: [...n.querySelectorAll('.lk-pair')].map(p => [p.firstElementChild?.tagName.toLowerCase(), p.lastElementChild?.textContent]) }; }, top);
+    await page.evaluate(n => window.logseq.api.delete_page(n).catch(() => {}), name); await sleep(1000);
+    return (!!note && note.title === '2 emails' && note.pairs.length === 1 && /^(svg|i)$/.test(note.pairs[0][0]) && note.pairs[0][1] === '2') || JSON.stringify(note);
+  }],
   ['"parent/name" makes a tag under another from the breadcrumb\'s Change tag list and from Ontology\'s New tag line', async (page, frame) => {
     const stamp = Date.now().toString(36), name = 'Gnu page ' + stamp, one = 'Oryx ' + stamp, two = 'Addax ' + stamp;
     const q = query => page.evaluate(async query => JSON.stringify(await window.logseq.api.datascript_query(query)), query);

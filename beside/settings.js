@@ -39,7 +39,7 @@ const SKETCH = {
   relations: () => r(q('Relations'), '<i class="lk-pv-rule"></i>') + r(q('⌄ <b>Billed by</b>')) + r(in1, dot, t('Electricity, November'), q('Bill payment')) + r(q('⌄ <b>Mentioned in</b>')) + r(in1, dot, t('Call about the card')),
   through: () => r(chip('Billed by', ' lk-pv-on'), chip('Ordered by', ' lk-pv-dash'), chip('Consulted by', ' lk-pv-dash')) + r(dot, t('Electricity, November')) + r(dot, t('Gas, November')),
   place: () => r(t('<b>Nick Wilmers</b>'), gap, q('Person / Entity / Continuant')),
-  folded: () => r('<i class="lk-pv-ringed"></i>', t('Kitchen renovation'), q('↳ ○ 2 &nbsp;▣ 3 &nbsp;Dec 8')),
+  folded: () => r('<i class="lk-pv-ringed"></i>', t('Kitchen renovation'), q('○ 2 &nbsp;✉ 1 &nbsp;▣ 3 &nbsp;Dec 8')),   // no arrow since 10 December; the envelope since 16 December
   formalise: () => r(dot, t('Gas bill $45.20 due Dec 20'), q('filled 2')) + r(in1, q('Amount:'), t('45.20'), q('&nbsp; Due:'), t('Dec 20'), chip('Payee: Bright Utilities ?', ' lk-pv-dash')),
   sure: () => r(dot, t('See <u>example.com</u> for the form')) + r(q('a value read plainly from the words is written for you')),
   where: () => r(dot, t('Paid the plumber #')) + pop(lit(t('Continuant')), r(in1, t('Entity')), r(in1, in1, t('Person')), r(t('Occurent')), r(in1, t('Bill payment'))),

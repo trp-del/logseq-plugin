@@ -272,6 +272,11 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   look's switches. Do not offer those for cutting again unasked, and do not bring the five back unasked.
 - **Focus in Quiet cut too** (16 December 2026, the same day, after 0.81.0: "Also remove 17"; in 0.82.0): the command, the
   bullet's and the page's menu line. Preferences' last group is now called Upkeep. Do not bring it back unasked.
+- **The folded summary counts emails: bullets tagged Email** (16 December 2026, from a page of 31 look changes, of item 30:
+  "for 30, we should at emails as part of the items to count", then "Bullets tagged #Email" of three ways asked: bullets tagged
+  Email, an email address written in the bullet, both; in 0.86.0). An envelope and the number, after the tasks, counted the
+  same way: at any depth under the folded bullet. The tag Email whatever its capitals, and any tag under it. The rest of the
+  look page waits on which numbers they take out.
 - **Telling a bullet's tag: ways compared on many notes, short, medium and long apart** (16 December 2026: "create a set of
   different approaches and statistical methods to associate meaning with tags, then test them over a large sample size, then
   we will compare results", and "the notes should be a mix of short, medium, long"). Before that, lining up a tag's bullets

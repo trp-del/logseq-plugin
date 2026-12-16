@@ -457,3 +457,8 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   `touch.sidebar.isOpen`/`setOpen`). Kept, though offered: the other twelve (`references/decided.md`).
 - **0.82.0** (16 December 2026, "Also remove 17"): Focus in Quiet taken out (`beside/quiet.js`); the group "Upkeep and other
   apps" in Preferences is now "Upkeep". The real check of what was cut covers it too.
+- **0.86.0** (16 December 2026, of item 30 on the page of look changes: "we should at emails as part of the items to count",
+  then "Bullets tagged #Email"): `G.read.folded` gives `email`, the bullets at any depth whose tag is Email (by name, any
+  capitals) or extends it (`emailTags` in `ground/read.js`); `beside/folded.js` draws Tabler's `mail` with the number after
+  the tasks. Still open: which numbers of the 31 look changes (artifact 44e7135e-830f-40c8-93d3-0ba00e518894) they take out;
+  nothing built for that yet.

@@ -1,8 +1,9 @@
 /* BESIDE: what a folded bullet holds, said after its words while it is folded, small and grey, as before the rebuild (0.5.17; the
    owner chose it back on 26 November 2026). Only what asks something of you (the owner, 24 November 2026: "just do tasks and
    assets and due dates. nothing more"): an open circle with the number of unfinished tasks under it at any depth, or done of all
-   ("1/3") once some are done, the circle ticked when all are; the pictures, documents, videos and other files right under it, each an icon with
-   its number; the nearest day an unfinished task is due ("due Oct 19", "was due Oct 12" once passed). Nothing leads it (the
+   ("1/3") once some are done, the circle ticked when all are; an envelope with the number of bullets tagged Email under it at any depth
+   (the owner, 16 December 2026: "we should at emails as part of the items to count"); the pictures, documents, videos and other files
+   right under it, each an icon with its number; the nearest day an unfinished task is due ("due Oct 19", "was due Oct 12" once passed). Nothing leads it (the
    owner, 10 December 2026: "Remove the arrow"; a ↳ did), and the files are the plugin's own small drawings (look.file): a
    document, a PDF among them, a rectangle with the paragraph mark; a video the play triangle.
    A folded bullet that holds nothing unfolding would show (no bullet under it, only empty or hidden properties) is marked bare,
@@ -10,10 +11,11 @@
 (function () {
 const G = window.PluginDoor, D = G.days;
 const due = (day, today = D.number(new Date())) => day === today ? 'due today' : `${day < today ? 'was due' : 'due'} ${D.short(day, today)}`;
-const shows = held => held && (held.task || held.done || held.image || held.doc || held.video || held.file || held.due);
+const shows = held => held && (held.task || held.done || held.email || held.image || held.doc || held.video || held.file || held.due);
 const said = held => {
   const words = [];
   if (held.done) words.push(`${held.done} of ${held.task + held.done} tasks under it done`); else if (held.task) words.push(`${held.task} unfinished ${held.task === 1 ? 'task' : 'tasks'} under it`);
+  if (held.email) words.push(`${held.email} ${held.email === 1 ? 'email' : 'emails'}`);
   if (held.image) words.push(`${held.image} ${held.image === 1 ? 'picture' : 'pictures'}`);
   if (held.doc) words.push(`${held.doc} ${held.doc === 1 ? 'document' : 'documents'}`);
   if (held.video) words.push(`${held.video} ${held.video === 1 ? 'video' : 'videos'}`);
@@ -24,6 +26,7 @@ const said = held => {
 function html(held) {
   const pair = (name, n) => `<span class="lk-pair">${G.touch.icon(name, 14)}<span>${n}</span></span>`, parts = [];
   if (held.done) parts.push(pair(held.task ? 'circle' : 'circle-check', `${held.done}/${held.task + held.done}`)); else if (held.task) parts.push(pair('circle', held.task));
+  if (held.email) parts.push(pair('mail', held.email));   // after the tasks, as they are counted the same way: at any depth
   // The pictures, PDFs, videos and other files right under it are one: each kind's icon, side by side, then all of them counted
   const kinds = ['image', 'doc', 'video', 'file'].filter(key => held[key]), total = kinds.reduce((sum, key) => sum + held[key], 0);
   if (total) parts.push(`<span class="lk-pair lk-assets">${kinds.map(key => G.look.file(key, 14)).join('')}<span>${total}</span></span>`);
@@ -31,7 +34,7 @@ function html(held) {
   return parts.join('');
 }
 G.part({
-  key: 'folded', title: 'Folded summary', about: 'After a folded bullet’s words: its unfinished tasks, the files right under it and the nearest day due.',
+  key: 'folded', title: 'Folded summary', about: 'After a folded bullet’s words: its unfinished tasks, its emails, the files right under it and the nearest day due.',
   start(base) {
     base.style('folded', `${G.touch.FOLDED}
 .lk-held-note { display: inline-flex; align-items: baseline; gap: .25em; margin-left: .5em; white-space: nowrap; user-select: none; cursor: default; font-size: var(--lk-small); color: var(--lk-quiet); font-weight: 400; }
