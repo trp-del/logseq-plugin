@@ -1087,6 +1087,28 @@ filling properties first". The old filling went in the same release.
   at 9 right in 10. The two best are right mostly where the value is not in the words (31 and 32 in 100 of those): they copy
   what alike bullets hold. With 141 values a figure can be off by about 8 either way, so those two are not told apart.
 
+### Origin count, to be run once (from 0.93.0; the steps and their counts in `core/origins.js`)
+
+One command in the command palette, **Auto-fill: Count where my filled values came from and copy the counts**
+(`beside/origins.js`), to be taken out again once the owner has pasted its counts, as the two tests above were. The owner, 16
+December 2026, from a report on ways of filling that use no language model: before any is built, see where the values live, since
+a way can only find a value that stands somewhere it looks.
+
+- **What it takes:** the newest 3,000 bullets that carry a tag of the owner's, with no tag left out for being small, and every
+  value they hold in the properties their tags give them (`ground/read.js` `originNotes`). A property is counted under the
+  bullet's tag that gives it.
+- **The steps**, each value in the first that holds: written in the bullet's words (as it is, or one letter off; a day as "Dec
+  4" or "tomorrow"); a page the bullet links; a page its parent bullet links, or what its parent holds in that property; the
+  same value in a bullet beside it, under the same parent (the day's own bullets stand beside each other too); the journal day;
+  a repeat, held before by an earlier bullet with that tag and property; new.
+- **A linked page's name is not counted as the bullet's own words**, or the second step would always be empty; the report says
+  how many linked pages that is. The 23 in 100 "in the words" of the Fill ways test counted them as words.
+- **Also counted:** filled and empty, by kind of property; the values seen only once (the chance the next is new); of the
+  repeats, how often the value was the one used last, and the most common so far (of two as common, the later used); the bullets
+  that link a page, and those under a bullet that does. Tick boxes are counted apart, on a line of their own.
+- **What it copies:** counts and percentages only. Tags and properties are "tag 1", "property 3", numbered by how many bullets
+  hold them. Nothing is written, kept or suggested.
+
 ## What it writes
 
 Only what you do, where you do it. Into the graph:
@@ -2425,3 +2447,10 @@ The owner, 16 December 2026, asked how to treat a tag like Product Return, a pro
 - **Is project: tick or untick this page** in the command palette ticks the page on screen, or the bullet selected. You can also add the property by hand. It is in your notes, so it holds without the plugin.
 - Task of now takes any project, not only those tagged Project.
 - Checks: a new check in the real Logseq ticks a tag of its own and a lone page with the command, and finds a task on that tag's page and a task naming the lone page each in its project.
+
+### Added in 0.93.0
+
+From a report on filling properties without a language model: a value can only be found where it stands, so first see where yours stand.
+
+- **A new command, to run once: "Auto-fill: Count where my filled values came from and copy the counts".** For every value you filled on a tagged bullet it says where it could have been found: in the bullet's words, a page the bullet links, its parent, a bullet beside it, the journal day, a value you used before, or nowhere. It also counts what is filled and empty, and how often a repeated value is the one you used last or the most common one. Nothing is written. Only counts are copied (no words, no names; tags and properties are "tag 1", "property 3"), for you to paste back. It will be taken out again once the counts are in.
+- Auto-fill itself is unchanged: it suggests a tag and fills nothing.

@@ -507,3 +507,20 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   nodes of a tag so ticked or of a tag under it (`heads`); `write.setIsProject`; command `lk-is-project` on `touch.actingNode`
   (the page in view, a tag's page too, or the selected bullet). `write.taskOf` makes Task of with no range now, and opens a
   Task of held to Project (0.91.0) once a project outside it is asked for. Real check "a tag ticked Is project…", fails on 0.91.0.
+- **0.93.0** (16 December 2026, the origin audit): a command to run once, `lk-origins` (`beside/origins.js`, "Auto-fill: Count
+  where my filled values came from and copy the counts"): `ground/read.js` `originNotes` reads the tagged bullets with their
+  links (from the words: `:block/refs` also holds the values), parent, the bullets beside them and the day; `core/origins.js`
+  (pure, `test/origins.test.js`) puts each value in the first of seven steps and reports counts only. Real check "the origin
+  count", fails without it. **Next, when the owner pastes the counts:** write them (counts only) here and in the README's
+  Origin count, take the command, its part, `originNotes` and the Preferences lines out in the next release (as 0.90.0 did;
+  `core/origins.js` to `tools/`, its test pointed there, the real check turned into one that it is gone), and tell the owner in
+  plain words which ideas of the report's shortlist they favour: steps 2 to 5 large: copying from links, parent, the bullets
+  beside and the day; step 6 large: the value used last or most (the two lines under Repeats say which); step 1: reading dates,
+  amounts and names; many empties: telling first whether a property is filled at all; step 7 large: no way without a language
+  model can help, only how the notes are written. Judge by how often a first guess could be right, not by 9 in 10.
+  **Testing on the owner's Mac:** the installed Logseq 2.0.4 finds the home folder from the system, not from HOME, so with HOME
+  and `--user-data-dir` alone it still reads and writes the real `~/.logseq` (seen in this session: it refreshed the plugin's
+  settings file there, nothing lost). Use a copy of the app (`cp -cR`) with `userInfo().homedir` in its `app.asar` replaced by
+  `process.env.HOME` padded to the same length, signed again ad hoc (`codesign --force --deep -s -`), started with HOME and
+  CFFIXED_USER_HOME on a scratch folder and under `sandbox-exec` denying `~/.logseq`, `~/logseq` and
+  `~/Library/Application Support/Logseq`. Never the installed app itself.

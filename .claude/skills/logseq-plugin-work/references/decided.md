@@ -350,3 +350,13 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   properties so that is independent even of Todo plugin?", and, of six names, "Is project". A checkbox property **Is project**:
   ticked on a tag's page, every page of that tag (and of the tags under it) is a project; ticked on a page or bullet, that one
   is. The tag Project keeps working. It lives in the notes, so it holds without the plugin.
+- **Ways of filling properties are judged by how often their guess is right, not by the 9-in-10 bar** (16 December 2026,
+  after a report on maths for filling without a language model leaned on "right 9 times in 10" throughout: "Don't focus
+  on 9 out of 10. that is probably not even accurate based on simple tests"). Compare ways by how often the first guess is
+  right and how often the right value is among those offered, against the commonest value and the nearest twin. Whether
+  and when to fill by itself is a later question, not the yardstick for choosing a way.
+- **Before another way of filling is built, count where the filled values came from** (16 December 2026, an "origin audit", so
+  that "we know which way of filling can help most"; in 0.93.0). A command run once on their notes, counts only, taken out again
+  in the release after they paste the counts. The steps and their order are theirs: the bullet's words, a page it links, its
+  parent's links or value, a bullet beside it, the journal day, a repeat, new. Mine, not theirs: a linked page's name is not
+  counted as the bullet's own words, and tick boxes are counted apart.

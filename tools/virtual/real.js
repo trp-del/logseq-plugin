@@ -1321,6 +1321,48 @@ const CHECKS = [
       return (!typing && !chips && !got.held.length && !got.proposed && !got.command && !got.switches.length && got.tagSwitch) || JSON.stringify({ typing, chips, got });
     } finally { await page.keyboard.press('Escape'); await page.evaluate(u => window.logseq.api.remove_block(u), made); }
   }],
+  ['the origin count, run once on the person\'s own notes (the owner, 16 December 2026: "an origin audit"): on bullets made so that their nine values come one or two from each step, it puts each in its step and kind, writes nothing, and copies a report of counts that names no word, tag, property or page', async (page, frame) => {
+    const stamp = Date.now().toString(36), names = ['Zorbic', 'Vantly', 'Quossel'].map(n => `${n}${stamp}`), tops = [];
+    const count = () => frame().evaluate(async () => { const G = PluginDoor; G.read.forget(); return G.origins.origins(await G.read.originNotes()); });
+    const stamps = () => page.evaluate(async () => JSON.stringify((await window.logseq.api.datascript_query('[:find ?b ?t :where [?b :block/updated-at ?t]]')).sort((a, b) => a[0] - b[0])));
+    try {
+      const was = await count();
+      await frame().evaluate(async ([names, stamp, tops]) => {
+        const G = PluginDoor, E = logseq.Editor, q = x => logseq.DB.datascriptQuery(x), wait = ms => new Promise(r => setTimeout(r, ms));
+        const ident = async title => String((await q(`[:find ?i :where [?p :block/title "${title}"] [?p :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.property")]]`))[0][0]).replace(/^:/, '');
+        const who = await ident('Charged by'), amount = await ident('Dollar Amount'), done = await ident('Completed');
+        const pages = []; for (const n of names) pages.push(await E.createPage(n, {}, { redirect: false, createFirstBlock: false }));
+        const now = new Date(), number = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+        const today = (await q(`[:find ?p ?u :where [?p :block/journal-day ${number}] [?p :block/uuid ?u]]`))[0];
+        const bill = [...(await G.read.tags()).values()].find(t => t.title === 'Bill payment').uuid;
+        const top = async words => { const b = await E.appendBlockInPage(today[1], `${words} ${stamp}`); tops.push(b.uuid); window.__originTops = [...tops]; return b.uuid; };
+        const under = async (up, words, held) => { const b = await E.insertBlock(up, words, { sibling: false }); await G.write.tag(b.uuid, bill); for (const [i, v] of held) await E.upsertBlockProperty(b.uuid, i, v); await wait(30); };
+        const [z1, z2, z3] = pages;
+        await under(await top('morning'), `paid $21 to [[${z1.uuid}]]`, [[amount, 21], [who, z1.id], [done, today[0]]]);   // the words, a link, the day
+        await under(await top(`about [[${z2.uuid}]]`), 'settled', [[who, z2.id]]);                                        // the parent's link
+        const round = await top('round'); await under(round, 'one', [[who, z3.id]]); await under(round, 'two', [[who, z3.id]]);   // beside each other
+        await under(await top('evening'), 'once more', [[who, z3.id]]);                                                    // a repeat, the last used and the most common
+        await under(await top('later'), 'again', [[who, z1.id], [amount, 7]]);                                             // a repeat, neither, and new
+      }, [names, stamp, tops]);
+      await sleep(1500);
+      const is = await count(), less = (a, b) => Object.fromEntries(Object.keys(a).map(k => [k, a[k] - (b?.[k] || 0)])), got = { all: less(is.all.steps, was.all.steps) };
+      for (const k of ['node', 'number', 'date']) got[k] = less(is.kinds[k].steps, was.kinds[k]?.steps);
+      const again = less(is.all.again, was.all.again), around = [is.bullets - was.bullets, is.linking - was.linking, is.underLinking - was.underLinking];
+      const want = { all: { words: 1, link: 1, parent: 1, side: 2, day: 1, repeat: 2, new: 1 }, node: { words: 0, link: 1, parent: 1, side: 2, day: 0, repeat: 2, new: 0 }, number: { words: 1, link: 0, parent: 0, side: 0, day: 0, repeat: 0, new: 1 }, date: { words: 0, link: 0, parent: 0, side: 0, day: 1, repeat: 0, new: 0 } };
+      const before = await stamps();
+      const out = await frame().evaluate(async () => { const G = PluginDoor, said = [], copy = G.touch.copy, say = G.say; let got = '';
+        G.touch.copy = async t => { got = t; return true; }; G.say = Object.assign((...a) => { said.push(a[0]); return say(...a); }, { count: say.count, kept: say.kept });
+        try { await G.touch.commands().find(c => c.name === 'lk-origins').run(); return { said, got }; } finally { G.touch.copy = copy; G.say = say; } });
+      const after = await stamps(), named = [...names, stamp, 'Bill', 'Dollar', 'Charged', 'Completed', 'settled', 'morning'].filter(w => out.got.toLowerCase().includes(w.toLowerCase()));
+      const ok = JSON.stringify(got) === JSON.stringify(want) && JSON.stringify(again) === '{"n":2,"last":1,"most":1,"either":1}' && JSON.stringify(around) === '[6,1,1]'
+        && /^# Where my filled values came from/.test(out.got) && out.got.includes('| tag 1 | property 1 |') && !named.length && before === after && /on the clipboard/.test(out.said.at(-1));
+      return ok || JSON.stringify({ got, again, around, named, wrote: before !== after, said: out.said.at(-1), report: out.got.slice(0, 300) });
+    } finally {
+      const made = await frame().evaluate(() => window.__originTops || []).catch(() => []);
+      for (const u of made) await page.evaluate(u => window.logseq.api.remove_block(u), u).catch(() => {});
+      for (const n of names) await page.evaluate(n => window.logseq.api.delete_page(n), n).catch(() => {});
+    }
+  }],
   ['the comparison of ways of filling properties, run once on the owner\'s notes in 0.89.0, is taken out again now that its counts are in (as the tag ways test was in 0.84.0): its command is not in the palette and no part of the plugin answers to it', async (page, frame) => {
     const got = await frame().evaluate(() => ({ command: PluginDoor.touch.commands().some(c => c.name === 'lk-fillways'), part: PluginDoor.parts.some(p => p.key === 'fillways'), ways: !!PluginDoor.fillWays, read: !!PluginDoor.read.fillWayNotes }));
     return (!got.command && !got.part && !got.ways && !got.read) || JSON.stringify(got);
