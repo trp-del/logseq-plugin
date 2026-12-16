@@ -278,6 +278,6 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   word for word to read their properties was turned down: "I don't wrote bullet in the same format for eveery tag". Eleven
   ways and all of them together were tested on 23,694 public notes (forum comments, short requests, emails): together named
   the right tag first for 47, 93 and 74 in 100, the way Auto-fill tags today for 5, 33 and 39 (it stays quiet when unsure);
-  long notes easiest. The ways, the test, and a command that runs it on their own notes (counts only) are on the branch
-  `claude/amazing-goodall-8stbpq`, not released: the same day the owner cut the Auto-fill test, so ask before adding a
-  command. Auto-fill's tagging stays as it is until they have compared.
+  long notes easiest. A command that runs the same test on their own notes (counts only) is released **once**, in 0.83.0,
+  to be taken out again once they have pasted its counts (asked, as they cut the Auto-fill test that day: "yes release it
+  once"). Auto-fill's tagging stays as it is until they have compared.

@@ -1008,6 +1008,40 @@ Not done: a chosen few pages in one copy (one page, or all of them; a pasted exp
 page that already stands are not added to it; where Logseq's log cannot be read (not the desktop app), the invalid things are
 counted but not named.
 
+
+### Tag ways test, for once (`beside/tagways.js`, the ways and their counts in `core/tagways.js`)
+
+One command in the command palette, **Tags: Compare the ways of telling a bullet’s tag on my notes and copy the counts**. It
+answers which way of telling a bullet's tag works best on the owner's own notes (the owner, 16 December 2026: "create a set of
+different approaches and statistical methods to associate meaning with tags, then test them over a large sample size, then we
+will compare results"; "the notes should be a mix of short, medium, long"). Released to be run once and taken out again ("yes
+release it once"), as the Auto-fill test was taken out the same day.
+
+- **What it takes:** the newest 3,000 bullets that carry a tag of the owner's (`G.read.tagWayNotes`): their words with their own
+  tags taken out, the pages they link and those pages' tags, their page, the tags of the bullet they stand under, and the day and
+  hour they were made. Never a page. Tags with fewer than five such bullets are left out with their bullets. A bullet with
+  several tags is learned under the most specific one most bullets have, and any of its tags counts as right.
+- **The ways** (`core/tagways.js`, pure): *Word counts* (how often each word comes with each tag), *Rare words count more* (the
+  ten most alike notes, as the look-alike engine finds them), *Word pieces* (bits of three to five letters), *Shares the most
+  text* (which tag's notes predict the note's letters best, which is to say compress it best), *Telling words* (only words
+  that nearly always come with one tag), *Words that go together* (the most alike notes after grouping words that come
+  together), *Links and place* (the pages linked, the page, the bullet above), *Shape* (length, numbers, dates, money,
+  questions, links), *Learned weights* (a weight for each word and piece, learned), *Today's way* (`core/extract.js` `kind`,
+  as Auto-fill tags now), *Commonest tag* (the floor), and *All together*, which learns on a part of the learning bullets
+  how far to trust each of the others.
+- **How it counts:** each way learns from four fifths of the bullets and names a tag for the fifth it has not seen, five times
+  round. For each way: right first, right among its first two, and, at the score above which 9 in 10 were right (drawn on one
+  half, counted on the other), how many it was sure enough of and how many of those were wrong; also how often its first was a
+  tag just above or below the right one. Short (8 words or fewer), medium (9 to 40) and long bullets are counted apart.
+- **What it gives:** a Markdown report of counts and the ways' names, copied to paste to a language model (saved to a file where
+  the clipboard cannot be reached). No words, tag names or page names. Nothing is written or kept. It works in pieces, giving
+  Logseq the screen between them, so the window stays usable (in the test Logseq the longest pause between two frames was 50 ms).
+- **On public notes** (`tools/tagways-bench.js`, 16 December 2026): 7,200 forum comments (24 forums as tags, a third of each
+  length), 8,350 short requests to an assistant (150 kinds), and 8,144 emails of seven people (their folders as tags, the people
+  on an email as links). Right first, out of 100: All together 47, 93 and 74; Learned weights 37, 93, 62; Word counts 42, 87,
+  59; Today's way 5, 33, 39 (it names no tag for 90, 57 and 46 in 100). All together, forum comments by length: 25 short, 50
+  medium, 67 long.
+
 ## What it writes
 
 Only what you do, where you do it. Into the graph:
@@ -2266,3 +2300,10 @@ The owner, 16 December 2026, after 0.81.0: "Also remove 17", Focus in Quiet on t
 
 - **Focus in Quiet is gone**: the command, and its line in a bullet's and a page's right-click menu. Quiet itself is not touched; start a session from Quiet as usual.
 - In Preferences, the last group is now called **Upkeep**, since no other app is left in it.
+
+### Added in 0.83.0
+
+The owner, 16 December 2026: "create a set of different approaches and statistical methods to associate meaning with tags, then test them over a large sample size, then we will compare results", "the notes should be a mix of short, medium, long", and, asked whether to release the command once to run on their own notes and take it out again afterwards, "yes release it once".
+
+- **A command, for once, that compares ways of telling a bullet’s tag on your notes.** In the command palette, **Tags: Compare the ways of telling a bullet’s tag on my notes and copy the counts** takes your newest 3,000 tagged bullets, hides each one’s tag in turn, and has eleven ways guess it, each having learned from the other bullets. It copies how often each way was right first time, right among its first two, and how many bullets it was sure enough of to tag by itself, for short, medium and long bullets apart, to paste to a language model. Counts only: no words of your notes, no names of tags or pages. Nothing is written. A few minutes; Logseq stays usable meanwhile. It goes again in a later release, once its counts are in.
+- On public notes (forum comments, short requests and emails, 23,694 in all), putting all the ways together named the right tag first for 47, 93 and 74 in 100; the way the plugin tags today for 5, 33 and 39, as it stays quiet when unsure. Long notes were the easiest, short ones the hardest.
