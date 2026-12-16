@@ -533,7 +533,22 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   Full real run for 0.94.0: four checks failed in the full run and pass alone (rows of properties, quick Search, own-line
   properties, Relations' days); three fail alone the same way on 0.93.0's code (a page made under a deleted page's name: "made is
   not defined" in the check itself; properties one step apart; a page opened from the scrolled journal), so not from this work.
-- **0.94.1** (16 December 2026): the note is drawn by the plugin under every bullet (`.lk-note-line`, right after the words,
+- **0.95.0** (16 December 2026): the owner pasted the origin counts (README, Origin count); `lk-origins`, its part, `originNotes`
+  and its Preferences lines are out, `core/origins.js` is in `tools/`. Of 199 values 78 (39%) are new, so about 6 in 10 is the
+  most any way without a language model can reach. What the counts favour, of the report's shortlist: **test 1** for links (23),
+  the journal day (13) and the bullet beside (30, only 17 written earlier), not the parent (4); **test 5**, written dates, names
+  and amounts (38 values, the largest single source: raise it from fifth); **test 2**, filled or empty, learned per tag and
+  property (75 in 100 in hindsight against 53). Weak: **test 3**, memory (13 values only it can reach; where used, the value
+  used last, 31 of 41, beats the most common, 22), and 7 (recurring series). Leave text properties (30 of 49 new). Judge each
+  by replay in written order, first guess right, against the nearest twin. Nothing more is to be built until the owner says.
+- **0.96.0** (16 December 2026, "Yes, test them"): a command to run once, `lk-replay` (`beside/replay.js`, "Auto-fill: Test three
+  ideas for filling on my notes and copy the counts"): `ground/read.js` `replayNotes`, `core/replay.js` (pure,
+  `test/replay.test.js`), README "Three ideas for filling, replayed". Real check "three ideas for filling", needs the command.
+  **Next, when the owner pastes the counts:** write them here and in the README, take it out in the next release as the origin
+  count was in 0.95.0, and say which idea, or all together, is right more often as a first guess than the nearest earlier bullet
+  (the line "Right where the nearest earlier bullet was wrong" compares them value by value). About 190 values: a figure can be
+  off by about 7 either way.
+- **0.96.1** (16 December 2026): the note is drawn by the plugin under every bullet (`.lk-note-line`, right after the words,
   before the line of properties), Logseq's row of Note hidden except while written in (`touch.note.opening` marks the bullet as
   the note opens; then the drawn line and the line of properties are out of sight). Before, the row stood under the line of
   properties and flashed as p a drew it in two steps ("a row of properties…" failed on height). Notes was tried and taken back.

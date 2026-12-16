@@ -1,8 +1,8 @@
 /* Where the values a person filled came from, counted (the owner, 16 December 2026, after the report "Math for filling notes
-   without LLMs": before a way of filling is built, see where the values live). For the command run once, beside/origins.js; to
-   be taken out of the plugin with it. Pure: no Logseq here.
+   without LLMs": before a way of filling is built, see where the values live). It was a command run once on the owner's notes, in
+   0.93.0 and 0.94.0 (git show 28be589: beside/origins.js, and ground/read.js originNotes, which read the notes). Pure: no Logseq here.
 
-   A note (ground/read.js originNotes):
+   A note (as originNotes read it):
      { words, links: [key], parent: { links: [key], held: { prop: [key] } } | null, around: [key], sides: { prop: [{ key, before }] },
        day, held: { prop: [{ key, name, day? }] }, kinds: { prop: kind }, under: { prop: tag }, given: [prop], at: [day, made] }
    words: its own words, the links in them taken out; links: the pages it links, its own tags left out; parent: the bullet (or
@@ -16,7 +16,7 @@
    and properties are "tag 1", "property 3", numbered by how many bullets hold them. */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
-const X = node ? require('./extract.js') : root.PluginDoor.extract;
+const X = node ? require('../core/extract.js') : root.PluginDoor.extract;
 
 const STEPS = [['words', "Written in the bullet's words"], ['link', 'A page the bullet links'], ['parent', "A page its parent links, or its parent's value"],
   ['side', 'The same value in a bullet beside it'], ['day', 'The journal day'], ['repeat', 'A repeat: used before, same tag and property'], ['new', 'New: none of these']];
