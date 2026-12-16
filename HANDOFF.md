@@ -445,3 +445,5 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   Alfred (`beside/outside.js`, `ground/outside.js`, `alfred/`, `read.holds`, `search.rank`, `markdown.page` and `outline`,
   `touch.inPage`) and Side-by-side pages (`beside/split.js`, the right half in `ground/touch.js`; Search keeps
   `touch.sidebar.isOpen`/`setOpen`). Kept, though offered: the other twelve (`references/decided.md`).
+- **0.82.0** (16 December 2026, "Also remove 17"): Focus in Quiet taken out (`beside/quiet.js`); the group "Upkeep and other
+  apps" in Preferences is now "Upkeep". The real check of what was cut covers it too.

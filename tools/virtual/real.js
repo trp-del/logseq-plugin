@@ -611,19 +611,19 @@ const CHECKS = [
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
     return (before === true && off === false && on === true && pane === 'Writing' && pane2 === 'Writing') || JSON.stringify({ before, off, on, pane, pane2 });
   }],
-  ['the five taken out in 0.81.0 are gone (the owner, 16 December 2026: "Cut 1, 2, 5, 10, 13"): no command or switch of the Auto-fill test, Diagnostics, Alfred or Side-by-side pages, and no "Update itself" under Plugin updates, which stays; Auto-fill still learns again from what is pressed', async (page, frame) => {
+  ['the six taken out in 0.81.0 and 0.82.0 are gone (the owner, 16 December 2026: "Cut 1, 2, 5, 10, 13", then "Also remove 17"): no command or switch of the Auto-fill test, Diagnostics, Alfred, Side-by-side pages or Focus in Quiet, and no "Update itself" under Plugin updates, which stays; Auto-fill still learns again from what is pressed', async (page, frame) => {
     const run = name => frame().evaluate(name => { window.PluginDoor.touch.commands().find(c => c.name === name).run(); }, name);
     const got = await frame().evaluate(async () => {
       const G = window.PluginDoor, names = G.touch.commands().map(c => c.name), keys = G.parts.map(p => p.key);
       let learned = 'ran'; try { await G.formalise.relearn(); } catch (error) { learned = String(error?.message || error); }
-      return { commands: names.filter(n => ['lk-filltest', 'lk-diagnose-copy'].includes(n)), parts: keys.filter(k => ['filltest', 'diagnose', 'outside', 'split'].includes(k)),
+      return { commands: names.filter(n => ['lk-filltest', 'lk-diagnose-copy', 'lk-quiet-focus'].includes(n)), parts: keys.filter(k => ['filltest', 'diagnose', 'outside', 'split', 'quiet'].includes(k)),
         self: G.parts.flatMap(p => p.settings || []).some(one => one.key === 'autoUpdateOn'), labelOf: typeof G.score?.labelOf, learned, update: keys.includes('update') };
     });
     const lines = async group => { await page.getByText(group, { exact: true }).first().click(); await sleep(600); return page.evaluate(() => [...document.querySelectorAll('.lk-set-pane .lk-set-row b')].map(b => b.innerText.trim())); };
     await run('lk-settings'); await sleep(1500);
-    const upkeep = await lines('Upkeep and other apps'), moving = await lines('Search and moving around');
+    const upkeep = await lines('Upkeep'), moving = await lines('Search and moving around');
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(1500);
-    const gone = ['Auto-fill test', 'Diagnostics', 'Alfred', 'Update itself', 'Side-by-side pages'];
+    const gone = ['Auto-fill test', 'Diagnostics', 'Alfred', 'Update itself', 'Side-by-side pages', 'Focus in Quiet'];
     return (!got.commands.length && !got.parts.length && !got.self && got.labelOf === 'function' && got.learned === 'ran' && got.update
       && upkeep.includes('Plugin updates') && moving.includes('Search') && ![...upkeep, ...moving].some(line => gone.includes(line))) || JSON.stringify({ got, upkeep, moving });
   }],

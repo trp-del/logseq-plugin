@@ -28,7 +28,7 @@ Each layer uses only the layers under it. `node tools/layers.js` fails if a file
 | 3 Arriving | `arrive/` | Search: a section of the right sidebar to reach any node by its words, a kind or a value, opening in the main view. Todo: your open tasks by day, on a page of its own and in the right sidebar. |
 | 4 Writing | `write/` | Certain values: on leaving a bullet, what its words say for certain is written into its empty properties. Typing # shows your tags as an outline. A new tag asks where it goes, and a new page asks what it is. Auto-fill: a command lists what a bullet's plain words say for its empty properties, each filled only on a press (filling off until switched on). |
 | 5 Tending | `tend/` | Ontology: your tags as an outline and your properties as a table, on a page of its own and in the right sidebar; a press on a name goes to its page. Move values: the values of one property put into another. |
-| Beside the stack | `beside/` | Focusing into a bullet and out glides. Key sheet: Option held alone shows the keys. Export: a page or some bullets out as a printed page (PDF) or as Markdown, with a preview whose words can be changed first. Plugin updates: two keys bring every plugin to its newest: Logseq's own updater for those it installed (from its marketplace or a GitHub release), a reload for those from a folder. Quiet (`beside/quiet.js`): Focus in Quiet starts a focus session in Quiet from a bullet or a page, its words as the sentence. |
+| Beside the stack | `beside/` | Focusing into a bullet and out glides. Key sheet: Option held alone shows the keys. Export: a page or some bullets out as a printed page (PDF) or as Markdown, with a preview whose words can be changed first. Plugin updates: two keys bring every plugin to its newest: Logseq's own updater for those it installed (from its marketplace or a GitHub release), a reload for those from a folder. |
 
 `core/` holds the pieces that decide (how words read, how rows are grouped and ordered, how a tag's path runs). They know
 nothing of Logseq and are checked without it (`node tools/check.js`, which runs each test file by name: `node --test test/` fails on Node 22). Each thing is decided in one of them: a day said in words
@@ -2259,3 +2259,10 @@ The owner, 16 December 2026: "I have begun to trim nodus. i want to go further",
 - **Alfred is gone**: the plugin's side of it and the workflow kept with Nodus. Search, Todo and Export work as before inside Logseq.
 - **Side-by-side pages is gone.** ⌘-click on a link is Logseq's own again; Shift-click still opens the page in the right sidebar.
 - Nodus is about 1,900 lines (8%) smaller, besides the Alfred workflow, and Preferences lists four features and one option fewer.
+
+### Changed in 0.82.0
+
+The owner, 16 December 2026, after 0.81.0: "Also remove 17", Focus in Quiet on the page of features that could still go.
+
+- **Focus in Quiet is gone**: the command, and its line in a bullet's and a page's right-click menu. Quiet itself is not touched; start a session from Quiet as usual.
+- In Preferences, the last group is now called **Upkeep**, since no other app is left in it.

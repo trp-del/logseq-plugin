@@ -32,7 +32,7 @@ Keep each entry to what was decided and why. No names or words from the owner's 
 - **A small dot in the top bar says the keys are free** for two-key shortcuts (6 December 2026, in 0.52.0); its place is a choice in Preferences: left after the menu button (the default), middle, or right before the search (in 0.56.0).
 - **Preferences is sorted by what the person is doing**, not by feature (7 December 2026, in 0.66.0: "the current tabs aren't
   enough or they don't capture things", then "yes" to the layout): Search and moving around, Writing, Tags, Properties, Tasks,
-  Pages, Look, Deleting import and export, Upkeep and other apps. Each Calm look switch stands with what it changes; its main
+  Pages, Look, Deleting import and export, Upkeep and other apps (just "Upkeep" since 0.82.0: no other app is left). Each Calm look switch stands with what it changes; its main
   switch under Look. An option away from its feature waits while that feature is off and says where it is.
 - **Untagged pages has no count line over its rows**; the tab says the number (5 December 2026).
 - **A page mentioned nowhere has no second line** on Untagged pages (5 December 2026).
@@ -246,6 +246,7 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   experience, not the setup"; in 0.74.0 a setup of four Focus properties was read from the bullet and its page, then the owner
   found it odd on a project page and the whole thing "getting unwieldy": "yes, cut it down"; in 0.75.0). The bullet's words, or
   the page's name, become Quiet's sentence; nothing is read from the page or written. Do not bring back a setup unasked.
+  Focus in Quiet itself was taken out in 0.82.0 (below).
 - **The tag and property suggestions are not good enough yet** (13 December 2026: "the tag and property suggestions aren't very good"; asked which way, all four: wrong tags, wrong values, missing the plain ones, too much). First fixes in 0.75.1: a tag called by its name, "last time" only where the newest two agree, a done day not ahead. Ask for a screenshot of a bad one on their own notes before guessing further.
 - **Suggestions tested with the owner's models** (13 December 2026: "test it with EmbeddingGemma and Qwen3 0.6B and the writing model. Do research if there is a newer model much more capable"). In 0.75.2 the tag by meaning wins where it and the words differ. Research found nothing much better for the same size: EmbeddingGemma 2 (October 2026) is a little worse on English text, Jina v5 nano a little better but not for commercial use; LFM2.5-350M lost to Qwen3 in its own trial (above). Both models stay.
 - **EmbeddingGemma is not used for tags** (13 December 2026: "I found embeddinggemma not useful and overly tagging", then, offered turning tags by meaning off, stricter, or the small model: "back to the small model"). 0.75.4 sets the built-in model back once and takes back 0.75.2's meaning-wins. Do not make tags by meaning more eager.
@@ -268,4 +269,6 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   (u p and Logseq's plugins page stay), **Alfred** (the plugin's side and the workflow in `alfred/`) and **Side-by-side
   pages** (⌘-click a link to open it beside). Offered and not picked, so kept: Derived relations, Certain values, Auto-fill
   as a whole, Import from a graph, Export, Smooth focus, Key sheet, Move values, Graph switcher, Auto-link names, the Calm
-  look's switches, Focus in Quiet. Do not offer those for cutting again unasked, and do not bring the five back unasked.
+  look's switches. Do not offer those for cutting again unasked, and do not bring the five back unasked.
+- **Focus in Quiet cut too** (16 December 2026, the same day, after 0.81.0: "Also remove 17"; in 0.82.0): the command, the
+  bullet's and the page's menu line. Preferences' last group is now called Upkeep. Do not bring it back unasked.
