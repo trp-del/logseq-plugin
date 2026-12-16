@@ -533,3 +533,7 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   Full real run for 0.94.0: four checks failed in the full run and pass alone (rows of properties, quick Search, own-line
   properties, Relations' days); three fail alone the same way on 0.93.0's code (a page made under a deleted page's name: "made is
   not defined" in the check itself; properties one step apart; a page opened from the scrolled journal), so not from this work.
+- **0.94.1** (16 December 2026): the note is drawn by the plugin under every bullet (`.lk-note-line`, right after the words,
+  before the line of properties), Logseq's row of Note hidden except while written in (`touch.note.opening` marks the bullet as
+  the note opens; then the drawn line and the line of properties are out of sight). Before, the row stood under the line of
+  properties and flashed as p a drew it in two steps ("a row of properties…" failed on height). Notes was tried and taken back.

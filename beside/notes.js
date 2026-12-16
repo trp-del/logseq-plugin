@@ -1,8 +1,9 @@
 /* BESIDE: a bullet's note, as Workflowy has one (the owner, 16 December 2026: "Can we add a subtitle to bullets so they are
    always seen like in workflowy? maybe just make it notes property? ... I can access it with a modifier enter", then "make it
-   look like workflowy", "it should not dissappear when folded", "don't put Notes"). The note is the property Note, one of
+   look like workflowy", "it should not dissappear when folded", and "don't put Notes": no name before it). The note is the property Note (the owner, 16 December 2026: "actually just do Note"), one of
    words, made the first time it is asked for: it lives in the graph and stays without the plugin, as a plain property.
-   It is drawn as the bullet's second line, small and grey, with no name before it (touch.note), folded too.
+   It is drawn as the bullet's second line, small and grey, with no name before it (touch.note), folded too: the plugin draws
+   its words under every bullet, and Logseq's own row stands in only while the note is written in.
    Ctrl-Return while writing a bullet puts the caret in its note, beginning one where there is none; Ctrl-Return in the note goes
    back to the bullet's words (the owner chose Ctrl, 16 December 2026: Shift-Return stays Logseq's new line in a bullet, Cmd-Return
    its task status, Option-Return takes the suggestions). Return in a note is a new line of the note, as in Workflowy, not a bullet
@@ -27,7 +28,9 @@ G.part({
         try { at = await G.write.note(uuid); } catch (error) { await back(); throw error; }
         if (folded) { refold.add(uuid); await T().fold(uuid, false); }
         for (let i = 0; i < 20 && !T().shown(at); i++) await wait(50);
+        T().opening(uuid, true);
         await G.touch.edit(at);
+        setTimeout(() => T().opening(uuid, false), 1500);   // by then the row holds the caret, which keeps it shown
       } catch (error) { console.warn('Logseq Plugin: the note could not be opened', error); G.say(error?.plain ? `The note was not opened: ${error.message}.` : 'The note could not be opened.', 'warning'); }
     };
     // Leaving a note: an empty one taken off, and a bullet unfolded for it folded again unless the caret stayed inside it.
@@ -67,7 +70,7 @@ G.part({
     base.onStop(G.touch.watch(look, { words: true }));
     base.listen(G.host(), 'focusout', () => setTimeout(look, 0), true);
     base.listen(G.host(), 'input', look, true);
-    // A folded bullet's note, drawn by the plugin where Logseq draws none.
+    // Each bullet's note, drawn by the plugin under its words.
     const words = new Map(), asked = new Set();
     let reading = null;
     const draw = () => {
@@ -95,7 +98,7 @@ G.part({
       event.preventDefault(); event.stopPropagation();
       into(uuid);
     }, true);
-    base.onStop(() => { for (const el of G.host().querySelectorAll('.lk-note-line')) el.remove(); });
+    base.onStop(() => { for (const el of G.host().querySelectorAll('.lk-note-line')) el.remove(); for (const spot of T().spots()) T().opening(spot.uuid, false); });
   },
 });
 })();

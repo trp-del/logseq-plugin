@@ -2463,3 +2463,8 @@ The owner, 16 December 2026: "Can we add a subtitle to bullets so they are alway
 - The note is the bullet's second line: smaller, grey, in the same face as the bullet's words, with no name before it, right under the words. It stays when the bullet is folded; a press on it there opens the bullet for you to write in the note, and folds it again once you leave.
 - It is kept as a property called **Note**, made the first time you write one, so your notes stay in your graph without the plugin.
 - Checks: a new check in the real Logseq writes a two-line note with Ctrl-Return and Return, goes back, finds it with no name and smaller under the words, folds the bullet and finds it still there, and leaves an empty one that goes.
+
+### Fixed in 0.94.1
+
+- **A bullet's note stands right under its words**, above the line of its other properties, and no longer flickers when you show all of a bullet's properties. While you write in it, the line of properties steps aside so the note stays where it was.
+- It stays called **Note** (the owner, 16 December 2026: "actually just do Note").

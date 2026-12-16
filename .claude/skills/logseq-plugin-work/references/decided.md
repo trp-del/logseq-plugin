@@ -367,3 +367,6 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   bullet's second line: no name, smaller and grey, in the face of the bullet's own words, folded too. **Ctrl-Return** goes into
   the note and back: Shift-Return stays Logseq's new line in a bullet ("no shift return add a new line"), Cmd-Return its task
   status, Option-Return takes suggestions. Return in a note is a new line of it; a note left empty is taken off.
+  The same day the owner asked for Notes ("the default that comes with logseq"), then took it back: "actually just do Note
+  and I was wrong that came with Logseq". The note stays **Note**. It stands right under the words, above the line of other
+  properties (0.94.1).
