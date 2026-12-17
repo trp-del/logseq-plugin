@@ -412,6 +412,9 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   a line adds it to Now, Done puts it away until tomorrow. Mine, not theirs: the button says "Show 3 more" as every list of the
   plugin does (the page drew "3 more"); a cancelled task is not counted and "0 of 3 done" is not said; the pick has a switch under
   Tasks; a task's day and project say why it is offered, in place of the page's words "Overdue" and "Next step". The pick learning
-  from earlier days was only a "could" on the page and is not built: ask before building it.
+  from earlier days was only a "could" on the page and is not built.
+- **The morning pick does not learn from earlier days** (17 December 2026, asked whether to leave the learning out for now: "Yes,
+  leave it out. don't include it in future"). "What for today?" keeps its one order: overdue, due today, each project's next
+  step. Do not build or propose the learning again unless the owner raises it.
 - **Ontology's tag areas in a narrow window are fine as they are** (17 December 2026: asked whether they had seen the two areas
   drop under each other with the left sidebar open, "No").
