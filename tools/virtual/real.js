@@ -1273,6 +1273,22 @@ const CHECKS = [
     await page.evaluate(n => window.logseq.api.delete_page(n), name);
     return Object.values(out).every(v => v === true) || JSON.stringify(out);
   }],
+  ['Words pasted into a note stay in the note, a line written as a bullet too, and no bullet is made (the owner, 16 December 2026: an Alfred snippet "- **UPDATE, …:**" pasted into a note became a bullet)', async (page, frame) => {
+    const stamp = Date.now().toString(36), name = `Zpasted ${stamp}`;
+    const top = await frame().evaluate(async name => { const pg = await logseq.Editor.createPage(name, {}, { redirect: false }); return (await logseq.Editor.appendBlockInPage(pg.uuid, 'Zwith a note')).uuid; }, name);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), name); await sleep(2500);
+    await frame().evaluate(u => logseq.Editor.editBlock(u), top); await sleep(600);
+    await page.keyboard.press('Control+Enter'); await sleep(1500);
+    await page.keyboard.type('Zsee '); await page.keyboard.type('.u'); await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace');
+    await page.evaluate(t => { const dt = new DataTransfer(); dt.setData('text/plain', t); document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }, '- **UPDATE, Dec 16:**');
+    await sleep(800);
+    const out = { box: await page.evaluate(() => document.activeElement?.value) === 'Zsee **UPDATE, Dec 16:**' || await page.evaluate(() => document.activeElement?.value) };
+    await page.keyboard.press('Escape'); await sleep(1500);
+    out.kept = (await frame().evaluate(async u => (await PluginDoor.read.notes([u])).get(u)?.words, top)) === 'Zsee **UPDATE, Dec 16:**';
+    out.alone = await frame().evaluate(async name => (await logseq.Editor.getPageBlocksTree((await logseq.Editor.getPage(name)).uuid)).length === 1 || 'a bullet was made', name);
+    await page.evaluate(n => window.logseq.api.delete_page(n), name);
+    return Object.values(out).every(v => v === true) || JSON.stringify(out);
+  }],
   ['Todo: a tag ticked Is project makes its pages projects, a page ticked so is one itself, and Task of takes either (the owner, 16 December 2026: "Is project")', async (page, frame) => {
     const stamp = Date.now().toString(36);
     const made = await frame().evaluate(async stamp => {

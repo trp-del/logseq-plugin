@@ -135,6 +135,17 @@ G.part({
     };
     base.onStop(G.touch.watch(draw));
     base.onStop(G.touch.changed(() => { fresh.clear(); draw(); }));
+    /* Words pasted into a note are the note's: put in where the caret is, as typed. Logseq took a paste beginning "- " as bullets
+       of their own and made one under the bullet, the note left empty (the owner, 16 December 2026, with an Alfred snippet). A
+       paste holding files, or no words, stays Logseq's. */
+    base.listen(G.host(), 'paste', event => {
+      const box = event.target, data = event.clipboardData;
+      if (!box || box !== G.touch.writing() || !T().owner(box) || !data || data.files?.length) return;
+      const text = G.words.pastedNote(data.getData('text/plain'));
+      if (!text) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      G.host().execCommand('insertText', false, text);
+    }, true);
     const linkAt = event => T().lineOf(event.target) ? event.target.closest('a[data-to], a[data-href]') : null;
     base.listen(G.host(), 'mousedown', event => {
       const uuid = event.button ? null : T().lineOf(event.target);

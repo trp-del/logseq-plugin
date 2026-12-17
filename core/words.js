@@ -3,6 +3,7 @@
    brought in from elsewhere may name a page outright, [[Its name]], and that reads as a link too (name, no uuid).
    parts(words, names) answers a flat list of { kind, text, uuid? | name?, href?, marks? }:
      kind 'text' | 'link' (a node) | 'tag' | 'url'; marks: a set of 'b' 'i' 'code' 'del' 'mark' the part stands in.
+   pastedNote(text): words pasted into a note, as the note takes them.
    typedAt(typed, n): where the n-th letter of the words as they read stands in the words as typed.
    names: uuid -> the node's name. A node no name is known for reads as "…", never as its id. */
 (function (root) {
@@ -74,6 +75,13 @@ function typedAt(typed, shownAt) {
   walk(text, 0);
   return shownAt <= 0 ? 0 : shownAt >= map.length ? text.length : map[shownAt - 1] + 1;
 }
+/* Words pasted into a bullet's note, as the note takes them: the note's own words, never bullets of their own. Line ends made
+   plain and the last one let go; one line written as a bullet ("- words", "* words") loses its dash, as Logseq takes it into a
+   bullet's words (the owner, 16 December 2026: an Alfred snippet "- **UPDATE, …:**" pasted into a note became a bullet). */
+function pastedNote(text) {
+  const lines = String(text == null ? '' : text).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+  return lines.includes('\n') ? lines : lines.replace(/^\s*[-*+]\s+(?=\S)/, '');
+}
 // Every node the words name, for the names to be read before the words are drawn.
 function named(words) {
   const found = new Set();
@@ -98,7 +106,7 @@ function shortAddress(value) {
 }
 // The ids of the nodes linked in words ([[id]]), each once, in lower case.
 const linked = text => [...new Set([...String(text).matchAll(/\[\[([0-9a-f-]{36})\]\]/gi)].map(found => found[1].toLowerCase()))];
-const api = { parts, typedAt, named, plain, firstLine, shortAddress, linked };
+const api = { parts, typedAt, pastedNote, named, plain, firstLine, shortAddress, linked };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).words = api;
 })(typeof window !== 'undefined' ? window : globalThis);

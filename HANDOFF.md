@@ -581,3 +581,6 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   text under the box while written in. Return no longer puts the note down first (`setDown` waits 200 ms): `write.nextAfter(uuid,
   first)` with the caret still in the note, then `edit`; Logseq saves the note as the caret goes on (tried 8 of 8). Letters typed
   meanwhile are kept (`ahead`) and put in the new bullet. Ctrl-Return into a new note still goes through `setDown`.
+- **0.100.3** (16 December 2026): a paste into a note is put in as typed (`beside/notes.js`, `G.words.pastedNote`); files and empty
+  pastes stay Logseq's. The real check "Words pasted into a note…" was written but **not run**: the owner asked that no test
+  Logseq be driven on their Mac. Run it in the cloud before trusting it.

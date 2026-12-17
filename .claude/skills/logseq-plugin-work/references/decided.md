@@ -395,5 +395,10 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   italic in the ink of the bullet's words; as typed while written in. Bold is darker only, not heavier (the same day: bold under a
   bullet that is not "looks sort of odd and less like a subtitle"; in 0.100.1); italic stays slanted and dark. A link in it goes where it leads (mine). **Return to the next
   bullet must be quick** (the same message: "the enter and creation of new node is slow").
+- **No test Logseq on the owner's Mac** (16 December 2026: "don't control computer", said while a separate test Logseq was
+  being driven on their screen). On their computer, check with `node tools/check.js` only, and write any real check for the
+  cloud. Say what was not tried in a real Logseq.
+- **Words pasted into a note stay in the note** (16 December 2026, an Alfred snippet "- **UPDATE, …:**" became a bullet; "Yes,
+  fix it"; in 0.100.3). One line written as a bullet loses its dash, as Logseq takes it into a bullet's words (mine).
 - **Check what a change touches, not everything** (16 December 2026, of the full run of checks started for the subtitle's fix:
   "why do you do a 20 min check for an isolated ui issue"). For a fix in one place, run its own checks and its neighbours'.
