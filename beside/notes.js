@@ -58,17 +58,29 @@ G.part({
     }));
     /* Return in a note makes the next bullet, as Return does at the end of a bullet's words: its first one under it where it
        shows bullets under it, else the next beside it (the owner, 16 December 2026: "enter should go and create a new bullet.
-       If I want to add a new line, ill use shift-enter like the common hotkey"). Shift-Return stays Logseq's new line. */
+       If I want to add a new line, ill use shift-enter like the common hotkey"). Shift-Return stays Logseq's new line.
+       The bullet is made with the caret still in the note, which Logseq saves as the caret goes on: putting the note down first
+       took 0.2 s more (the owner, the same day: "the enter and creation of new node is slow"). What is typed until the new
+       bullet has the caret is kept from the note and put in the bullet. */
+    let ahead = null;   // the letters typed since Return, while the next bullet is made
+    base.listen(G.host(), 'keydown', event => {
+      if (ahead === null || event.isComposing || event.ctrlKey || event.metaKey) return;
+      if (event.key.length === 1) ahead += event.key; else if (event.key === 'Backspace') ahead = ahead.slice(0, -1); else if (event.key !== 'Enter') return;
+      event.preventDefault(); event.stopImmediatePropagation();
+    }, true);
     base.onStop(G.touch.key('enter', event => {
       const box = G.touch.writing(), owner = box && !event.isComposing && !G.touch.busy() ? T().owner(box) : null;
       if (!owner) return false;
+      if (ahead !== null) return true;
+      ahead = '';
       (async () => {
         try {
-          const under = T().hasOpenChildren(owner);
-          await G.touch.setDown();
-          const made = await G.write.nextAfter(owner, under);
+          const made = await G.write.nextAfter(owner, T().firstUnder(owner));
           if (made) await G.touch.edit(made);
+          for (let i = 0; made && i < 60 && T().bullet(G.touch.writing()) !== made.toLowerCase(); i++) await wait(10);
         } catch (error) { console.warn('Logseq Plugin: no bullet after the note', error); G.say('The next bullet could not be made.', 'warning'); }
+        const typed = ahead; ahead = null;
+        if (typed && G.touch.writing()) G.host().execCommand('insertText', false, typed);
       })();
       return true;
     }));
@@ -87,13 +99,15 @@ G.part({
     /* Each bullet's note, drawn by the plugin under its words. What is drawn stays until what the graph holds has been read again:
        taken away at each change, every note on screen blinked, and the lines under it with it. The words typed are drawn from the
        box itself, and stand after it is left until the graph holds them (Logseq saves a moment later), or 3 seconds. */
-    const words = new Map(), fresh = new Set(), typed = new Map();
+    const words = new Map(), fresh = new Set(), typed = new Map(), shown = new WeakMap();
     let reading = null;
     const leftAs = (uuid, text) => {
       const mine = { text }; typed.set(uuid, mine); fresh.delete(uuid);
       setTimeout(() => { if (typed.get(uuid) !== mine) return; typed.delete(uuid); fresh.delete(uuid); draw(); }, 3000);
     };
-    const textOf = uuid => open?.owner === uuid ? open.words : typed.has(uuid) ? typed.get(uuid).text : words.get(uuid) || '';
+    const textOf = uuid => open?.owner === uuid ? open.words : typed.has(uuid) ? typed.get(uuid).text : words.get(uuid)?.words || '';
+    // The note as it reads once left: its marks and links drawn (the owner, 16 December 2026: "it should allow md to be in formatted mode once out of there"). While it is written in, the words as typed, under the box.
+    const drawn = uuid => { const kept = typed.has(uuid) ? null : words.get(uuid); return G.line.marked(kept ? kept.raw : textOf(uuid), kept?.names); };
     const draw = () => {
       if (stopped) return;
       const missing = new Set();
@@ -102,17 +116,18 @@ G.part({
         const held = open?.owner === spot.uuid || opening === spot.uuid, text = textOf(spot.uuid);
         if (!text && !held) { if (spot.at) spot.at.remove(); continue; }
         const shows = !text || text.endsWith('\n') ? text + '\u200b' : text;   // an empty last line keeps its height
-        if (spot.at?.textContent === shows) continue;
+        const html = held ? G.esc(shows) : drawn(spot.uuid);
+        if (spot.at && shown.get(spot.at) === html) continue;
         const el = spot.at || G.host().createElement('div');
-        el.className = 'lk-note-line'; el.textContent = shows;
+        el.className = 'lk-note-line'; el.innerHTML = html; shown.set(el, html);
         if (!spot.at) spot.put(el);
       }
       if (missing.size && !reading) {
         missing.forEach(uuid => fresh.add(uuid));
         reading = G.read.notes([...missing]).then(found => {
           for (const uuid of missing) {
-            const text = found.get(uuid)?.words.trim() || '';
-            words.set(uuid, text);
+            const one = found.get(uuid), text = one?.words.trim() || '';
+            words.set(uuid, { words: text, raw: one?.raw.trim() || '', names: one?.names });
             if (typed.get(uuid)?.text === text) typed.delete(uuid);
           }
         }).catch(() => {}).finally(() => { reading = null; draw(); });
@@ -120,11 +135,19 @@ G.part({
     };
     base.onStop(G.touch.watch(draw));
     base.onStop(G.touch.changed(() => { fresh.clear(); draw(); }));
+    const linkAt = event => T().lineOf(event.target) ? event.target.closest('a[data-to], a[data-href]') : null;
     base.listen(G.host(), 'mousedown', event => {
       const uuid = event.button ? null : T().lineOf(event.target);
       if (!uuid) return;
       event.preventDefault(); event.stopPropagation();
-      into(uuid);
+      if (!linkAt(event)) into(uuid);
+    }, true);
+    // A press on a link in a note goes where it leads, as in a bullet's words (Shift: in the sidebar); anywhere else it opens the note.
+    base.listen(G.host(), 'click', event => {
+      const link = linkAt(event);
+      if (!link) return;
+      event.preventDefault(); event.stopPropagation();
+      if (link.dataset.href) G.touch.openUrl(link.dataset.href); else G.touch.open(link.dataset.to, event.shiftKey);
     }, true);
     base.onStop(() => { for (const el of G.host().querySelectorAll('.lk-note-line')) el.remove(); for (const spot of T().spots()) T().opening(spot.uuid, false); });
   },

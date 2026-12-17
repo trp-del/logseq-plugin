@@ -1235,7 +1235,7 @@ function key(combo, fn) {
      note.bullet(el), note.lineOf(el), note.shown(noteUuid)   the bullet an element stands in; the bullet whose drawn note
                             was pressed; whether Logseq draws a note now
      note.folded(uuid), note.fold(uuid, on)   whether a bullet is folded, and folding or unfolding it
-     note.hasOpenChildren(uuid)   whether a bullet shows bullets under it */
+     note.firstUnder(uuid)  the first bullet a bullet shows under it, '' where it shows none */
 const NOTE_ROW = '.property-pair[data-property-title="note" i]';
 const NOTE_OPEN = 'data-lk-note-open', NOTE_PANEL = '> .ls-block-content-indent > .ls-block-properties';
 const NOTE_WRITING = `.ls-block[blockid]:has(> .ls-block-content-indent ${NOTE_ROW} textarea)`, NOTE_UP = `.ls-block[blockid]:is([${NOTE_OPEN}], :has(> .ls-block-content-indent ${NOTE_ROW} textarea))`;
@@ -1261,6 +1261,13 @@ ${NOTE_ROW} .property-block-container .block-control-wrap { display: none !impor
 ${NOTE_ROW} .property-block-container .block-row { gap: 0 !important; }
 ${NOTE_ROW} .property-block-container :is(.block-content, .block-title-wrap, textarea), .lk-note-line { font-family: inherit !important; font-size: var(--lk-note-size) !important; line-height: var(--lk-note-lead) !important; color: var(--lk-off) !important; }   /* the face of the bullet's own words, not a property's (the owner: "a san-serif") */
 .lk-note-line { display: block; min-height: var(--lk-note-lead); white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; margin: 4px 0 4px; }   /* where Logseq's own row stands under an open bullet (measured in Logseq 2.0.4) */
+.lk-note-line :is(b, i) { color: var(--lk-text); }   /* what is marked stands out of the grey (the owner, 16 December 2026: "maybe bolded items or italisized items should be darker too") */
+.lk-note-line b { font-weight: 600; }
+.lk-note-line i { font-style: italic; }
+.lk-note-line code { font-size: .92em; padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--lk-text) 7%, transparent); color: inherit; }
+.lk-note-line mark { color: inherit; border-radius: 2px; }
+.lk-note-line a { color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--lk-link); text-decoration-thickness: var(--lk-link-width); text-underline-offset: 3px; }
+.lk-note-line a.lk-tag { text-decoration: none; }
 :root { --lk-note-size: 14px; --lk-note-lead: 20px; }`;
 const note = {
   row: NOTE_ROW,
@@ -1277,8 +1284,12 @@ const note = {
       return { uuid: block.getAttribute('blockid').toLowerCase(), at: own(block, '.lk-note-line'), put: el => main.after(el) };
     }).filter(Boolean);
   },
-  // Whether a bullet shows bullets under it (open, with some), where Return makes its first one.
-  hasOpenChildren(uuid) { const block = host().querySelector(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`); return !!block && block.getAttribute('haschild') === 'true' && block.getAttribute('data-collapsed') !== 'true'; },
+  // The first bullet a bullet shows under it, before which Return makes the next one; '' where it has none or is folded.
+  firstUnder(uuid) {
+    const block = host().querySelector(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`);
+    if (!block || block.getAttribute('haschild') !== 'true' || block.getAttribute('data-collapsed') === 'true') return '';
+    return block.querySelector(':scope > .block-children-container .ls-block[blockid]')?.getAttribute('blockid') || '';
+  },
   // A bullet marked as its note is opened, so that Logseq's row is there to take the caret; unmarked once it has it.
   opening(uuid, on) { for (const block of host().querySelectorAll(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`)) block.toggleAttribute(NOTE_OPEN, !!on); },
   bullet: el => el?.closest?.('.ls-block[blockid]')?.getAttribute('blockid')?.toLowerCase() || null,   // the bullet an element stands in

@@ -4,6 +4,7 @@
      G.line.html(node, { names, statuses, tagShown })   the line's markup: bullet, status circle if a task, words, tag, a count
                                                         at its end where the node has one (node.count), and
                                                         after them node.why: values of the node that a search matched
+     G.line.marked(words, names)                        words alone with their marks and links, every line of them
      G.line.act(event, row)                             what a press or a key on a line does; true when it took the event
      G.line.menu(at, row, more)                         the line's right-click menu (a table's row too, node/table.js)
      G.line.pickTags(at, uuid, typing, after)           the tags as an outline, the node's own ticked; uuid may be several nodes'
@@ -11,9 +12,9 @@
 (function () {
 const G = window.PluginDoor, W = G.words;
 const MARK = { b: 'b', i: 'i', code: 'code', del: 'del', mark: 'mark' };
-function wordsHtml(words, names) {
-  const { line, more } = W.firstLine(words);
-  const html = W.parts(line, names).map(part => {
+// Words drawn with their marks and links, all lines of them: links are a[data-to] and a[data-href], pressed by whoever draws them.
+function marked(words, names) {
+  return W.parts(words, names).map(part => {
     const text = G.esc(part.text);
     const to = part.uuid ? `data-to="${G.esc(part.uuid)}"` : `data-to="${G.esc(part.name || '')}"`;
     let inner = part.kind === 'link' ? `<a class="lk-node" ${to}>${text}</a>`
@@ -22,6 +23,9 @@ function wordsHtml(words, names) {
     for (const mark of [...(part.marks || [])].reverse()) inner = `<${MARK[mark]}>${inner}</${MARK[mark]}>`;
     return inner;
   }).join('');
+}
+function wordsHtml(words, names) {
+  const { line, more } = W.firstLine(words), html = marked(line, names);
   return (html || '<span class="lk-none">Empty</span>') + (more ? '<span class="lk-off"> …</span>' : '');
 }
 function statusHtml(node, statuses) {
@@ -170,7 +174,7 @@ function act(event, row, more) {
   }
   return false;
 }
-G.line = { html, act, menu, mark, ended, addProperty, pickTags };
+G.line = { html, marked, act, menu, mark, ended, addProperty, pickTags };
 G.line.CSS = `
 /* A row: its day, the fold arrow, the line. A row's day stands at the line's right end, as it comes, and the list's box says so
    (lk-day-end); the line then reaches under the day, so its wash holds both. Each list's menu can put the day in front instead:

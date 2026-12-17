@@ -2581,3 +2581,10 @@ The owner, 16 December 2026: "enter should go and create a new bullet. If I want
 - Notes no longer blink each time something else in your notes changes.
 - A link in a note shows the name of what it links, not its long code.
 - Checks: a new check in the real Logseq follows the note at every frame as it is opened, typed in and left.
+
+### Added in 0.100.0
+
+- **A bullet's note reads formatted once you leave it** (the owner, 16 December 2026: "it should allow md to be in formatted mode once out of there"): bold, italic, struck out, highlighted, code and links. Bold and italic are as dark as the bullet's own words. While you write in the note it shows as typed.
+- A press on a link in a note goes to what it links; Shift opens it in the sidebar. A press anywhere else in the note opens it to write.
+- **Return in a note makes the next bullet about three times quicker** ("the enter and creation of new node is slow"), and what you type right after Return goes into the new bullet.
+- Checks: a new check in the real Logseq for both.

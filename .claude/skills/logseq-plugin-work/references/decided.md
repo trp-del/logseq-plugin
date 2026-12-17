@@ -390,5 +390,9 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
 - **Nothing moves around a bullet's note** (16 December 2026, with a recording: "the subtitle on a node is extremely buggy"; typed
   in it: "this is not aligned"; in 0.99.1). The note stands in one place at rest, while written in and after, and the other
   properties stay in sight under it meanwhile (0.96.1 had put them out of sight: they went and came back, 36 px each way).
+- **A note reads formatted once left** (16 December 2026: "it should allow md to be in formatted mode once out of there and maybe
+  bolded items or italisized items should be darker too"; in 0.100.0): bold, italic, struck, marked, code and links drawn, bold and
+  italic in the ink of the bullet's words; as typed while written in. A link in it goes where it leads (mine). **Return to the next
+  bullet must be quick** (the same message: "the enter and creation of new node is slow").
 - **Check what a change touches, not everything** (16 December 2026, of the full run of checks started for the subtitle's fix:
   "why do you do a 20 min check for an isolated ui issue"). For a fix in one place, run its own checks and its neighbours'.

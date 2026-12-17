@@ -17,7 +17,7 @@
      write.setIsProject(uuid, on)   a page, bullet or tag ticked Is project, or the tick taken off; the checkbox made where there
                                     is none
      write.note(uuid), write.dropNote(uuid)   a bullet's note begun (the property Note made where there is none), and taken off
-     write.nextAfter(uuid, under)   an empty bullet after a bullet: its first one under it (under), else the next beside it
+     write.nextAfter(uuid, first)   an empty bullet after a bullet: before its first one (first, that one's uuid), else the next beside it
      write.addToday(words)          a new bullet at the end of today's journal, the words as typed; answers its uuid
      write.setNode(uuid, ident, id) a node (or a day's journal page) put under one of the person's properties
      write.newTag(name)             a new tag of the person's, at the top; answers its uuid (made in ground/touch.js)
@@ -223,12 +223,11 @@ G.write = {
     if (!made) throw no('the note could not be made');
     return made.uuid;
   },
-  /* The bullet that comes after a bullet, as Return makes it at the end of its words: its first bullet where it has bullets
-     shown under it (under), else the next one beside it. Empty; answers its uuid. Made from a note, which the caller sets down
-     first (Return in a note, beside/notes.js), so the note is not opened again after it as addBullet would. */
-  async nextAfter(uuid, under) {
-    const at = sure(uuid), first = under ? (await logseq.Editor.getBlock(at, { includeChildren: true }))?.children?.[0]?.uuid : null;
-    const made = first ? await logseq.Editor.insertBlock(String(first), '', { sibling: true, before: true }) : await logseq.Editor.insertBlock(at, '', { sibling: true });
+  /* The bullet that comes after a bullet, as Return makes it at the end of its words: before its first bullet where it shows
+     bullets under it (first, that one's uuid), else the next one beside it. Empty; answers its uuid. Made from a note still being
+     written in (Return in a note, beside/notes.js): Logseq saves the note as the caret goes on to the new bullet. */
+  async nextAfter(uuid, first) {
+    const made = first ? await logseq.Editor.insertBlock(sure(first), '', { sibling: true, before: true }) : await logseq.Editor.insertBlock(sure(uuid), '', { sibling: true });
     return String(made?.uuid || '');
   },
   async dropNote(uuid) { const prop = await G.read.note(); return prop ? logseq.Editor.removeBlockProperty(sure(uuid), prop.ident) : null; },

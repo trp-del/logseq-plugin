@@ -603,7 +603,7 @@ async function plans(ids) {
 /* A bullet's note (the owner, 16 December 2026: "add a subtitle to bullets so they are always seen like in workflowy"): the
    property named Note that holds words (Notes was asked for and taken back the same day: "actually just do Note"), its value
    Logseq's own bullet of words. note() -> { ident, uuid } or null where there is none; notes(uuids) -> Map(bullet uuid -> { uuid, words }), the
-   note's own uuid and its words (a link as [[its name]], as in the box it is written in), for those of these bullets that have one. */
+   note's own uuid and its words (a link as [[its name]], as in the box it is written in), with the words as kept (raw) and the names of what they link, for those of these bullets that have one. */
 const note = () => once('notes property', async () => {
   const rows = await q('[:find ?i ?u ?ty :where [?p :block/tags :logseq.class/Property] [?p :block/title ?t] [(clojure.string/lower-case ?t) ?l] [(= ?l "note")] [?p :db/ident ?i] [?p :block/uuid ?u] [(get-else $ ?p :logseq.property/type :default) ?ty] (not [?p :logseq.property/deleted-at])]');
   const [ident, uuid] = rows.find(([, , type]) => bare(type) === 'default') || [];
@@ -613,8 +613,10 @@ async function notes(uuids) {
   const prop = await note(), list = [...uuids].map(u => String(u).toLowerCase()).filter(u => UUID.test(u));
   if (!prop || !list.length) return new Map();
   const rows = await q(`[:find ?u ?vu ?w :where ${amongUuids('?u', list)} [?b :block/uuid ?u] [?b :${prop.ident} ?v] [?v :block/uuid ?vu] [?v :block/title ?w]]`);
-  const texts = await linksNamed(rows.map(([, , w]) => String(w ?? '')));
-  return new Map(rows.map(([u, vu], i) => [String(u).toLowerCase(), { uuid: String(vu).toLowerCase(), words: texts[i] }]));
+  const raw = rows.map(([, , w]) => String(w ?? '')), links = [...new Set(raw.flatMap(G.words.named))];
+  const [texts, nameOf] = await Promise.all([linksNamed(raw), links.length ? namesOf(links) : null]);
+  const names = new Map(links.map(u => [u, nameOf(u).replace(/\[\[|\]\]/g, '')]));
+  return new Map(rows.map(([u, vu], i) => [String(u).toLowerCase(), { uuid: String(vu).toLowerCase(), words: texts[i], raw: raw[i], names }]));
 }
 // The uuids of the tasks still ticked Now whose status is one of these (finished): finishing a task takes it out of Now.
 async function nowFinished(statusIds) {

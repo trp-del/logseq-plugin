@@ -1249,6 +1249,25 @@ const CHECKS = [
     await frame().evaluate(async n => { await logseq.Editor.removeProperty(n).catch(() => {}); }, `${name} link`).catch(() => {});
     return !out.length || out.join('; ');
   }],
+  ['A note left shows its marks and links drawn, bold and italic darker than the rest, and as typed while written in; Return brings the next bullet at once and loses no letter typed right after it (the owner, 16 December 2026: "it should allow md to be in formatted mode once out of there", "the enter and creation of new node is slow")', async (page, frame) => {
+    const stamp = Date.now().toString(36), name = `Zmarked ${stamp}`, out = {};
+    const top = await frame().evaluate(async name => { const pg = await logseq.Editor.createPage(name, {}, { redirect: false }), a = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zwith a note'); await logseq.Editor.updateBlock(await PluginDoor.write.note(a.uuid), `Zsome **bold** and *slanted* at [[${pg.uuid}]]`); return a.uuid; }, name);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), name); await sleep(3000);
+    const line = page.locator(`.ls-block[blockid="${top}"] .lk-note-line`).first();
+    const look = () => line.evaluate(el => { const ink = one => one && getComputedStyle(one).color; return { words: el.textContent, bold: el.querySelector('b')?.textContent, slanted: el.querySelector('i')?.textContent, link: !!el.querySelector('a[data-to]'), darker: ink(el.querySelector('b')) !== ink(el) && ink(el.querySelector('i')) === ink(el.querySelector('b')) }; });
+    const drawn = JSON.stringify({ words: `Zsome bold and slanted at ${name}`, bold: 'bold', slanted: 'slanted', link: true, darker: true });
+    out.drawn = JSON.stringify(await look()) === drawn;
+    const at = await line.boundingBox(); await page.mouse.click(at.x + 10, at.y + 8); await sleep(1000);
+    out.typed = await page.evaluate(() => document.activeElement?.value) === `Zsome **bold** and *slanted* at [[${name}]]`;
+    await page.evaluate(() => { const was = document.activeElement; document.addEventListener('keydown', () => { const t0 = performance.now(), tick = () => { const el = document.activeElement; if (el?.tagName === 'TEXTAREA' && el !== was) window.__lkTook = performance.now() - t0; else requestAnimationFrame(tick); }; tick(); }, { capture: true, once: true }); });
+    await page.keyboard.press('Enter'); await page.keyboard.type('Zstraight on'); await sleep(1500);
+    const took = await page.evaluate(() => window.__lkTook); out.quick = took < 200 || Math.round(took);   // it was 280 to 330 with the note put down first
+    out.letters = await page.evaluate(() => document.activeElement?.value) === 'Zstraight on' || await page.evaluate(() => document.activeElement?.value);
+    await page.keyboard.press('Escape'); await sleep(800);
+    out.after = JSON.stringify(await look()) === drawn || await look();
+    await page.evaluate(n => window.logseq.api.delete_page(n), name);
+    return Object.values(out).every(v => v === true) || JSON.stringify(out);
+  }],
   ['Todo: a tag ticked Is project makes its pages projects, a page ticked so is one itself, and Task of takes either (the owner, 16 December 2026: "Is project")', async (page, frame) => {
     const stamp = Date.now().toString(36);
     const made = await frame().evaluate(async stamp => {

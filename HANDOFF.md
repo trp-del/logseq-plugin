@@ -577,3 +577,7 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   `ontology-graph.js` first.
   On a Mac the real check "a row of properties under a bullet…" fails the same on 0.99.0's code (no line of properties found in
   the seeded bullet), so not from this work; the full real run was stopped at the owner's word.
+- **0.100.0** (16 December 2026): the drawn note is `G.line.marked` of the words as kept (`read.notes` gives `raw` and `names`), plain
+  text under the box while written in. Return no longer puts the note down first (`setDown` waits 200 ms): `write.nextAfter(uuid,
+  first)` with the caret still in the note, then `edit`; Logseq saves the note as the caret goes on (tried 8 of 8). Letters typed
+  meanwhile are kept (`ahead`) and put in the new bullet. Ctrl-Return into a new note still goes through `setDown`.
