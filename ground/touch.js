@@ -18,7 +18,7 @@
                               opened in place), or null: read from the box on screen, and where no box has the keys asked of
                               Logseq itself. Asked right before a bullet's words are written: Logseq puts words written to
                               the bullet being written in into its open box, over what was typed since
-     touch.edit(uuid)         the caret put into a node's words
+     touch.edit(uuid, at)     the caret put into a node's words (at: before which letter; else Logseq's own place, their end)
      touch.endPresses()       a press beside an opened node's words puts the caret at their end, as on its own page; -> off()
      touch.digs(fn)           fn(editor, uuid) -> true takes a plain press on the arrow before a value that is a node
      touch.goes()             under a bullet too, a press on a node's name in a property goes to that node (Shift: in the
@@ -336,7 +336,7 @@ function once(placed) {
   }
 }
 // The caret put into a node's words, wherever Logseq shows the node.
-const edit = uuid => logseq.Editor.editBlock(String(uuid));
+const edit = (uuid, at) => logseq.Editor.editBlock(String(uuid), ...(Number.isInteger(at) ? [{ pos: at }] : []));
 /* A press on the empty part of an opened node's line (F264, 28 November 2026: a press in an opened node did not put the caret
    at the end of its words). On the node's own page Logseq's words reach the line's end, so a press beside them puts the caret at
    their end. Opened in place, the words stop at their last letter so that the node's tag stands right after them (OPENED), and a
@@ -1234,6 +1234,7 @@ function key(combo, fn) {
      note.opening(uuid, on) a bullet marked while its note is opened to be written in
      note.bullet(el), note.lineOf(el), note.shown(noteUuid)   the bullet an element stands in; the bullet whose drawn note
                             was pressed; whether Logseq draws a note now
+     note.letterAt(line, x, y)   how many letters of a drawn note stand before a point on screen
      note.folded(uuid), note.fold(uuid, on)   whether a bullet is folded, and folding or unfolding it
      note.firstUnder(uuid)  the first bullet a bullet shows under it, '' where it shows none */
 const NOTE_ROW = '.property-pair[data-property-title="note" i]';
@@ -1294,6 +1295,12 @@ const note = {
   opening(uuid, on) { for (const block of host().querySelectorAll(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`)) block.toggleAttribute(NOTE_OPEN, !!on); },
   bullet: el => el?.closest?.('.ls-block[blockid]')?.getAttribute('blockid')?.toLowerCase() || null,   // the bullet an element stands in
   lineOf: el => { const line = el?.closest?.('.lk-note-line'); return line ? line.closest('.ls-block[blockid]')?.getAttribute('blockid')?.toLowerCase() || null : null; },   // the bullet whose drawn note was pressed
+  letterAt(line, x, y) {
+    const spot = host().caretRangeFromPoint(x, y);
+    if (!spot || !line.contains(spot.startContainer)) return line.textContent.length;
+    const before = host().createRange(); before.selectNodeContents(line); before.setEnd(spot.startContainer, spot.startOffset);
+    return before.toString().length;
+  },
   inside: (el, uuid) => !!el?.closest?.(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`),   // whether an element stands within that bullet (under it too)
   shown: uuid => !!host().querySelector(`${NOTE_ROW} .ls-block[blockid="${String(uuid).toLowerCase()}"]`),   // whether Logseq draws that note now
   folded(uuid) { const block = host().querySelector(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`); return !!block && (block.getAttribute('data-collapsed') === 'true' || block.matches(CLOSED_LONE)); },

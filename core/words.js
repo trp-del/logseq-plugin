@@ -3,6 +3,7 @@
    brought in from elsewhere may name a page outright, [[Its name]], and that reads as a link too (name, no uuid).
    parts(words, names) answers a flat list of { kind, text, uuid? | name?, href?, marks? }:
      kind 'text' | 'link' (a node) | 'tag' | 'url'; marks: a set of 'b' 'i' 'code' 'del' 'mark' the part stands in.
+   typedAt(typed, n): where the n-th letter of the words as they read stands in the words as typed.
    names: uuid -> the node's name. A node no name is known for reads as "…", never as its id. */
 (function (root) {
 const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
@@ -50,6 +51,29 @@ function parts(words, names, marks = []) {
   if (at < text.length) push({ kind: 'text', text: text.slice(at) });
   return out.map(part => { if (part.code) { const { code, ...rest } = part; return { ...rest, marks: [...(rest.marks || marks), 'code'] }; } return part; });
 }
+/* Where in the words as typed a place in the words as they read stands: shown letters are counted, the signs about them (stars,
+   brackets, an address) are not. A place at a mark's edge stays with the letter before it. Links as their writing box has them,
+   [[the name]]. For a press on drawn words to put the caret at the same letter. */
+function typedAt(typed, shownAt) {
+  const text = String(typed == null ? '' : typed), map = [];
+  const letters = (from, length) => { for (let i = 0; i < length; i++) map.push(from + i); };
+  const walk = (text, base) => {
+    let at = 0;
+    for (const m of text.matchAll(/\[([^\]\n]+)\]\(\[\[[^\[\]\n]+\]\]\)/g)) { signs(text.slice(at, m.index), base + at); letters(base + m.index + 1, m[1].length); at = m.index + m[0].length; }   // [words]([[a name]])
+    signs(text.slice(at), base + at);
+  };
+  const signs = (text, base) => {
+    let at = 0;
+    for (const m of text.matchAll(TOKEN)) {
+      letters(base + at, m.index - at); at = m.index + m[0].length;
+      const inner = m.slice(10, 16).find(one => one != null), held = inner ?? m[1] ?? m[3] ?? m[9] ?? m[16] ?? m[17] ?? m[0], from = base + m.index + m[0].indexOf(held);
+      if (inner != null) walk(inner, from); else letters(from, held.length);
+    }
+    letters(base + at, text.length - at);
+  };
+  walk(text, 0);
+  return shownAt <= 0 ? 0 : shownAt >= map.length ? text.length : map[shownAt - 1] + 1;
+}
 // Every node the words name, for the names to be read before the words are drawn.
 function named(words) {
   const found = new Set();
@@ -74,7 +98,7 @@ function shortAddress(value) {
 }
 // The ids of the nodes linked in words ([[id]]), each once, in lower case.
 const linked = text => [...new Set([...String(text).matchAll(/\[\[([0-9a-f-]{36})\]\]/gi)].map(found => found[1].toLowerCase()))];
-const api = { parts, named, plain, firstLine, shortAddress, linked };
+const api = { parts, typedAt, named, plain, firstLine, shortAddress, linked };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).words = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1243,7 +1243,7 @@ const CHECKS = [
       const places = new Set(seen.map(([where, , under]) => JSON.stringify([where, under]))), lengths = seen.map(([, n]) => n);
       if (places.size !== 1) out.push(`${i}: ${[...places].join(' ')}`);
       if (lengths.some((n, j) => j && n < lengths[j - 1])) out.push(`${i}: older words again ${lengths.join(' ')}`);
-      if ((await frame().evaluate(async u => (await PluginDoor.read.notes([u])).get(u)?.words.endsWith(' zq'), top)) !== true) out.push(`${i}: not kept`);
+      if ((await frame().evaluate(async u => (await PluginDoor.read.notes([u])).get(u)?.words.includes(' zq'), top)) !== true) out.push(`${i}: not kept`);
     }
     for (const n of [name, `${name} value`, `${name} link`]) await page.evaluate(n => window.logseq.api.delete_page(n), n).catch(() => {});
     await frame().evaluate(async n => { await logseq.Editor.removeProperty(n).catch(() => {}); }, `${name} link`).catch(() => {});
@@ -1257,6 +1257,11 @@ const CHECKS = [
     const look = () => line.evaluate(el => { const ink = one => one && getComputedStyle(one).color; return { words: el.textContent, bold: el.querySelector('b')?.textContent, slanted: el.querySelector('i')?.textContent, link: !!el.querySelector('a[data-to]'), darker: ink(el.querySelector('b')) !== ink(el) && getComputedStyle(el.querySelector('b')).fontWeight === getComputedStyle(el).fontWeight && ink(el.querySelector('i')) === ink(el.querySelector('b')) }; });
     const drawn = JSON.stringify({ words: `Zsome bold and slanted at ${name}`, bold: 'bold', slanted: 'slanted', link: true, darker: true });
     out.drawn = JSON.stringify(await look()) === drawn;
+    // a press puts the caret at the letter pressed, the signs not drawn counted too (the owner, 16 December 2026: "at the end each time")
+    const letter = await line.evaluate(el => { const words = el.querySelector('i').firstChild, r = document.createRange(); r.setStart(words, 3); r.setEnd(words, 4); const b = r.getBoundingClientRect(); return [b.left + 1, b.top + b.height / 2]; });
+    await page.mouse.click(...letter); await sleep(1000);
+    out.caret = await page.evaluate(() => { const el = document.activeElement; return el?.value?.slice(el.selectionStart) ?? 'no box'; }); if (out.caret === `nted* at [[${name}]]`) out.caret = true;
+    await page.keyboard.press('Escape'); await sleep(800);
     const at = await line.boundingBox(); await page.mouse.click(at.x + 10, at.y + 8); await sleep(1000);
     out.typed = await page.evaluate(() => document.activeElement?.value) === `Zsome **bold** and *slanted* at [[${name}]]`;
     await page.evaluate(() => { const was = document.activeElement; document.addEventListener('keydown', () => { const t0 = performance.now(), tick = () => { const el = document.activeElement; if (el?.tagName === 'TEXTAREA' && el !== was) window.__lkTook = performance.now() - t0; else requestAnimationFrame(tick); }; tick(); }, { capture: true, once: true }); });

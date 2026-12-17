@@ -2592,3 +2592,7 @@ The owner, 16 December 2026: "enter should go and create a new bullet. If I want
 ### Changed in 0.100.1
 
 - **Bold words in a bullet's note are darker, not heavier** (the owner, 16 December 2026: bold under a bullet that is not bold "looks sort of odd and less like a subtitle"). Italic stays as it was.
+
+### Fixed in 0.100.2
+
+- **A press in a bullet's note puts the cursor at the letter you pressed** (the owner, 16 December 2026: "clicking in the subtitle area does not place the cursor where you intend, but at the end each time"), in bold or italic words, on a later line and in a folded bullet too.

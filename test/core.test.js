@@ -1057,3 +1057,18 @@ test('a query\'s table in Markdown: a bar in a cell never splits it, also in cod
   const rows = MD.sheet(sheet, X.options(sheet, chosen(), 20261126, 'en-GB')).split('\n').filter(line => line.startsWith('| ') && !line.includes('---')).slice(1);
   assert.deepEqual(rows, ['| path `a\\|b` here |', '| plain a\\|b and c\\\\\\|d |']);
 });
+
+test('a place in words as they read, found in the words as typed (the owner, 16 December 2026: "clicking in the subtitle area does not place the cursor where you intend")', () => {
+  const at = (typed, shown, before) => { const shownAt = shown.indexOf(before); return typed.slice(words.typedAt(typed, shownAt)); };
+  assert.strictEqual(at('plain words here', 'plain words here', 'words'), 'words here');
+  assert.strictEqual(at('**thanks** this is not *aligned*', 'thanks this is not aligned', 'anks'), 'anks** this is not *aligned*');
+  assert.strictEqual(at('**thanks** this is not *aligned*', 'thanks this is not aligned', 'is not'), 'is not *aligned*');
+  assert.strictEqual(at('**thanks** this is not *aligned*', 'thanks this is not aligned', 'igned'), 'igned*');
+  assert.strictEqual(at('at [[Some Bank]] and [the site](https://a.com/site) now', 'at Some Bank and the site now', 'Bank'), 'Bank]] and [the site](https://a.com/site) now');
+  assert.strictEqual(at('at [[Some Bank]] and [the site](https://a.com/site) now', 'at Some Bank and the site now', 'now'), 'now');
+  assert.strictEqual(at('see [the bill]([[Some Bank]]) on time', 'see the bill on time', 'time'), 'time');
+  assert.strictEqual(at('one\n**two *and* three**\nfour', 'one\ntwo and three\nfour', 'hree'), 'hree**\nfour');
+  assert.strictEqual(at('2 * 3 * 4 and snake_case_name', '2 * 3 * 4 and snake_case_name', 'case'), 'case_name');
+  assert.strictEqual(words.typedAt('**ab**', 0), 0);
+  assert.strictEqual(words.typedAt('**ab**', 2), 6);
+});

@@ -20,7 +20,7 @@ G.part({
     base.onStop(() => { stopped = true; });
     const wait = ms => new Promise(done => setTimeout(done, ms));
     // The caret into a bullet's note, the note begun where there is none; a folded bullet unfolded for it first.
-    const into = async uuid => {
+    const into = async (uuid, place) => {
       try {
         const folded = T().folded(uuid);
         const back = await G.touch.setDown();
@@ -30,7 +30,7 @@ G.part({
         for (let i = 0; i < 20 && !T().shown(at); i++) await wait(50);
         opening = uuid; draw();   // a note just begun has its line, empty, for Logseq's box to lie on
         T().opening(uuid, true);
-        await G.touch.edit(at);
+        await G.touch.edit(at, place);
         for (let i = 0; i < 60 && T().owner(G.touch.writing()) !== uuid; i++) await wait(25);
         opened(uuid);
       } catch (error) { opened(uuid); console.warn('Logseq Plugin: the note could not be opened', error); G.say(error?.plain ? `The note was not opened: ${error.message}.` : 'The note could not be opened.', 'warning'); }
@@ -140,7 +140,10 @@ G.part({
       const uuid = event.button ? null : T().lineOf(event.target);
       if (!uuid) return;
       event.preventDefault(); event.stopPropagation();
-      if (!linkAt(event)) into(uuid);
+      if (linkAt(event)) return;
+      // the caret at the letter pressed (the owner, 16 December 2026: it stood "at the end each time")
+      const line = event.target.closest('.lk-note-line');
+      into(uuid, G.words.typedAt(textOf(uuid), T().letterAt(line, event.clientX, event.clientY)));
     }, true);
     // A press on a link in a note goes where it leads, as in a bullet's words (Shift: in the sidebar); anywhere else it opens the note.
     base.listen(G.host(), 'click', event => {
