@@ -2601,3 +2601,7 @@ The owner, 16 December 2026: "enter should go and create a new bullet. If I want
 
 - **Words pasted into a bullet's note stay in the note** (the owner, 16 December 2026: an Alfred snippet, "- **UPDATE, Dec 16, 2026:**", pasted into a note became a bullet of its own and the note stayed empty). A pasted line written as a bullet loses its dash, as it does in a bullet's words. A pasted file is still Logseq's to take.
 - Checks: a check of how pasted words are taken, and one in the real Logseq, not yet run.
+
+### Fixed in 0.100.4
+
+- **Words pasted into a bullet's note keep their dash** (the owner, 16 December 2026, of 0.100.3: "it still takes away the -"). What you paste goes in exactly as it is.

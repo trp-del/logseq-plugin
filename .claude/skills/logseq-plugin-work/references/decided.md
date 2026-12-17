@@ -399,6 +399,7 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   being driven on their screen). On their computer, check with `node tools/check.js` only, and write any real check for the
   cloud. Say what was not tried in a real Logseq.
 - **Words pasted into a note stay in the note** (16 December 2026, an Alfred snippet "- **UPDATE, …:**" became a bullet; "Yes,
-  fix it"; in 0.100.3). One line written as a bullet loses its dash, as Logseq takes it into a bullet's words (mine).
+  fix it"; in 0.100.3), exactly as pasted: **the dash stays** (0.100.3 took it off, as Logseq does in a bullet; the owner: "it
+  still takes away the -"; in 0.100.4).
 - **Check what a change touches, not everything** (16 December 2026, of the full run of checks started for the subtitle's fix:
   "why do you do a 20 min check for an isolated ui issue"). For a fix in one place, run its own checks and its neighbours'.

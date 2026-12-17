@@ -1073,9 +1073,9 @@ test('a place in words as they read, found in the words as typed (the owner, 16 
   assert.strictEqual(words.typedAt('**ab**', 2), 6);
 });
 
-test('words pasted into a bullet\'s note stay its words: one line written as a bullet loses its dash, more lines are kept as they are (the owner, 16 December 2026: an Alfred snippet pasted into a note became a bullet)', () => {
-  assert.strictEqual(words.pastedNote('- **UPDATE, Dec 16, 2026 Dec 16, 2026:**'), '**UPDATE, Dec 16, 2026 Dec 16, 2026:**');
-  assert.strictEqual(words.pastedNote('* starred\r\n'), 'starred');
+test('words pasted into a bullet\'s note stay its words: kept as pasted, a dash before them too (the owner, 16 December 2026: an Alfred snippet pasted into a note became a bullet, then "it still takes away the -")', () => {
+  assert.strictEqual(words.pastedNote('- **UPDATE, Dec 16, 2026 Dec 16, 2026:**'), '- **UPDATE, Dec 16, 2026 Dec 16, 2026:**');
+  assert.strictEqual(words.pastedNote('* starred\r\n'), '* starred');
   assert.strictEqual(words.pastedNote('plain words - with a dash'), 'plain words - with a dash');
   assert.strictEqual(words.pastedNote('-5 degrees'), '-5 degrees');
   assert.strictEqual(words.pastedNote('- one\r\n- two\n'), '- one\n- two');

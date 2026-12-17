@@ -75,12 +75,11 @@ function typedAt(typed, shownAt) {
   walk(text, 0);
   return shownAt <= 0 ? 0 : shownAt >= map.length ? text.length : map[shownAt - 1] + 1;
 }
-/* Words pasted into a bullet's note, as the note takes them: the note's own words, never bullets of their own. Line ends made
-   plain and the last one let go; one line written as a bullet ("- words", "* words") loses its dash, as Logseq takes it into a
-   bullet's words (the owner, 16 December 2026: an Alfred snippet "- **UPDATE, …:**" pasted into a note became a bullet). */
+/* Words pasted into a bullet's note, as the note takes them: the note's own words, never bullets of their own, kept as they were
+   pasted, a dash before them too (the owner, 16 December 2026: an Alfred snippet "- **UPDATE, …:**" pasted into a note became a
+   bullet; then, of 0.100.3, which took the dash off: "it still takes away the -"). Line ends made plain, the last one let go. */
 function pastedNote(text) {
-  const lines = String(text == null ? '' : text).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
-  return lines.includes('\n') ? lines : lines.replace(/^\s*[-*+]\s+(?=\S)/, '');
+  return String(text == null ? '' : text).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
 }
 // Every node the words name, for the names to be read before the words are drawn.
 function named(words) {
