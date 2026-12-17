@@ -584,3 +584,13 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
 - **0.100.3** (16 December 2026): a paste into a note is put in as typed (`beside/notes.js`, `G.words.pastedNote`); files and empty
   pastes stay Logseq's. The real check "Words pasted into a note…" was written but **not run**: the owner asked that no test
   Logseq be driven on their Mac. Run it in the cloud before trusting it.
+- **17 December 2026, a solidity pass in the cloud, no release** (the owner: "Yes" to it; nothing they would see changed): the full
+  real run passes, 109 of 109, on 0.101.0's code, the note's checks and "Words pasted into a note…" (never run before) among them.
+  Nothing was wrong in the plugin. What was wrong in the checks (`tools/virtual/real.js`): every check now starts with Logseq's left
+  sidebar closed (the check of the left sidebar's rows opened it and left it open: 246 less of page for every check after it and for
+  the next run, which is why "rows of properties", "own-line properties", "Relations' days", "quick Search", "Ontology's put-away
+  properties" and "the Calm look's switches" failed in one run and passed in the next or alone); "a page made under a deleted page's
+  name" had a line of another check pasted over its own in 0.91.0 ("made is not defined"); "properties one step apart" measured a step
+  across a wrapped line; "a page opened from the scrolled journal" needed a link the seeded graph does not have and now writes its
+  own. `tools/virtual/start.sh` installs libsecret where it is missing (without it Logseq 2.0.4 opens no window). Seen and left: with
+  the left sidebar open in a 980 window, Ontology's two tag areas stack as the properties come in and the lines lag them by 19.

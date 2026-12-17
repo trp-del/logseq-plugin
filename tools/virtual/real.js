@@ -564,7 +564,7 @@ const CHECKS = [
     const live = () => frame().evaluate(async name => { const G = PluginDoor; G.read.forget(); const at = (await G.read.pageNames()).find(p => p.title === name); return at ? (await G.read.outline(at.uuid, true)).map(row => row.words).join('|') : null; }, name);
     await frame().evaluate(async name => { const G = PluginDoor, uuid = await G.write.newPage(name); await G.write.addBullet(uuid, 'kept words', { page: true }); }, name); await sleep(800);
     const first = await live();
-    await page.evaluate(u => window.logseq.api.delete_page(u), made.kitchen);   // by its uuid: by its name it stayed, and a second run found two projects await sleep(1200);
+    await page.evaluate(n => window.logseq.api.delete_page(n), name); await sleep(1200);
     const gone = await live();
     const again = await frame().evaluate(name => PluginDoor.write.newPage(name), name); await sleep(1200);
     const back = await live();
@@ -1848,9 +1848,12 @@ const CHECKS = [
       const strip = document.querySelector('.bottom-properties-pills-strip'), pills = [...(strip?.children || [])].filter(e => e.getBoundingClientRect().width), f = n => Math.round(n * 10) / 10;
       const names = pills.map(p => p.querySelector('.property-k')).filter(Boolean), mid = e => { const b = e.getBoundingClientRect(); return f((b.top + b.bottom) / 2); };
       const mark = pills.find(p => p.dataset.lkHiddenToggle);
-      return { gaps: pills.slice(1).map((p, i) => f(p.getBoundingClientRect().left - pills[i].getBoundingClientRect().right)),
+      // the line wraps where the page is narrow (the checks' window is 980 wide): a step is measured between two properties on one line,
+      // and the mark against a name on its own line
+      const top = e => Math.round(e.getBoundingClientRect().top), beside = names.find(n => mark && Math.abs(mid(n) - mid(mark)) < 6) || names[0];
+      return { gaps: pills.slice(1).map((p, i) => top(p) === top(pills[i]) ? f(p.getBoundingClientRect().left - pills[i].getBoundingClientRect().right) : null).filter(g => g !== null),
         buttons: pills.filter(p => p.querySelector(':scope > .lk-edit')).map(p => f(p.querySelector(':scope > .lk-edit').getBoundingClientRect().left - p.querySelector('.bottom-property-content').getBoundingClientRect().right)),
-        mark: mark ? { mid: mid(mark), size: mark.style.getPropertyValue('--lk-toggle-size') } : null, nameMid: names[0] ? mid(names[0]) : null, nameSize: names[0] ? getComputedStyle(names[0]).fontSize : null };
+        mark: mark ? { mid: mid(mark), size: mark.style.getPropertyValue('--lk-toggle-size') } : null, nameMid: beside ? mid(beside) : null, nameSize: names[0] ? getComputedStyle(names[0]).fontSize : null };
     });
     await frame().evaluate(n => logseq.Editor.upsertBlockProperty(n, 'logseq.property/hide?', false), notes);   // Notes shown again, as the graph had it
     const ok = line.gaps.length >= 2 && line.gaps.every(g => g === 32) && line.buttons.length && line.buttons.every(b => b === 2) && line.mark && Math.abs(line.mark.mid - line.nameMid) <= 0.5 && line.mark.size === line.nameSize;
@@ -2013,9 +2016,13 @@ const CHECKS = [
     return !lost.length || lost.join(' | ');
   }],
   ['a page opened from the scrolled journal: while the old view stands over the new one, the plugin does not ask where the view is scrolled on each change Logseq makes (each time made the browser lay out the whole page: a third of a second a page on a large graph), and the old view stays in its place in every frame', async page => {
+    // a link of the check's own in today's journal: the seeded graph has none there, and the check said "no link in the journal"
+    const mine = await page.evaluate(async () => { const api = window.logseq.api, d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const j = await api.create_journal_page(day).catch(() => null) || (await api.datascript_query(`[:find (pull ?p [:block/uuid]) :where [?p :block/journal-day ${day.replace(/-/g, '')}]]`))?.[0]?.[0];
+      return (await api.append_block_in_page(j.uuid, 'A link for the check [[Plugin test: folded]]'))?.uuid; });
     await page.evaluate(() => window.logseq.api.push_state('all-journals')); await sleep(3000);
     await page.evaluate(() => { document.getElementById('main-content-container').scrollTop = 500; }); await sleep(1000);
-    const link = await page.$('#main-content-container .page-ref'); if (!link) return 'no link in the journal';
+    const link = await page.$('#main-content-container .page-ref'); if (!link) { await page.evaluate(u => u && window.logseq.api.remove_block(u), mine); return 'no link in the journal'; }
     await page.evaluate(() => {
       const m = document.getElementById('main-content-container'), own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'), base = m.getBoundingClientRect().top;
       const got = window.__lkReads = { reads: 0, frames: 0, off: 0 };
@@ -2025,6 +2032,7 @@ const CHECKS = [
     });
     await link.click(); await sleep(2500);
     const got = await page.evaluate(() => { delete document.getElementById('main-content-container').scrollTop; return window.__lkReads; });
+    await page.evaluate(u => u && window.logseq.api.remove_block(u), mine);
     // the cover's own scroll listener reads it once for each scroll; the changes of a page being drawn are many more
     return (got.frames > 0 && got.off === 0 && got.reads <= 10) || JSON.stringify(got);
   }],
@@ -2100,6 +2108,10 @@ const fold = page => press(page, 'true'), unfold = page => press(page, 'false');
   let failed = 0;
   const only = arg('--only', '');   // --only words: just the checks whose name holds them
   for (const [name, check] of CHECKS.filter(([name]) => !only || name.includes(only))) {
+    // Every check starts with Logseq's left sidebar closed: one check opens it, and left open it took 246 from the page for every
+    // check after it and for the next run, so lines of properties wrapped and Ontology's areas stacked: seven checks failed in one
+    // full run and passed in the next, or alone (found 17 December 2026).
+    if (await page.evaluate(() => { const open = document.querySelector('#left-sidebar')?.classList.contains('is-open'); if (open) window.logseq.api.set_left_sidebar_visible(false); return open; }).catch(() => false)) await sleep(800);
     let result, why = ''; try { result = await check(page, frame, shots); } catch (error) { result = false; why = String(error.message || error); }
     const ok = result === true; if (!ok) { failed++; if (result && !why) why = String(result); }
     console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${why ? ' — ' + why : ''}`);
