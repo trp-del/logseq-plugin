@@ -17,7 +17,7 @@
      replay(notes, names, { pause }) -> rows; tally(rows) -> counts; report(counts, { title, lines }) -> Markdown, numbers only */
 (function (root) {
 const node = typeof module !== 'undefined' && module.exports;
-const X = node ? require('../core/extract.js') : root.PluginDoor.extract;
+const { reads, clean, tokens } = node ? require('../core/around.js') : root.PluginDoor.around;   // the readers the plugin uses since 0.99.0
 
 const KINDS = [['node', 'page link'], ['number', 'number'], ['date', 'date'], ['choice', 'choice'], ['text', 'text']], TICK = 'yes/no', LEAN = 3;
 // The places looked in, by the idea they belong to: read (1), around (2), before (what earlier bullets held: today's yardsticks).
@@ -26,34 +26,8 @@ const WAYS = [['most', 'The most common value so far', ['most']], ['last', 'The 
   ['reading', '1. Reading what is written', READ], ['around', '2. Copying from around the bullet', AROUND], ['both', '1 and 2 together', [...READ, ...AROUND]], ['all', '1 and 2, then what earlier bullets held', PLACES]];
 const PLACE_NAMES = { read: 'Written in the words', link: 'A page the bullet links', side: 'The bullet beside it', day: 'The journal day', up: "The parent's value", upLink: 'A page the parent links' };
 
-const number = w => /^\$?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/.test(w) ? String(Number(w.replace(/[$,]/g, ''))) : w;
-const tokens = text => String(text ?? '').toLowerCase().replace(/[“”"'’`]/g, '').split(/\s+/).map(w => number(w.replace(/^[^\p{L}\p{N}$]+|[^\p{L}\p{N}]+$/gu, ''))).filter(Boolean);
-const clean = text => tokens(text).join(' ');
 const light = w => w.length >= 5 ? w.replace(/(?:ing|ed|(?<!s)s)$/, '') : w;
 const uniq = list => [...new Set(list)];
-// Whether the words (as tokens) hold the name: as it is, or (five letters or more) one slip away, split or run together.
-function says(t, name) {
-  const n = tokens(name), whole = n.join('');
-  if (!whole) return false;
-  if (` ${t.join(' ')} `.includes(` ${n.join(' ')} `)) return true;
-  if (whole.length < 5 || /^[\d.]+$/.test(whole)) return false;
-  for (let i = 0; i < t.length; i++) for (let k = Math.max(1, n.length - 1); k <= n.length + 1 && i + k <= t.length; k++) if (X.slips(t.slice(i, i + k).join(''), whole) < 2) return true;
-  return false;
-}
-// What the bullet's own words say for a property of this kind, the likeliest first: days, amounts (one with its $ before a bare
-// number; none that is part of a day or a time), or the names the property may hold, the longest first.
-function reads(n, kind, names) {
-  if (kind === 'date') return uniq(X.dates(n.words, n.day || n.made).map(d => `d${d.value}`));
-  if (kind === 'number') {
-    let rest = String(n.words); const out = X.money(rest).map(m => `number:${clean(m.value)}`);
-    for (const d of X.dates(rest, n.day || n.made).sort((a, b) => b.at - a.at)) rest = rest.slice(0, d.at) + ' ' + rest.slice(d.end);
-    for (const w of rest.split(/\s+/)) { const bare = w.replace(/^[($]+|[.,;:!?)]+$/g, ''); if (/^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/.test(bare)) out.push(`number:${clean(bare)}`); }
-    return uniq(out);
-  }
-  const t = tokens(n.words);
-  return t.length ? uniq(names.filter(one => says(t, one.name)).sort((a, b) => b.name.length - a.name.length).map(one => one.key)) : [];
-}
-
 async function replay(notes, names = {}, { pause } = {}) {
   const ordered = [...notes].sort((a, b) => a.at - b.at), rows = [], df = new Map(), byTag = new Map(), past = new Map(), used = new Map(), trust = new Map(), fills = new Map();
   let turn = 0, since = Date.now();

@@ -1,7 +1,7 @@
 /* WRITING: Auto-fill. A bullet with no tag is offered one of the person's tags, learned from their tagged bullets (guess,
-   core/tagweights.js). Filling a tagged bullet's empty properties from its words was taken out in 0.89.0 (the owner, 16
-   December 2026: "get rid of the current system of filling properties first"); decide proposes nothing until new ways, none of
-   them a language model, are compared. What stays is how a value given is written, offered and taken back, for them:
+   core/tagweights.js). A tagged bullet is offered what its empty properties may hold: a page, a number or a day, from its
+   words and from what stands around it (decide, core/around.js; the owner, 16 December 2026: "Yes, build it"). The old filling,
+   which also wrote by itself, was taken out in 0.89.0; its way of writing unasked (auto) stays below, and nothing uses it.
    As a bullet is left: what is sure (auto) is written into its empty properties, with an arrow after each for a quarter of a
    minute that takes it back; what is less sure waits after the bullet's words as a temporary suggestion, dashed, kept on this
    Mac and not in the graph, until a press fills it, its × leaves it, or 30 days pass.
@@ -30,15 +30,26 @@ async function gather(uuid) {
   const ids = linked.length ? new Map((await Promise.all(linked.map(async one => [String(one).toLowerCase(), (await G.read.node(one))?.id]))).filter(([, id]) => id)) : new Map();
   return { facts, ids };
 }
-/* What a bullet's words say for its empty properties: nothing, for now. The ways that decided it up to 0.88.0 (the sentence
-   reader and its grammar library, the rules of core/extract.js, reading by meaning, "last time", where a value went before,
-   the notes around the bullet, and the scorer learned from presses) were taken out in 0.89.0 (the owner, 16 December 2026:
-   "get rid of the current system of filling properties first"), before new ways that use no language model are compared,
-   each on its own ("Compare all seprately first to see, then, if needed, we can combine them"). The way chosen proposes
-   here, each value as { ident, value, label, how, auto?, title, kind }; all that writes, offers and takes back a value stands
-   below, unchanged, and a tag is still offered (guess). */
-async function decide(gathered) {
-  return { facts: gathered.facts, got: [] };
+/* What a bullet's empty properties may hold (core/around.js; the owner, 16 December 2026: "Yes, build it"): a page, a number or a
+   day read from its words, or copied from around it (a page it links, the bullet beside it, the journal day, the bullet it is
+   under). Only offered, never written unasked: none is marked auto. Which of these to trust is learned from the person's own
+   bullets in the background, as the tags are (study, below); until it is, nothing is offered. Not for text properties: right for
+   4 in 100 on the owner's notes. */
+const A = G.around, FROM = { read: 'written in the bullet', link: 'a page the bullet links', side: 'as in the bullet beside it', day: 'the journal day', up: 'as in the bullet it is under', upLink: 'a page linked by the bullet it is under' };
+const keyValue = key => key[0] === '#' ? Number(key.slice(1)) : key[0] === 'd' ? Number(key.slice(1)) : Number(key.slice('number:'.length));
+async function decide({ facts }) {
+  if (!String(facts.text || '').trim()) return { facts, got: [] };
+  const learned = studied.model; study();   // learned again in the background once it is ten minutes old
+  if (!learned) return { facts, got: [] };
+  const { notes: [note], names } = await G.read.around(1, facts.uuid);
+  if (!note) return { facts, got: [] };
+  const found = A.offers(learned, note, names).filter(one => !facts.held.has(one.prop)), pages = found.filter(one => one.kind === 'node').map(one => keyValue(one.key));
+  const told = pages.length ? await G.read.describe(pages) : new Map();
+  const got = found.map(one => {
+    const value = keyValue(one.key), label = one.kind === 'node' ? told.get(value)?.words : one.kind === 'date' ? G.days.short(value) : String(value);
+    return label ? { ident: one.prop, value, label, how: one.place, from: FROM[one.place], title: prop(facts, one.prop).title, kind: { node: 'ref', date: 'day', number: 'number' }[one.kind] } : null;
+  }).filter(Boolean);
+  return { facts, got };
 }
 const valueKey = value => typeof value === 'object' ? JSON.stringify(value) : String(value);
 /* What the person did with a value given (1: took it; 0: left it, or took back one written unasked, which weighs 2), kept on
@@ -71,6 +82,25 @@ function teach(now = false) {
     return taught.model;
   })();
   taught.busy = busy;
+  return busy;
+}
+// What to trust for a bullet's empty properties, learned the same way and at the same times. A value the person left (its ×)
+// counts against where it came from.
+const studied = { model: null, at: 0, busy: null, graph: 0 };
+const DISMISSED = 'lk.formalise-dismissed';
+function study(now = false) {
+  if (studied.busy) return studied.busy;
+  if (!now && Date.now() - studied.at < AGAIN) return Promise.resolve(studied.model);
+  const graph = studied.graph, busy = (async () => {
+    try {
+      const no = G.touch.keptParts(DISMISSED, 2000), { notes, names } = await G.read.around(MOST_LESSONS);
+      const model = await A.learn(notes, names, { pause: () => new Promise(done => setTimeout(done, 0)), refused: (uuid, ident, key) => !!no.get(`${uuid}|${ident}|${keyValue(key)}`) });
+      if (graph === studied.graph) studied.model = model;
+    } catch (error) { console.error('Logseq Plugin: Auto-fill could not learn from your filled bullets', error?.message); }
+    finally { if (graph === studied.graph) studied.at = Date.now(); if (studied.busy === busy) studied.busy = null; }
+    return studied.model;
+  })();
+  studied.busy = busy;
   return busy;
 }
 /* A bullet with none of the person's tags has no properties to fill. The tag its words read like is offered after its words as
@@ -124,7 +154,9 @@ const CSS = `
 /* A suggestion reads as the property it would be, its name and its value, a shade under what is written; the dashed line under
    the value alone says it is not written yet (the owner, 4 December 2026: "just underline the value, not label", "no need for ?").
    No box. Its × comes under the pointer or the keys. */
-.lk-pending { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin-left: 12px; vertical-align: baseline; user-select: none; }
+.lk-pending { user-select: none; }
+.lk-pending::before { content: '\\2003'; }   /* the gap after the words: a space, so it goes at the line's end where the suggestions come under the words, and they stand at the words' edge as while writing */
+.lk-pending-all { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; vertical-align: baseline; }
 .lk-pend { display: inline-flex; align-items: baseline; gap: 4px; border-radius: var(--lk-corner); cursor: pointer; white-space: nowrap; outline: none; }
 .lk-pend:focus-visible { background: var(--lk-wash); box-shadow: 0 0 0 3px var(--lk-wash); }   /* the keys' place takes the wash, never a ring, as every press of the plugin's */
 .lk-pend-name { font-family: var(--lk-prop-face); font-size: var(--lk-prop-size, 12px); color: var(--lk-quiet); }
@@ -150,25 +182,26 @@ const CSS = `
 .lk-typing-key { font-size: var(--lk-small); color: var(--lk-off, var(--lk-quiet)); }
 @keyframes lk-typing-in { from { opacity: 0; } }`;
 G.part({
-  key: 'formalise', title: 'Auto-fill', about: 'Suggests a tag for a bullet with none. Filling its properties from your words was taken out in 0.89.0, while new ways are compared.',
+  key: 'formalise', title: 'Auto-fill', about: 'Suggests a tag for a bullet with none, and for a tagged bullet what its empty properties may hold. Each is only offered, for you to press.',
   settings: [
     { key: 'formaliseTagOn', type: 'boolean', default: true, title: 'Suggest a tag', description: 'A bullet with no tag is offered one of your tags after its words, learned from your own tagged bullets, only where it is sure enough to be right 9 times in 10. A tag needs five bullets first. It is only offered, never put on by itself.' },
+    { key: 'formaliseOfferOn', type: 'boolean', default: true, title: 'Suggest pages, numbers and dates', description: 'A tagged bullet is offered values for its empty properties after its words: what the words say, a page it links, the journal day, or what the bullet beside it or above it holds. Learned from your own filled bullets. A value is only offered, never written by itself. Text properties are left out.' },
   ],
   start(base) {
-    const written = G.touch.keptParts('lk.formalise-written', 2000), waiting = G.touch.keptParts('lk.formalise-local-pending', 500), left = G.touch.keptParts('lk.formalise-dismissed', 2000), filled = new Map(), busy = new Set(), taking = new Set(), drawn = new Set();   // drawn: bullets that show suggestions, so they are taken away once none wait
+    const written = G.touch.keptParts('lk.formalise-written', 2000), waiting = G.touch.keptParts('lk.formalise-local-pending', 500), left = G.touch.keptParts(DISMISSED, 2000), filled = new Map(), busy = new Set(), taking = new Set(), drawn = new Set();   // drawn: bullets that show suggestions, so they are taken away once none wait
     let stopped = false;
     base.onStop(() => { stopped = true; for (const el of G.host().querySelectorAll('.lk-pending, .lk-filled, .lk-fill-undo')) el.remove(); });
     // The tags learned from the bullets a little after Auto-fill starts, so they are ready by the first bullet; another graph's
     // are let go of when another graph is opened, and that graph's learned anew.
-    const firstLesson = setTimeout(() => { if (!stopped && G.on('formaliseTag')) teach(); }, 8000);
+    const firstLesson = setTimeout(() => { if (stopped) return; if (G.on('formaliseTag')) teach(); if (G.on('formaliseOffer')) study(); }, 8000);
     base.onStop(() => clearTimeout(firstLesson));
-    base.onStop(G.touch.graphChanged(() => { Object.assign(taught, { model: null, sign: '', at: 0, busy: null, graph: taught.graph + 1 }); if (!stopped && G.on('formaliseTag')) setTimeout(() => teach(), 8000); }));
+    base.onStop(G.touch.graphChanged(() => { Object.assign(taught, { model: null, sign: '', at: 0, busy: null, graph: taught.graph + 1 }); Object.assign(studied, { model: null, at: 0, busy: null, graph: studied.graph + 1 }); setTimeout(() => { if (stopped) return; if (G.on('formaliseTag')) teach(); if (G.on('formaliseOffer')) study(); }, 8000); }));
     base.style('formalise', CSS + G.touch.HELD_PROPERTIES);
     // A tag the rules offered before 0.87.0 and still waiting is let go of (the owner: "I don't like the old ways tag system").
     // With "Suggest a tag" off, a tag already waiting under a bullet is not shown (kept, as long as nothing else of that bullet is
     // pressed meanwhile, for the switch turned back on).
-    let tagOn = G.on('formaliseTag');
-    const live = () => { const now = Date.now(), out = new Map(); for (const uuid of waiting.keys()) { let one = waiting.get(uuid); if (one?.items?.some(v => v.how === 'kind')) { one = { ...one, items: one.items.filter(v => v.how !== 'kind') }; waiting.set(uuid, one); } if (!one || now - one.at > DAYS30 || !one.items?.length) waiting.drop(uuid); else if (!tagOn) { const items = one.items.filter(v => v.kind !== 'tag'); if (items.length) out.set(uuid, { ...one, items }); } else out.set(uuid, one); } return out; };
+    let tagOn = G.on('formaliseTag'), offerOn = G.on('formaliseOffer');
+    const live = () => { const now = Date.now(), out = new Map(); for (const uuid of waiting.keys()) { let one = waiting.get(uuid); if (one?.items?.some(v => v.how === 'kind')) { one = { ...one, items: one.items.filter(v => v.how !== 'kind') }; waiting.set(uuid, one); } if (!one || now - one.at > DAYS30 || !one.items?.length) waiting.drop(uuid); else if (!tagOn || !offerOn) { const items = one.items.filter(v => v.kind === 'tag' ? tagOn : offerOn); if (items.length) out.set(uuid, { ...one, items }); } else out.set(uuid, one); } return out; };
     let pending = live();
     const save = (uuid, items) => { if (items.length) waiting.set(uuid, { at: pending.get(uuid)?.at || Date.now(), items }); else waiting.drop(uuid); pending = live(); draw(); };
     async function accept(uuid, i) {
@@ -179,8 +212,8 @@ G.part({
       try {
         const made = await G.undo.after(uuid, one(uuid, v));
         if (made) { written.set(`${uuid}|${v.ident}`, true); pressed(uuid, v, 1); console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}, confirmed) on bullet ${uuid}`); }
-        if (made && v.kind === 'tag') { G.read.forget(); await onLeft(uuid); return; }   // tagged: its properties are read from the same words (none proposed since 0.89.0)
-        else G.say(`Auto-fill: ${v.title} was filled meanwhile, so it was left as it is.`);
+        if (made && v.kind === 'tag') { G.read.forget(); await onLeft(uuid); return; }   // tagged: what its properties may hold is offered next
+        if (!made) G.say(`Auto-fill: ${v.title} was filled meanwhile, so it was left as it is.`);
       } catch (error) { console.error('Logseq Plugin: formalise could not write a value', error?.message); G.say('Auto-fill: the value was refused. Nothing was written.', 'warning'); }
       finally { taking.delete(`${uuid}|${v.ident}`); }
     }
@@ -195,8 +228,8 @@ G.part({
     function chips(uuid, items) {
       const doc = G.host(), el = doc.createElement('span');
       el.className = 'lk-pending'; el.dataset.key = JSON.stringify(items);
-      const why = v => `Not written yet${v.how === 'learned' ? (v.rests?.length ? `: your earlier ${v.label} notes say “${v.rests.join('”, “')}” too` : `: worded like your earlier ${v.label} notes`) : v.how === 'habit' ? `: held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : v.said ? `: read from ${v.said}, and not plainly enough to write unasked` : ''}`;
-      el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" tabindex="0" role="button" aria-label="${G.esc(`${v.title}: ${shown(v)}. ${why(v)}. Enter fills it, Delete leaves it.`)}" title="${G.esc(why(v))}. Click or Enter to fill it; × or Delete to leave it."><span class="lk-pend-name">${G.esc(v.title)}:</span><span class="lk-pend-value">${G.esc(shown(v))}</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('');
+      const why = v => `Not written yet${v.from ? `: ${v.from}` : v.how === 'learned' ? (v.rests?.length ? `: your earlier ${v.label} notes say “${v.rests.join('”, “')}” too` : `: worded like your earlier ${v.label} notes`) : v.how === 'habit' ? `: held there ${v.times === 1 ? 'once' : `${v.times} times`} before` : v.how === 'last' ? ': from last time' : v.how === 'meaning' ? `: read by meaning from “${(v.rests || []).join(' ')}”` : v.spelled ? `: spelled “${v.spelled}”` : v.said ? `: read from ${v.said}, and not plainly enough to write unasked` : ''}`;
+      el.innerHTML = '<span class="lk-pending-all">' + items.map((v, i) => `<span class="lk-pend" data-i="${i}" tabindex="0" role="button" aria-label="${G.esc(`${v.title}: ${shown(v)}. ${why(v)}. Enter fills it, Delete leaves it.`)}" title="${G.esc(why(v))}. Click or Enter to fill it; × or Delete to leave it."><span class="lk-pend-name">${G.esc(v.title)}:</span><span class="lk-pend-value">${G.esc(shown(v))}</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('') + '</span>';
       const stop = event => { event.preventDefault(); event.stopPropagation(); };
       for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // Logseq's own press would open the bullet (and a press gives no focus, so no wash stays)
       el.addEventListener('click', event => { stop(event); const x = event.target.closest('[data-x]'), chip = event.target.closest('[data-i]'); if (x) leave(uuid, Number(x.dataset.x)); else if (chip) accept(uuid, Number(chip.dataset.i)); }, true);
@@ -215,7 +248,7 @@ G.part({
     }
     function draw() {
       if (stopped) return;
-      if (G.on('formaliseTag') !== tagOn) { tagOn = !tagOn; pending = live(); }
+      if (G.on('formaliseTag') !== tagOn || G.on('formaliseOffer') !== offerOn) { tagOn = G.on('formaliseTag'); offerOn = G.on('formaliseOffer'); pending = live(); }
       for (const spot of G.touch.bulletSpots([...pending.keys(), ...filled.keys(), ...drawn])) {
         const items = pending.get(spot.uuid)?.items || [];
         if (!items.length) { spot.at?.remove(); drawn.delete(spot.uuid); }
@@ -282,9 +315,22 @@ G.part({
     }
     const TOLD = 15000;
     const tell = (uuid, items) => { filled.set(uuid, { items, since: Date.now(), until: Date.now() + TOLD }); for (const ms of [300, 1300, TOLD - 1500, TOLD + 200]) setTimeout(draw, ms); };
+    /* A property filled by hand while a value waits for it: the suggestion goes. Looked at a moment after the graph changes, only
+       where a value waits. */
+    let pruning = 0;
+    const prune = async () => {
+      const uuids = [...pending].filter(([, one]) => one.items.some(v => v.kind !== 'tag')).map(([uuid]) => uuid);
+      if (stopped || !uuids.length) return;
+      const [holds, ids] = await Promise.all([G.read.holding(), G.read.q(`[:find ?u ?b :where ${G.read.amongUuids('?u', uuids)} [?b :block/uuid ?u]]`)]);
+      for (const [u, id] of ids) {
+        const uuid = String(u).toLowerCase(), items = pending.get(uuid)?.items || [], still = items.filter(v => v.kind === 'tag' || taking.has(`${uuid}|${v.ident}`) || !holds.get(v.ident)?.includes(id));
+        if (still.length < items.length) save(uuid, still);
+      }
+    };
+    base.onStop(G.touch.changed(() => { clearTimeout(pruning); pruning = setTimeout(() => prune().catch(error => console.error('Logseq Plugin: the suggestions waiting could not be looked over', error?.message)), 600); }));
     base.onStop(G.touch.watch(draw));
     const onLeft = async uuid => {
-      if (!G.on('formaliseAuto') && !G.on('formaliseTag')) return;
+      if (!G.on('formaliseOffer') && !G.on('formaliseTag')) return;
       for (let i = 0; i < 50 && busy.has(uuid); i++) await new Promise(r => setTimeout(r, 100));   // values being taken while it was written in: done first
       if (busy.has(uuid)) return;
       busy.add(uuid);
@@ -300,7 +346,7 @@ G.part({
             if (!tags.length) { await new Promise(r => setTimeout(r, 900)); if ((await G.touch.writingIn()) === uuid) return; tags = await guess(uuid).catch(() => []) || []; }   // a name made a link meanwhile (write/link.js)
             save(uuid, taking.has(`${uuid}|#tag`) ? [] : tags.filter(tag => !left.get(`${uuid}|${tag.ident}|${tag.value}`))); return;
           }
-          if (!G.on('formaliseAuto')) return;   // a tag only: "Fill as I leave a bullet" is off
+          if (!G.on('formaliseOffer')) return;   // a tag only: "Suggest pages, numbers and dates" is off
           if ((await G.touch.writingIn()) === uuid) return;
           if ((await G.read.typed(uuid)) === found.facts.kept) break;
           found = null; await new Promise(r => setTimeout(r, 700));
@@ -317,7 +363,7 @@ G.part({
         } finally { await reveal?.(); }
         const done = new Set(got.filter(v => v.auto).map(v => v.ident));
         const wait = got.filter(v => !v.auto && !done.has(v.ident) && !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`))
-          .map(({ ident, value, label, how, spelled, rests, title, kind, times, said, with: beside, other }) => ({ ident, value, label, how, title, kind, ...(spelled ? { spelled } : {}), ...(rests ? { rests } : {}), ...(times ? { times } : {}), ...(said ? { said } : {}), ...(beside ? { with: beside } : {}), ...(other ? { other } : {}) }));
+          .map(({ ident, value, label, how, spelled, rests, title, kind, times, said, from, with: beside, other }) => ({ ident, value, label, how, title, kind, ...(from ? { from } : {}), ...(spelled ? { spelled } : {}), ...(rests ? { rests } : {}), ...(times ? { times } : {}), ...(said ? { said } : {}), ...(beside ? { with: beside } : {}), ...(other ? { other } : {}) }));
         const still = [];   // a property filled meanwhile (by a press, or by hand) waits no more
         for (const v of wait) if (!taking.has(`${uuid}|${v.ident}`) && !(await G.read.under(uuid, v.ident)).held.length) still.push(v);
         if (n) tell(uuid, put);
@@ -329,8 +375,8 @@ G.part({
        fluidity", "build the show-while-typing change with Option-Return"): a second after the typing stops, what leaving the
        bullet would give it (written by itself, or offered) stands on a line under its words, dashed, read again at each pause.
        Option-Return accepts all of it there and then (the hint says "accepts all": the owner, 7 December 2026, "accepts all, not takes all"), a press on one takes that one, its × leaves it; the writing goes on, the keys
-       stay in the words. Nothing is written without a press. A tag taken fills its properties from the same words, as when it
-       is pressed after the words. Where two tags are offered side by side, Option-Return takes neither: one is pressed. On
+       stay in the words. Nothing is written without a press. Once a tag is taken, what its
+       properties may hold is offered in turn. Where two tags are offered side by side, Option-Return takes neither: one is pressed. On
        leaving, all goes on as before. */
     let typing = null;   // { uuid, kept, items, at }: what stands under the words of the bullet being written in
     const KEYS = /Mac/i.test(navigator.platform || navigator.userAgent) ? '⌥↩' : 'Alt-Enter';
@@ -344,7 +390,7 @@ G.part({
       const el = G.host().createElement('div');
       el.className = 'lk-typing'; el.dataset.key = key;
       const many = items.filter(v => v.kind !== 'tag' || items.filter(o => o.kind === 'tag').length < 2).length;
-      el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" role="button" title="Not written yet. Click to fill it; × leaves it."><span class="lk-pend-name">${G.esc(v.title)}:</span><span class="lk-pend-value">${G.esc(shown(v))}</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('') + (many ? `<span class="lk-typing-key">${KEYS} ${many > 1 ? 'accepts all' : 'accepts it'}</span>` : '');
+      el.innerHTML = items.map((v, i) => `<span class="lk-pend" data-i="${i}" role="button" title="Not written yet${v.from ? `: ${G.esc(v.from)}` : ''}. Click to fill it; × leaves it."><span class="lk-pend-name">${G.esc(v.title)}:</span><span class="lk-pend-value">${G.esc(shown(v))}</span><span class="lk-pend-x" data-x="${i}" aria-hidden="true">×</span></span>`).join('') + (many ? `<span class="lk-typing-key">${KEYS} ${many > 1 ? 'accepts all' : 'accepts it'}</span>` : '');
       const stop = event => { event.preventDefault(); event.stopPropagation(); };
       for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) el.addEventListener(type, stop, true);   // the words keep the keys
       el.addEventListener('click', event => {
@@ -357,7 +403,7 @@ G.part({
       line.put(el);
     }
     async function preview(uuid) {
-      if ((!G.on('formaliseAuto') && !G.on('formaliseTag')) || busy.has(uuid)) return;
+      if ((!G.on('formaliseOffer') && !G.on('formaliseTag')) || busy.has(uuid)) return;
       // No words, no line (the owner, 10 December 2026, of a suggestion that stayed under a bullet they had emptied): there is nothing to read.
       if (!(G.touch.writing()?.value || '').trim()) { typing = { uuid, items: [], at: Date.now() }; typingLine(uuid, []); return; }
       const at = Date.now(); typing = { ...(typing?.uuid === uuid ? typing : { uuid, items: [] }), at };
@@ -365,14 +411,14 @@ G.part({
       try {
         gathered = await gather(uuid);
         if (!gathered) items = ((await guess(uuid).catch(() => [])) || []).filter(tag => !left.get(`${uuid}|${tag.ident}|${tag.value}`));
-        else if (G.on('formaliseAuto')) {
+        else if (G.on('formaliseOffer')) {
           const { got } = await decide(gathered);
           items = got.filter(v => !written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`));
         }
       } catch (error) { console.error('Logseq Plugin: Auto-fill could not read the bullet being written', error?.message); return; }
       if (typing?.uuid !== uuid || typing.at !== at || (await G.touch.writingIn()) !== uuid) return;   // typed on, or left, meanwhile
       typing.kept = gathered ? gathered.facts.kept : await G.read.typed(uuid);
-      typing.items = items.map(({ ident, value, label, how, title, kind, with: beside }) => ({ ident, value, label, how, title, kind, ...(beside ? { with: beside } : {}) }));
+      typing.items = items.map(({ ident, value, label, how, title, kind, from, with: beside }) => ({ ident, value, label, how, title, kind, ...(from ? { from } : {}), ...(beside ? { with: beside } : {}) }));
       typingLine(uuid, typing.items);
     }
     // Values taken while the bullet is written in: a step of Undo each; a tag taken first, then its properties from the same words.
@@ -390,14 +436,7 @@ G.part({
             if (made) { written.set(`${uuid}|${v.ident}`, true); pressed(uuid, v, 1); if (v.kind === 'tag') tagged = true; console.info(`Logseq Plugin: formalise wrote ${v.ident} (${v.how}, taken while writing) on bullet ${uuid}`); }
           } finally { taking.delete(`${uuid}|${v.ident}`); }
         }
-        if (tagged && G.on('formaliseAuto')) {   // its properties, from the same words, as a tag pressed after the words fills them
-          G.read.forget();
-          const found = await proposals(uuid);
-          for (const v of found?.got || []) if (!written.get(`${uuid}|${v.ident}`) && !left.get(`${uuid}|${v.ident}|${v.value}`) && !(await G.read.under(uuid, v.ident)).held.length) {
-            const made = await G.undo.after(uuid, one(uuid, v));
-            if (made) { written.set(`${uuid}|${v.ident}`, true); pressed(uuid, v, 1); }
-          }
-        }
+        if (tagged) G.read.forget();   // what its properties may hold is offered next, by the reading below
         const done = new Set(chosen.map(v => v.ident));
         if (pending.has(uuid)) save(uuid, pending.get(uuid).items.filter(v => !done.has(v.ident) && !(tagged && v.kind === 'tag')));
       } catch (error) { console.error('Logseq Plugin: formalise could not write a value', error?.message); G.say('Auto-fill: a value was refused. What was written stays; Undo takes it back.', 'warning'); }
@@ -423,10 +462,10 @@ G.part({
     base.onStop(noLines);
     base.onStop(G.touch.left(onLeft));
     /* "Fill as I leave a bullet", "Fill from the menu" and the command "Auto-fill this bullet's properties" left Preferences and
-       the command palette with the filling in 0.89.0: there is nothing to fill until a new way decides. What they switch is
-       still read, as kept, so the person's choices come back with them. */
+       the command palette with the old filling in 0.89.0. What is offered since 0.99.0 has a switch of its own
+       (formaliseOfferOn): what the old ones were set to says nothing of it, as it writes nothing by itself. */
     G.formalise.pending = () => Object.fromEntries(pending);   // the suggestions waiting, for tools/virtual/formalise-auto.js
   },
 });
-G.formalise = { guess, teach, taught, proposals, said, fill, PRESSES };
+G.formalise = { guess, teach, taught, study, studied, proposals, said, fill, PRESSES };
 })();

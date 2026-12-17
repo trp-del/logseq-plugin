@@ -26,7 +26,7 @@ Each layer uses only the layers under it. `node tools/layers.js` fails if a file
 | 1 The node | `node/` | One line for any node. A press opens the node in place as Logseq's own editor, with the lists of what points at it underneath, each row a line that opens in turn. What the plugin changes carries a small faint Undo arrow right after its words. One table, its rows sorted by a press on a column's name and held in groups that fold (Ontology's properties). |
 | 2 The node's page | `page/` | Relations: under a page, one list for each property that points at it, then where it is mentioned. At the right end of a page's title, its tags and the tags above them; on a tag's page, its parent above the title. |
 | 3 Arriving | `arrive/` | Search: a section of the right sidebar to reach any node by its words, a kind or a value, opening in the main view. Todo: your open tasks by day, on a page of its own and in the right sidebar. |
-| 4 Writing | `write/` | Certain values: on leaving a bullet, what its words say for certain is written into its empty properties. Typing # shows your tags as an outline. A new tag asks where it goes, and a new page asks what it is. Auto-fill: a command lists what a bullet's plain words say for its empty properties, each filled only on a press (filling off until switched on). |
+| 4 Writing | `write/` | Certain values: on leaving a bullet, what its words say for certain is written into its empty properties. Typing # shows your tags as an outline. A new tag asks where it goes, and a new page asks what it is. Auto-fill: a bullet with no tag is offered one, and a tagged bullet what its empty properties may hold, each put in only on a press. |
 | 5 Tending | `tend/` | Ontology: your tags as an outline and your properties as a table, on a page of its own and in the right sidebar; a press on a name goes to its page. Move values: the values of one property put into another. |
 | Beside the stack | `beside/` | Focusing into a bullet and out glides. Key sheet: Option held alone shows the keys. Export: a page or some bullets out as a printed page (PDF) or as Markdown, with a preview whose words can be changed first. Plugin updates: two keys bring every plugin to its newest: Logseq's own updater for those it installed (from its marketplace or a GitHub release), a reload for those from a folder. |
 
@@ -537,7 +537,18 @@ next leave it.
 
 ### Auto-fill (`write/formalise.js`, read in `ground/read.js`)
 
-**Filling a bullet's properties from its words was taken out in 0.89.0** (the owner, 16 December 2026, of the filling: "It is
+**What a tagged bullet's empty properties may hold is offered** (`core/around.js`, asked in `write/formalise.js` `decide`, read by
+`ground/read.js` `around`; since 0.99.0; the owner, 16 December 2026: "Yes, build it"). Pages, numbers and dates only: text
+properties were right for 2 in 49 on the owner's notes. A value comes from the bullet's words (a day, an amount, a name one letter
+off at most; a name inside a longer name the words say does not count), a page it links of a kind the property takes, the bullet
+beside it, the journal day, the bullet it is under, or a page that one links. Each place is trusted by how often it was right on
+the person's own filled bullets, for that tag and property, learned in the background as the tags are; a value left with its ×
+counts against its place. A guess less than 1 in 3 sure is not offered, and one page, amount or day in the words goes to one
+property only. Nothing is written until it is pressed, or accepted with Option-Return while writing. The tooltip says where a
+value came from; one filled by hand meanwhile goes. Its switch: **Suggest pages, numbers and dates**, on. On the owner's notes
+such a first guess was right for 71 of 142 values (Three ideas for filling, below).
+
+**The old filling of a bullet's properties from its words was taken out in 0.89.0** (the owner, 16 December 2026, of the filling: "It is
 not that very good at filling in the properties. create proposals that don't use LLM", then "get rid of the current system of
 filling properties first"). Gone with it: the sentence reader and its grammar library (`core/reader.js`, `core/read-*.js`,
 `vendor/compromise.js`, the verb dictionary), the rules of `core/extract.js` (an amount, a day, yes or no, a set choice, a
@@ -546,7 +557,7 @@ before, the notes around a bullet (`core/context.js`), the grammar frames (`core
 (`core/score.js`); the switches **Fill as I leave a bullet** and **Fill from the menu** and the command **Auto-fill this bullet’s
 properties** left Preferences and the palette with it (what they were set to is kept). `core/extract.js` keeps only the amount,
 day and slip readers Search and Ontology use. What writes, offers and takes back a value stays in `write/formalise.js`
-(`decide`, which proposes nothing for now): the new ways, none of them a language model, are to be compared each on its own
+(`decide`): the new ways, none of them a language model, were to be compared each on its own
 first ("Compare all seprately first to see, then, if needed, we can combine them to complement each other"). Certain values
 (`write/sure.js`) is a feature of its own and stays.
 
@@ -566,10 +577,10 @@ the tag), are gone, and so are suggestions they had left waiting. Before anythin
 bullets, no tag is offered. On the owner's notes the learned weights reached the line for 59 bullets in 100, 6 of them wrong.
 The suggestion says the words that pointed to the tag most ("your earlier Call notes say “called”, “dentist” too"). It has
 a switch of its own in Preferences, **Suggest a tag** (the owner, 16 December 2026: "yes give tags their own switch"). Off,
-nothing is learned, and a tag already waiting under a bullet is not shown. A tag pressed is put on; since 0.89.0 nothing is
-filled after it.
+nothing is learned, and a tag already waiting under a bullet is not shown. A tag pressed is put on; what its
+properties may hold is then offered.
 
-**As a bullet is left, or written in:** the tag waits after the bullet's words as a temporary suggestion, dashed, or stands under
+**As a bullet is left, or written in:** the tag, or the values, wait after the bullet's words as a temporary suggestion, dashed, or stands under
 the words a second after the typing stops (Option-Return accepts it there). A press puts it on, its × leaves it for good.
 Suggestions are kept on this Mac, not in the graph, for 30 days. The keys reach a suggestion too, and Tab stays Logseq's: where
 no bullet is selected, Tab and Shift-Tab come to it in the window's order; Enter or Space takes it, Delete leaves it, Left and
@@ -2554,3 +2565,11 @@ The owner, 16 December 2026: "enter should go and create a new bullet. If I want
 
 - **Return in a note now starts the next bullet**, with the caret in it: the first bullet under it when it shows bullets under it, otherwise the next one beside it, as Return does at the end of a bullet's words.
 - **Shift-Return adds a new line to the note.**
+
+### Added in 0.99.0
+
+- **A tagged bullet is offered what its empty properties may hold** (the owner, 16 December 2026: "Yes, build it"). A second after you stop typing, and after you leave the bullet, guesses for its pages, numbers and dates stand by its words, dashed. Press one to put it in, × to leave it for good, or Option-Return while writing to accept all. Nothing is filled by itself.
+- The guesses come from the words, a page the bullet links, the journal day, or what the bullet beside it or above it holds. Which of these to trust is learned from the bullets you filled yourself. Rest the pointer on a guess to see where it came from.
+- Text properties are left out: they could hardly ever be guessed. A switch in Preferences, under Auto-fill: **Suggest pages, numbers and dates**.
+- Fixed: suggestions that go under the words stand at the edge of the words, as while writing, not a little to the right.
+- Checks: 6 new checks of the deciding pieces (`test/around.test.js`) and one in the real Logseq.

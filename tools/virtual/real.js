@@ -1342,21 +1342,55 @@ const CHECKS = [
     const want = { 'Plugin test: folded': 'page', [names[1]]: 'property', Task: 'tag' };
     return (seen.length === 3 && seen.every(one => want[one.name] === one.kind && !one.icon && one.mark)) || JSON.stringify(seen);
   }],
-  ['the filling of properties is taken out (the owner, 16 December 2026: "get rid of the current system of filling properties first"): a bullet tagged Bill payment, left with an amount, a day and a company it knows, gets nothing filled and nothing offered; the command and the two switches of filling are gone, the tag\'s switch stays', async (page, frame) => {
-    const stamp = Date.now().toString(36), words = 'Nothing filled ' + stamp;
-    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), 'Plugin test: folded'); await sleep(2000);
-    const made = await page.evaluate(async words => { const [[u]] = await window.logseq.api.datascript_query('[:find ?u :where [?b :block/title ?t] [(clojure.string/includes? ?t "nothing under it")] [?b :block/uuid ?u]]'); return (await window.logseq.api.insert_block(u, words, { sibling: true })).uuid; }, words); await sleep(800);
+  ['a tagged bullet is offered what its empty properties may hold (the owner, 16 December 2026: "Yes, build it"): the amount, the page linked and the day, dashed, while it is written and after it is left; nothing is written until one is pressed, then that one alone, with no message; × leaves one for good, one filled by hand goes, and its switch takes them away', async (page, frame) => {
+    const stamp = Date.now().toString(36), tops = [], said = [], fail = (at, more) => JSON.stringify({ at, ...more });
+    const held = uuid => frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid), p = (await G.read.schema()).props; return Object.keys((await G.read.held([n.id])).get(n.id) || {}).map(i => p.get(i)?.title || i).sort(); }, uuid);
+    const chips = uuid => page.evaluate(uuid => [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-pending .lk-pend`)].map(el => `${el.querySelector('.lk-pend-name').textContent} ${el.querySelector('.lk-pend-value').textContent}`), uuid);
+    const press = (uuid, name, x = false) => page.evaluate(([uuid, name, x]) => { const el = [...document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-pending .lk-pend`)].find(el => el.textContent.startsWith(name)); (x ? el.querySelector('[data-x]') : el).click(); }, [uuid, name, x]);
     try {
-      await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const bill = [...(await G.read.tags()).values()].find(t => t.title === 'Bill payment'); await G.write.tag(uuid, bill.uuid); G.read.forget(); }, made); await sleep(1500);
-      await page.click(`text=${words}`); await sleep(500); await page.keyboard.press('End'); await page.keyboard.type(' paid $45.10 to Streamly, due Dec 20', { delay: 10 }); await sleep(2500);
-      const typing = await page.evaluate(() => document.querySelectorAll('.lk-typing .lk-pend').length);
-      await page.keyboard.press('Escape'); await sleep(7000);
-      const got = await frame().evaluate(async uuid => { const G = PluginDoor; G.read.forget(); const n = await G.read.node(uuid), keys = G.parts.flatMap(p => p.settings || []).map(one => one.key);
-        return { held: Object.keys((await G.read.held([n.id])).get(n.id) || {}), proposed: ((await G.formalise.proposals(uuid))?.got || []).length, command: G.touch.commands().some(c => c.name === 'lk-formalise'),
-          switches: keys.filter(k => ['formaliseAutoOn', 'formaliseFillOn'].includes(k)), tagSwitch: keys.includes('formaliseTagOn') }; }, made);
-      const chips = await page.evaluate(uuid => document.querySelectorAll(`.ls-block[blockid="${uuid}"] .lk-pending .lk-pend, .ls-block[blockid="${uuid}"] .lk-filled`).length, made);
-      return (!typing && !chips && !got.held.length && !got.proposed && !got.command && !got.switches.length && got.tagSwitch) || JSON.stringify({ typing, chips, got });
-    } finally { await page.keyboard.press('Escape'); await page.evaluate(u => window.logseq.api.remove_block(u), made); }
+      const made = await frame().evaluate(async stamp => {
+        const G = PluginDoor, E = logseq.Editor, q = x => logseq.DB.datascriptQuery(x);
+        await logseq.updateSettings({ formaliseOfferOn: true });
+        const z = await E.createPage(`Zorbic${stamp}`, {}, { redirect: false, createFirstBlock: false }), known = await G.read.schema();
+        await G.write.tag(z.uuid, (await G.read.tags()).get([...known.props.values()].find(x => x.title === 'Charged by').range[0]).uuid);
+        const now = new Date(), number = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+        const today = (await q(`[:find ?u ?t :where [?p :block/journal-day ${number}] [?p :block/uuid ?u] [?p :block/title ?t]]`))[0], bill = [...(await G.read.tags()).values()].find(t => t.title === 'Bill payment').uuid;
+        const one = async words => { const top = await E.appendBlockInPage(today[0], `offer ${words} ${stamp}`), b = await E.insertBlock(top.uuid, `bill ${words} ${stamp} to [[${z.uuid}]]`, { sibling: false }); await G.write.tag(b.uuid, bill); return [top.uuid, b.uuid]; };
+        const a = await one('first'), b = await one('second');
+        window.__offerSaid = []; const say = G.say; window.__offerBack = () => { G.say = say; }; G.say = Object.assign((...x) => { window.__offerSaid.push(x[0]); return say(...x); }, say);
+        G.read.forget(); await G.formalise.study(true);
+        return { page: today[1], a, b };
+      }, stamp);
+      tops.push(made.a[0], made.b[0]);
+      await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), made.page.toLowerCase()); await sleep(2500);
+      const write = async (uuid, words) => { await page.evaluate(u => window.logseq.api.edit_block(u), uuid); await sleep(700); await page.keyboard.press('End'); await page.keyboard.type(words, { delay: 15 }); await sleep(3000); };
+      const was = await held(made.a[1]);
+      await write(made.a[1], ' paid $45.10');
+      const typing = await page.evaluate(() => [...document.querySelectorAll('.lk-typing .lk-pend')].map(el => el.querySelector('.lk-pend-name').textContent));
+      await page.keyboard.press('Escape'); await sleep(5000);
+      const first = await chips(made.a[1]), unwritten = await held(made.a[1]);
+      if (!typing.includes('Dollar Amount:') || !typing.includes('Charged by:')) return fail('while written', { typing, first });
+      if (!first.includes('Dollar Amount: 45.1') || !first.includes(`Charged by: Zorbic${stamp}`) || !first.some(c => c.startsWith('Completed:'))) return fail('after it is left', { first });
+      if (JSON.stringify(unwritten) !== JSON.stringify(was)) return fail('written unasked', { was, unwritten });
+      await press(made.a[1], 'Dollar Amount'); await sleep(2000);
+      const pressed = await held(made.a[1]), second = await chips(made.a[1]);
+      if (!pressed.includes('Dollar Amount') || pressed.includes('Charged by') || second.length !== first.length - 1) return fail('one pressed', { pressed, second });
+      await press(made.a[1], 'Completed', true); await sleep(800);
+      await write(made.a[1], ' then'); await page.keyboard.press('Escape'); await sleep(5000);
+      const third = await chips(made.a[1]);
+      if (third.some(c => c.startsWith('Completed:')) || !third.some(c => c.startsWith('Charged by:'))) return fail('one left for good', { third });
+      await frame().evaluate(async uuid => { const G = PluginDoor, p = [...(await G.read.schema()).props.entries()].find(([, x]) => x.title === 'Charged by'); const z = (await logseq.DB.datascriptQuery(`[:find ?n :where [?b :block/uuid #uuid "${uuid}"] [?b ${String(p[0]).startsWith(':') ? '' : ':'}block/refs ?n]]`).catch(() => []))[0]; const n = z ? z[0] : (await G.read.node(uuid)).id; await G.write.setNode(uuid, p[0], n); }, made.a[1]); await sleep(2500);
+      const byHand = await chips(made.a[1]);
+      if (byHand.some(c => c.startsWith('Charged by:'))) return fail('filled by hand', { byHand });
+      await write(made.b[1], ' paid $12'); await page.keyboard.press('Escape'); await sleep(5000);
+      const on = (await chips(made.b[1])).length; await frame().evaluate(() => logseq.updateSettings({ formaliseOfferOn: false })); await sleep(500); await page.mouse.move(300, 300); await page.evaluate(() => document.body.appendChild(document.createElement('i')).remove()); await write(made.b[1], ' and'); await page.keyboard.press('Escape'); await sleep(3500);
+      const off = (await chips(made.b[1])).length; said.push(...await frame().evaluate(() => window.__offerSaid));
+      return (on > 0 && !off && !said.length) || fail('the switch', { on, off, said });
+    } finally {
+      await page.keyboard.press('Escape'); await frame().evaluate(() => { window.__offerBack?.(); return logseq.updateSettings({ formaliseOfferOn: true }); }).catch(() => {});
+      for (const u of tops) await page.evaluate(u => window.logseq.api.remove_block(u), u).catch(() => {});
+      await page.evaluate(n => window.logseq.api.delete_page(n), `Zorbic${stamp}`).catch(() => {});
+    }
   }],
   ['the test of three ideas for filling, run once on the owner\'s notes in 0.96.0, is taken out again now that its counts are in: its command is not in the palette and no part of the plugin answers to it', async (page, frame) => {
     const got = await frame().evaluate(() => ({ command: PluginDoor.touch.commands().some(c => c.name === 'lk-replay'), part: PluginDoor.parts.some(p => p.key === 'replay'), ideas: !!PluginDoor.replay, read: !!PluginDoor.read.replayNotes }));

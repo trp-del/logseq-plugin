@@ -558,6 +558,13 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   2 right first guesses for 57 more guesses; idea 3 loses 17 right ones: neither is worth having where a value is only offered.
   The parent's value was right 8 times of 8 (the origin count had made it look not worth having). Proposed to the owner: under a
   tagged bullet, offer the value 1 and 2 find, to press, for page links, dates and numbers, not text; nothing filled by itself.
-  Waiting on yes/no.
+  Answered "Yes, build it": 0.99.0.
 - **0.98.0** (16 December 2026): Return in a note makes the next bullet (`write.nextAfter`, `touch.note.hasOpenChildren`),
   Shift-Return is Logseq's own new line; `touch.note.newLine` went. Real check "A note under a bullet…" now presses both.
+- **0.99.0** (16 December 2026, "Yes, build it"): a tagged bullet is offered what its empty page, number and date properties may
+  hold: `core/around.js` (reading, places, trust; the tool `tools/replay.js` now reads with it), `read.around`, `decide` and `study`
+  in `write/formalise.js`, switch `formaliseOfferOn` (its own: the old `formaliseAutoOn`/`formaliseFillOn` may still be kept as
+  off). Nothing is `auto`. A tag accepted while writing no longer writes values after it: they are offered. Fixed on the way: a
+  value pressed no longer said it "was filled meanwhile"; suggestions under the words stand at the words' edge. The floor of 1 in 3
+  (`FLOOR`) was chosen, not measured. Checks: `test/around.test.js`, real check "is offered what its empty". The full real
+  run was not made. **Next:** hear from the owner whether the guesses help or are in the way.
