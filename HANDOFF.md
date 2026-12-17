@@ -568,3 +568,12 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   value pressed no longer said it "was filled meanwhile"; suggestions under the words stand at the words' edge. The floor of 1 in 3
   (`FLOOR`) was chosen, not measured. Checks: `test/around.test.js`, real check "is offered what its empty". The full real
   run was not made. **Next:** hear from the owner whether the guesses help or are in the way.
+- **0.99.1** (16 December 2026, the owner's recording: "the subtitle on a node is extremely buggy"): the drawn line
+  (`.lk-note-line`) keeps its place while the note is written in, out of sight and holding the words typed, and Logseq's row lies
+  over it out of the flow (CSS anchor, `NOTE_CSS`). The line of properties is no longer put out of sight. `beside/notes.js` keeps
+  what is drawn until the graph is read again (it was emptied at each change, so every note blinked) and shows the words typed at
+  once. Real check "A note keeps its place…" looks at every frame. On a Mac the test Logseq runs as `nodus-lab/native.mjs` starts
+  it (a HOME and profile of its own, so the owner's graphs are never opened), on port 9333, with `real-seed.js` and
+  `ontology-graph.js` first.
+  On a Mac the real check "a row of properties under a bullet…" fails the same on 0.99.0's code (no line of properties found in
+  the seeded bullet), so not from this work; the full real run was stopped at the owner's word.

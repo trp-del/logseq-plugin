@@ -28,11 +28,14 @@ G.part({
         try { at = await G.write.note(uuid); } catch (error) { await back(); throw error; }
         if (folded) { refold.add(uuid); await T().fold(uuid, false); }
         for (let i = 0; i < 20 && !T().shown(at); i++) await wait(50);
+        opening = uuid; draw();   // a note just begun has its line, empty, for Logseq's box to lie on
         T().opening(uuid, true);
         await G.touch.edit(at);
-        setTimeout(() => T().opening(uuid, false), 1500);   // by then the row holds the caret, which keeps it shown
-      } catch (error) { console.warn('Logseq Plugin: the note could not be opened', error); G.say(error?.plain ? `The note was not opened: ${error.message}.` : 'The note could not be opened.', 'warning'); }
+        for (let i = 0; i < 60 && T().owner(G.touch.writing()) !== uuid; i++) await wait(25);
+        opened(uuid);
+      } catch (error) { opened(uuid); console.warn('Logseq Plugin: the note could not be opened', error); G.say(error?.plain ? `The note was not opened: ${error.message}.` : 'The note could not be opened.', 'warning'); }
     };
+    const opened = uuid => { T().opening(uuid, false); if (opening === uuid) opening = null; look(); draw(); };
     // Leaving a note: an empty one taken off, and a bullet unfolded for it folded again unless the caret stayed inside it.
     const left = async (owner, words) => {
       await wait(200);
@@ -71,37 +74,52 @@ G.part({
     }));
     /* Which note is being written, looked at as the screen changes: Logseq takes the box away without a blur (Escape), so leaving
        is seen as the box no longer being a note's. */
-    let open = null;   // { owner, words }
+    let open = null, opening = null;   // { owner, words }; the bullet whose note is being opened
     const look = () => {
-      const box = G.touch.writing(), owner = box ? T().owner(box) : null;
-      if (open && open.owner !== owner) { const was = open; open = null; left(was.owner, was.words); }
-      if (owner) open = { owner, words: box.value };
+      const box = G.touch.writing(), owner = box ? T().owner(box) : null, was = open;
+      open = owner ? { owner, words: box.value } : null;
+      if (was && was.owner !== owner) { leftAs(was.owner, was.words.trim()); left(was.owner, was.words); }
+      if (was?.owner !== owner || was?.words !== open?.words) draw();
     };
     base.onStop(G.touch.watch(look, { words: true }));
     base.listen(G.host(), 'focusout', () => setTimeout(look, 0), true);
     base.listen(G.host(), 'input', look, true);
-    // Each bullet's note, drawn by the plugin under its words.
-    const words = new Map(), asked = new Set();
+    /* Each bullet's note, drawn by the plugin under its words. What is drawn stays until what the graph holds has been read again:
+       taken away at each change, every note on screen blinked, and the lines under it with it. The words typed are drawn from the
+       box itself, and stand after it is left until the graph holds them (Logseq saves a moment later), or 3 seconds. */
+    const words = new Map(), fresh = new Set(), typed = new Map();
     let reading = null;
+    const leftAs = (uuid, text) => {
+      const mine = { text }; typed.set(uuid, mine); fresh.delete(uuid);
+      setTimeout(() => { if (typed.get(uuid) !== mine) return; typed.delete(uuid); fresh.delete(uuid); draw(); }, 3000);
+    };
+    const textOf = uuid => open?.owner === uuid ? open.words : typed.has(uuid) ? typed.get(uuid).text : words.get(uuid) || '';
     const draw = () => {
       if (stopped) return;
-      const missing = [];
+      const missing = new Set();
       for (const spot of T().spots()) {
-        if (!words.has(spot.uuid)) { if (!asked.has(spot.uuid)) missing.push(spot.uuid); if (spot.at) spot.at.remove(); continue; }
-        const text = words.get(spot.uuid);
-        if (!text) { if (spot.at) spot.at.remove(); continue; }
-        if (spot.at?.textContent === text) continue;
+        if (!fresh.has(spot.uuid)) missing.add(spot.uuid);
+        const held = open?.owner === spot.uuid || opening === spot.uuid, text = textOf(spot.uuid);
+        if (!text && !held) { if (spot.at) spot.at.remove(); continue; }
+        const shows = !text || text.endsWith('\n') ? text + '\u200b' : text;   // an empty last line keeps its height
+        if (spot.at?.textContent === shows) continue;
         const el = spot.at || G.host().createElement('div');
-        el.className = 'lk-note-line'; el.textContent = text;
+        el.className = 'lk-note-line'; el.textContent = shows;
         if (!spot.at) spot.put(el);
       }
-      if (missing.length && !reading) {
-        missing.forEach(uuid => asked.add(uuid));
-        reading = G.read.notes(missing).then(found => { for (const uuid of missing) words.set(uuid, found.get(uuid)?.words.trim() || ''); }).catch(() => {}).finally(() => { reading = null; draw(); });
+      if (missing.size && !reading) {
+        missing.forEach(uuid => fresh.add(uuid));
+        reading = G.read.notes([...missing]).then(found => {
+          for (const uuid of missing) {
+            const text = found.get(uuid)?.words.trim() || '';
+            words.set(uuid, text);
+            if (typed.get(uuid)?.text === text) typed.delete(uuid);
+          }
+        }).catch(() => {}).finally(() => { reading = null; draw(); });
       }
     };
     base.onStop(G.touch.watch(draw));
-    base.onStop(G.touch.changed(() => { words.clear(); asked.clear(); draw(); }));
+    base.onStop(G.touch.changed(() => { fresh.clear(); draw(); }));
     base.listen(G.host(), 'mousedown', event => {
       const uuid = event.button ? null : T().lineOf(event.target);
       if (!uuid) return;

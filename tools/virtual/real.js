@@ -1213,6 +1213,42 @@ const CHECKS = [
     await page.evaluate(n => window.logseq.api.delete_page(n), name);
     return Object.values(out).every(v => v === true) || JSON.stringify(out);
   }],
+  ['A note keeps its place as it is opened, typed in and left, nothing under it moves, and what was typed stands at once (the owner, 16 December 2026: "the subtitle on a node is extremely buggy")', async (page, frame) => {
+    const stamp = Date.now().toString(36), name = `Zsteady ${stamp}`, long = 'Zlong words that go on and on over the page. '.repeat(8).trim();
+    const { tops, unders } = await frame().evaluate(async ([name, long]) => {
+      const pg = await logseq.Editor.createPage(name, {}, { redirect: false }), link = await logseq.Editor.createPage(`${name} value`, {}, { redirect: false }), prop = await PluginDoor.write.newProperty(`${name} link`, 'node', false);
+      const tops = [], unders = [];
+      for (const words of ['Zshort', long]) for (const holds of [true, false]) {   // with a line of properties under the note, and without
+        const a = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zwith a note'); if (holds) await logseq.Editor.upsertBlockProperty(a.uuid, prop.ident, link.id);
+        await logseq.Editor.updateBlock(await PluginDoor.write.note(a.uuid), words); tops.push(a.uuid); unders.push((await logseq.Editor.appendBlockInPage(pg.uuid, 'Zafter')).uuid);
+      }
+      return { tops, unders };
+    }, [name, long]);
+    await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), name); await sleep(3000);
+    const out = [];
+    for (const [i, top] of tops.entries()) {
+      // at every frame: where the words of the note stand (the line's or the box's), what they are, and where the next bullet is
+      await page.evaluate(([u, n]) => {
+        const seen = window.__lkNote = { on: true, all: new Set() }, seenNow = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+        const tick = () => { if (!seen.on) return; const b = document.querySelector(`.ls-block[blockid="${u}"]`), line = b?.querySelector('.lk-note-line'), box = b?.querySelector('.property-pair[data-property-title="Note"] textarea'), el = seenNow(box) ? box : seenNow(line) ? line : null, r = el?.getBoundingClientRect();
+          seen.all.add(JSON.stringify([r ? [r.left, r.top, r.width].map(Math.round) : 'no note', el ? (el.value ?? el.textContent).length : 0, Math.round(document.querySelector(`.ls-block[blockid="${n}"]`).getBoundingClientRect().top)])); requestAnimationFrame(tick); };
+        tick();
+      }, [top, unders[i]]);
+      const at = await page.locator(`.ls-block[blockid="${top}"] .lk-note-line`).first().boundingBox();
+      await page.mouse.click(at.x + 10, at.y + 8); await sleep(400);
+      await page.keyboard.press('Escape'); await sleep(1800);   // left soon after it was opened
+      await page.mouse.click(at.x + 10, at.y + 8); await sleep(800);
+      await page.keyboard.type(' zq', { delay: 40 }); await page.keyboard.press('Escape'); await sleep(2500);
+      const seen = (await page.evaluate(() => { window.__lkNote.on = false; return [...window.__lkNote.all]; })).map(one => JSON.parse(one));
+      const places = new Set(seen.map(([where, , under]) => JSON.stringify([where, under]))), lengths = seen.map(([, n]) => n);
+      if (places.size !== 1) out.push(`${i}: ${[...places].join(' ')}`);
+      if (lengths.some((n, j) => j && n < lengths[j - 1])) out.push(`${i}: older words again ${lengths.join(' ')}`);
+      if ((await frame().evaluate(async u => (await PluginDoor.read.notes([u])).get(u)?.words.endsWith(' zq'), top)) !== true) out.push(`${i}: not kept`);
+    }
+    for (const n of [name, `${name} value`, `${name} link`]) await page.evaluate(n => window.logseq.api.delete_page(n), n).catch(() => {});
+    await frame().evaluate(async n => { await logseq.Editor.removeProperty(n).catch(() => {}); }, `${name} link`).catch(() => {});
+    return !out.length || out.join('; ');
+  }],
   ['Todo: a tag ticked Is project makes its pages projects, a page ticked so is one itself, and Task of takes either (the owner, 16 December 2026: "Is project")', async (page, frame) => {
     const stamp = Date.now().toString(36);
     const made = await frame().evaluate(async stamp => {

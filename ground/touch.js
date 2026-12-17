@@ -1227,7 +1227,7 @@ function key(combo, fn) {
    Note, one of words: Logseq draws it as a row of the bullet's properties, and NOTE draws that row as the bullet's second
    line: no name before it, smaller and grey, right under the words and before any other property. The plugin draws the note's
    words itself under every bullet (spots), folded ones too, where Logseq draws no properties; Logseq's row shows only while
-   the note is written in.
+   the note is written in, right over those words.
      note.row               Logseq's row for the note, as a selector
      note.owner(box)        the uuid of the bullet whose note is being written in that box, or null
      note.spots()           the bullets on screen, for the note drawn under their words: { uuid, at, put(el) }
@@ -1237,24 +1237,30 @@ function key(combo, fn) {
      note.folded(uuid), note.fold(uuid, on)   whether a bullet is folded, and folding or unfolding it
      note.hasOpenChildren(uuid)   whether a bullet shows bullets under it */
 const NOTE_ROW = '.property-pair[data-property-title="note" i]';
-const NOTE_OPEN = 'data-lk-note-open', NOTE_WRITING = `.ls-block[blockid]:is([${NOTE_OPEN}], :has(> .ls-block-content-indent ${NOTE_ROW}:focus-within))`, NOTE_PANEL = '> .ls-block-content-indent > .ls-block-properties';
+const NOTE_OPEN = 'data-lk-note-open', NOTE_PANEL = '> .ls-block-content-indent > .ls-block-properties';
+const NOTE_WRITING = `.ls-block[blockid]:has(> .ls-block-content-indent ${NOTE_ROW} textarea)`, NOTE_UP = `.ls-block[blockid]:is([${NOTE_OPEN}], :has(> .ls-block-content-indent ${NOTE_ROW} textarea))`;
 /* The note is drawn by the plugin under every bullet, open or folded (.lk-note-line, right under the words, before the line of
    properties): Logseq's own row stands under that line, and is drawn again in two steps as every property is shown (p a), which
-   made the note flash and the bullet jump. Logseq's row is shown only while the note is written in (NOTE_WRITING, marked by the
-   part as it opens a note: a box out of sight takes no caret), the drawn line and the line of properties then out of sight so
-   that the row stands where the line stood. */
+   made the note flash and the bullet jump. The drawn line never leaves its place: while the note is written in it holds the words
+   as they are typed, out of sight, and Logseq's box lies right over it, taken out of the flow and hung on the line
+   (anchor-name), so nothing moves as a note is opened, typed in or left (the owner, 16 December 2026: "the subtitle on a node is
+   extremely buggy": it rose 9 px as it opened, and all under it 36, as the line of properties went). From the press until the
+   box is there (NOTE_OPEN, marked by the part: a box out of sight takes no caret), and after it goes, Logseq's row is seen
+   through and the line shows. */
 const NOTE_CSS = `
-.ls-block-properties .properties-panel > div:has(> ${NOTE_ROW}) { display: flex; flex-wrap: wrap; }
-${NOTE_ROW} { order: -1; flex-basis: 100%; min-height: 0 !important; padding: 0 !important; margin: 0 !important; }
 :is(#lk-none, html) :is(#lk-none, body) .ls-block[blockid] ${NOTE_PANEL} > .properties-panel > div > ${NOTE_ROW} { display: none !important; }
-:is(#lk-none, html) :is(#lk-none, body) ${NOTE_WRITING} ${NOTE_PANEL} > .properties-panel > div > ${NOTE_ROW} { display: flex !important; }   /* a note just begun, empty, shows too: the empty properties kept out of sight are not it (a note left empty is taken off) */
-:is(#lk-none, html) :is(#lk-none, body) ${NOTE_WRITING} ${NOTE_PANEL} { height: auto !important; overflow: visible !important; }
-${NOTE_WRITING} > .block-main-container :is(.lk-note-line, .positioned-properties.block-below) { display: none !important; }
+:is(#lk-none, html) :is(#lk-none, body) ${NOTE_UP} ${NOTE_PANEL} > .properties-panel > div > ${NOTE_ROW} { display: flex !important; position: absolute !important; position-anchor: --lk-note; position-visibility: always; top: anchor(top); left: anchor(left); width: anchor-size(width) !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; z-index: 1; opacity: 0; pointer-events: none; }   /* a note just begun, empty, shows too: the empty properties kept out of sight are not it (a note left empty is taken off) */
+:is(#lk-none, html) :is(#lk-none, body) ${NOTE_WRITING} ${NOTE_PANEL} > .properties-panel > div > ${NOTE_ROW} { opacity: 1; pointer-events: auto; }
+${NOTE_UP} { anchor-scope: --lk-note; }   /* the same bullet may be on screen twice, in the sidebar too */
+${NOTE_UP} > .block-main-container .lk-note-line { anchor-name: --lk-note; }
+${NOTE_WRITING} > .block-main-container .lk-note-line { visibility: hidden; }
 ${NOTE_ROW} > .property-key-panel { display: none !important; }
+:is(#lk-none, html) :is(#lk-none, body) ${NOTE_ROW} :is(.property-value-container, .property-value, .ls-block) { flex: 1 1 100% !important; width: 100% !important; min-width: 0; }   /* as wide as the line, so a long note breaks where it did */
 ${NOTE_ROW} .property-value-container, ${NOTE_ROW} .property-value-inner, ${NOTE_ROW} [id^="ls-property-"] { min-height: 0 !important; padding: 0 !important; margin: 0 !important; }
 ${NOTE_ROW} .property-block-container .block-control-wrap { display: none !important; }
+${NOTE_ROW} .property-block-container .block-row { gap: 0 !important; }
 ${NOTE_ROW} .property-block-container :is(.block-content, .block-title-wrap, textarea), .lk-note-line { font-family: inherit !important; font-size: var(--lk-note-size) !important; line-height: var(--lk-note-lead) !important; color: var(--lk-off) !important; }   /* the face of the bullet's own words, not a property's (the owner: "a san-serif") */
-.lk-note-line { display: block; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; margin: 4px 0 4px; }   /* where Logseq's own row stands under an open bullet (measured in Logseq 2.0.4) */
+.lk-note-line { display: block; min-height: var(--lk-note-lead); white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; margin: 4px 0 4px; }   /* where Logseq's own row stands under an open bullet (measured in Logseq 2.0.4) */
 :root { --lk-note-size: 14px; --lk-note-lead: 20px; }`;
 const note = {
   row: NOTE_ROW,
@@ -1273,7 +1279,7 @@ const note = {
   },
   // Whether a bullet shows bullets under it (open, with some), where Return makes its first one.
   hasOpenChildren(uuid) { const block = host().querySelector(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`); return !!block && block.getAttribute('haschild') === 'true' && block.getAttribute('data-collapsed') !== 'true'; },
-  // A bullet marked as its note is opened, so that Logseq's row shows and can take the caret; unmarked once it is left.
+  // A bullet marked as its note is opened, so that Logseq's row is there to take the caret; unmarked once it has it.
   opening(uuid, on) { for (const block of host().querySelectorAll(`.ls-block[blockid="${String(uuid).toLowerCase()}"]`)) block.toggleAttribute(NOTE_OPEN, !!on); },
   bullet: el => el?.closest?.('.ls-block[blockid]')?.getAttribute('blockid')?.toLowerCase() || null,   // the bullet an element stands in
   lineOf: el => { const line = el?.closest?.('.lk-note-line'); return line ? line.closest('.ls-block[blockid]')?.getAttribute('blockid')?.toLowerCase() || null : null; },   // the bullet whose drawn note was pressed
@@ -3120,7 +3126,7 @@ const BULLET = `${AREA} .ls-block[blockid]${OUT}`, ROWS_OF = '> .ls-block-conten
 const PRESSED = ':has(> .block-main-container [data-lk-hidden-toggle="shown"])';
 const AT_REST = `body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all]):not(${PRESSED})`;
 const LINE_SHOWS = ':has(> .block-main-container .positioned-properties.block-below :is(.bottom-property-content > .property-value-inner:not(.empty-value), .bottom-property-hidden-toggle-btn, .bottom-property-pill:focus-within, [data-lk-fill], .lk-filled))';
-const ROW_SHOWS = `${ROWS_OF} > .properties-panel:first-child .property-pair:not(${NO_VALUE}):not(${NOTE_ROW}), ${ROWS_OF} .property-pair:focus-within, ${ROWS_OF} [data-lk-fill]`;
+const ROW_SHOWS = `${ROWS_OF} > .properties-panel:first-child .property-pair:not(${NO_VALUE}):not(${NOTE_ROW}), ${ROWS_OF} .property-pair:not(${NOTE_ROW}):focus-within, ${ROWS_OF} [data-lk-fill]`;   // the note's row lies over its line and takes no room here (NOTE_CSS)
 const ROWS = `
 ${BULLET} ${ROWS_OF} { font-size: 14px !important; margin: 4px 0 0 -3px !important; padding-bottom: 4px !important; }
 body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all])${LINE_SHOWS} ${ROWS_OF} { margin-top: -4px !important; }   /* right under the line, a line's height on: the line keeps 4 under it for what follows */

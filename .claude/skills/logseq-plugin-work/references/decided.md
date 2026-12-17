@@ -387,3 +387,8 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
 - **Return in a note makes the next bullet; Shift-Return is a new line of the note** (16 December 2026, after 0.96.1 made
   Return a new line: "enter should go and create a new bullet. If I want to add a new line, ill use shift-enter like the
   common hotkey"; in 0.98.0). The next bullet is the first under it where it shows bullets under it, else the next beside it.
+- **Nothing moves around a bullet's note** (16 December 2026, with a recording: "the subtitle on a node is extremely buggy"; typed
+  in it: "this is not aligned"; in 0.99.1). The note stands in one place at rest, while written in and after, and the other
+  properties stay in sight under it meanwhile (0.96.1 had put them out of sight: they went and came back, 36 px each way).
+- **Check what a change touches, not everything** (16 December 2026, of the full run of checks started for the subtitle's fix:
+  "why do you do a 20 min check for an isolated ui issue"). For a fix in one place, run its own checks and its neighbours'.

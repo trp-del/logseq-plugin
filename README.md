@@ -2573,3 +2573,11 @@ The owner, 16 December 2026: "enter should go and create a new bullet. If I want
 - Text properties are left out: they could hardly ever be guessed. A switch in Preferences, under Auto-fill: **Suggest pages, numbers and dates**.
 - Fixed: suggestions that go under the words stand at the edge of the words, as while writing, not a little to the right.
 - Checks: 6 new checks of the deciding pieces (`test/around.test.js`) and one in the real Logseq.
+
+### Fixed in 0.99.1
+
+- **A bullet's note stays where it is** as you open it, write in it and leave it (the owner, 16 December 2026, with a recording: "the subtitle on a node is extremely buggy"). It rose as it was opened and stood a little to the right as it was left, and the line of other properties went and came back, moving everything under it. That line now stays in sight while you write the note.
+- **What you typed in a note stands at once when you leave it.** For a moment the older words came back, then no note at all.
+- Notes no longer blink each time something else in your notes changes.
+- A link in a note shows the name of what it links, not its long code.
+- Checks: a new check in the real Logseq follows the note at every frame as it is opened, typed in and left.
