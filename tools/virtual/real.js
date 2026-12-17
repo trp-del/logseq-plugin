@@ -1254,7 +1254,7 @@ const CHECKS = [
     const top = await frame().evaluate(async name => { const pg = await logseq.Editor.createPage(name, {}, { redirect: false }), a = await logseq.Editor.appendBlockInPage(pg.uuid, 'Zwith a note'); await logseq.Editor.updateBlock(await PluginDoor.write.note(a.uuid), `Zsome **bold** and *slanted* at [[${pg.uuid}]]`); return a.uuid; }, name);
     await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), name); await sleep(3000);
     const line = page.locator(`.ls-block[blockid="${top}"] .lk-note-line`).first();
-    const look = () => line.evaluate(el => { const ink = one => one && getComputedStyle(one).color; return { words: el.textContent, bold: el.querySelector('b')?.textContent, slanted: el.querySelector('i')?.textContent, link: !!el.querySelector('a[data-to]'), darker: ink(el.querySelector('b')) !== ink(el) && ink(el.querySelector('i')) === ink(el.querySelector('b')) }; });
+    const look = () => line.evaluate(el => { const ink = one => one && getComputedStyle(one).color; return { words: el.textContent, bold: el.querySelector('b')?.textContent, slanted: el.querySelector('i')?.textContent, link: !!el.querySelector('a[data-to]'), darker: ink(el.querySelector('b')) !== ink(el) && getComputedStyle(el.querySelector('b')).fontWeight === getComputedStyle(el).fontWeight && ink(el.querySelector('i')) === ink(el.querySelector('b')) }; });
     const drawn = JSON.stringify({ words: `Zsome bold and slanted at ${name}`, bold: 'bold', slanted: 'slanted', link: true, darker: true });
     out.drawn = JSON.stringify(await look()) === drawn;
     const at = await line.boundingBox(); await page.mouse.click(at.x + 10, at.y + 8); await sleep(1000);

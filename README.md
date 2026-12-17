@@ -2588,3 +2588,7 @@ The owner, 16 December 2026: "enter should go and create a new bullet. If I want
 - A press on a link in a note goes to what it links; Shift opens it in the sidebar. A press anywhere else in the note opens it to write.
 - **Return in a note makes the next bullet about three times quicker** ("the enter and creation of new node is slow"), and what you type right after Return goes into the new bullet.
 - Checks: a new check in the real Logseq for both.
+
+### Changed in 0.100.1
+
+- **Bold words in a bullet's note are darker, not heavier** (the owner, 16 December 2026: bold under a bullet that is not bold "looks sort of odd and less like a subtitle"). Italic stays as it was.

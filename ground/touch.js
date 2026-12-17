@@ -1262,7 +1262,7 @@ ${NOTE_ROW} .property-block-container .block-row { gap: 0 !important; }
 ${NOTE_ROW} .property-block-container :is(.block-content, .block-title-wrap, textarea), .lk-note-line { font-family: inherit !important; font-size: var(--lk-note-size) !important; line-height: var(--lk-note-lead) !important; color: var(--lk-off) !important; }   /* the face of the bullet's own words, not a property's (the owner: "a san-serif") */
 .lk-note-line { display: block; min-height: var(--lk-note-lead); white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; margin: 4px 0 4px; }   /* where Logseq's own row stands under an open bullet (measured in Logseq 2.0.4) */
 .lk-note-line :is(b, i) { color: var(--lk-text); }   /* what is marked stands out of the grey (the owner, 16 December 2026: "maybe bolded items or italisized items should be darker too") */
-.lk-note-line b { font-weight: 600; }
+.lk-note-line b { font-weight: inherit; }   /* darker only: bold under a bullet that is not looked less like a subtitle (the owner, 16 December 2026) */
 .lk-note-line i { font-style: italic; }
 .lk-note-line code { font-size: .92em; padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--lk-text) 7%, transparent); color: inherit; }
 .lk-note-line mark { color: inherit; border-radius: 2px; }
