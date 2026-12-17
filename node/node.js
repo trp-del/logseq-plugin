@@ -393,7 +393,7 @@ function keepPlace(el) {
   return () => { end(); doc.removeEventListener('pointerdown', onDown, true); for (const type of ['wheel', 'touchmove', 'keydown']) doc.removeEventListener(type, mine, true); };
 }
 function listing(el, read, opts = {}) {
-  const state = { el, read, next: opts.next || null, all: new Set(), turn: 0, hits: 0, draft: null, ticks: opts.ticks || null, press: opts.press || null, leaves: opts.leaves || null, left: new Set(), rolls: false, dayStart: opts.dayStart || null, few: opts.few || 10, none: opts.none || '', add: !!opts.add, key: opts.key || null, more: opts.more || null, end: opts.end || null, view: opts.view || null, last: null };
+  const state = { el, read, next: opts.next || null, all: new Set(), turn: 0, hits: 0, draft: null, ticks: opts.ticks || null, press: opts.press || null, act: opts.act || null, leaves: opts.leaves || null, left: new Set(), rolls: false, dayStart: opts.dayStart || null, few: opts.few || 10, none: opts.none || '', add: !!opts.add, key: opts.key || null, more: opts.more || null, end: opts.end || null, view: opts.view || null, last: null };
   state.redraw = () => { if (state.last && el.isConnected) draw(state, ...state.last); };
   state.again = () => load(state);
   mounted.set(el, state);
@@ -573,7 +573,7 @@ function draw(state, made, names, statuses) {
     const lined = via || (made && list.count);   // two lines: what the list is, then what it holds
     const first = lined ? `<span class="${via || list.kind === 'due' ? 'lk-prop' : 'lk-plain'}">${G.esc(list.name)}</span>${plus}` : '';   // the + always after the name (the owner, 4 December 2026): the line of kinds under it ends with the ⋯ alone
     const name = made && list.count ? G.listview.head(state, list, made, '', today) : via ? (list.count ? `<span class="lk-said">${G.esc(list.tag ? said : `${said} nodes`)}</span>` : '')
-      : `<span class="${list.kind === 'due' ? 'lk-prop' : list.kind === 'none' ? 'lk-none' : 'lk-plain'}">${G.esc(list.name)}</span>${said ? ` <span class="lk-tag">${G.esc(said)}</span>` : ''}`;
+      : `<span class="${list.kind === 'due' ? 'lk-prop' : list.kind === 'none' ? 'lk-none' : 'lk-plain'}">${G.esc(list.name)}</span>${said ? ` <span class="lk-tag">${G.esc(said)}</span>` : ''}${list.note ? `<span class="lk-head-note">${G.esc(list.note)}</span>` : ''}${list.act ? `<button type="button" class="lk-head-act" title="${G.esc(list.act.title || '')}">${G.esc(list.act.word)}</button>` : ''}`;   // note: a quiet word after the name (Todo: "2 of 6 done"); act: a press at the head's right end (Todo's pick: Done)
     if (head.children[1].innerHTML !== first) head.children[1].innerHTML = first;
     if (made && !head.dataset.thin) { head.dataset.thin = '1'; head.firstElementChild.innerHTML = CHEV; }
     if (made) head.children[1].draggable = true;   // a list's name dragged among the page's lists sets their order
@@ -582,7 +582,7 @@ function draw(state, made, names, statuses) {
     if (head.lastElementChild.innerHTML !== name) head.lastElementChild.innerHTML = name;
     head.hidden = !list.name; box.dataset.kind = list.kind; box.dataset.face = list.face || '';
     rowsEl.hidden = isFolded;
-    const items = made ? G.listview.items(state, list, made, state.few) : L.shown(list.rows, state.all.has(list.key), state.few).map(row => ({ type: 'row', key: row.uuid, row }));
+    const items = made ? G.listview.items(state, list, made, state.few) : L.shown(list.rows, state.all.has(list.key), list.few || state.few, !!list.few).map(row => ({ type: 'row', key: row.uuid, row }));
     if (state.hold?.list === list.key) {   // the row changed from its own line stays after the row it stood after
       const at = items.findIndex(item => item.key === state.hold.key), after = state.hold.after;
       if (at >= 0) { const [held] = items.splice(at, 1), to = after == null ? 0 : items.findIndex(item => item.key === after) + 1; items.splice(after == null || to > 0 ? to : at, 0, held); }
@@ -700,6 +700,7 @@ function handle(state, event) {
   if (row && G.line.act(event, row, state.more)) { event.stopPropagation(); return; }
   if (state.view && !row && G.listview.act(state, event)) { event.stopPropagation(); return; }
   const head = target.closest('.lk-list-head');
+  if (head && event.type === 'click' && target.closest('.lk-head-act') && state.act) { event.preventDefault(); event.stopPropagation(); state.act(head.parentElement.lkList); return; }
   // Only the arrow folds a list to a press; the rest of its head line (the property's name, the tags) is for reading and choosing
   // (the owner, 26 November 2026: "only click on the chevron shpuld fold the sections of relations not the entire row"). The keys
   // still fold it from the head.
@@ -827,6 +828,10 @@ mark.lk-hit { background: none; color: var(--lk-text); font-weight: 600; padding
 .lk-list-head:hover .lk-fold, .lk-list-head:focus-visible .lk-fold, .lk-list-head[aria-expanded="false"] .lk-fold { opacity: 1; }
 /* A group's name over its rows (Todo's "Overdue", Search's "Pages"): small and bold, the one form for every place that lists by groups. */
 .lk-list[data-kind="group"] > .lk-list-head > .lk-list-name { font-size: var(--lk-small); font-weight: 600; }
+.lk-list-head > .lk-list-name > .lk-head-note { margin-left: 8px; font-weight: 400; color: var(--lk-off); }
+.lk-list-head > .lk-list-name:has(> .lk-head-act) { flex: 1; display: flex; align-items: baseline; }
+.lk-list-head > .lk-list-name > .lk-head-act { margin-left: auto; padding: 0; border: 0; background: none; font: inherit; font-weight: 400; color: var(--lk-off); cursor: pointer; }
+.lk-list-head > .lk-list-name > .lk-head-act:hover { color: var(--lk-text); }
 .lk-list[data-kind="mentions"] > .lk-list-head > .lk-list-name { font-size: var(--lk-prop-size); }   /* Mentioned in as small as a property's name beside it */
 .lk-prop { font-family: var(--lk-prop-face); font-weight: var(--lk-prop-weight); font-size: var(--lk-prop-size); letter-spacing: -.01em; color: var(--lk-quiet); }
 .lk-plain { color: var(--lk-quiet); }

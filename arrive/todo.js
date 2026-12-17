@@ -7,6 +7,7 @@ const ENDED = /^(done|canceled|cancelled)$/;
 const doneNames = () => String(G.setting('finishedNames') || '').split(',').map(name => name.trim()).filter(Boolean);   // statuses that count as done (Calm look's setting)
 const CHECK = 'M5 12l5 5l10 -10';   // a checkmark, as Logseq's own line icons are drawn
 G.part({
+  settings: [{ key: 'todoPickOn', type: 'boolean', default: true, title: 'Offer a pick for the day', description: 'The first time Todo opens on a new day, while Now is empty, it offers what is overdue, what is due today and each project’s next step under “What for today?”. A press on a line adds it to Now; Done puts the pick away until tomorrow. Nothing is added for you.' }],
   key: 'todo', title: 'Todo', about: 'Your open tasks, in the right sidebar and on a page of their own. Todo in Logseq’s ··· menu opens the sidebar’s; g then d opens the page.',
   start(base) {
     /* As before the rebuild (the owner, 25 November 2026): the words a size smaller than a page's, each group under a small bold word, a
@@ -45,9 +46,13 @@ G.part({
     const refused = what => error => G.write.refused(what, error, 'The task was not changed.');
     // What is listed (the statuses left out), how it is grouped and sorted and where a task's day stands are kept for the next
     // time, on this Mac, by the one keeper of what the window remembers.
-    const kept = { by: G.touch.kept('lk.todo-by', 'day'), sort: G.touch.kept('lk.todo-sort', 'day'), out: G.touch.kept('lk.todo-out', []), ended: G.touch.kept('lk.todo-ended', []), dayAt: G.touch.kept('lk.todo-date-at', 'end'), shows: G.touch.kept('lk.todo-shows', 'All open'), nowOnly: G.touch.kept('lk.todo-now-only', false) };   // shows: the words of the first choice as last drawn, so they stand from the first moment
+    const kept = { by: G.touch.kept('lk.todo-by', 'day'), sort: G.touch.kept('lk.todo-sort', 'day'), out: G.touch.kept('lk.todo-out', []), ended: G.touch.kept('lk.todo-ended', []), dayAt: G.touch.kept('lk.todo-date-at', 'end'), shows: G.touch.kept('lk.todo-shows', 'All open'), nowOnly: G.touch.kept('lk.todo-now-only', false), pick: G.touch.kept('lk.todo-pick', null) };   // shows: the words of the first choice as last drawn, so they stand from the first moment
     /* Now (the owner, 16 December 2026): a task in it holds the checkbox property Now, ticked. Put in or taken out from the word at
        its right end, the key n, or its right-click; finishing it takes it out. Every Todo drawn reads again after a change. */
+    /* The day's pick (the owner's page "Todo: projects and now", idea 7; "finish the two Todo ideas", 17 December 2026): offered
+       from the first time Todo is read on a new day with nothing in Now, until Done is pressed or the day ends. A day that
+       begins with tasks in Now offers none. Kept on this Mac: { day, on }. */
+    const pickOn = (today, nowEmpty) => { let at = kept.pick.get(); if (!at || at.day !== today) { at = { day: today, on: nowEmpty }; kept.pick.set(at); } return !!at.on && G.setting('todoPickOn') !== false; };
     const lists = new Set(), shared = { plan: { projects: new Map(), of: new Map(), now: new Set() }, idOf: new Map() };
     const projectsNow = () => [...shared.plan.projects.values()];
     let pointed = null;   // the row of a Todo under the pointer, for the key n pressed outside the list's own lines
@@ -132,12 +137,18 @@ G.part({
         const [sits, plans] = await Promise.all([G.read.where(listed.map(task => task.id)), G.read.plans(all.map(task => task.id))]);
         // The names of the nodes linked in a task's words and in the words of where it sits: a link reads as its name, never as its id.
         const names = await G.read.names([...new Set([...listed.map(task => task.words), ...[...sits.values()].flat().map(step => step.words), ...[...plans.projects.values()].map(project => project.words)].flatMap(G.words.named))]);
-        return { all, statuses, titleOf, listed, sits, names, plans };
+        /* By project, a project's head says how far along it is ("2 of 6 done"): its finished tasks are counted, read only for
+           that grouping, and lightly (their status and their project, nothing else of them). */
+        const doneSet = new Set(doneNames().map(name => name.toLowerCase())), shut = statuses.filter(status => ENDED.test(status.name) || doneSet.has(status.title.toLowerCase()));
+        const over = by === 'project' && shut.length && plans.projects.size ? await G.read.shutTasks(shut.map(status => status.id)).catch(() => []) : [];
+        const overOf = over.length ? (await G.read.plans(over.map(([id]) => id))).of : new Map(), dropped = new Set(shut.filter(status => /^cancel/.test(status.name)).map(status => status.id));
+        const finished = over.map(([id, status]) => ({ id, state: dropped.has(status) ? 'out' : 'done', project: overOf.get(id) || 0 }));
+        return { all, statuses, titleOf, listed, sits, names, plans, finished };
       };
       const read = async () => {
         if (fresh || !got) { const asked = got = gather(); asked.catch(() => { if (got === asked) got = null; }); }   // a reading that failed is not kept
         fresh = true;
-        const { all, statuses, titleOf, listed, sits, names, plans } = await got, today = G.days.number(new Date());
+        const { all, statuses, titleOf, listed, sits, names, plans, finished } = await got, today = G.days.number(new Date());
         held = new Set(all.map(task => task.uuid)); plan = plans; idOf = new Map(all.map(task => [task.uuid, task.id])); shared.plan = plans; shared.idOf = idOf;
         /* Every status in the menu, in Logseq's order (the owner, 6 December 2026: "let us see more statuses"): the open ones
            listed unless left out, the finished ones (Done, Canceled, those named in Calm look) only once ticked. */
@@ -171,17 +182,28 @@ G.part({
            grouped as chosen under it, the picked ones not again (the owner, 16 December 2026). */
         const picked = tasks.filter(task => plans.now.has(task.id)), rest = tasks.filter(task => !plans.now.has(task.id));
         const nowList = G.todo.now(picked.map(task => { const project = projectOf(task); return { ...task, where: project ? said(project, task) : task.at.slice(0, 1).filter(step => !step.day) }; }), today);
+        const projectName = task => projectOf(task) ? G.words.plain(projectOf(task).words, names) : '';
+        // The day's pick stands first, and what it offers is not said again in the groups under it; not while words narrow the list.
+        const offered = !nowOnly && !typed && pickOn(today, !all.some(task => plans.now.has(task.id))) ? G.todo.pick(rest.map(task => { const project = projectOf(task); return { ...task, where: project ? said(project, task) : task.at.slice(0, 1).filter(step => !step.day) }; }), today, projectName) : null;
+        const inPick = new Set((offered?.rows || []).map(row => row.uuid)), remain = offered ? rest.filter(task => !inPick.has(task.uuid)) : rest;
         const grouped = () => {
+          const rest = remain;
           if (nowOnly) return [];
           if (by === 'day') return G.todo.groups(rest, today, sort);
-          if (by === 'project') return G.todo.by('project', rest, today, task => projectOf(task) ? G.words.plain(projectOf(task).words, names) : '', [], sort);
+          if (by === 'project') {
+            // How far along: every task of the project, open or finished (a finished one listed all the same is not counted twice).
+            const nameOfId = id => plans.projects.has(id) ? G.words.plain(plans.projects.get(id).words, names) : '', counted = new Set(finished.map(one => one.id));
+            const notes = G.todo.progress([...all.filter(task => !counted.has(task.id)).map(task => ({ state: 'open', project: plans.of.get(task.id) || 0 })), ...finished], one => nameOfId(one.project));
+            // While words narrow the list every task found shows: the next step alone would hide what was looked for.
+            return G.todo.by('project', rest, today, projectName, [], sort, typed ? null : { note: key => notes.get(key) || '' });
+          }
           if (by === 'status') return G.todo.by('status', rest, today, task => titleOf.get(task.status) || '', statuses.map(status => status.title), sort);
           if (by === 'tag') return G.todo.by('tag', rest, today, task => task.tag && task.tag !== 'Task' ? task.tag : '', [], sort);
           if (by === 'priority') return G.todo.by('priority', rest, today, task => task.priority, PRIORITIES, sort);
           if (by === 'parent') return G.todo.by('parent', rest, today, task => G.todo.under('parent', task, names), [], sort);
           return G.todo.by('page', rest, today, task => G.todo.under('page', task, names), [], sort);
         };
-        return [...(nowList ? [nowList] : []), ...grouped()];
+        return [...(offered ? [offered] : []), ...(nowList ? [nowList] : []), ...grouped()];
       };
       // A task's right-click: its priority and its deadline, each from a short list, with the way back at the task's line.
       const more = (row, at) => {
@@ -209,7 +231,10 @@ G.part({
       const isNow = uuid => plan.now.has(idOf.get(uuid));
       const end = { word: row => held.has(row.uuid) ? { word: 'Now', on: isNow(row.uuid), title: isNow(row.uuid) ? 'Take out of Now (n)' : 'Add to Now (n)' } : null, press: row => flipNow(row.dataset.uuid) };
       const key = (row, event) => { if (event.key !== 'n' || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || !held.has(row.dataset.uuid)) return false; flipNow(row.dataset.uuid); return true; };
-      const list = G.node.listing(holder.lastElementChild, read, { few: 30, none: () => nowOnly ? 'Nothing in Now' : 'No open tasks', dayStart: () => dayAt === 'start', more, end, key, leaves: uuid => !held.has(uuid) });
+      const list = G.node.listing(holder.lastElementChild, read, { few: 30, none: () => nowOnly ? 'Nothing in Now' : 'No open tasks', dayStart: () => dayAt === 'start', more, end, key, leaves: uuid => !held.has(uuid),
+        // In the day's pick a press on a task's line adds it to Now (its circle and its right-click are as everywhere); Done in its head puts the pick away for the day.
+        press: row => { if (row.closest('.lk-list')?.dataset.key !== 'todo:pick' || !held.has(row.dataset.uuid)) return false; flipNow(row.dataset.uuid, true); return true; },
+        act: one => { if (one?.key !== 'todo:pick') return; kept.pick.set({ day: G.days.number(new Date()), on: false }); for (const each of lists) each.again(); } });
       lists.add(list);
       const onPoint = event => { pointed = event.target.closest?.('.lk-todo .lk-row') || null; };
       const onLeave = () => { pointed = null; };

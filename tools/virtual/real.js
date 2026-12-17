@@ -1157,8 +1157,10 @@ const CHECKS = [
       await new Promise(r => setTimeout(r, 1200)); await G.write.taskOf(held, k.id);
       return { kitchen, under, held, linked, none };
     }, [name, stamp]); await sleep(1500);
+    await frame().evaluate(() => PluginDoor.touch.kept('lk.todo-pick').set({ day: PluginDoor.days.number(new Date()), on: false }));   // the day's pick (0.102.0) has its own check
     await frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-todo').run()); await sleep(3000);
-    const groups = () => page.evaluate(m => Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'kitchen').map(([k, u]) => [k, document.querySelector(`.lk-todo .lk-row[data-uuid="${u}"]`)?.closest('.lk-list')?.querySelector('.lk-list-head')?.textContent.trim() || ''])), made);
+    const groups = async () => { for (let i = 0; i < 8 && await page.evaluate(() => { const more = document.querySelector('.lk-todo .lk-list > .lk-more'); more?.click(); return !!more; }); i++) await sleep(600);   // a project shows its next step alone since 0.102.0: the rest brought out
+      return page.evaluate(m => Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'kitchen').map(([k, u]) => [k, document.querySelector(`.lk-todo .lk-row[data-uuid="${u}"]`)?.closest('.lk-list')?.querySelector('.lk-list-head .lk-plain')?.textContent.trim() || ''])), made); };
     await page.click('.lk-todo-view button[data-of="by"]'); await sleep(500); await page.locator('.lk-menu .lk-item', { hasText: 'Project' }).first().click(); await sleep(2500);
     const byProject = await groups();
     await page.hover(row(made.under) + ' .lk-words'); await sleep(400);
@@ -1177,6 +1179,44 @@ const CHECKS = [
     const ok = byProject.under === name && byProject.held === name && byProject.linked === name && byProject.none === 'No project' && shows === 'visible'
       && inNow.under === 'Now' && inNow.none === 'Now' && first === 'Now' && stays === 0 && hint === name;
     return ok || JSON.stringify({ byProject, shows, inNow, first, stays, hint });
+  }],
+  ['Todo, By project: a project shows its next step alone (the soonest due), "Show 2 more" brings the rest, and its head says "1 of 4 done"; on a new day with nothing in Now, "What for today?" stands first with what is overdue and the project\'s next step, a press on a line puts it in Now, and Done puts the pick away for the day (the owner, 17 December 2026: "finish the two Todo ideas")', async (page, frame) => {
+    const stamp = Date.now().toString(36), name = `Zpaint ${stamp}`, run = () => frame().evaluate(() => PluginDoor.touch.commands().find(c => c.name === 'lk-todo').run());
+    const pickTo = value => frame().evaluate(v => PluginDoor.touch.kept('lk.todo-pick').set(v === 'off' ? { day: PluginDoor.days.number(new Date()), on: false } : null), value);
+    const made = await frame().evaluate(async ([name, stamp]) => {
+      const G = PluginDoor, project = [...(await G.read.tags()).values()].find(t => t.title === 'Project'), today = G.days.number(new Date()), wait = ms => new Promise(r => setTimeout(r, ms));
+      const page = await G.write.newPage(name, project.uuid); await wait(1200);
+      const [p] = await G.read.byUuids([page]);
+      const later = await G.write.addTask(`Zlater ${stamp}`, 0); await wait(300);
+      const other = await G.write.addTask(`Zother ${stamp}`, 0), next = await G.write.addTask(`Znext ${stamp}`, G.days.shift(today, 5)), shut = await G.write.addTask(`Zshut ${stamp}`, 0);
+      const late = await G.write.addTask(`Zlate ${stamp}`, G.days.shift(today, -2)); await wait(1200);
+      for (const uuid of [later, other, next, shut]) await G.write.taskOf(uuid, p.id);
+      await G.write.setStatus(shut, 'Done');
+      // nothing in Now, so the day's pick is offered: tasks other checks left there are taken out
+      const open = await G.read.tasks([]), inNow = (await G.read.plans(open.map(t => t.id))).now;
+      for (const task of open) if (inNow.has(task.id)) await G.write.setNow(task.uuid, false);
+      return { page, later, other, next, shut, late };
+    }, [name, stamp]); await sleep(1500);
+    const by = async word => { await page.click('.lk-todo-view button[data-of="by"]'); await sleep(500); await page.locator('.lk-menu .lk-item', { hasText: word }).first().click(); await sleep(2500); };
+    const seen = () => page.evaluate(([m, name]) => { const lists = [...document.querySelectorAll('.lk-todo .lk-list')], mine = lists.find(l => l.querySelector('.lk-list-head .lk-plain')?.textContent === name), headOf = u => document.querySelector(`.lk-todo .lk-row[data-uuid="${u}"]`)?.closest('.lk-list')?.querySelector('.lk-list-head .lk-plain')?.textContent || '';
+      return { first: lists[0]?.querySelector('.lk-list-head .lk-plain')?.textContent || '', act: lists[0]?.querySelector('.lk-head-act')?.textContent || '', note: mine?.querySelector('.lk-head-note')?.textContent || '', rows: [...(mine?.querySelectorAll('.lk-row[data-uuid]') || [])].map(r => Object.keys(m).find(k => m[k] === r.dataset.uuid)), more: mine?.querySelector(':scope > .lk-more')?.textContent || '', late: headOf(m.late), next: headOf(m.next) }; }, [made, name]);
+    await pickTo('off'); await run(); await sleep(3000); await by('Project');
+    const step = await seen();
+    await page.evaluate(name => [...document.querySelectorAll('.lk-todo .lk-list')].find(l => l.querySelector('.lk-list-head .lk-plain')?.textContent === name)?.querySelector(':scope > .lk-more')?.click(), name); await sleep(1200);
+    const whole = await seen();
+    await by('Day'); await pickTo(null); await run(); await sleep(3500);
+    const offered = await seen();
+    await page.click(`.lk-todo .lk-row[data-uuid="${made.late}"] .lk-words`); await sleep(3000);
+    const pressed = await seen();
+    await page.click('.lk-todo .lk-head-act'); await sleep(2500);
+    const away = await seen(); await run(); await sleep(3000); const stays = await seen();
+    await frame().evaluate(async m => { await PluginDoor.write.setNow(m.late, false).catch(() => {}); }, made);
+    for (const u of [made.later, made.other, made.next, made.shut, made.late]) await page.evaluate(u => window.logseq.api.remove_block(u), u);
+    await page.evaluate(u => window.logseq.api.delete_page(u), made.page); await pickTo('off');
+    const ok = step.note === '1 of 4 done' && step.rows.join() === 'next' && step.more === 'Show 2 more' && whole.rows.join() === 'next,later,other' && !whole.more
+      && offered.first === 'What for today?' && offered.act === 'Done' && offered.late === 'What for today?' && offered.next === 'What for today?'
+      && pressed.late === 'Now' && pressed.first === 'What for today?' && away.first !== 'What for today?' && away.late === 'Now' && stays.first !== 'What for today?';
+    return ok || JSON.stringify({ step, whole, offered, pressed, away, stays });
   }],
   ['A note under a bullet: Ctrl-Return writes it and goes back, Shift-Return is a new line of it and Return the next bullet, it shows with no name in the words\' face right under them, folded too, and an empty one goes (the owner, 16 December 2026: "add a subtitle to bullets ... like in workflowy")', async (page, frame) => {
     const stamp = Date.now().toString(36), name = `Znotes ${stamp}`;
@@ -2112,6 +2152,9 @@ const fold = page => press(page, 'true'), unfold = page => press(page, 'false');
     // check after it and for the next run, so lines of properties wrapped and Ontology's areas stacked: seven checks failed in one
     // full run and passed in the next, or alone (found 17 December 2026).
     if (await page.evaluate(() => { const open = document.querySelector('#left-sidebar')?.classList.contains('is-open'); if (open) window.logseq.api.set_left_sidebar_visible(false); return open; }).catch(() => false)) await sleep(800);
+    // And with Todo's pick for the day put away (0.102.0): on a new day with nothing in Now it stands first in Todo and takes the
+    // overdue tasks out of their groups, which the older checks of Todo do not expect. Its own check brings it back for itself.
+    await frame()?.evaluate(() => window.PluginDoor?.touch?.kept('lk.todo-pick').set({ day: window.PluginDoor.days.number(new Date()), on: false })).catch(() => {});
     let result, why = ''; try { result = await check(page, frame, shots); } catch (error) { result = false; why = String(error.message || error); }
     const ok = result === true; if (!ok) { failed++; if (result && !why) why = String(result); }
     console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${why ? ' — ' + why : ''}`);

@@ -594,3 +594,13 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   across a wrapped line; "a page opened from the scrolled journal" needed a link the seeded graph does not have and now writes its
   own. `tools/virtual/start.sh` installs libsecret where it is missing (without it Logseq 2.0.4 opens no window). Seen and left: with
   the left sidebar open in a 980 window, Ontology's two tag areas stack as the properties come in and the lines lag them by 19.
+- **0.102.0** (17 December 2026, "finish the two Todo ideas": 6 and 7 of "Todo: projects and now"): `core/todo.js` `by(…, step)` (a
+  project's rows the soonest due, else the first written, `few: 1`, `note`), `progress` ("2 of 6 done"; cancelled not counted, nothing
+  done says nothing) and `pick` ("What for today?": overdue, due today, each project's next step). A list may now carry `few` of its
+  own (shown exactly, `core/lists.js shown(…, exact)`), `note` (a quiet word after its name) and `act` (a press at its head's right
+  end, told to the place's `opts.act`): `node/node.js`. `ground/read.js shutTasks` reads the finished tasks' ids and statuses only,
+  and only By project. `arrive/todo.js`: `pickOn` keeps `lk.todo-pick` = { day, on } (on from the first reading of a day with nothing
+  in Now, until Done), the pick first, then Now, its tasks not said again under it; a press on a pick's line adds to Now
+  (`opts.press`); setting `todoPickOn`. Not built: the pick learning from earlier days (the page said "could"). Real check "Todo, By
+  project: a project shows its next step…"; `real.js` puts the pick away before every check. Only the checks that name Todo were run
+  after the change (5 of 5), the full run before it (109 of 109).

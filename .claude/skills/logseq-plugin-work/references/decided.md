@@ -406,3 +406,12 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
 - **A page that shows one of Logseq's tables is always wide, as Ontology is** (17 December 2026: "can we make pages with
   tables always in wide mode just like we did for ontology"; in 0.101.0): a tag's or a property's page, or any page with a
   table view, takes Logseq's wide-mode width whatever t w is set to. Only the main page; the sidebar keeps its width.
+- **The last two Todo ideas are built** (17 December 2026: "now finish the two Todo ideas"; in 0.102.0), as drawn on "Todo: projects
+  and now". 6: By project, a project shows its next step alone with "Show 3 more", and its heading says "2 of 6 done". 7: "What for
+  today?", first in Todo on a new day while Now is empty, with what is overdue, due today and each project's next step; a press on
+  a line adds it to Now, Done puts it away until tomorrow. Mine, not theirs: the button says "Show 3 more" as every list of the
+  plugin does (the page drew "3 more"); a cancelled task is not counted and "0 of 3 done" is not said; the pick has a switch under
+  Tasks; a task's day and project say why it is offered, in place of the page's words "Overdue" and "Next step". The pick learning
+  from earlier days was only a "could" on the page and is not built: ask before building it.
+- **Ontology's tag areas in a narrow window are fine as they are** (17 December 2026: asked whether they had seen the two areas
+  drop under each other with the left sidebar open, "No").

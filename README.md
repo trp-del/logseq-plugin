@@ -2610,3 +2610,13 @@ The owner, 16 December 2026: "enter should go and create a new bullet. If I want
 
 - **A page that shows one of Logseq's tables is always wide**, as Ontology is (the owner, 17 December 2026: "can we make pages with tables always in wide mode just like we did for ontology"): a tag's page, a property's page, or any page with a table view in it takes the width Logseq's wide mode (t w) gives, whether that mode is on or off. Other pages keep the width Logseq gives them, and the sidebar keeps its own.
 - Checks: the real-Logseq check of Ontology's width now also opens a tag's page and finds it wide.
+
+### Added in 0.102.0
+
+The owner, 17 December 2026: "finish the two Todo ideas" (6 and 7 of the page "Todo: projects and now").
+
+- **By project, a project shows its next step, not all of it**: the task due soonest, or with no day the one written first. **Show 3 more** under it brings the rest. A long list of projects stays short.
+- **A project's heading says how far along it is**, small and grey: "2 of 6 done". A cancelled task is not counted, and a project with nothing done yet says nothing. While you type words to find a task, every task found shows.
+- **What for today?** The first time Todo opens on a new day, while Now is empty, it stands first in the list with what is overdue, what is due today and each project's next step. A press on a line adds it to Now; **Done** at the heading's right puts the pick away until tomorrow. Nothing is added for you. A day that begins with tasks still in Now offers no pick.
+- A switch in Preferences, under Tasks: **Offer a pick for the day**.
+- Checks: 2 new checks of the deciding pieces and one in the real Logseq. The checks in the real Logseq were also made steady from run to run (all 109 passed on 0.101.0).

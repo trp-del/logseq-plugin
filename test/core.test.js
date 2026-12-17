@@ -178,6 +178,25 @@ test('a project said after "for" in a new task\'s words is read as its project',
   assert.equal(said('Buy for kit'), null, 'whole words only');
   assert.equal(said('for kitchen'), null, 'a project alone is not a task');
 });
+// A project's next step and how far along it is; the day's pick (the owner, 17 December 2026: "finish the two Todo ideas").
+test('By project, a project shows its next step first (the soonest due, else the first written) and says how far along it is', () => {
+  const tasks = [{ uuid: 'a', words: 'Zed', day: 0, made: 5, p: 'Kitchen' }, { uuid: 'b', words: 'Alpha', day: 0, made: 9, p: 'Kitchen' }, { uuid: 'c', words: 'Mid', day: 20261218, made: 20, p: 'Kitchen' }, { uuid: 'd', words: 'Lone', day: 0, made: 1, p: '' }];
+  const notes = todo.progress([{ state: 'open', p: 'Kitchen' }, { state: 'open', p: 'Kitchen' }, { state: 'open', p: 'Kitchen' }, { state: 'done', p: 'Kitchen' }, { state: 'done', p: 'Kitchen' }, { state: 'out', p: 'Kitchen' }, { state: 'open', p: 'Tax' }, { state: 'done', p: '' }], one => one.p);
+  assert.deepEqual([...notes], [['Kitchen', '2 of 5 done'], ['Tax', '']], 'a cancelled task is not counted; nothing done says nothing');
+  const [kitchen, none] = todo.by('project', tasks, 20261210, task => task.p, [], 'day', { note: key => notes.get(key) });
+  assert.deepEqual([kitchen.name, kitchen.few, kitchen.note, kitchen.rows.map(row => row.uuid)], ['Kitchen', 1, '2 of 5 done', ['c', 'a', 'b']]);
+  assert.deepEqual([none.name, none.few, none.note], ['No project', undefined, undefined], 'the tasks of no project are all shown');
+  assert.equal(todo.by('project', tasks, 20261210, task => task.p)[0].few, undefined, 'not while words narrow the list');
+  const { shown } = require('../core/lists.js');
+  assert.deepEqual([shown([1, 2], false, 1, true).length, shown([1, 2], true, 1, true).length, shown([1, 2, 3], false, 1).length], [1, 2, 3]);
+});
+test('the day\'s pick offers what is overdue, what is due today and each project\'s next step, each task once', () => {
+  const tasks = [{ uuid: 'late2', words: 'B', day: 20261209, p: '' }, { uuid: 'late1', words: 'A', day: 20261201, p: 'Tax' }, { uuid: 'today', words: 'T', day: 20261210, p: '' },
+    { uuid: 'k2', words: 'K two', day: 0, made: 9, p: 'Kitchen' }, { uuid: 'k1', words: 'K one', day: 0, made: 3, p: 'Kitchen' }, { uuid: 'soon', words: 'S', day: 20261220, p: '' }, { uuid: 'shut', words: 'X', day: 20261201, ended: true, p: '' }];
+  const got = todo.pick(tasks, 20261210, task => task.p);
+  assert.deepEqual([got.name, got.act.word, got.rows.map(row => row.uuid), got.rows.map(row => row.late)], ['What for today?', 'Done', ['late1', 'late2', 'today', 'k1'], [true, true, false, false]]);
+  assert.equal(todo.pick([{ uuid: 'soon', words: 'S', day: 20261220 }], 20261210, () => ''), null, 'nothing to offer');
+});
 const { sure, addresses, links, linking } = require('../core/sure.js'), { above, folds, found } = require('../core/tags.js');
 test('a folded tag hides the tags under it, and only those', () => {
   const list = [{ depth: 0, name: 'a' }, { depth: 1, name: 'b' }, { depth: 2, name: 'c' }, { depth: 1, name: 'd' }, { depth: 0, name: 'e' }];

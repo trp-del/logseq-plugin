@@ -57,7 +57,8 @@ function lists({ links = [], mentions = [], dues = [], own = 0 } = {}) {
   return out.map(list => finish(list, own));
 }
 // Which rows a list shows before "Show all": the first few, or every one once asked or when only a couple more would be hidden.
-function shown(rows, all, few = 10) { return all || rows.length <= few + 2 ? rows : rows.slice(0, few); }
+// exact: a list that says how many it shows (Todo's project: its next step alone) holds back even one or two rows.
+function shown(rows, all, few = 10, exact = false) { return all || rows.length <= few + (exact ? 0 : 2) ? rows : rows.slice(0, few); }
 const api = { lists, shown, plural };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).lists = api;
