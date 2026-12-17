@@ -403,3 +403,6 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   still takes away the -"; in 0.100.4).
 - **Check what a change touches, not everything** (16 December 2026, of the full run of checks started for the subtitle's fix:
   "why do you do a 20 min check for an isolated ui issue"). For a fix in one place, run its own checks and its neighbours'.
+- **A page that shows one of Logseq's tables is always wide, as Ontology is** (17 December 2026: "can we make pages with
+  tables always in wide mode just like we did for ontology"; in 0.101.0): a tag's or a property's page, or any page with a
+  table view, takes Logseq's wide-mode width whatever t w is set to. Only the main page; the sidebar keeps its width.

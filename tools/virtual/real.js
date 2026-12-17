@@ -368,13 +368,15 @@ const CHECKS = [
     const ok = /parent\/name/.test(told) && under === parent && makes === `New tag: ${child} under ${parent}` && sits.includes(parent) && tagged.includes(child) && !left;
     return ok || JSON.stringify({ told, under, makes, sits, tagged, left });
   }],
-  ['the Ontology page is always as wide as Logseq’s wide mode, with that mode off; another page of the plugin’s and a page of notes keep the narrow width', async (page, frame) => {
+  ['the Ontology page is always as wide as Logseq’s wide mode, with that mode off; a page with one of Logseq’s tables (a tag’s page) is too; another page of the plugin’s and a page of notes keep the narrow width', async (page, frame) => {
     const run = name => frame().evaluate(n => window.PluginDoor.touch.commands().find(c => c.name === n).run(), name);
     const read = () => page.evaluate(() => { const el = document.querySelector('.cp__sidebar-main-content'), s = getComputedStyle(document.documentElement); return { max: getComputedStyle(el).maxWidth, wide: s.getPropertyValue('--ls-main-content-max-width-wide').trim(), narrow: s.getPropertyValue('--ls-main-content-max-width').trim(), mode: !!document.querySelector('.ls-wide-mode') }; });
     await run('lk-ontology'); await sleep(3000); const onto = await read();
     await run('lk-todo'); await sleep(2000); const todo = await read();
     await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2000); const notes = await read();
-    return (!onto.mode && onto.wide && onto.max === onto.wide && todo.max === todo.narrow && notes.max === notes.narrow && onto.wide !== onto.narrow) || JSON.stringify({ onto, todo, notes });
+    // a page that shows one of Logseq's tables is as wide (the owner, 17 December 2026: "pages with tables always in wide mode")
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Person' })); await sleep(3000); const tag = { ...(await read()), table: await page.evaluate(() => !!document.querySelector('.cp__sidebar-main-content .ls-table')) };
+    return (!onto.mode && onto.wide && onto.max === onto.wide && todo.max === todo.narrow && notes.max === notes.narrow && onto.wide !== onto.narrow && tag.table && tag.max === tag.wide) || JSON.stringify({ onto, todo, notes, tag });
   }],
   ['on the Ontology page the room left over is shared evenly: the gap between the areas is the gap before a tag’s properties, 44 at least, and the properties end at the page’s right edge', async (page, frame) => {
     await frame().evaluate(() => window.PluginDoor.touch.commands().find(c => c.name === 'lk-ontology').run()); await sleep(4000);

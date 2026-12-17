@@ -716,7 +716,7 @@ and over the band above the areas when they are further apart.
 
 ### Ontology as a page of its own (`tend/ontology.js`)
 
-Ontology opens as a page (Logseq's ··· menu, the command palette, g then o). It is the one page that is always wide: as wide as Logseq's wide mode (t w) makes a page, whether that mode is on or off, while every other page keeps the width Logseq gives it (the owner, 5 December 2026). The room left over beside the areas and a tag's properties is shared evenly: the gap between two areas, where a tag's lines run, is the gap before the properties (44 at least, 240 at most). Under its title stand four tabs (three as before the rebuild, and To tidy since 0.51.0), each an icon and a word, the one
+Ontology opens as a page (Logseq's ··· menu, the command palette, g then o). It is always wide, as is a page that shows one of Logseq's tables (since 0.101.0): as wide as Logseq's wide mode (t w) makes a page, whether that mode is on or off, while every other page keeps the width Logseq gives it (the owner, 5 December 2026). The room left over beside the areas and a tag's properties is shared evenly: the gap between two areas, where a tag's lines run, is the gap before the properties (44 at least, 240 at most). Under its title stand four tabs (three as before the rebuild, and To tidy since 0.51.0), each an icon and a word, the one
 in force in the ink with a line under it: **Tags**, **Properties** and **History**. Tags shows every top tag as an area with the
 tags under it as an outline, as many areas side by side as fit. The lines of the selected tag run between the edges of the
 areas, in the gaps and over the band above the areas, never over a name or a tick box. Properties shows your properties as the table they
@@ -2605,3 +2605,8 @@ The owner, 16 December 2026: "enter should go and create a new bullet. If I want
 ### Fixed in 0.100.4
 
 - **Words pasted into a bullet's note keep their dash** (the owner, 16 December 2026, of 0.100.3: "it still takes away the -"). What you paste goes in exactly as it is.
+
+### Changed in 0.101.0
+
+- **A page that shows one of Logseq's tables is always wide**, as Ontology is (the owner, 17 December 2026: "can we make pages with tables always in wide mode just like we did for ontology"): a tag's page, a property's page, or any page with a table view in it takes the width Logseq's wide mode (t w) gives, whether that mode is on or off. Other pages keep the width Logseq gives them, and the sidebar keeps its own.
+- Checks: the real-Logseq check of Ontology's width now also opens a tag's page and finds it wide.
