@@ -1,0 +1,65 @@
+{
+ "when": "2026-12-14T15:54:54.971Z",
+ "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+ "cores": 6,
+ "memoryGB": 8,
+ "gpu": {
+  "webgpu": true,
+  "halfSize": true,
+  "vendor": "apple",
+  "architecture": "metal-3",
+  "maxBufferMB": 4295
+ },
+ "runOn": "as the plugin",
+ "models": [
+  {
+   "model": "Qwen3",
+   "way": "gpu16",
+   "loadSeconds": 4.1,
+   "bullets": 56,
+   "firstBulletMs": 1365,
+   "medianMs": 567,
+   "p90Ms": 825,
+   "slowestMs": 1047,
+   "medianReadMs": 371,
+   "medianChooseMs": 201,
+   "medianPieces": 181,
+   "right": 88,
+   "choices": 99,
+   "wrong": [
+    "Lunch with Priya, Sam Ortiz paid $46 from checking | With: said \"Sam Ortiz\", right \"Priya Nair\"",
+    "Lunch with Priya, Sam Ortiz paid $46 from checking | Paid by: said \"Priya Nair\", right \"Sam Ortiz\"",
+    "Took 2 tablets of 200 mg ibuprofen at 9 | Dose mg: said \"2\", right \"200\"",
+    "Took 2 tablets of 200 mg ibuprofen at 9 | Tablets: said \"200\", right \"2\"",
+    "Parcel sent Dec 9, arrived Dec 11 | Sent: said \"2026-12-11\", right \"2026-12-09\"",
+    "Parcel arrived Dec 11, sent on Dec 9 | Sent: said \"2026-12-11\", right \"2026-12-09\"",
+    "Workout at Riverside Gym: 3 sets of 12 squats | Sets: said \"12\", right \"3\"",
+    "Workout at Riverside Gym: 3 sets of 12 squats | Reps: said \"3\", right \"12\"",
+    "Train from Central Station at 8, 3 hours, ticket 54 | Hours: said \"8\", right \"3\"",
+    "Leila Haddad got the job Tom Becker had | Hired: said \"Tom Becker\", right \"Leila Haddad\"",
+    "Leila Haddad got the job Tom Becker had | Replaced: said \"Leila Haddad\", right \"Tom Becker\""
+   ],
+   "gpuFailed": null
+  },
+  {
+   "model": "MiniCPM5 2B",
+   "way": "gpu16",
+   "loadSeconds": 4.3,
+   "bullets": 56,
+   "firstBulletMs": 1583,
+   "medianMs": 1499,
+   "p90Ms": 1901,
+   "slowestMs": 2372,
+   "medianReadMs": 955,
+   "medianChooseMs": 532,
+   "medianPieces": 177,
+   "right": 97,
+   "choices": 99,
+   "wrong": [
+    "Workout at Riverside Gym: 3 sets of 12 squats | Sets: said \"12\", right \"3\"",
+    "Checkup at Oak Street Clinic on Dec 29, booked Dec 8 | Appointment: said \"2026-12-08\", right \"2026-12-29\""
+   ],
+   "gpuFailed": null
+  }
+ ]
+}
