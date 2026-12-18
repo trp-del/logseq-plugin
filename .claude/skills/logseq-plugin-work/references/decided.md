@@ -420,4 +420,5 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   drop under each other with the left sidebar open, "No").
 - **Auto-link names never links inside a file's name** (18 December 2026: "the automatic creation of links is getting in the way
   of PDF names I create"; in 0.102.2). A bullet whose words hold a file's name (ending .pdf, .docx, .jpg …) is left as typed, all
-  of it, and so is a file's own name. Mine, not theirs: the whole bullet rather than only the name, and the list of endings.
+  of it, and so is a file's own name: the case they meant ("this is with assets attached which often don't carry the actual
+  filename"). Mine, not theirs: the whole bullet rather than only the name, and the list of endings.

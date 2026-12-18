@@ -609,5 +609,6 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   the name starts cannot be told) and a file's own node (`write/link.js`, `read.files`). Mine, not asked: the whole bullet, and the
   list of endings. Seen in the test Logseq: "Metro Water statement December.pdf" became "[[Metro Water]] statement December.pdf".
   Real check "Auto-link names leaves a bullet holding a PDF's name…" (fails on 0.102.1). The full real run was not made; the two
-  checks naming Auto-link names pass. **Not known:** whether the owner writes the names with ".pdf" at the end; without it a
-  bullet cannot be told from any other.
+  checks naming Auto-link names pass. The owner then said what they meant: "this is with assets attached which often don't carry
+  the actual filename", the name of a file they attached, renamed. 0.102.2 already covers it (seen: "notes from Metro Water" was
+  linked on 0.102.1, left as typed on 0.102.2); real check "Auto-link names leaves a file's own name as typed…" added after.

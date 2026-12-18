@@ -2050,6 +2050,21 @@ const CHECKS = [
     } finally { await page.evaluate(async n => { await window.logseq.api.delete_page(n); }, PAGE_NAME).catch(() => {}); }
     return (got[0] === 'Metro Water statement December.pdf' && /^called \[\[[0-9a-f-]{36}\]\] today$/.test(got[1])) || got.join(' | ');
   }],
+  ['Auto-link names leaves a file\'s own name as typed: an attached file renamed with a page\'s name in it keeps its words (the owner, 18 December 2026: "this is with assets attached which often don\'t carry the actual filename")', async page => {
+    const f = await page.evaluate(async () => window.logseq.api.datascript_query('[:find ?u ?t :where [?b :logseq.property.asset/type "txt"] [?b :block/uuid ?u] [?b :block/title ?t]]'));
+    if (!f?.length) return 'no file in the seeded page';
+    const [uuid, was] = f[0].map(String);
+    // links made in this bullet by earlier runs are remembered as taken away, and would not be made again with or without the change
+    await page.evaluate(u => { for (const key of Object.keys(localStorage)) if (key.startsWith(`lk.names-linked/${u}|`)) localStorage.removeItem(key); }, uuid);
+    await unfold(page);
+    let now = '';
+    try {
+      for (let i = 0; i < 10 && !(await page.evaluate(u => document.activeElement?.id === `edit-block-${u}`, uuid)); i++) { await page.evaluate(u => window.logseq.api.edit_block(u, { pos: 100000 }), uuid); await sleep(800); }
+      await page.keyboard.press('End'); await page.keyboard.type(' from Metro Water', { delay: 20 }); await page.keyboard.press('Escape'); await sleep(3500);
+      now = await page.evaluate(async u => (await window.logseq.api.get_block(u))?.title || '', uuid);
+    } finally { await page.evaluate(([u, w]) => window.logseq.api.update_block(u, w), [uuid, was]); await sleep(500); await fold(page); }
+    return now === `${was} from Metro Water` || now;
+  }],
   ['words typed in a bullet gone back into soon after leaving it are kept: the link Auto-link names makes from the words left is not written over them', async page => {
     const PAGE_NAME = 'Plugin test: words kept ' + Date.now(), lost = [];
     await page.evaluate(async n => { await window.logseq.api.create_page(n, {}, { redirect: false }); }, PAGE_NAME);
