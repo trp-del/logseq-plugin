@@ -2056,6 +2056,7 @@ const CHECKS = [
     const [uuid, was] = f[0].map(String);
     // links made in this bullet by earlier runs are remembered as taken away, and would not be made again with or without the change
     await page.evaluate(u => { for (const key of Object.keys(localStorage)) if (key.startsWith(`lk.names-linked/${u}|`)) localStorage.removeItem(key); }, uuid);
+    await page.evaluate(() => window.logseq.api.push_state('page', { name: 'Plugin test: folded' })); await sleep(2500);
     await unfold(page);
     let now = '';
     try {
