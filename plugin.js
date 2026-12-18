@@ -28,12 +28,15 @@ G.host = () => window.parent.document;
 G.esc = text => String(text ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 /* Logseq's showMsg takes { key, timeout } (read in Logseq 2.0.2's own code, 27 November 2026; not yet seen on screen): a key
    alone leaves the time a notice shows as it is without one, and a notice whose status is 'error' stays whatever is handed;
-   only timeout 0 makes another one stay. So a key is handed alone, and timeout 0 only where the caller asks it to stay. */
+   only timeout 0 makes another one stay. So a key is handed alone, and timeout 0 only where the caller asks it to stay.
+   Logseq's showMsg also reads words whose start, past any spaces, is "[:" as hiccup, and runs them as markup in Logseq's own
+   window; a notice may begin with a title from the graph, so such words are handed with an unseen zero-width space first. */
 G.say = (text, status = 'info', stays = false, key = '') => {
   G.say.count++;
   if (stays) G.say.kept.add(String(text)); else G.say.kept.delete(String(text));
   const opts = stays || key ? { key: `logseq-plugin-${key || 'stays'}`, ...(stays ? { timeout: 0 } : {}) } : undefined;
-  try { logseq.UI.showMsg(text, status, opts); } catch (error) { console.log('Logseq Plugin: ' + text); }
+  const shown = String(text).trimStart().startsWith('[:') ? '\u200B' + String(text) : text;
+  try { logseq.UI.showMsg(shown, status, opts); } catch (error) { console.log('Logseq Plugin: ' + text); }
 };
 G.say.count = 0;   // how many notices were said, for the checks in a real Logseq (tools/virtual/real.js)
 G.say.kept = new Set();   // the words of each notice asked to stay, so that nothing closes it for the person (Calm's notices)

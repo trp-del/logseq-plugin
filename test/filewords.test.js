@@ -39,6 +39,11 @@ test('Word, PowerPoint, Excel and OpenDocument files: the words of their pieces,
 test('Pages, Numbers and Keynote: Snappy pieces unpacked, their runs of words kept', async () => {
   // one Snappy block: "abcd" as it is, then four letters copied from four back
   assert.equal(Buffer.from(F.snappy(new Uint8Array([0, 8, 0, 0, 8, 3 << 2, 97, 98, 99, 100, 1, 4]))).toString(), 'abcdabcd');
+  // a literal whose four-byte length has its top bit set (F7 FF FF FF) is read as a large length, not a negative one that
+  // would step back and loop for ever: the block ends, with what came before it kept
+  const odd = F.snappy(new Uint8Array([0, 11, 0, 0, 16, 0, 97, 0x1e, 1, 0, 0xfc, 0xf7, 0xff, 0xff, 0xff]));
+  assert.ok(odd.length <= 16);
+  assert.equal(Buffer.from(odd.subarray(0, 9)).toString(), 'aaaaaaaaa');
   const words = Buffer.from('\u0012\u0019The walnut cabinet arrived\u0000\u0001');
   const block = Buffer.concat([Buffer.from([words.length, (words.length - 1) << 2]), words]);
   const iwa = Buffer.concat([Buffer.from([0, block.length, 0, 0]), block]);

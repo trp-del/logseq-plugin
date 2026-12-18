@@ -94,7 +94,8 @@ function snappy(bytes) {
       const tag = block[p++], kind = tag & 3;
       if (kind === 0) {
         let n = tag >> 2;
-        if (n >= 60) { const k = n - 59; n = 0; for (let i = 0; i < k; i++) n |= block[p + i] << (8 * i); p += k; }
+        // the length read unsigned (>>> 0): a fourth byte of 0x80 or more must not make it negative and send p back (a loop without end)
+        if (n >= 60) { const k = n - 59; n = 0; for (let i = 0; i < k; i++) n |= block[p + i] << (8 * i); n >>>= 0; p += k; }
         n += 1; out.set(block.subarray(p, p + n).subarray(0, size - o), o); o += n; p += n;
       } else {
         let n, off;

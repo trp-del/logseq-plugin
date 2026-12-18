@@ -311,12 +311,17 @@ async function undo(id) {
   return [[pages ? `${n(pages, 'page')} sent to Logseq’s Recycle` : '', bullets ? `${n(bullets, 'added bullet')} deleted` : ''].filter(Boolean).join(', ') || 'Nothing of it was left to undo', changed ? `${n(changed, 'bullet')} changed since ${changed === 1 ? 'is' : 'are'} left as ${changed === 1 ? 'it is' : 'they are'}` : '',
     stay.length ? `the tags and properties it made stay (${stay.slice(0, 4).join(', ')}${stay.length > 4 ? ' and ' + (stay.length - 4) + ' more' : ''}): delete them in Ontology if you do not want them` : ''].filter(Boolean).join('; ') + '.';
 }
+// A file's name in an assets folder: its bullet's id, a dot and its type, one name and no folder ('/' would make the type a
+// way out of the assets folder). Where it comes from: such a name, straight inside a folder named assets, no step back up.
+const ASSET_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[^/\u0000]*$/i;
+const inAssets = path => { const parts = String(path).split('/'); return ASSET_NAME.test(parts[parts.length - 1]) && parts[parts.length - 2] === 'assets' && !parts.some(part => part === '.' || part === '..'); };
 async function files(id) {
   const receipt = (await done()).find(one => one.id === id);
   if (!receipt) throw plain('that import is no longer noted');
   const folder = String((await logseq.App.getCurrentGraph())?.path || '').replace(/\/$/, ''), out = { copied: 0, there: 0, missing: [] };
   for (const file of receipt.files || []) {
-    const how = file.from && folder ? await G.touch.copyFile(file.from, `${folder}/assets/${file.uuid}.${file.type}`) : 'missing';
+    const name = `${file.uuid}.${file.type}`;
+    const how = file.from && folder && inAssets(file.from) && ASSET_NAME.test(name) ? await G.touch.copyFile(file.from, `${folder}/assets/${name}`) : 'missing';
     if (how === 'copied') out.copied++; else if (how === 'there') out.there++; else out.missing.push(`${file.title}.${file.type}`);
   }
   return out;

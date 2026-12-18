@@ -2620,3 +2620,13 @@ The owner, 17 December 2026: "finish the two Todo ideas" (6 and 7 of the page "T
 - **What for today?** The first time Todo opens on a new day, while Now is empty, it stands first in the list with what is overdue, what is due today and each project's next step. A press on a line adds it to Now; **Done** at the heading's right puts the pick away until tomorrow. Nothing is added for you. A day that begins with tasks still in Now offers no pick.
 - A switch in Preferences, under Tasks: **Offer a pick for the day**.
 - Checks: 2 new checks of the deciding pieces and one in the real Logseq. The checks in the real Logseq were also made steady from run to run (all 109 passed on 0.101.0).
+
+### Fixed in 0.102.1
+
+The owner, 17 December 2026, after a security check of the plugin: "go ahead with the fixes". Four ways a file or an export from someone else could do harm are closed.
+
+- **A Pages, Numbers or Keynote file made to trick the plugin can no longer freeze Logseq** while Search reads its words.
+- **A message that pops up at the bottom can no longer run hidden markup** when it starts with a name shaped like it.
+- **The import preview shows page titles as plain words**, never as markup, when it asks about more than three pages.
+- **Copying a graph or importing pages copies a picture or file only into the assets folder**, never somewhere else on the Mac.
+- Checks: 5 new checks of the deciding pieces.
