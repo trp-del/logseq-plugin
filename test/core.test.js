@@ -1068,6 +1068,15 @@ test('naming: a page name in plain words becomes a link, carefully', () => {
   assert.strictEqual(Sure.naming('paid Wells Fargo', names, page => page === u(1)), null);   // taken away before
 });
 
+test('naming: a bullet holding a file\'s name is left as typed (the owner, 18 December 2026: "getting in the way of PDF names I create")', () => {
+  const Sure = require('../core/sure.js'), u = n => `00000000-0000-0000-0000-00000000000${n}`;
+  const names = new Map([['wells fargo', { uuid: u(1), title: 'Wells Fargo' }], ['streamly', { uuid: u(2), title: 'Streamly' }]]);
+  for (const words of ['Wells Fargo statement December.pdf', 'Wells Fargo statement December.PDF', 'save as Wells Fargo 2026-12.pdf today', 'Streamly receipt.docx', 'Wells Fargo (signed).pdf', 'Wells Fargo scan.jpeg'])
+    assert.strictEqual(Sure.naming(words, names), null, words);
+  assert.strictEqual(Sure.naming('paid Wells Fargo for the pdf', names).words, `paid [[${u(1)}]] for the pdf`);   // the word pdf alone is not a file's name
+  assert.strictEqual(Sure.naming('paid Wells Fargo at wellsfargo.com', names).words, `paid [[${u(1)}]] at wellsfargo.com`);   // nor a web address
+});
+
 test('a query\'s table in Markdown: a bar in a cell never splits it, also in code, where a backslash before it is written as it is (code scanning, 15 December 2026)', () => {
   const q = { ...X.node({ words: 'Found', query: '(task todo)' }), children: [] };
   q.query.columns = ['block'];

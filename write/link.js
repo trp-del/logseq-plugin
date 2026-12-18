@@ -7,7 +7,9 @@
    with a capital and four letters or more). Your pages only: no journal day, tag or property, nor the page the bullet is on.
    The bullet's words are written whole, so, as for a web address (write/sure.js), only when nobody is writing in it and the
    graph still holds what was left. Logseq's own Undo takes a link back; a link you take away is not made again in that
-   bullet (kept on this Mac, lk.names-linked). Each link made is said in the console. */
+   bullet (kept on this Mac, lk.names-linked). Each link made is said in the console. A file's name is never linked: neither a
+   bullet whose words hold one (core/sure.js naming) nor a file in the graph, whose words are its name (the owner, 18 December
+   2026: "getting in the way of PDF names I create"). */
 (function () {
 const G = window.PluginDoor;
 G.part({
@@ -41,6 +43,7 @@ G.part({
         /* Not a bullet with a tag in its words (found in the review of 8 December 2026): written back whole, such words gave the
            bullet a second tag named by the tag's id, and written by the tag's name a tag made a moment before came off and the
            words showed it as plain text (Logseq 2.0.4; ground/write.js setWords). Its names stay plain words. */
+        if ((await G.read.files([node.id])).has(node.id)) return;   // a file: its words are its name
         if (/#\[\[[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\]\]/i.test(kept)) return;
         const on = ((await G.read.where([node.id])).get(node.id) || [])[0];
         const out = G.sure.naming(kept, names, page => page === String(uuid).toLowerCase() || page === String(on?.uuid || '').toLowerCase() || !!written.get(`${uuid}|${page}`));

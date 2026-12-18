@@ -2036,6 +2036,20 @@ const CHECKS = [
     }
     return (got.words.length >= 1 && got.most === 1 && got.words[got.words.length - 1] === 'streamly' && /streamly/i.test(shown)) || JSON.stringify({ ...got, shown: shown.slice(0, 120) });
   }],
+  ['Auto-link names leaves a bullet holding a PDF\'s name as typed, and still links a page\'s name in a bullet without one (the owner, 18 December 2026: "getting in the way of PDF names I create")', async page => {
+    const PAGE_NAME = 'Plugin test: pdf names ' + Date.now(), got = [];
+    await page.evaluate(async n => { await window.logseq.api.create_page(n, {}, { redirect: false }); }, PAGE_NAME);
+    try {
+      await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), PAGE_NAME); await sleep(2000);
+      for (const typed of ['Metro Water statement December.pdf', 'called Metro Water today']) {
+        const uuid = await page.evaluate(async n => (await window.logseq.api.append_block_in_page(n, '')).uuid, PAGE_NAME);
+        await page.evaluate(u => window.logseq.api.edit_block(u), uuid); await sleep(300);
+        await page.keyboard.type(typed, { delay: 8 }); await page.keyboard.press('Escape'); await sleep(3000);
+        got.push(await page.evaluate(async u => (await window.logseq.api.get_block(u))?.title || '', uuid));
+      }
+    } finally { await page.evaluate(async n => { await window.logseq.api.delete_page(n); }, PAGE_NAME).catch(() => {}); }
+    return (got[0] === 'Metro Water statement December.pdf' && /^called \[\[[0-9a-f-]{36}\]\] today$/.test(got[1])) || got.join(' | ');
+  }],
   ['words typed in a bullet gone back into soon after leaving it are kept: the link Auto-link names makes from the words left is not written over them', async page => {
     const PAGE_NAME = 'Plugin test: words kept ' + Date.now(), lost = [];
     await page.evaluate(async n => { await window.logseq.api.create_page(n, {}, { redirect: false }); }, PAGE_NAME);

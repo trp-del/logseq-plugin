@@ -95,7 +95,10 @@ const links = words => [...new Set([...String(words == null ? '' : words).matchA
    Careful, so that ordinary words stay words: a name of two words or more is found whatever its capitals; a name of one word
    only as the page writes it, with a capital in it and four letters or more ("Streamly", never "home" for a page Home… typed
    small). The longest name wins where two start at one word; a page is linked once, at its first place; a page the bullet
-   links already is left alone; nothing is read inside code, a link, an address, or right after # or /. */
+   links already is left alone; nothing is read inside code, a link, an address, or right after # or /.
+   A bullet that holds a file's name (a word ending .pdf, .docx, .jpg …) is left as typed, all of it: where such a name begins
+   cannot be told, and a link in it spoils the name (the owner, 18 December 2026: "the automatic creation of links is getting
+   in the way of PDF names I create"). */
 const norm = name => String(name == null ? '' : name).trim().toLowerCase().replace(/\s+/g, ' ');
 const WORD = /[\p{L}\p{N}](?:[\p{L}\p{N}'’&.-]*[\p{L}\p{N}])?/gu, MOST = 6;
 function namePiece(text, names, taken, out) {
@@ -116,9 +119,10 @@ function namePiece(text, names, taken, out) {
   }
   return made + text.slice(from);
 }
+const FILE_NAME = /[\p{L}\p{N})\]_-]\.(?:pdf|docx?|odt|rtf|txt|md|tex|epub|xlsx?|ods|csv|pptx?|odp|png|jpe?g|gif|heic|webp|svg|tiff?|mp4|mov|m4a|mp3|wav|zip)(?![\p{L}\p{N}])/iu;
 function naming(words, names, done) {
   const text = String(words == null ? '' : words), linked = [], taken = new Set();
-  if (!names || !names.size || !text.trim()) return null;
+  if (!names || !names.size || !text.trim() || FILE_NAME.test(text)) return null;
   for (const found of text.matchAll(/\[\[([0-9a-f-]{36})\]\]/gi)) taken.add(found[1].toLowerCase());
   for (const page of names.values()) if (done && done(page.uuid)) taken.add(page.uuid);
   let out = '', at = 0;

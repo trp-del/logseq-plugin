@@ -418,3 +418,6 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   step. Do not build or propose the learning again unless the owner raises it.
 - **Ontology's tag areas in a narrow window are fine as they are** (17 December 2026: asked whether they had seen the two areas
   drop under each other with the left sidebar open, "No").
+- **Auto-link names never links inside a file's name** (18 December 2026: "the automatic creation of links is getting in the way
+  of PDF names I create"; in 0.102.2). A bullet whose words hold a file's name (ending .pdf, .docx, .jpg …) is left as typed, all
+  of it, and so is a file's own name. Mine, not theirs: the whole bullet rather than only the name, and the list of endings.

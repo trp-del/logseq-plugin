@@ -604,3 +604,10 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   (`opts.press`); setting `todoPickOn`. Not built: the pick learning from earlier days (the page said "could"). Real check "Todo, By
   project: a project shows its next step…"; `real.js` puts the pick away before every check. Only the checks that name Todo were run
   after the change (5 of 5), the full run before it (109 of 109).
+- **0.102.2** (18 December 2026, the owner: "the autmoatic creation of links is getting in the way of PDF names I create"): Auto-link
+  names leaves alone a bullet whose words hold a file's name (`core/sure.js` `FILE_NAME`, in `naming`: the whole bullet, since where
+  the name starts cannot be told) and a file's own node (`write/link.js`, `read.files`). Mine, not asked: the whole bullet, and the
+  list of endings. Seen in the test Logseq: "Metro Water statement December.pdf" became "[[Metro Water]] statement December.pdf".
+  Real check "Auto-link names leaves a bullet holding a PDF's name…" (fails on 0.102.1). The full real run was not made; the two
+  checks naming Auto-link names pass. **Not known:** whether the owner writes the names with ".pdf" at the end; without it a
+  bullet cannot be told from any other.
