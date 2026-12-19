@@ -694,25 +694,29 @@ const CHECKS = [
       await taught.done();
     }
   }],
-  ['the Nemotron test (the owner, 19 December 2026: "yes make the Nemotron test command"): run with a stand-in for the model, each tagged bullet is asked once, both ways are counted, and the counts are copied with no words or names of tags', async (page, frame) => {
+  ['the Nemotron test (the owner, 19 December 2026: "yes make the Nemotron test command", then "I need something fast" and "yes build the test"): run with a stand-in for the model, the tags and examples are read once a round, each tagged bullet is asked once by its own words, both ways are counted and Nemotron also by how sure, and the counts are copied with no words or names of tags', async (page, frame) => {
     // The model itself (4.9 GB, a graphics chip with half-size numbers) cannot run here: a stand-in answers the first tag it is offered.
     const stamp = Date.now().toString(36), taught = await teachTags(page, frame, stamp, ['Zline ' + stamp, 'Zlinetwo ' + stamp], [['zorbic', 'flanner', 'quossel', 'mirtlow'], ['vantly', 'brisket', 'pomble', 'yarrish']]);
     try {
       const got = await frame().evaluate(async () => {
-        const G = PluginDoor, N = G.nemotron, kept = { ...N }, copy = G.touch.copy, asked = [];
+        const G = PluginDoor, N = G.nemotron, kept = { ...N }, copy = G.touch.copy, asked = [], heads = [];
         let copied = null;
-        Object.assign(N, { kept: async () => true, load: async () => ({ ms: 5 }), ask: async (question, choices) => { asked.push({ question, choices }); return { said: choices[0], ms: 10 }; }, stop() {}, remove: async () => {} });
+        // the tags and examples read once a round; then each bullet's own words, answered as sure as 0.6 and 0.97 in turn
+        Object.assign(N, { kept: async () => true, load: async () => ({ ms: 5 }), fix: async head => { heads.push(head); return { ms: 7, pieces: 321 }; }, ask: async (tail, choices) => { asked.push({ tail, choices }); return { said: choices[0], sure: asked.length % 2 ? .6 : .97, ms: 10 }; }, stop() {}, remove: async () => {} });
         G.touch.copy = async text => { copied = text; return true; };
         try {
           await G.touch.commands().find(c => c.name === 'lk-nemotron').run();
           for (let i = 0; i < 100 && copied == null; i++) await new Promise(done => setTimeout(done, 200));
         } finally { Object.assign(N, kept); G.touch.copy = copy; }
-        return { copied, asked: asked.length, choices: asked[0]?.choices, question: asked[0]?.question || '' };
+        return { copied, asked: asked.length, heads: heads.length, choices: asked[0]?.choices, head: heads[0] || '', tail: asked[0]?.tail || '' };
       });
       const all = (got.copied || '').match(/\| All \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|/);
+      const any = (got.copied || '').match(/\| Any \| (\d+) \| (\d+) \| (\d+) \|/), sure = (got.copied || '').match(/\| 90 in 100 \| (\d+) \| (\d+) \| (\d+) \|/);
+      const held = !!any && !!sure && Number(sure[1]) + Number(sure[2]) < Number(any[1]) + Number(any[2]) && Number(sure[1]) + Number(sure[2]) > 0 && Number(sure[3]) > Number(any[3]);
       const sums = all && Number(all[2]) + Number(all[3]) + Number(all[4]) === Number(all[1]) && Number(all[5]) + Number(all[6]) + Number(all[7]) === Number(all[1]);
-      return (!!all && Number(all[1]) >= 24 && got.asked === Number(all[1]) && sums && Number(all[5]) > 0 && Number(all[6]) > 0
-        && got.choices?.at(-1) === '{"tag": "None"}' && got.question.includes('Zline ' + stamp) && !/Zline|zorbic|vantly/.test(got.copied)) || JSON.stringify({ ...got, copied: (got.copied || '').slice(0, 900) });
+      return (!!all && Number(all[1]) >= 24 && got.asked === Number(all[1]) && sums && Number(all[5]) > 0 && Number(all[6]) > 0 && held && got.heads === 5
+        && got.choices?.at(-1) === '{"tag": "None"}' && got.head.includes('Zline ' + stamp) && !got.tail.includes('Zline') && /^ \S/.test(got.tail) && /321 word-pieces/.test(got.copied)
+        && !/Zline|zorbic|vantly/.test(got.copied)) || JSON.stringify({ ...got, copied: (got.copied || '').slice(0, 1400) });
     } finally { await taught.done(); }
   }],
   ['the Nemotron test stands still no more (the owner, 19 December 2026, a run on their Mac stood at "bullet 121 of 121"): an answer that never comes stops the run with the counts of the bullets before it, and a removal that never ends does not hold back the counts; whenever the model stays, the notice names the command that deletes it ("make sure I get option to delete after"), and that command deletes it', async (page, frame) => {
@@ -726,7 +730,7 @@ const CHECKS = [
         try {
           for (const stall of [5, null]) {   // first an answer that never comes at the 6th bullet, then a removal that never ends
             const run = { copied: null, said: [], asked: 0 }; runs.push(run);
-            Object.assign(N, { kept: async () => true, load: async () => ({ ms: 5 }), ask: async (question, choices) => (++run.asked > stall && stall != null ? never() : { said: choices[0], ms: 10 }), stop() {}, has: async () => true, remove: stall == null ? never : async () => {} });
+            Object.assign(N, { kept: async () => true, load: async () => ({ ms: 5 }), fix: async () => ({ ms: 5, pieces: 100 }), ask: async (tail, choices) => (++run.asked > stall && stall != null ? never() : { said: choices[0], ms: 10 }), stop() {}, has: async () => true, remove: stall == null ? never : async () => {} });
             G.touch.copy = async text => { run.copied = text; return true; };
             await G.touch.commands().find(c => c.name === 'lk-nemotron').run();
           }
@@ -754,7 +758,7 @@ const CHECKS = [
         try {
           for (const comes of [true, false]) {   // Logseq brought to the front after a while, then never
             const run = { said: [], copies: 0, copied: null, saved: null, fronted: false }; runs.push(run);
-            Object.assign(N, { kept: async () => true, load: async () => ({ ms: 5 }), ask: async (question, choices) => ({ said: choices[0], ms: 10 }), stop() {}, has: async () => false, remove: async () => {} });
+            Object.assign(N, { kept: async () => true, load: async () => ({ ms: 5 }), fix: async () => ({ ms: 5, pieces: 100 }), ask: async (tail, choices) => ({ said: choices[0], sure: .9, ms: 10 }), stop() {}, has: async () => false, remove: async () => {} });
             G.touch.copy = async text => { run.copies++; if (!run.fronted) return false; run.copied = text; return true; };
             G.touch.front = async () => { run.saidBefore = run.said.at(-1); await new Promise(done => setTimeout(done, 200)); run.fronted = comes; return comes; };
             G.touch.save = async (name, text) => { run.saidBeforeSave = run.said.at(-1); run.saved = text; return { path: '/made/up/' + name }; };
