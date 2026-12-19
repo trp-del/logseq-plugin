@@ -129,6 +129,12 @@ async function structureRows(){
   const fields=await q(`[:find ?e ?a :where [?e ?a _] ${prop} ${live}]`);
   return {members,properties,links,fields};
 }
+async function structurePreview(id){
+  if(!isId(id))throw Error();
+  const links=await q(`[:find ?key ?title ?v :where [${id} ?a ?v] [?p :db/ident ?a] [?p :logseq.property/type :node] [(namespace ?a) ?ns] [(= ?ns "user.property")] [?p :block/title ?key] [?v :block/title ?title] (not [?p :logseq.property/deleted-at]) (not [?v :logseq.property/deleted-at])]`);
+  const notes=await q(`[:find ?title ?b :where [?b :block/parent ${id}] [?b :block/title ?title] (not [?b :logseq.property/created-from-property]) (not [?b :logseq.property/deleted-at])]`);
+  return {links,notes:notes.map(([t])=>t).filter(Boolean)};
+}
 async function structureTitles(ids){
   const list=[...new Set(ids)].filter(Number.isSafeInteger).slice(0,9);
   if(!list.length)return new Map();
@@ -1291,5 +1297,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { derivedEdges, structureRows, structureTitles, around, note, notes, plans, nowFinished, shutTasks, tagLessons, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldMany, tagNotes, wordsOf, among, amongUuids, bulletNames, mentions, formalising, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { derivedEdges, structureRows, structureTitles, structurePreview, around, note, notes, plans, nowFinished, shutTasks, tagLessons, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldMany, tagNotes, wordsOf, among, amongUuids, bulletNames, mentions, formalising, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();
