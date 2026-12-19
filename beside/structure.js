@@ -1,0 +1,205 @@
+/* An on-demand inspection of the open graph. Nothing survives closing it.
+   Only aggregate counts can be copied with the report button. */
+(function(){
+const G=window.PluginDoor;
+const CSS=`
+.lk-structure{width:min(640px,93vw);max-height:86vh;overflow:auto;border:1px solid var(--ls-border-color,#8885);border-radius:14px;padding:26px;background:var(--ls-primary-background-color,Canvas);color:var(--ls-primary-text-color,CanvasText);font:14px/1.55 -apple-system,system-ui,sans-serif;box-shadow:0 18px 60px #0003}
+.lk-structure::backdrop{background:#1114}
+.lk-structure button,.lk-structure select,.lk-structure input{font:inherit;color:inherit;background:transparent;border:1px solid #8886;border-radius:6px;padding:5px 9px;max-width:100%}
+.lk-structure button:hover,.lk-structure summary:hover{background:#8881}
+.lk-structure option{background:Canvas;color:CanvasText}
+.lk-structure .bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.lk-structure strong{font-size:20px;margin-right:auto}
+.lk-structure details{border-top:1px solid #8884;overflow-wrap:anywhere}
+.lk-structure summary{cursor:pointer;padding:12px 4px;font-weight:550;list-style:none}
+.lk-structure small{display:block;font-weight:400;opacity:.76;font-size:13px;margin:3px 0 5px}
+.lk-structure details>div{margin:0 4px 16px}
+.lk-structure input{width:150px;flex:1}
+.lk-structure summary:after{content:"›";float:right;opacity:.65}
+.lk-structure details[open]>summary:after{transform:rotate(90deg)}
+.lk-structure .sample{background:#8881;border-radius:9px;padding:12px 15px;margin:6px 0 12px}
+.lk-structure .sample div{display:grid;grid-template-columns:minmax(80px,30%) 1fr;gap:12px;padding:3px 0}
+.lk-structure .sample span,.lk-structure .count{opacity:.7;font-weight:400}
+.lk-structure .count{margin-left:10px;font-size:13px}
+.lk-structure select{appearance:auto}
+.lk-structure .foot{margin-top:16px}
+.lk-structure .bar button{cursor:pointer}
+`;
+G.part({
+  key:'structure',title:'Graph structure',about:'Find recurring connections and properties that appear together. Only runs when asked.',
+  start(base){
+    const doc=G.host();
+    base.style('structure',CSS);
+    let current;
+    function close(){current?.close();current?.remove();current=null}
+    base.onStop(close);
+    base.onStop(G.touch.graphChanged(close));
+    function add(parent,tag,text){
+      const el=doc.createElement(tag);
+      el.textContent=text??'';
+      parent.append(el);
+      return el;
+    }
+    function bar(parent){const el=add(parent,'div');el.className='bar';return el}
+    function menu(parent,label,items){
+      const select=add(parent,'select');
+      select.setAttribute('aria-label',label);
+      for(const [key,title] of items)add(select,'option',title).value=key;
+      return select;
+    }
+    async function run(){
+      close();
+      const box=current=add(doc.body,'dialog');
+      box.className='lk-structure';
+      box.setAttribute('aria-label','Graph structure');
+      box.onclose=()=>{if(current===box)close()};
+      const head=bar(box);
+      add(head,'strong','Explore connections');
+      add(head,'button','Refresh').onclick=run;
+      add(head,'button','Close').onclick=close;
+      const info=add(box,'small','Reading tags and links…');
+      box.showModal();
+      const begin=performance.now();
+      let graph;
+      try{graph=G.structure.index(await G.read.structureRows())}
+      catch{info.textContent='Could not read the open DB graph. Try Refresh.';return}
+      if(box!==current)return;
+      const elapsed=Math.round(performance.now()-begin);
+      const tags=[...graph.starts].sort((a,b)=>b[1].size-a[1].size||graph.names.get(a[0]).localeCompare(graph.names.get(b[0])));
+      info.textContent=tags.length+' tags in use · '+graph.props.size+' properties · '+graph.edges+' node links · read in '+elapsed+' ms';
+      if(!tags.length||!graph.edges){add(box,'div','Needs user tags and node properties with linked values.');return}
+      info.remove();
+      const controls=bar(box);
+      add(controls,'span','Start with');
+      const tag=menu(controls,'Starting tag',tags.map(([id,set])=>[id,graph.names.get(id)+' ('+set.size+')']));
+      add(tag,'option','All tags').value='all';
+      const options=add(controls,'button','Filters');
+      const tools=bar(box);
+      tools.style.display='none';
+      options.setAttribute('aria-expanded','false');
+      options.onclick=()=>{
+        tools.style.display=tools.style.display==='none'?'flex':'none';
+        options.setAttribute('aria-expanded',String(tools.style.display==='flex'));
+      };
+      const depth=menu(tools,'Distance',[[0,'All connections'],[2,'Through another node'],[1,'Direct links']]);
+      const order=menu(tools,'Sort by',[['score','Suggested'],['origins','Most common'],['max','Most results'],['overlap','Most already linked']]);
+      const filter=add(tools,'input');
+      filter.placeholder='Filter paths';
+      filter.setAttribute('aria-label',filter.placeholder);
+      const stats=add(box,'div'),list=add(box,'div'),foot=add(box,'details');
+      foot.className='foot';
+      add(foot,'summary','Scan details');
+      const report=add(foot,'div');
+      let version=0,result,ms;
+      function render(){
+        if(!result)return;
+        const {rows,scanned,total,partial}=result;
+        const indirect=rows.filter(p=>p.steps===2);
+        const shown=rows.filter(p=>(!+depth.value||p.steps===+depth.value)&&p.text.toLowerCase().includes(filter.value.trim().toLowerCase()));
+        shown.sort((a,b)=>order.value==='origins'?b.origins/b.base-a.origins/a.base:b[order.value]-a[order.value]);
+        stats.replaceChildren();list.replaceChildren();
+        if(partial)add(stats,'div','Partial scan · reached the work limit. Counts cover only the '+scanned+' completed starting nodes out of '+total+'.');
+        report.replaceChildren(info);
+        const line=bar(report);
+        add(line,'span',(rows.length-indirect.length)+' direct · '+indirect.length+' two-step patterns · '+ms+' ms');
+        const copy=add(line,'button','Copy counts');
+        copy.title='Aggregate numbers for the selected scope. No names or examples.';
+        copy.onclick=async()=>{
+          const sum=k=>indirect.reduce((s,p)=>s+p[k],0);
+          const counts=[tags.length,graph.props.size,graph.edges,scanned,total,rows.length-indirect.length,indirect.length,sum('pairs'),sum('overlap'),elapsed,ms,Number(partial)];
+          copy.textContent=await G.touch.copy(counts.join(' '))?'Copied':'Copy unavailable';
+        };
+        add(report,'small','Only numbers are copied. Filters do not change the totals.');
+        const groups=new Map();
+        for(const p of shown){
+          if(!groups.has(p.destination))groups.set(p.destination,[]);
+          groups.get(p.destination).push(p);
+        }
+        add(stats,'small',groups.size?'What would you like to find? Choose a tag to see an example.':'No connections found. Try another starting tag or clear the filters.');
+        async function example(parent,p){
+          const holder=add(parent,'div','Loading example…');
+          holder.className='sample';
+          try{
+            const titles=await G.read.structureTitles(p.examples.flat());
+            let index=0;
+            function show(){
+              const ids=p.examples[index];
+              holder.replaceChildren();
+              function row(label,value){
+                const r=add(holder,'div');
+                add(r,'span',label);
+                add(r,'b',value);
+              }
+              row(graph.names.get(p.origin),titles.get(ids[0])||'…');
+              for(const [i,step] of p.stepsInfo.entries()){
+                row(step.type,titles.get(ids[i+1])||'…');
+              }
+              const why=add(holder,'details');
+              for(const [i,step] of p.stepsInfo.entries()){
+                if(i===0)add(why,'summary','Which properties connect them?');
+                const from=titles.get(ids[step.forward?i:i+1])||'…',to=titles.get(ids[step.forward?i+1:i])||'…';
+                add(why,'small',from+'  ·  '+step.property+'  ·  '+to);
+              }
+              if(p.examples.length>1)add(holder,'button','Next example').onclick=()=>{index=(index+1)%p.examples.length;show()};
+            }
+            show();
+          }catch{holder.textContent='Example unavailable'}
+        }
+        function reveal(item,paths){
+          const body=add(item,'div');
+          let i=0;
+          function next(){
+            const p=paths[i++];
+            const section=add(body,'section');
+            if(paths.length>1)add(section,'small',p.stepsInfo.map(s=>s.property).join(' · '));
+            example(section,p);
+            const details=add(section,'details');
+            add(details,'summary','How common is this?');
+            const data=add(details,'div');
+            add(data,'div',p.origins+' of '+p.base+' nodes tagged '+graph.names.get(p.origin)+' have this connection.');
+            add(data,'div','Among those, the average is '+p.mean.toFixed(1)+' results. The most is '+p.max+'.');
+            if(p.via)add(data,'div',Math.round(100*p.overlap/p.pairs)+'% of these connections also have a direct link.');
+            for(const c of graph.together(p))add(data,'small',c.n+' of '+p.targets.size+' results have both '+c.a+' and '+c.b+'.');
+            if(i<paths.length){
+              const button=add(body,'button','Show another route ('+(paths.length-i)+' left)');
+              button.onclick=()=>{button.remove();next()};
+            }
+          }
+          next();
+        }
+        let offset=0;
+        const entries=[...groups];
+        function more(){
+          for(const [name,paths] of entries.slice(offset,offset+20)){
+            const item=add(list,'details'),summary=add(item,'summary',name);
+            const via=[...new Set(paths.map(p=>p.via?'via '+p.via:'direct'))];
+            add(summary,'span',via.slice(0,2).join(' · ')+(via.length>2?' +'+(via.length-2):'')).className='count';
+            item.ontoggle=()=>{
+              if(item.open&&item.children.length===1)reveal(item,paths);
+            };
+          }
+          offset+=20;
+          if(offset<entries.length){const next=add(list,'button','More tags');next.onclick=()=>{next.remove();more()}}
+        }
+        more();
+      }
+      async function scan(){
+        const ticket=++version, start=performance.now();
+        result=null;report.replaceChildren();list.replaceChildren();stats.textContent='Counting connections…';
+        try{
+          const data=await graph.analyze(tag.value==='all'?null:Number(tag.value),async()=>{
+            await new Promise(resolve=>setTimeout(resolve,0));
+            if(current!==box||ticket!==version)throw Error();
+          });
+          if(current!==box||ticket!==version)return;
+          result=data;ms=Math.round(performance.now()-start);render();
+        }catch{if(current===box&&ticket===version)stats.textContent='Could not count paths. Try another tag.'}
+      }
+      tag.onchange=()=>{filter.value='';scan()};
+      depth.onchange=order.onchange=filter.oninput=render;
+      await scan();
+    }
+    G.touch.command('lk-structure','Analyze graph structure',run);
+  }
+});
+})();

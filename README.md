@@ -16,6 +16,25 @@ and the new plugin takes its place in one frame.
 Whole means four things: what the node is (its tags), what it says (its words and bullets), its facts (its properties), and
 what points at it (the other nodes that name it).
 
+## Explore connections
+
+Open **Analyze graph structure** from the Logseq command palette. Choose a starting tag, then choose what you want
+to find. Each example shows actual nodes joined by one or two property links in either direction. Expand the
+property explanation to check the links. **Show another route** explores other ways to reach the same tag.
+**How common is this?** shows how often the route works and which fields appear together on its results
+(up to three pairs among the ten most frequent properties).
+
+Suggestions favor routes that work for many starting nodes, return short lists, and reach results that are
+not already directly linked. They measure structure, not importance. Filters let you isolate indirect connections.
+The analysis runs locally on demand, reads the open DB graph, and makes no edits. Close to discard the results.
+The initial read covers the whole graph. Large searches stop at a work limit and label incomplete results.
+With **All tags** a node counts once per starting tag it carries.
+
+**Scan details** offers **Copy counts**. The twelve numbers are tags in use, named properties, node links,
+completed starts, total starts, direct patterns, two-step patterns, two-step start/result pairs summed across
+patterns, pairs also directly linked, read and indexing milliseconds, analysis milliseconds, and a partial flag
+(1 means incomplete). Filters do not affect the copied totals. Examples can contain private text.
+
 ## The stack
 
 Each layer uses only the layers under it. `node tools/layers.js` fails if a file reaches upward.
@@ -2654,3 +2673,7 @@ The owner, 19 December 2026, of the Nemotron test on their Mac: "i am stuck here
 - **The Nemotron test no longer stands still at the end.** The counts are copied first, and the model is taken off the Mac after. If that takes more than a minute, the test lets it be and says so.
 - **An answer that never comes stops the test after 3 minutes**, and the counts of the bullets answered by then are still copied. The model stays on the Mac then, so running the test again does not download it again.
 - Checks: a new check in the real Logseq, where an answer never comes and the removal never ends (on 0.103.0 it stands still).
+
+### Added in 0.104.0
+
+- **Analyze graph structure** lets you explore connections by tag with examples from the open graph.
