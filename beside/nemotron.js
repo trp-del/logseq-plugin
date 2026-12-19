@@ -9,11 +9,15 @@
    Mac again once a run is through and its counts are out; a run that stops half way keeps them, so the next does not download
    them again. On the owner's Mac (0.103.0) a run of 121 bullets stood still after the last: an answer or the removal that never
    came back. So each answer has 3 minutes, and the removal one; a run that stops half way still gives the counts of the bullets
-   answered by then. */
+   answered by then. Whenever the model is left on the Mac, the last notice says so and names the command that deletes it,
+   "Tags: Delete the Nemotron model from this Mac" (the owner, 19 December 2026: "make sure I get option to delete after"). */
 (function () {
 const G = window.PluginDoor, T = G.tagTrial, TW = G.tagWeights, N = G.nemotron;
 const KEY = 'nemotron', GB = bytes => (bytes / 1e9).toFixed(1);
 let running = false;
+const DELETE = 'Tags: Delete the Nemotron model from this Mac';
+// where some of the model is still on this Mac: words that say so and how to delete it; '' where none is
+const left = async () => (await N.has().catch(() => false)) ? ` The model is still on this Mac (about 5 GB); to delete it, run "${DELETE}" from the command palette.` : '';
 // the longest an answer, and the model's removal, may take (G.nemotronTest.limits, for the real check to make them short)
 const limits = { answer: 180000, remove: 60000 };
 G.nemotronTest = { limits };
@@ -63,23 +67,33 @@ async function run() {
     say(`${short.words} Taking the model off this Mac…`, 'info', true);
     const gone = await within(N.remove(), limits.remove, 'removal').then(() => true, () => false);
     N.stop();
-    say(`${short.words} ${gone ? 'The model was taken off this Mac again.' : 'The model could not be taken off this Mac: run the test again to try once more.'} ${short.where}`, short.status, true);
+    say(`${short.words} ${gone ? 'The model was taken off this Mac again.' : `The model could not be taken off this Mac: run "${DELETE}" from the command palette to try once more.`} ${short.where}`, short.status, true);
   } catch (error) {
     console.error('Logseq Plugin: the Nemotron test could not be run', error?.message);
     N.stop();
+    const stays = await left();
     if (rows.length) {
       // what was answered before it stopped still counts; the model stays, so a run again does not download it
       const why = error?.late || String(error?.message || error).slice(0, 160);
       const short = await give(rows, lessons, tags, [...lines, `The run stopped after ${rows.length} of ${notes.length} bullets: ${why}.`]);
-      say(`it stopped after ${rows.length} of ${notes.length} bullets (${why}). ${short.words} ${short.where}`, short.status === 'success' ? 'warning' : short.status, true);
-    } else if (error?.late) say(`${error.late}. Nothing was written; run the test again (the model stays on this Mac).`, 'error', true);
-    else if (error?.cannot) say(`it cannot run here: ${CANNOT[error.cannot] || error.message}. Nothing was written.`, 'warning', true);
-    else if (/checksum/.test(error?.message)) say('a downloaded file did not match the one published, and was thrown away. Run the test again to download it again. Nothing was written.', 'error', true);
-    else if (/download/i.test(error?.message) || error instanceof TypeError) say('the model could not be downloaded: check the connection, then run the test again; what came in already is kept. Nothing was written.', 'error', true);
-    else say(`it stopped: ${String(error?.message || error).slice(0, 160)}. Nothing was written.`, 'error', true);
+      say(`it stopped after ${rows.length} of ${notes.length} bullets (${why}). ${short.words} ${short.where}${stays}`, short.status === 'success' ? 'warning' : short.status, true);
+    } else if (error?.late) say(`${error.late}. Nothing was written; run the test again (the model stays on this Mac, so it is not downloaded again).${stays}`, 'error', true);
+    else if (error?.cannot) say(`it cannot run here: ${CANNOT[error.cannot] || error.message}. Nothing was written.${stays}`, 'warning', true);
+    else if (/checksum/.test(error?.message)) say(`a downloaded file did not match the one published, and was thrown away. Run the test again to download it again. Nothing was written.${stays}`, 'error', true);
+    else if (/download/i.test(error?.message) || error instanceof TypeError) say(`the model could not be downloaded: check the connection, then run the test again; what came in already is kept. Nothing was written.${stays}`, 'error', true);
+    else say(`it stopped: ${String(error?.message || error).slice(0, 160)}. Nothing was written.${stays}`, 'error', true);
   } finally { running = false; }
 }
 // The counts, to the clipboard or else to a file: { words (the counts in short), where (where they went), status }.
+// The command that deletes the model, whenever: the files taken off, or told why not.
+async function remove() {
+  if (running) { say('it is running: delete the model once it is done.'); return; }
+  if (!(await N.has().catch(() => false))) { say('nothing of the model is on this Mac.', 'success'); return; }
+  say('deleting the model from this Mac…', 'info', true);
+  const gone = await within(N.remove(), limits.remove, 'removal').then(() => true, () => false);
+  N.stop();
+  say(gone ? 'the model was deleted from this Mac (about 5 GB freed).' : 'the model could not be deleted. Quit Logseq and open it again, then run this once more.', gone ? 'success' : 'error', true);
+}
 async function give(rows, lessons, tags, lines) {
   const counts = T.tally(rows), a = counts.all;
   const text = T.report(counts, { version: G.touch.ownVersion() || '?', when: new Date().toISOString().slice(0, 10), read: lessons.length, tags: tags.length, lines });
@@ -90,7 +104,7 @@ async function give(rows, lessons, tags, lines) {
 }
 G.part({
   key: 'nemotron', title: 'Nemotron test',
-  about: 'Tests Nemotron, a language model, at telling your bullets’ tags, against the way Auto-fill tells them today: run once from the command palette. It downloads the model (about 5 GB) and takes it off again after. Counts only, copied to paste back. Nothing is written.',
-  start() { G.touch.command('lk-nemotron', 'Tags: Test Nemotron on my tagged bullets and copy the counts', run); },
+  about: 'Tests Nemotron, a language model, at telling your bullets’ tags, against the way Auto-fill tells them today: run once from the command palette. It downloads the model (about 5 GB) and takes it off again after; “Tags: Delete the Nemotron model from this Mac” deletes it whenever. Counts only, copied to paste back. Nothing is written.',
+  start() { G.touch.command('lk-nemotron', 'Tags: Test Nemotron on my tagged bullets and copy the counts', run); G.touch.command('lk-nemotron-delete', DELETE, remove); },
 });
 })();

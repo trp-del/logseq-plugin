@@ -715,7 +715,7 @@ const CHECKS = [
         && got.choices?.at(-1) === '{"tag": "None"}' && got.question.includes('Zline ' + stamp) && !/Zline|zorbic|vantly/.test(got.copied)) || JSON.stringify({ ...got, copied: (got.copied || '').slice(0, 900) });
     } finally { await taught.done(); }
   }],
-  ['the Nemotron test stands still no more (the owner, 19 December 2026, a run on their Mac stood at "bullet 121 of 121"): an answer that never comes stops the run with the counts of the bullets before it, and a removal that never ends does not hold back the counts', async (page, frame) => {
+  ['the Nemotron test stands still no more (the owner, 19 December 2026, a run on their Mac stood at "bullet 121 of 121"): an answer that never comes stops the run with the counts of the bullets before it, and a removal that never ends does not hold back the counts; whenever the model stays, the notice names the command that deletes it ("make sure I get option to delete after"), and that command deletes it', async (page, frame) => {
     const stamp = Date.now().toString(36), taught = await teachTags(page, frame, stamp, ['Zline ' + stamp, 'Zlinetwo ' + stamp], [['zorbic', 'flanner', 'quossel', 'mirtlow'], ['vantly', 'brisket', 'pomble', 'yarrish']]);
     try {
       const got = await frame().evaluate(async () => {
@@ -726,16 +726,23 @@ const CHECKS = [
         try {
           for (const stall of [5, null]) {   // first an answer that never comes at the 6th bullet, then a removal that never ends
             const run = { copied: null, said: [], asked: 0 }; runs.push(run);
-            Object.assign(N, { kept: async () => true, load: async () => ({ ms: 5 }), ask: async (question, choices) => (++run.asked > stall && stall != null ? never() : { said: choices[0], ms: 10 }), stop() {}, remove: stall == null ? never : async () => {} });
+            Object.assign(N, { kept: async () => true, load: async () => ({ ms: 5 }), ask: async (question, choices) => (++run.asked > stall && stall != null ? never() : { said: choices[0], ms: 10 }), stop() {}, has: async () => true, remove: stall == null ? never : async () => {} });
             G.touch.copy = async text => { run.copied = text; return true; };
             await G.touch.commands().find(c => c.name === 'lk-nemotron').run();
           }
+          // then the command that deletes the model: once with some of it here, once with none
+          for (const here of [true, false]) {
+            const run = { said: [], removed: 0 }; runs.push(run);
+            Object.assign(N, { has: async () => here, remove: async () => { run.removed++; }, stop() {} });
+            await G.touch.commands().find(c => c.name === 'lk-nemotron-delete').run();
+          }
         } finally { Object.assign(N, kept); G.touch.copy = copy; G.say = say; Object.assign(G.nemotronTest.limits, limits); }
-        return runs.map(r => ({ tested: Number((r.copied || '').match(/\| All \| (\d+) \|/)?.[1]), asked: r.asked, last: r.said.at(-1) || '', stopped: /stopped after 5 of/.test(r.copied || '') }));
+        return runs.map(r => ({ tested: Number((r.copied || '').match(/\| All \| (\d+) \|/)?.[1]), asked: r.asked, last: r.said.at(-1) || '', stopped: /stopped after 5 of/.test(r.copied || ''), removed: r.removed }));
       });
-      const [late, stuck] = got;
-      return (late.tested === 5 && late.stopped && /stopped after 5 of \d+ bullets/.test(late.last) && /on the clipboard/.test(late.last)
-        && stuck.tested >= 24 && stuck.tested === stuck.asked && /could not be taken off/.test(stuck.last) && /on the clipboard/.test(stuck.last)) || JSON.stringify(got);
+      const [late, stuck, here, none] = got, named = /run "Tags: Delete the Nemotron model from this Mac"/;
+      return (late.tested === 5 && late.stopped && /stopped after 5 of \d+ bullets/.test(late.last) && /on the clipboard/.test(late.last) && named.test(late.last)
+        && stuck.tested >= 24 && stuck.tested === stuck.asked && /could not be taken off/.test(stuck.last) && /on the clipboard/.test(stuck.last) && named.test(stuck.last)
+        && here.removed === 1 && /was deleted/.test(here.last) && none.removed === 0 && /nothing of the model/.test(none.last)) || JSON.stringify(got);
     } finally { await taught.done(); }
   }],
   ['a tag is offered to a bullet with none only by what was learned from the tagged bullets (the owner, 16 December 2026, "I don\'t like the old ways tag system"): a bullet that calls a tag by its name, or whose words fit a tag\'s properties, is offered no tag while that tag has too few bullets to learn', async (page, frame) => {

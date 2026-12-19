@@ -2654,3 +2654,11 @@ The owner, 19 December 2026, of the Nemotron test on their Mac: "i am stuck here
 - **The Nemotron test no longer stands still at the end.** The counts are copied first, and the model is taken off the Mac after. If that takes more than a minute, the test lets it be and says so.
 - **An answer that never comes stops the test after 3 minutes**, and the counts of the bullets answered by then are still copied. The model stays on the Mac then, so running the test again does not download it again.
 - Checks: a new check in the real Logseq, where an answer never comes and the removal never ends (on 0.103.0 it stands still).
+
+### Changed in 0.103.2
+
+The owner, 19 December 2026: "make sure I get option to delete after".
+
+- **A command that deletes the Nemotron model whenever you like**: **Tags: Delete the Nemotron model from this Mac**, in the command palette. It frees about 5 GB, and says so; with nothing of the model on the Mac it says that instead.
+- **Whenever the test leaves the model on your Mac** (it stopped half way, could not run, or could not delete it), its last notice says so and names that command. After a full run the model is still deleted by itself, as before.
+- Checks: the real-Logseq check of a test that stands still now also checks those notices and the command.
