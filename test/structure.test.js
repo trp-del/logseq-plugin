@@ -33,3 +33,29 @@ test('empty graph and untagged intermediates',async()=>{
   const graph=index({...sample,links:[[1,'x',42],[42,'y',5]]});
   assert((await graph.analyze(10)).rows.some(p=>p.text.includes('Untagged')&&p.steps===2));
 });
+test('multiple bridges and tags never give the same suggestion extra slots',async()=>{
+  const g=index({...sample,members:[...sample.members,[1,11,'Other']]});
+  const {rows,comparison:c}=await g.analyze(null);
+  const p=rows.find(p=>p.text==='A  ← member · B  ← source · C');
+  assert.deepEqual([p.coverage,p.specificity,p.redundancy,p.concentration],[.5,1,.5,1]);
+  assert.equal(c.candidates.filter(x=>x.ids[0]===1&&x.ids[2]===6).length,1);
+  assert(!c.candidates.some(x=>x.ids[0]===1&&x.ids[2]===5));
+  assert.equal(c.agree,c.unseen);
+});
+test('focused selection discounts a shared hub and caps suggestions per start',async()=>{
+  const members=[[1,10,'A'],[2,10,'A'],[3,20,'B'],[4,20,'B'],[5,20,'B']];
+  const links=[[1,'x',3],[2,'x',3],[1,'x',4],[2,'x',5],[4,'y',90],[5,'y',91]];
+  for(let i=10;i<15;i++)links.push([3,'y',i]);
+  const {rows,comparison:c}=await index({...sample,members,links}).analyze(10);
+  const p=rows.find(x=>x.destination==='Untagged'&&x.steps===2);
+  assert.equal(p.specificity,2/12);
+  assert.equal(p.concentration,10/12);
+  assert.equal(c.overflow,2);
+  assert.deepEqual(c.rules.map(x=>x.count),[6,6,6]);
+  assert.equal(c.candidates.filter(x=>x.ids[2]>=90&&x.mask===4).length,2);
+});
+test('partial scans withhold comparisons and empty scans produce no picks',async()=>{
+  const g=index(sample);
+  assert.equal((await g.analyze(null,async()=>{},1)).comparison,null);
+  assert.equal((await index({...sample,links:[]}).analyze(null)).comparison.unseen,0);
+});

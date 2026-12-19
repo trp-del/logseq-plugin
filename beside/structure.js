@@ -86,6 +86,80 @@ G.part({
       const filter=add(tools,'input');
       filter.placeholder='Filter paths';
       filter.setAttribute('aria-label',filter.placeholder);
+      tag.value='all';
+      const reviewPanel=add(box,'div');
+    function comparison(parent,result){
+      const c=result.comparison;
+      if(!c||!c.unseen)return;
+      const panel=add(parent,'details');
+      add(panel,'summary','Compare suggestions');
+      const body=add(panel,'div');
+      add(body,'div',c.unseen+' distinct indirect connections across '+c.starts+' starting nodes after removing direct links.');
+      add(body,'small','Each method keeps up to three per node. '+c.overflow+' nodes have more than three. All methods agree on '+c.agree+' of '+c.rules[0].count+' picks. Filters only affect the list below.');
+      const report=add(body,'details');
+      add(report,'summary','How the methods differ');
+      const rows=add(report,'div');
+      add(rows,'small','Most common favors coverage. Current suggestions also favor shorter lists and fewer direct links. Focused gives less weight to shared results, dominant intermediates and routes seen only a few times.');
+      const percent=x=>Math.round(100*x);
+      for(const r of c.rules)add(rows,'div',r.name+' · average route specificity '+percent(r.unique/r.count)+'% · concentration '+percent(r.hub/r.count)+'%');
+      add(rows,'small','Specificity measures how often a result belongs to just one start on its route. Concentration measures the share of pairs reached through the busiest intermediate node.');
+      const review=add(body,'div'),score=add(body,'div');
+      const votes=c.rules.map(()=>[0,0]);
+      // Sample disagreements first. Keep methods hidden until review ends.
+      const sample=c.candidates.map(x=>({x,n:Math.random()+(x.mask===7?1:0)}))
+        .sort((a,b)=>a.n-b.n).slice(0,12).map(s=>s.x);
+      let cursor=0;
+      function done(){
+        review.replaceChildren();
+        score.replaceChildren();
+        c.rules.forEach((r,i)=>add(score,'div',r.name+' · '+votes[i][0]+' useful out of '+votes[i][1]+' rated'));
+        add(score,'small','Shared picks count for every method that chose them. This small sample favors disagreements.');
+      }
+      async function show(){
+        review.replaceChildren();
+        if(cursor===sample.length)return done();
+        const {ids,p,mask}=sample[cursor];
+        add(review,'b','Would this help you?  '+(cursor+1)+' / '+sample.length);
+        const card=add(review,'div','Loading…');
+        card.className='sample';
+        let titles;
+        try{titles=await G.read.structureTitles(ids)}catch{titles=new Map()}
+        card.replaceChildren();
+        const labels=[graph.names.get(p.origin),p.via,p.destination];
+        ids.forEach((id,i)=>{
+          const row=add(card,'div');
+          add(row,'span',labels[i]);
+          add(row,'b',titles.get(id)||'Title unavailable');
+        });
+        for(const [i,s] of p.stepsInfo.entries()){
+          add(card,'small',labels[s.forward?i:i+1]+' · '+s.property+' · '+labels[s.forward?i+1:i]);
+        }
+        const buttons=bar(review);
+        for(const [i,label] of ['Useful','Unhelpful','Skip'].entries()){
+          if(i<2&&ids.some(id=>!titles.get(id)))continue;
+          add(buttons,'button',label).onclick=()=>{
+            if(i<2)votes.forEach((v,j)=>{if(mask&(1<<j)){v[1]++;if(!i)v[0]++}});
+            cursor++;show();
+          };
+        }
+        add(buttons,'button','Finish').onclick=done;
+      }
+      add(review,'button','Review '+sample.length+' examples').onclick=show;
+      add(body,'small','Ratings last only for this scan. Copy comparison includes numbers only.');
+      const copy=add(body,'button','Copy comparison');
+      copy.onclick=async()=>{
+        const values=[1,Number(tag.value==='all'),result.scanned,c.total,c.unseen,c.starts,c.overflow,c.agree,cursor];
+        c.rules.forEach((r,i)=>values.push(r.count,percent(r.unique/r.count),percent(r.hub/r.count),...votes[i]));
+        const paths=result.rows.filter(p=>p.steps===2);
+        values.push(paths.length);
+        for(const key of ['coverage','specificity','redundancy','concentration']){
+          const bins=[0,0,0,0];
+          for(const p of paths)bins[Math.min(3,Math.floor(4*p[key]))]++;
+          values.push(...bins);
+        }
+        copy.textContent=await G.touch.copy(values.join(' '))?'Copied':'Copy unavailable';
+      };
+    }
       const stats=add(box,'div'),list=add(box,'div'),foot=add(box,'details');
       foot.className='foot';
       add(foot,'summary','Scan details');
@@ -159,6 +233,7 @@ G.part({
             add(data,'div',p.origins+' of '+p.base+' nodes tagged '+graph.names.get(p.origin)+' have this connection.');
             add(data,'div','Among those, the average is '+p.mean.toFixed(1)+' results. The most is '+p.max+'.');
             if(p.via)add(data,'div',Math.round(100*p.overlap/p.pairs)+'% of these connections also have a direct link.');
+            if(p.via&&!partial)add(data,'small',Math.round(100*p.specificity)+'% of pairs have a result unique to one start. The busiest intermediate accounts for '+Math.round(100*p.concentration)+'% of pairs.');
             for(const c of graph.together(p))add(data,'small',c.n+' of '+p.targets.size+' results have both '+c.a+' and '+c.b+'.');
             if(i<paths.length){
               const button=add(body,'button','Show another route ('+(paths.length-i)+' left)');
@@ -185,14 +260,14 @@ G.part({
       }
       async function scan(){
         const ticket=++version, start=performance.now();
-        result=null;report.replaceChildren();list.replaceChildren();stats.textContent='Counting connections…';
+        reviewPanel.replaceChildren();result=null;report.replaceChildren();list.replaceChildren();stats.textContent='Counting connections…';
         try{
           const data=await graph.analyze(tag.value==='all'?null:Number(tag.value),async()=>{
             await new Promise(resolve=>setTimeout(resolve,0));
             if(current!==box||ticket!==version)throw Error();
           });
           if(current!==box||ticket!==version)return;
-          result=data;ms=Math.round(performance.now()-start);render();
+          result=data;ms=Math.round(performance.now()-start);comparison(reviewPanel,result);render();
         }catch{if(current===box&&ticket===version)stats.textContent='Could not count paths. Try another tag.'}
       }
       tag.onchange=()=>{filter.value='';scan()};
