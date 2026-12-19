@@ -745,6 +745,29 @@ const CHECKS = [
         && here.removed === 1 && /was deleted/.test(here.last) && none.removed === 0 && /nothing of the model/.test(none.last)) || JSON.stringify(got);
     } finally { await taught.done(); }
   }],
+  ['the Nemotron test waits for Logseq to be in front to copy its counts (the owner, 19 December 2026, a run on their Mac stood at "counting…": the clipboard was refused while another app was in front, and the folder window opened unseen): it says to click into Logseq and copies then, and only where Logseq stays behind is the folder window opened, said first', async (page, frame) => {
+    const stamp = Date.now().toString(36), taught = await teachTags(page, frame, stamp, ['Zline ' + stamp, 'Zlinetwo ' + stamp], [['zorbic', 'flanner', 'quossel', 'mirtlow'], ['vantly', 'brisket', 'pomble', 'yarrish']]);
+    try {
+      const got = await frame().evaluate(async () => {
+        const G = PluginDoor, N = G.nemotron, kept = { ...N }, touch = { copy: G.touch.copy, front: G.touch.front, save: G.touch.save }, say = G.say, runs = [];
+        G.say = Object.assign((words, ...rest) => { if (runs.length) runs.at(-1).said.push(words); return say(words, ...rest); }, { count: say.count, kept: say.kept });
+        try {
+          for (const comes of [true, false]) {   // Logseq brought to the front after a while, then never
+            const run = { said: [], copies: 0, copied: null, saved: null, fronted: false }; runs.push(run);
+            Object.assign(N, { kept: async () => true, load: async () => ({ ms: 5 }), ask: async (question, choices) => ({ said: choices[0], ms: 10 }), stop() {}, has: async () => false, remove: async () => {} });
+            G.touch.copy = async text => { run.copies++; if (!run.fronted) return false; run.copied = text; return true; };
+            G.touch.front = async () => { run.saidBefore = run.said.at(-1); await new Promise(done => setTimeout(done, 200)); run.fronted = comes; return comes; };
+            G.touch.save = async (name, text) => { run.saidBeforeSave = run.said.at(-1); run.saved = text; return { path: '/made/up/' + name }; };
+            await G.touch.commands().find(c => c.name === 'lk-nemotron').run();
+          }
+        } finally { Object.assign(N, kept); Object.assign(G.touch, touch); G.say = say; }
+        return runs.map(r => ({ copies: r.copies, copied: !!r.copied, saved: !!r.saved, before: r.saidBefore || '', beforeSave: r.saidBeforeSave || '', last: r.said.at(-1) || '' }));
+      });
+      const [back, behind] = got;
+      return (back.copies === 2 && back.copied && !back.saved && /Click anywhere in Logseq/.test(back.before) && /on the clipboard/.test(back.last)
+        && behind.copies === 1 && behind.saved && /choose a folder/.test(behind.beforeSave) && /counts are saved in \/made\/up\//.test(behind.last)) || JSON.stringify(got);
+    } finally { await taught.done(); }
+  }],
   ['a tag is offered to a bullet with none only by what was learned from the tagged bullets (the owner, 16 December 2026, "I don\'t like the old ways tag system"): a bullet that calls a tag by its name, or whose words fit a tag\'s properties, is offered no tag while that tag has too few bullets to learn', async (page, frame) => {
     const stamp = Date.now().toString(36);
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
