@@ -430,3 +430,8 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   not enough; it chose right 21 of 24 made-up bullets there). Do not propose a Qwen model again for this unasked. On the same 24
   bullets, given the tags with three bullets each: Nemotron 3.5 Bolt E4B (NVIDIA, on Gemma 4) 20, Gemma 4 E4B 18, LFM3 1.7B 16,
   Ministral 3 3B 15, MiniCPM5 2B 8. Nothing built yet.
+- **Nemotron tried on their own notes, inside the plugin** (19 December 2026: "yes make the Nemotron test command", then "Go the
+  route when I used qwen": downloaded once and run in Logseq on the graphics chip, as the writing model was up to 0.80.0; not
+  through Ollama or another app; then "Why don't I just test it on my macbook"). In 0.103.0, a command run once: each tagged
+  bullet asked of the model and of today's way, counts only copied, the 5 GB taken off the Mac after. The browser copy of the
+  model chose right 16 of the 24 made-up bullets (the copy run otherwise, 20). When the counts come back, the command goes.

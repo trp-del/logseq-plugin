@@ -2638,3 +2638,11 @@ The owner, 18 December 2026: "the autmoatic creation of links is getting in the 
 
 - **A file's name is no longer turned into links.** A bullet whose words hold a file's name, such as "Metro Water statement December.pdf", is left exactly as you typed it when you leave it: Auto-link names no longer makes a page's name inside it a link. The same for Word, Excel, PowerPoint, pictures, sound, video and zip files, and for a file's own name in Logseq. A page's name in any other bullet is still made a link as before.
 - Checks: a new check of the deciding pieces and one in the real Logseq (it fails without the change).
+
+### Added in 0.103.0
+
+The owner, 19 December 2026: "yes make the Nemotron test command", then "Go the route when I used qwen" and "Why don't I just test it on my macbook".
+
+- **A one-time test of Nemotron on your own tagged bullets.** In the command palette: **Tags: Test Nemotron on my tagged bullets and copy the counts**. It downloads the model and what runs it once (about 5 GB, each file checked as it comes in), runs it on your Mac's graphics chip inside Logseq, and for each tagged bullet asks both Nemotron and today's way which tag fits, without showing them the bullet's own tag. When it is done the counts are copied (right, wrong, nothing; nothing of your notes) and the model is taken off your Mac. Nothing leaves your computer but the download.
+- It needs Apple's graphics chip; on a Mac without one it says so and stops. It takes a while: let it run.
+- Checks: 6 new checks of the deciding pieces and one in the real Logseq (with a stand-in for the model).
