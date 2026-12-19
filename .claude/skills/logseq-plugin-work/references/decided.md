@@ -441,3 +441,8 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
 - **Changes reach main by a pull request the owner merges** (19 December 2026: "open the pull request so I can merge it"). GitHub
   now holds every push to main until its code scan has run, which it runs on pull requests: open one, check its scan, and tell
   the owner it is ready to merge; the release builds once it is merged.
+- **Today's tag suggestions are awful in use, though the tests grade them well** (19 December 2026, after the Nemotron counts and
+  a proposal to have the learned way offer its best guess where it is not sure: "No, the one I have is awful. It grades better
+  than it is", and before it "I need something fast"). Asked what is awful: **wrong tags** and **misses obvious ones**; not tags
+  on bullets that need none, not slowness. Do not propose making the learned way more eager again, and do not trust a test's
+  counts over what they see; whatever replaces it must answer fast.
