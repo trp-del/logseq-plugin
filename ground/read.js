@@ -272,6 +272,17 @@ async function holdersOf(id, more = '', all = false) {   // all: those on a page
 }
 /* Who holds any of some nodes under one of the person's properties, in one question: [[holder id, property ident, member id]]
    (the ident bare). What a list's nodes are named by: core/through.js decides which of the holders are happenings. */
+// Only node-valued user properties. Bind the local endpoints before joining
+// on a value so unrelated graph data never comes back to the plugin.
+async function derivedEdges(ids, incoming=false) {
+  const keys = [...new Set(ids)].filter(isId);
+  if (!keys.length) return [];
+  const bound = among(incoming ? '?v' : '?b', keys);
+  const rows = await q(`[:find ?b ?a ?v :where ${bound} [?b ?a ?v] [?p :db/ident ?a]
+    [?p :logseq.property/type :node] [(namespace ?a) ?ns] [(= ?ns "user.property")]
+    (not [?p :logseq.property/deleted-at]) ${LIVE} ${live('?v')}]`);
+  return rows.filter(([b,,v]) => b !== v && isId(v)).map(([b,a,v]) => [b,bare(a),v]);
+}
 async function holdersOfMany(ids) {
   const some = [...new Set(ids)].filter(isId);
   if (!some.length) return [];
@@ -1280,5 +1291,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { structureRows, structureTitles, around, note, notes, plans, nowFinished, shutTasks, tagLessons, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldMany, tagNotes, wordsOf, among, amongUuids, bulletNames, mentions, formalising, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { derivedEdges, structureRows, structureTitles, around, note, notes, plans, nowFinished, shutTasks, tagLessons, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldMany, tagNotes, wordsOf, among, amongUuids, bulletNames, mentions, formalising, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();
