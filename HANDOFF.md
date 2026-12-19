@@ -620,3 +620,26 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   Logseq's markup in `tools/layers.js` is now a list of the two files; calls past Logseq's plugin API stay in `ground/touch.js` alone. Every sheet was compared byte for byte before and after (the same);
   `test/touch-look.test.js` loads both files apart from Logseq. Plan: `docs/superpowers/plans/2026-12-18-touch-look-split.md`.
   Left in `ground/touch.js` on purpose: gliding, which borrows 13 of its working helpers, and the other behaviours.
+
+## 0.103.0 — the Nemotron test (19 December 2026)
+
+The owner found tags offered and properties filled "not good", and turned down Qwen. Nemotron 3.5 Bolt E4B chose right 20 of 24
+made-up bullets (GGUF, llama.cpp); the owner asked for a test on their own notes, inside the plugin as the old writing model ran
+("Go the route when I used qwen"), and to try it on their Mac. Built for that one run, then to be taken out:
+
+- `beside/nemotron.js`, the command "Tags: Test Nemotron on my tagged bullets and copy the counts": 5 folds over the tagged
+  bullets (`core/tagtrial.js`), each asked of today's way (`core/tagweights.js`, offered only where `sureEnough`) and of the
+  model held to the tags' names or None; the counts (all, by length, the two ways against each other) copied, never a word.
+- `ground/nemotron.js`: RASMUS's ONNX copy (q4f16, 4.94 GB, fixed revision), downloaded into Cache Storage, each file checked
+  against Hugging Face's SHA-256 (`core/checksum.js`) and thrown away if it does not match; run by Transformers.js 4.2.0 on
+  WebGPU with `shader-f16`, in a worker that may read only those files. The library and onnxruntime's two files are
+  downloaded with the model from npm through jsDelivr (24 MB), checked the same way: not shipped, because GitHub's secret
+  scan took a model's name in the library ("Mistral3ForConditionalGeneration") for a Mistral key and refused the push.
+- Seen here: in the test Logseq, the download of the library and the model from copies served on this computer (90 s), a
+  wrong file refused, the library imported from the store and the model's words read from it as far as the graphics chip
+  (none here), and all removed. Not seen: onnxruntime's two files run from the store (they load only on a graphics chip). The same library and files answered in Node on
+  the CPU, right 16 of 24 (3 wrong, 5 none): below the GGUF copy's 20. Not seen: the run on a graphics chip, and the download
+  from Hugging Face and jsDelivr themselves (this computer's Logseq cannot reach the web).
+- Next: when the owner pastes the counts, write them in `references/decided.md`, then take out the command, `ground/nemotron.js`,
+  `core/tagtrial.js`, `core/checksum.js` (unless kept for something), their tests, the real check and the
+  Preferences sketch, as 0.84.0 took out the writing model.

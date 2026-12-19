@@ -694,6 +694,27 @@ const CHECKS = [
       await taught.done();
     }
   }],
+  ['the Nemotron test (the owner, 19 December 2026: "yes make the Nemotron test command"): run with a stand-in for the model, each tagged bullet is asked once, both ways are counted, and the counts are copied with no words or names of tags', async (page, frame) => {
+    // The model itself (4.9 GB, a graphics chip with half-size numbers) cannot run here: a stand-in answers the first tag it is offered.
+    const stamp = Date.now().toString(36), taught = await teachTags(page, frame, stamp, ['Zline ' + stamp, 'Zlinetwo ' + stamp], [['zorbic', 'flanner', 'quossel', 'mirtlow'], ['vantly', 'brisket', 'pomble', 'yarrish']]);
+    try {
+      const got = await frame().evaluate(async () => {
+        const G = PluginDoor, N = G.nemotron, kept = { ...N }, copy = G.touch.copy, asked = [];
+        let copied = null;
+        Object.assign(N, { kept: async () => true, load: async () => ({ ms: 5 }), ask: async (question, choices) => { asked.push({ question, choices }); return { said: choices[0], ms: 10 }; }, stop() {}, remove: async () => {} });
+        G.touch.copy = async text => { copied = text; return true; };
+        try {
+          await G.touch.commands().find(c => c.name === 'lk-nemotron').run();
+          for (let i = 0; i < 100 && copied == null; i++) await new Promise(done => setTimeout(done, 200));
+        } finally { Object.assign(N, kept); G.touch.copy = copy; }
+        return { copied, asked: asked.length, choices: asked[0]?.choices, question: asked[0]?.question || '' };
+      });
+      const all = (got.copied || '').match(/\| All \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|/);
+      const sums = all && Number(all[2]) + Number(all[3]) + Number(all[4]) === Number(all[1]) && Number(all[5]) + Number(all[6]) + Number(all[7]) === Number(all[1]);
+      return (!!all && Number(all[1]) >= 24 && got.asked === Number(all[1]) && sums && Number(all[5]) > 0 && Number(all[6]) > 0
+        && got.choices?.at(-1) === '{"tag": "None"}' && got.question.includes('Zline ' + stamp) && !/Zline|zorbic|vantly/.test(got.copied)) || JSON.stringify({ ...got, copied: (got.copied || '').slice(0, 900) });
+    } finally { await taught.done(); }
+  }],
   ['a tag is offered to a bullet with none only by what was learned from the tagged bullets (the owner, 16 December 2026, "I don\'t like the old ways tag system"): a bullet that calls a tag by its name, or whose words fit a tag\'s properties, is offered no tag while that tag has too few bullets to learn', async (page, frame) => {
     const stamp = Date.now().toString(36);
     await frame().evaluate(() => logseq.updateSettings({ formaliseAutoOn: true })); await sleep(400);
