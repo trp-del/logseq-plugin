@@ -648,7 +648,7 @@ made-up bullets (GGUF, llama.cpp); the owner asked for a test on their own notes
   each answer has 3 minutes and the removal one (`G.nemotronTest.limits`), and a run that stops still gives the counts so far.
   Real check "the Nemotron test stands still no more…". Changes now reach `main` by a pull request the owner merges: GitHub
   holds every push to `main` for its code scan.
-- **0.103.2** (19 December 2026, the owner: "make sure I get option to delete after"): the command "Tags: Delete the Nemotron
+- **0.104.1** (19 December 2026, the owner: "make sure I get option to delete after"): the command "Tags: Delete the Nemotron
   model from this Mac" (`lk-nemotron-delete`, `G.nemotron.has` = `caches.has`), and every notice of a run that leaves some of
   the model behind names it. A full run still deletes it by itself (the owner's "no" to keeping it). Take the command out with
   the test.

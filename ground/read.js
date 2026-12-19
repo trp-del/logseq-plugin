@@ -118,6 +118,22 @@ const q = async query => { const rows = await logseq.DB.datascriptQuery(query); 
 const isId = v => Number.isSafeInteger(v) && v > 0;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const bare = value => String(value ?? '').replace(/^:/, '');
+// Read on demand. Only property presence and link IDs cross the bridge;
+// titles of individual examples are requested separately on disclosure.
+async function structureRows(){
+  const prop='[?p :db/ident ?a] [(namespace ?a) ?ns] [(= ?ns "user.property")] (not [?p :logseq.property/deleted-at])';
+  const live='(not [?e :logseq.property/deleted-at])';
+  const members=await q(`[:find ?e ?t ?name :where [?e :block/tags ?t] [?t :db/ident ?i] [(namespace ?i) ?ns] [(= ?ns "user.class")] [?t :block/title ?name] ${live} (not [?t :logseq.property/deleted-at])]`);
+  const properties=await q(`[:find ?a ?name :where ${prop} [?p :block/title ?name]]`);
+  const links=await q(`[:find ?e ?a ?v :where [?e ?a ?v] ${prop} [?p :logseq.property/type :node] ${live} (not [?v :logseq.property/deleted-at])]`);
+  const fields=await q(`[:find ?e ?a :where [?e ?a _] ${prop} ${live}]`);
+  return {members,properties,links,fields};
+}
+async function structureTitles(ids){
+  const list=[...new Set(ids)].filter(Number.isSafeInteger).slice(0,9);
+  if(!list.length)return new Map();
+  return new Map(await q(`[:find ?e ?title :where [(ground [${list.join(' ')}]) [?e ...]] [?e :block/title ?title]]`));
+}
 const among = (variable, ids) => `[(ground [${[...new Set(ids)].filter(isId).join(' ')}]) [${variable} ...]]`;
 const amongUuids = (variable, uuids) => `[(ground [${[...new Set(uuids.map(u => String(u).toLowerCase()))].filter(u => UUID.test(u)).map(u => `#uuid "${u}"`).join(' ')}]) [${variable} ...]]`;
 const STAMP = 100000000000;   // an id of the graph is small; a time in milliseconds is past this
@@ -1264,5 +1280,5 @@ async function folded(uuids) {
   return out;
 }
 
-G.read = { around, note, notes, plans, nowFinished, shutTasks, tagLessons, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldMany, tagNotes, wordsOf, among, amongUuids, bulletNames, mentions, formalising, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
+G.read = { structureRows, structureTitles, around, note, notes, plans, nowFinished, shutTasks, tagLessons, plainWords: plainNamed, allFiles, tagLinks, valuePages, textValues, finished, usage, heldMany, tagNotes, wordsOf, among, amongUuids, bulletNames, mentions, formalising, holdersOfMany, emptiesOf, priorities, tagProps, gives, rangeOf, linksNamed, recentKinds, favoriteKinds, files, fileTwin, chosen, sheet, recent, pageNames, pageNamed, outline, choices, recycled, held, where, withLines, byUuids, schema, typed, writing, search, tagged, values, tasks, journal, q, node, opened, describe, pointingAt, dues, names, properties, statuses, tags, tagIds, tagPairs, relations, holders, under, asKept, graph, newPages, tagsOf, isId, UUID, reach, folded, holding, forget };
 })();
