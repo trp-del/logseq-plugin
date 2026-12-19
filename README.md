@@ -30,6 +30,30 @@ The analysis runs locally on demand, reads the open DB graph, and makes no edits
 The initial read covers the whole graph. Large searches stop at a work limit and label incomplete results.
 With **All tags** a node counts once per starting tag it carries.
 
+**Compare suggestions** starts with all tags. It appears for complete scans with indirect results.
+Each method picks up to three distinct destinations per starting node after excluding direct links.
+Multiple tags and routes count once for each ordered pair. **Review examples** samples up to twelve
+picks, prioritizing disagreements. Rate the usefulness of the destination for the starting node.
+Each method gets credit for its shared picks even if it found them another way. This is a quick
+qualitative check. The sample favors differences and cannot estimate overall accuracy.
+Refreshing, changing the starting tag or closing clears votes. No votes change the graph or future rankings.
+
+Most common uses the fraction of starts with the route. Current suggestions uses the existing route
+score (coverage times the share without direct links divided by the square root of mean list length).
+Focused also halves the weight at full concentration, divides by the square root of the number of starts
+sharing the destination and multiplies by matching starts divided by matching starts plus two.
+The highest scoring route represents each pair. Equal scores use destination ID for a stable tie break.
+
+**Copy comparison** copies 41 integers. First come format version, all-tags flag, scanned memberships,
+distinct two-step pairs, those without direct links, starts with such pairs, starts with more than three,
+picks common to all methods and examples visited. For each method in the order above come picks,
+mean route specificity and concentration as percentages over picks, useful votes and total ratings.
+Last come the number of two-step patterns and four groups of four counts for coverage, specificity,
+redundancy and concentration respectively. Bins start at 0, 25, 50 and 75 percent, with 100 in the last.
+Within each route, specificity is the fraction of pairs whose destination occurs for only one start,
+redundancy the fraction already directly linked and concentration the fraction through the busiest
+intermediate. A one-off route can have both high specificity and high concentration.
+
 **Scan details** offers **Copy counts**. The twelve numbers are tags in use, named properties, node links,
 completed starts, total starts, direct patterns, two-step patterns, two-step start/result pairs summed across
 patterns, pairs also directly linked, read and indexing milliseconds, analysis milliseconds, and a partial flag
@@ -2692,3 +2716,7 @@ The owner, 19 December 2026: a run on their Mac stood at "Nemotron test: countin
 
 - **The Nemotron test no longer stands still at "counting…"**. Counting takes a second; what stood still was the copy of the counts. Logseq can put words on the clipboard only while it is the app in front, and after a long run left alone it was not, so the window asking for a folder to save the counts in opened unseen behind another app. Now the notice says **Click anywhere in Logseq to copy the counts**, and the counts are copied the moment you do. Only if Logseq stays behind for ten minutes does the folder window open, and the notice says so first.
 - Checks: a real-Logseq check of the copy waiting for Logseq to be in front, and of the folder window said first.
+
+### Added in 0.105.0
+
+- **Compare suggestions** tests three ways to choose indirect connections in one scan, with optional local ratings and a numbers-only summary.
