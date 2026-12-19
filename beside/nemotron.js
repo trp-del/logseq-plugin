@@ -18,8 +18,8 @@ let running = false;
 const DELETE = 'Tags: Delete the Nemotron model from this Mac';
 // where some of the model is still on this Mac: words that say so and how to delete it; '' where none is
 const left = async () => (await N.has().catch(() => false)) ? ` The model is still on this Mac (about 5 GB); to delete it, run "${DELETE}" from the command palette.` : '';
-// the longest an answer, and the model's removal, may take (G.nemotronTest.limits, for the real check to make them short)
-const limits = { answer: 180000, remove: 60000 };
+// the longest an answer, and the model's removal, may take, and the wait for Logseq to be in front to copy the counts (G.nemotronTest.limits, for the real check to make them short)
+const limits = { answer: 180000, remove: 60000, front: 600000 };
 G.nemotronTest = { limits };
 // a promise given up on after `ms`: it throws an Error that says `late`
 const within = (promise, ms, what) => Promise.race([promise, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error(what), { late: what })), ms))]);
@@ -98,7 +98,14 @@ async function give(rows, lessons, tags, lines) {
   const counts = T.tally(rows), a = counts.all;
   const text = T.report(counts, { version: G.touch.ownVersion() || '?', when: new Date().toISOString().slice(0, 10), read: lessons.length, tags: tags.length, lines });
   const words = `${a.notes} bullets. Nemotron right ${a.model.right}, wrong ${a.model.wrong}, nothing ${a.model.none}; today's way right ${a.today.right}, wrong ${a.today.wrong}, nothing ${a.today.none}.`;
-  if (await within(G.touch.copy(text), 10000, 'clipboard').catch(() => false)) return { words, where: 'The counts are on the clipboard: paste them to me.', status: 'success' };
+  const copied = () => within(G.touch.copy(text), 10000, 'clipboard').catch(() => false);
+  if (await copied()) return { words, where: 'The counts are on the clipboard: paste them to me.', status: 'success' };
+  /* On the owner's Mac (0.104.1) a run stood at "counting…": the clipboard takes words only while Logseq is in front, and after a
+     long run left alone it was not, so the folder window opened unseen behind another app. So the run first waits for Logseq to
+     be in front again, and says so; only then is the folder window opened, and said first. */
+  say(`${words} Click anywhere in Logseq to copy the counts.`, 'info', true);
+  if (await G.touch.front(limits.front) && await copied()) return { words, where: 'The counts are on the clipboard: paste them to me.', status: 'success' };
+  say(`${words} The clipboard could not be reached: choose a folder for the counts in the window that opens.`, 'info', true);
   const saved = await G.touch.save(`nodus-nemotron-test-${new Date().toISOString().slice(0, 10)}.md`, text, '').catch(() => null);
   return saved ? { words, where: `The clipboard could not be reached; the counts are saved in ${saved.path}`, status: 'success' } : { words, where: 'The clipboard could not be reached, and the counts were not saved.', status: 'warning' };
 }

@@ -2685,3 +2685,10 @@ The owner, 19 December 2026: "make sure I get option to delete after".
 - **A command that deletes the Nemotron model whenever you like**: **Tags: Delete the Nemotron model from this Mac**, in the command palette. It frees about 5 GB, and says so; with nothing of the model on the Mac it says that instead.
 - **Whenever the test leaves the model on your Mac** (it stopped half way, could not run, or could not delete it), its last notice says so and names that command. After a full run the model is still deleted by itself, as before.
 - Checks: the real-Logseq check of a test that stands still now also checks those notices and the command.
+
+### Fixed in 0.104.2
+
+The owner, 19 December 2026: a run on their Mac stood at "Nemotron test: counting…" ("How long does this take").
+
+- **The Nemotron test no longer stands still at "counting…"**. Counting takes a second; what stood still was the copy of the counts. Logseq can put words on the clipboard only while it is the app in front, and after a long run left alone it was not, so the window asking for a folder to save the counts in opened unseen behind another app. Now the notice says **Click anywhere in Logseq to copy the counts**, and the counts are copied the moment you do. Only if Logseq stays behind for ten minutes does the folder window open, and the notice says so first.
+- Checks: a real-Logseq check of the copy waiting for Logseq to be in front, and of the folder window said first.

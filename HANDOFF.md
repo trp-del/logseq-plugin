@@ -652,3 +652,6 @@ made-up bullets (GGUF, llama.cpp); the owner asked for a test on their own notes
   model from this Mac" (`lk-nemotron-delete`, `G.nemotron.has` = `caches.has`), and every notice of a run that leaves some of
   the model behind names it. A full run still deletes it by itself (the owner's "no" to keeping it). Take the command out with
   the test.
+- **0.104.2** (19 December 2026, a run on the owner's Mac stood at "counting…"): the clipboard refuses words while Logseq is not
+  in front, and the folder window then opened unseen. The counts now wait for Logseq to be in front (`G.touch.front`, up to
+  `limits.front`, ten minutes), saying "Click anywhere in Logseq to copy the counts"; only then the folder window, said first.
