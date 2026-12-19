@@ -19,8 +19,8 @@ what points at it (the other nodes that name it).
 ## Explore connections
 
 Open **Analyze graph structure** from the Logseq command palette. Choose a starting tag, then choose what you want
-to find. Each example shows actual nodes joined by one or two property links in either direction. Expand the
-property explanation to check the links. **Show another route** explores other ways to reach the same tag.
+to find. Each example follows one or two links and shows the
+node where each property is recorded. Expand the starting node to preview up to twelve linked properties and five direct notes. The direct link check covers node properties in the scan, excluding mentions in text. **Show another route** explores other ways to reach the same tag.
 **How common is this?** shows how often the route works and which fields appear together on its results
 (up to three pairs among the ten most frequent properties).
 
@@ -2720,3 +2720,7 @@ The owner, 19 December 2026: a run on their Mac stood at "Nemotron test: countin
 ### Added in 0.105.0
 
 - **Compare suggestions** tests three ways to choose indirect connections in one scan, with optional local ratings and a numbers-only summary.
+
+### Changed in 0.105.1
+
+- **Explore connections** shows where each fact is recorded and lets you check the starting node’s notes before rating a suggestion.

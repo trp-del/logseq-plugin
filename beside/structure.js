@@ -18,9 +18,14 @@ const CSS=`
 .lk-structure summary:after{content:"›";float:right;opacity:.65}
 .lk-structure details[open]>summary:after{transform:rotate(90deg)}
 .lk-structure .sample{background:#8881;border-radius:9px;padding:12px 15px;margin:6px 0 12px}
-.lk-structure .sample div{display:grid;grid-template-columns:minmax(80px,30%) 1fr;gap:12px;padding:3px 0}
+.lk-structure .sample>div{display:grid;grid-template-columns:minmax(80px,30%) 1fr;gap:12px;padding:3px 0}
 .lk-structure .sample span,.lk-structure .count{opacity:.7;font-weight:400}
 .lk-structure .count{margin-left:10px;font-size:13px}
+.lk-structure .sample .source{margin-top:12px}
+.lk-structure .sample .meaning{border-top:1px solid #8884;padding-top:10px;margin-top:12px}
+.lk-structure .sample .ask{font-weight:600;margin:14px 0 4px}
+.lk-structure .sample summary{font-weight:400;font-size:13px;padding:7px 0}
+.lk-structure .sample section{max-height:180px;overflow:auto}
 .lk-structure select{appearance:auto}
 .lk-structure .foot{margin-top:16px}
 .lk-structure .bar button{cursor:pointer}
@@ -88,6 +93,57 @@ G.part({
       filter.setAttribute('aria-label',filter.placeholder);
       tag.value='all';
       const reviewPanel=add(box,'div');
+      function evidence(card,p,ids,titles,reviewing){
+        card.replaceChildren();
+        const name=id=>titles.get(id)||'Title unavailable';
+        const start=name(ids[0]),end=name(ids.at(-1));
+        const {facts,extra,shared}=graph.explain(ids,p.stepsInfo);
+        function fact(label,value){
+          const line=add(card,'div');
+          add(line,'span',label);
+          add(line,'b',value);
+        }
+        function source(owner,lines){
+          add(card,'small','On '+name(owner)).className='source';
+          for(const line of lines)fact(line.property,name(line.value));
+        }
+        add(card,'small','Starting point · '+graph.names.get(p.origin));
+        add(card,'strong',start);
+        const local=facts.filter(f=>f.owner===ids[0]);
+        if(local.length)source(ids[0],local);
+        else add(card,'small','The first link is recorded on '+name(ids[1])+'.');
+        const preview=add(card,'details');
+        add(preview,'summary','Check notes and linked properties on '+start);
+        preview.ontoggle=async()=>{
+          if(!preview.open||preview.children.length>1)return;
+          const pane=add(preview,'section','Loading…');
+          try{
+            const notes=await G.read.structurePreview(ids[0]);
+            pane.replaceChildren();
+            add(pane,'small','Linked properties');
+            if(!notes.links.length)add(pane,'p','No linked properties with titles found.');
+            for(const [key,value] of notes.links.slice(0,12))add(pane,'p',key+' — '+value);
+            if(notes.links.length>12)add(pane,'small','Showing 12 of '+notes.links.length);
+            add(pane,'small','Direct notes');
+            if(!notes.notes.length)add(pane,'p','No direct notes with titles found.');
+            for(const text of notes.notes.slice(0,5))add(pane,'p','• '+text);
+            if(notes.notes.length>5)add(pane,'small','Showing 5 of '+notes.notes.length);
+          }catch{pane.textContent='Could not load this preview.'}
+        };
+        for(const owner of new Set(facts.map(f=>f.owner))){
+          if(owner!==ids[0])source(owner,facts.filter(f=>f.owner===owner));
+        }
+        if(ids.length===3){
+          add(card,'p',shared?'Both list '+name(ids[1])+' under “'+facts[0].property+'”.':
+            shared===false?name(ids[1])+' lists both '+start+' and '+end+'.':
+            start+' and '+end+' are connected through '+name(ids[1])+'.').className='meaning';
+          if(extra.length){
+            add(card,'small','Also linked directly');
+            for(const f of extra)fact('On '+name(f.owner)+' · '+f.property,name(f.value));
+          }else add(card,'small','No direct property link in either direction. Notes may still mention either name.');
+        }
+        if(reviewing)add(card,'p','Would seeing '+end+' help while looking at '+start+'?').className='ask';
+      }
     function comparison(parent,result){
       const c=result.comparison;
       if(!c||!c.unseen)return;
@@ -119,21 +175,12 @@ G.part({
         review.replaceChildren();
         if(cursor===sample.length)return done();
         const {ids,p,mask}=sample[cursor];
-        add(review,'b','Would this help you?  '+(cursor+1)+' / '+sample.length);
+        add(review,'small','Suggestion '+(cursor+1)+' / '+sample.length);
         const card=add(review,'div','Loading…');
         card.className='sample';
         let titles;
         try{titles=await G.read.structureTitles(ids)}catch{titles=new Map()}
-        card.replaceChildren();
-        const labels=[graph.names.get(p.origin),p.via,p.destination];
-        ids.forEach((id,i)=>{
-          const row=add(card,'div');
-          add(row,'span',labels[i]);
-          add(row,'b',titles.get(id)||'Title unavailable');
-        });
-        for(const [i,s] of p.stepsInfo.entries()){
-          add(card,'small',labels[s.forward?i:i+1]+' · '+s.property+' · '+labels[s.forward?i+1:i]);
-        }
+        evidence(card,p,ids,titles,true);
         const buttons=bar(review);
         for(const [i,label] of ['Useful','Unhelpful','Skip'].entries()){
           if(i<2&&ids.some(id=>!titles.get(id)))continue;
@@ -198,22 +245,7 @@ G.part({
             let index=0;
             function show(){
               const ids=p.examples[index];
-              holder.replaceChildren();
-              function row(label,value){
-                const r=add(holder,'div');
-                add(r,'span',label);
-                add(r,'b',value);
-              }
-              row(graph.names.get(p.origin),titles.get(ids[0])||'…');
-              for(const [i,step] of p.stepsInfo.entries()){
-                row(step.type,titles.get(ids[i+1])||'…');
-              }
-              const why=add(holder,'details');
-              for(const [i,step] of p.stepsInfo.entries()){
-                if(i===0)add(why,'summary','Which properties connect them?');
-                const from=titles.get(ids[step.forward?i:i+1])||'…',to=titles.get(ids[step.forward?i+1:i])||'…';
-                add(why,'small',from+'  ·  '+step.property+'  ·  '+to);
-              }
+              evidence(holder,p,ids,titles,false);
               if(p.examples.length>1)add(holder,'button','Next example').onclick=()=>{index=(index+1)%p.examples.length;show()};
             }
             show();

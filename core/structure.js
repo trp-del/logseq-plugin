@@ -103,7 +103,22 @@ function index({members,properties,links,fields}){
     }
     return combos.sort((a,b)=>b.n-a.n).slice(0,3);
   }
-  return {names,starts,edges,props,analyze,together};
+  function explain(ids,steps){
+    const facts=steps.map(({forward,property},i)=>({
+      owner:ids[forward?i:i+1],property,value:ids[forward?i+1:i]
+    }));
+    const extra=[];
+    if(ids.length===3)for(const link of neighbors.get(ids[0])||[]){
+      if(link.to!==ids[2])continue;
+      const forward=link.arrow==='→';
+      extra.push({owner:ids[forward?0:2],property:props.get(link.key),value:ids[forward?2:0]});
+    }
+    const [a,b]=facts;
+    const shared=b&&a.value===b.value&&a.property===b.property?true:
+      b&&a.owner===b.owner?false:null;
+    return {facts,extra,shared};
+  }
+  return {names,starts,edges,props,analyze,together,explain};
 }
 // Compare the same unseen, directed pairs under each rule. Multiple tags
 // and multiple intermediates can explain a pair but never earn extra slots.

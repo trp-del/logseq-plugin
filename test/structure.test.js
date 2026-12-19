@@ -59,3 +59,20 @@ test('partial scans withhold comparisons and empty scans produce no picks',async
   assert.equal((await g.analyze(null,async()=>{},1)).comparison,null);
   assert.equal((await index({...sample,links:[]}).analyze(null)).comparison.unseen,0);
 });
+test('explanations identify both owners of a shared value and any separate direct link',async()=>{
+  const g=index({...sample,links:[[1,'x',3],[2,'x',3],[2,'y',1]]});
+  const p=(await g.analyze(10)).rows.find(p=>p.text==='A  → member · B  ← member · A');
+  assert.deepEqual(g.explain([1,3,2],p.stepsInfo),{
+    facts:[{owner:1,property:'member',value:3},{owner:2,property:'member',value:3}],
+    extra:[{owner:2,property:'source',value:1}],shared:true
+  });
+});
+test('ownership follows each property in both directions for chains and a shared owner',()=>{
+  const g=index(sample);
+  for(const [a,b] of [[false,true],[true,true],[false,false],[true,false]]){
+    const r=g.explain([2,3,6],[{forward:a,property:'first'},{forward:b,property:'second'}]);
+    assert.deepEqual(r.facts.map(f=>[f.owner,f.value]),[[a?2:3,a?3:2],[b?3:6,b?6:3]]);
+    assert.equal(r.shared,!a&&b?false:null);
+    assert.deepEqual(r.extra,[]);
+  }
+});
