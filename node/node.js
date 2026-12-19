@@ -441,7 +441,7 @@ function related(el, uuid, from = '') {
     const besides = ids => Promise.all([G.read.held(ids), G.read.where(ids), G.read.withLines(ids)]);
     const [pointing, dues] = await Promise.all([G.read.pointingAt(node.id, besides), node.day ? G.read.dues(node.day) : []]);
     const hidden = new Set(G.listview.hidden()), named = G.listview.named();
-    const made = await G.followed.add(L.lists({ ...pointing, dues, own: node.day || 0 }).filter(list => !(list.kind === 'property' && hidden.has(list.prop.ident))), node);   // a list followed one step further stands above its own (node/followed.js)
+    const made = await G.followed.add(L.lists({ ...pointing, dues, own: node.day || 0 }).filter(list => !(list.kind === 'property' && hidden.has(list.prop.ident))), node, view.derived, hidden, schema);   // a list followed one step further stands above its own (node/followed.js)
     let [held, sits, lined] = pointing.also || [new Map(), new Map(), null];
     const late = made.flatMap(list => list.rows.map(row => row.id)).filter(id => !held.has(id));   // what Logseq's dates put on a day
     if (late.length) held = new Map([...held, ...await G.read.held(late)]);
@@ -454,7 +454,7 @@ function related(el, uuid, from = '') {
       list.rows = list.rows.map(row => ({ ...row, held: held.get(row.id) || {}, where: list.kind === 'mentions' && !row.isPage ? (sits.get(row.id) || []) : [], ...(lined && !late.includes(row.id) ? { holds: lined.has(row.id), linesRead: true } : {}) }));
     }
     total = made.reduce((n, list) => n + list.rows.length, 0);
-    return G.view.ordered(from ? made.filter(list => list.rows.length) : made, G.listview.order(uuid));   // a list that held only the way back is left out
+    return G.view.ordered(from ? made.filter(list => list.rows.length || list.kind === 'through') : made, G.listview.order(uuid));   // a list that held only the way back is left out
   }, { view, few: 10, add: true });
   const offDrags = G.listview.drags(mounted.get(el));
   return { ...handle, off() { offDrags(); handle.off(); }, rows: () => total, day: () => view.own, find(words) { view.find = G.view.parse(words, D.number(new Date())); mounted.get(el)?.redraw(); } };
@@ -570,14 +570,14 @@ function draw(state, made, names, statuses) {
        the words' own face, the + and the days. A list of one node has nothing to count, so its head is the first line alone. */
     const said = list.said || list.tag || '', via = list.kind === 'property', made = G.listview.shape(state, list, names, today);
     const plus = state.add && via ? `<button type="button" class="lk-plus" title="Add a ${G.esc(list.one || 'node')}" aria-label="Add a ${G.esc(list.one || 'node')}">${G.touch.icon('plus', 14)}</button>` : '';   // on a list of several kinds too: the new node gets the kind most of them are
-    const lined = via || (made && list.count);   // two lines: what the list is, then what it holds
+    const lined = via || (made && (list.count || made.derived));   // two lines: what the list is, then what it holds
     const first = lined ? `<span class="${via || list.kind === 'due' ? 'lk-prop' : 'lk-plain'}">${G.esc(list.name)}</span>${plus}` : '';   // the + always after the name (the owner, 4 December 2026): the line of kinds under it ends with the ⋯ alone
-    const name = made && list.count ? G.listview.head(state, list, made, '', today) : via ? (list.count ? `<span class="lk-said">${G.esc(list.tag ? said : `${said} nodes`)}</span>` : '')
+    const name = made && (list.count || made.derived) ? G.listview.head(state, list, made, '', today) : via ? (list.count ? `<span class="lk-said">${G.esc(list.tag ? said : `${said} nodes`)}</span>` : '')
       : `<span class="${list.kind === 'due' ? 'lk-prop' : list.kind === 'none' ? 'lk-none' : 'lk-plain'}">${G.esc(list.name)}</span>${said ? ` <span class="lk-tag">${G.esc(said)}</span>` : ''}${list.note ? `<span class="lk-head-note">${G.esc(list.note)}</span>` : ''}${list.act ? `<button type="button" class="lk-head-act" title="${G.esc(list.act.title || '')}">${G.esc(list.act.word)}</button>` : ''}`;   // note: a quiet word after the name (Todo: "2 of 6 done"); act: a press at the head's right end (Todo's pick: Done)
     if (head.children[1].innerHTML !== first) head.children[1].innerHTML = first;
     if (made && !head.dataset.thin) { head.dataset.thin = '1'; head.firstElementChild.innerHTML = CHEV; }
     if (made) head.children[1].draggable = true;   // a list's name dragged among the page's lists sets their order
-    head.toggleAttribute('data-one', !!lined && !list.count); head.toggleAttribute('data-plain', !!lined && !via);
+    head.toggleAttribute('data-one', !!lined && !list.count && !made?.derived); head.toggleAttribute('data-plain', !!lined && !via);
     box.lkList = list;
     if (head.lastElementChild.innerHTML !== name) head.lastElementChild.innerHTML = name;
     head.hidden = !list.name; box.dataset.kind = list.kind; box.dataset.face = list.face || '';

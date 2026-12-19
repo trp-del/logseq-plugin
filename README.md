@@ -191,10 +191,19 @@ a node it points at is opened under it, is under "An opened node, and digging" b
 
 ### Derived relations in a list's tab row (`node/followed.js`, decided in `core/through.js`)
 
-Off until a tag is named in the setting **Happenings root tag** (Preferences; for example Occurent). Every tag under it is a
-happening. With none named nothing is read, offered or drawn, and every page is as it was.
+Open **ƒ** in Relations. No setup is needed. **Happenings root tag** is optional and moves
+routes with matching results higher in the menu. An unknown tag works like a blank setting.
 
-On a list of nodes (Employer of: the people who work at City of Hope), other nodes, the happenings, may contain one of those
+- **Via** followed by a property name starts from values on the current node. For example, choose
+  **Same Director** to see who else names that director, or **Employer via Director** to follow
+  the director’s own Employer property.
+- A regular list starts with nodes that link here. From a list of meetings, **Together in Attendees**
+  finds other attendees. A decision that links to a meeting via **Agreed At** is another available route.
+- Each route uses at most the first 300 intermediates in its list. The starting node and direct property
+  neighbours are excluded. A result reached several ways in a tab appears once, with the nodes it came through.
+  A route describes links in the graph and does not assert a new fact.
+
+On a list of nodes (Employer of: the people who work at City of Hope), other nodes may contain one of those
 nodes under a property (Ordered by, Consulted by). Each such property is a derived relation of the list, and the list's tab row
 reads, left to right: `All 3 · Doctor 2 · Clinician 1 ⟶ ƒ 11 ▸ · Ordered 11 · ● Performed 6 +`
 
@@ -206,9 +215,8 @@ reads, left to right: `All 3 · Doctor 2 · Clinician 1 ⟶ ƒ 11 ▸ · Ordered
   every page that list stands on.
 - A derived tab swaps the list's rows for the nodes that contain its nodes, each saying under it the node it came through
   ("Ordered by Pashtoon Kasi, Lynda Tran and 2 more"; a press goes there).
-- Offered wherever something is found, on a list of one node too. Where few are found, all stand: happenings first, then those
-  with a property that names its kinds, then the most nodes. Past twelve, what no happening contains goes, then properties that
-  take any node; past six, those finding a single node (a kept one always stays). One step, never more.
+- The searchable menu includes routes with a single result even on crowded lists. Only opening
+  a route reads the full descriptions of its results.
 
 Nothing is written to the graph.
 
@@ -2721,6 +2729,21 @@ The owner, 19 December 2026: a run on their Mac stood at "Nemotron test: countin
 
 - **Compare suggestions** tests three ways to choose indirect connections in one scan, with optional local ratings and a numbers-only summary.
 
-### Changed in 0.105.1
+### Changed in 0.106.0
+
+The owner, 19 December 2026, after the Nemotron counts: today's tag suggestions are "awful" (wrong tags, and obvious ones missed), "I need something fast", then "yes build the test".
+
+- **The Nemotron test runs another way**, still from **Tags: Test Nemotron on my tagged bullets and copy the counts**, still reading only:
+  - **Faster.** Your tags and their example bullets are read once for each round and kept, so each bullet costs only its own words; and the model works out its scores for the last word only, not for every word of the question. On this computer's processor the same answers came six times faster.
+  - **How sure it is.** Nemotron now says how sure it is of each answer, and the counts show what it would get right and wrong if it offered a tag only when at least that sure (any, 50, 70, 80, 90 and 95 in 100), and how many of those fall where today's way offers nothing.
+  - **Small tags too.** Tags with two to four tagged bullets are asked as well, in a row of their own: today's way never offers them, as it learns a tag only from five.
+- The model was deleted after the last run, so this run downloads it again (about 5 GB) and deletes it again after.
+- Checks: the counting's tests and the real-Logseq check of the test now cover the kept tags, the sureness and the small tags.
+
+### Added in 0.107.0
+
+- **Derived relations** now follow two property links in all four directions without setup. Open ƒ on a list or under Via. Happenings root tag is optional and only affects ranking.
+
+### Changed in 0.107.1
 
 - **Explore connections** shows where each fact is recorded and lets you check the starting node’s notes before rating a suggestion.
