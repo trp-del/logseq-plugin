@@ -17,7 +17,8 @@
                                       `cannot` says why it cannot run on this Mac ('gpu' or 'f16')
      nemotron.ask(question, choices)  (a promise) { said, ms }: its answer, which can only be one of `choices`
      nemotron.stop()                  the worker ended and its memory given back
-     nemotron.remove()                (a promise) the downloaded files taken off this Mac */
+     nemotron.remove()                (a promise) the downloaded files taken off this Mac
+     nemotron.has()                   (a promise) whether any of them is on this Mac, checked or not */
 (function () {
 const G = window.PluginDoor, here = document.currentScript?.src || '';
 const REPO = 'RASMUS/NVIDIA-Nemotron-3.5-Bolt-E4B-ONNX', REV = '93f687c0d014d9da0d2a7bda9b82420841e83565', STORE = 'logseq-plugin-nemotron';
@@ -151,5 +152,6 @@ G.nemotron = {
   ask: (question, choices) => send('ask', { question, choices }),
   stop() { if (w) { w.terminate(); w = null; for (const job of waiting.values()) job.no(new Error('stopped')); waiting.clear(); } },
   async remove() { await send('remove'); G.nemotron.stop(); },
+  has: () => caches.has(STORE),
 };
 })();

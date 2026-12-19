@@ -2677,3 +2677,11 @@ The owner, 19 December 2026, of the Nemotron test on their Mac: "i am stuck here
 ### Added in 0.104.0
 
 - **Analyze graph structure** lets you explore connections by tag with examples from the open graph.
+
+### Changed in 0.104.1
+
+The owner, 19 December 2026: "make sure I get option to delete after".
+
+- **A command that deletes the Nemotron model whenever you like**: **Tags: Delete the Nemotron model from this Mac**, in the command palette. It frees about 5 GB, and says so; with nothing of the model on the Mac it says that instead.
+- **Whenever the test leaves the model on your Mac** (it stopped half way, could not run, or could not delete it), its last notice says so and names that command. After a full run the model is still deleted by itself, as before.
+- Checks: the real-Logseq check of a test that stands still now also checks those notices and the command.
