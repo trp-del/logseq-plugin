@@ -2720,3 +2720,14 @@ The owner, 19 December 2026: a run on their Mac stood at "Nemotron test: countin
 ### Added in 0.105.0
 
 - **Compare suggestions** tests three ways to choose indirect connections in one scan, with optional local ratings and a numbers-only summary.
+
+### Changed in 0.106.0
+
+The owner, 19 December 2026, after the Nemotron counts: today's tag suggestions are "awful" (wrong tags, and obvious ones missed), "I need something fast", then "yes build the test".
+
+- **The Nemotron test runs another way**, still from **Tags: Test Nemotron on my tagged bullets and copy the counts**, still reading only:
+  - **Faster.** Your tags and their example bullets are read once for each round and kept, so each bullet costs only its own words; and the model works out its scores for the last word only, not for every word of the question. On this computer's processor the same answers came six times faster.
+  - **How sure it is.** Nemotron now says how sure it is of each answer, and the counts show what it would get right and wrong if it offered a tag only when at least that sure (any, 50, 70, 80, 90 and 95 in 100), and how many of those fall where today's way offers nothing.
+  - **Small tags too.** Tags with two to four tagged bullets are asked as well, in a row of their own: today's way never offers them, as it learns a tag only from five.
+- The model was deleted after the last run, so this run downloads it again (about 5 GB) and deletes it again after.
+- Checks: the counting's tests and the real-Logseq check of the test now cover the kept tags, the sureness and the small tags.

@@ -15,10 +15,20 @@
      nemotron.download(progress)      (a promise) the files not yet here, downloaded and checked; progress(got, total) in bytes
      nemotron.load()                  (a promise) { ms } once the model is ready on the graphics chip; throws an Error whose
                                       `cannot` says why it cannot run on this Mac ('gpu' or 'f16')
-     nemotron.ask(question, choices)  (a promise) { said, ms }: its answer, which can only be one of `choices`
+     nemotron.fix(head)               (a promise) { ms, pieces }: the part of the question that stays the same read once and kept
+     nemotron.ask(tail, choices)      (a promise) { said, sure, ms }: its answer to the kept part and then `tail`, which can only be
+                                      one of `choices`, and how sure it was of it (0 to 1)
      nemotron.stop()                  the worker ended and its memory given back
      nemotron.remove()                (a promise) the downloaded files taken off this Mac
-     nemotron.has()                   (a promise) whether any of them is on this Mac, checked or not */
+     nemotron.has()                   (a promise) whether any of them is on this Mac, checked or not
+   Faster than in 0.104.2, where each answer took 3.5 s on the owner's Mac (the owner, 19 December 2026: "I need something fast",
+   then "yes build the test"): the tags and their examples, the same for every bullet, are read once and what the model made of
+   them kept; each bullet then costs only its own words. And the model is asked for its scores of the last word-piece only
+   (the library asks for every one's: a table of 262,144 numbers for each word-piece of the question, thrown away). The answer
+   is walked one word-piece at a time through the choices: at each step only the pieces that go on with one, and how sure it
+   is is the product of each step's share among those (a word-piece that is the only way on costs nothing and is read with the
+   next). Tried on this computer's processor: the same answers and the same sureness as reading the whole question, three times
+   faster with 219 pieces kept. */
 (function () {
 const G = window.PluginDoor, here = document.currentScript?.src || '';
 const REPO = 'RASMUS/NVIDIA-Nemotron-3.5-Bolt-E4B-ONNX', REV = '93f687c0d014d9da0d2a7bda9b82420841e83565', STORE = 'logseq-plugin-nemotron';
@@ -92,35 +102,59 @@ function worker(setup) {
     if (!adapter.features.has('shader-f16')) throw Object.assign(new Error('no half-size numbers'), { cannot: 'f16' });
     model = await T.Gemma4ForCausalLM.from_pretrained(setup.repo, { revision: setup.rev, dtype: 'q4f16', device: 'webgpu' });
     const told = model.generation_config?.eos_token_id; if (told != null) eos = [].concat(told).map(Number);
-    // Only the choices can be said: at each step the word-pieces that go on with a choice still open, and the end once one is whole.
-    self.Choose = class extends T.LogitsProcessor {
-      constructor(start, ways) { super(); this.start = start; this.ways = ways; }
-      _call(ids, logits) {
-        for (let i = 0; i < ids.length; i++) {
-          const said = Array.from(ids[i].slice(this.start), Number), ok = new Set();
-          for (const way of this.ways) if (said.every((t, j) => way[j] === t)) { if (said.length < way.length) ok.add(way[said.length]); else for (const e of eos) ok.add(e); }
-          const d = logits[i].data; for (let k = 0; k < d.length; k++) if (!ok.has(k)) d[k] = -Infinity;
-        }
-        return logits;
-      }
-    };
-    self.Processors = T.LogitsProcessorList;
+    // the scores of the last word-piece only: the library asks for every one's (num_logits_to_keep 0)
+    const session = model.sessions.decoder_model_merged, run = session.run.bind(session);
+    session.run = (feeds, ...more) => { const k = feeds.num_logits_to_keep; if (k) feeds.num_logits_to_keep = new k.constructor('int64', BigInt64Array.from([1n]), []); return run(feeds, ...more); };
+    self.T = T;
     return { ms: Date.now() - t };
   }
-  async function ask({ question, choices }) {
+  const MARK = 'ZQXNODUSMARKQZ';
+  let fixed = null;
+  const enc = text => Array.from(tok.encode(text, { add_special_tokens: false }), Number);
+  const ids = list => new self.T.Tensor('int64', BigInt64Array.from(list.map(BigInt)), [1, list.length]);
+  const ones = n => new self.T.Tensor('int64', new BigInt64Array(n).fill(1n), [1, n]);
+  // a cache's tensors on the chip given back, all but those kept
+  const drop = (cache, keep) => { for (const t of Object.values(cache || {})) if (t?.location === 'gpu-buffer' && !keep?.has(t)) t.dispose(); };
+  // `list` read after the `len` pieces in `cache`: the scores of the last piece, and what the model made of all of them
+  async function step(list, cache, len) {
+    const out = await model.forward({ input_ids: ids(list), attention_mask: ones(len + list.length), past_key_values: cache });
+    const made = {};
+    for (const k in out) if (k.startsWith('present')) made[k.replace('present', 'past_key_values')] = out[k]; else if (k !== 'logits' && out[k]?.location === 'gpu-buffer') out[k].dispose();
+    return { logits: out.logits.slice(null, -1, null).to('float32').data, cache: new self.T.DynamicCache(made) };
+  }
+  async function fix({ head }) {
     const t = Date.now();
-    const text = tok.apply_chat_template([{ role: 'user', content: question }], { tokenize: false, add_generation_prompt: true, enable_thinking: false });
-    const inputs = tok(text, { add_special_tokens: false }), start = inputs.input_ids.dims.at(-1);
-    const ways = choices.map(c => tok.encode(c, { add_special_tokens: false })), longest = Math.max(...ways.map(w => w.length));
-    const list = new self.Processors(); list.push(new self.Choose(start, ways));
-    const out = await model.generate({ ...inputs, max_new_tokens: longest + 1, do_sample: false, logits_processor: list });
-    const said = tok.decode(out.slice(null, [start, null])[0], { skip_special_tokens: true }).trim();
-    return { said, ms: Date.now() - t };
+    if (fixed) { drop(fixed.cache); fixed = null; }
+    const whole = tok.apply_chat_template([{ role: 'user', content: head + MARK }], { tokenize: false, add_generation_prompt: true, enable_thinking: false });
+    const [before, after] = whole.split(MARK), list = enc(before), { cache } = await step(list, null, 0);
+    fixed = { cache, len: list.length, after, keep: new Set(Object.values(cache)) };
+    return { ms: Date.now() - t, pieces: list.length };
+  }
+  async function ask({ tail, choices }) {
+    const t = Date.now(), ways = choices.map(enc), said = [];
+    let waiting = enc(tail + fixed.after), cache = fixed.cache, len = fixed.len, logits = null, sure = 1;
+    const score = k => k === 'end' ? Math.max(...eos.map(e => logits[e])) : logits[k];
+    try {
+      for (;;) {
+        const ok = new Map();
+        ways.forEach((way, i) => { if (said.every((x, j) => way[j] === x)) ok.set(said.length < way.length ? way[said.length] : 'end', i); });
+        if (!ok.size) throw new Error('no choice goes on');
+        let best = [...ok.keys()][0];
+        if (ok.size > 1) {
+          if (waiting.length) { const next = await step(waiting, cache, len); if (cache !== fixed.cache) drop(cache, fixed.keep); ({ cache, logits } = next); len += waiting.length; waiting = []; }
+          const top = Math.max(...[...ok.keys()].map(score)); let total = 0;
+          for (const k of ok.keys()) { total += Math.exp(score(k) - top); if (score(k) === top) best = k; }
+          sure *= 1 / total;
+        }
+        if (best === 'end') return { said: choices[ok.get('end')], sure, ms: Date.now() - t };
+        said.push(best); waiting.push(best);
+      }
+    } finally { if (cache !== fixed.cache) drop(cache, fixed.keep); }
   }
   self.onmessage = async ({ data }) => {
     const { id, job } = data;
     try {
-      const result = job === 'kept' ? await kept() : job === 'download' ? await download(id) : job === 'load' ? await load() : job === 'ask' ? await ask(data) : job === 'remove' ? await caches.delete(setup.store) : null;
+      const result = job === 'kept' ? await kept() : job === 'download' ? await download(id) : job === 'load' ? await load() : job === 'fix' ? await fix(data) : job === 'ask' ? await ask(data) : job === 'remove' ? await caches.delete(setup.store) : null;
       postMessage({ id, done: true, result });
     } catch (error) { postMessage({ id, error: String(error?.message || error), cannot: error?.cannot || '' }); }
   };
@@ -149,7 +183,8 @@ G.nemotron = {
   kept: () => send('kept'),
   download: progress => send('download', {}, progress),
   load: () => send('load'),
-  ask: (question, choices) => send('ask', { question, choices }),
+  fix: head => send('fix', { head }),
+  ask: (tail, choices) => send('ask', { tail, choices }),
   stop() { if (w) { w.terminate(); w = null; for (const job of waiting.values()) job.no(new Error('stopped')); waiting.clear(); } },
   async remove() { await send('remove'); G.nemotron.stop(); },
   has: () => caches.has(STORE),

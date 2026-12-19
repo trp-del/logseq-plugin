@@ -10,7 +10,11 @@
    them again. On the owner's Mac (0.103.0) a run of 121 bullets stood still after the last: an answer or the removal that never
    came back. So each answer has 3 minutes, and the removal one; a run that stops half way still gives the counts of the bullets
    answered by then. Whenever the model is left on the Mac, the last notice says so and names the command that deletes it,
-   "Tags: Delete the Nemotron model from this Mac" (the owner, 19 December 2026: "make sure I get option to delete after"). */
+   "Tags: Delete the Nemotron model from this Mac" (the owner, 19 December 2026: "make sure I get option to delete after").
+   Run again the same day in another way (the owner, after its counts: today's tags "awful", wrong and missing obvious ones,
+   "I need something fast", then "yes build the test"): the tags and examples read once for each round and kept, so each bullet
+   costs only its own words; Nemotron's sureness counted, as if it offered a tag only when that sure; tags of two to four
+   bullets asked too (core/tagtrial.js). */
 (function () {
 const G = window.PluginDoor, T = G.tagTrial, TW = G.tagWeights, N = G.nemotron;
 const KEY = 'nemotron', GB = bytes => (bytes / 1e9).toFixed(1);
@@ -31,7 +35,7 @@ const CANNOT = {
 async function run() {
   if (running) { say('it is running already.'); return; }
   running = true;
-  const began = Date.now(), lines = [], rows = [];
+  const began = Date.now(), lines = [], rows = [], fixed = [];
   let lessons = [], tags = [], notes = [];
   try {
     say('reading your tagged bullets… Nothing is written.', 'info', true);
@@ -52,14 +56,18 @@ async function run() {
       const learn = notes.filter((_, i) => fold[i] !== f), asked = notes.filter((_, i) => fold[i] === f);
       const weights = await TW.build(learn.map(n => ({ text: n.text, tags: [...n.truth] })), { pause });
       const shown = T.examples(learn, tags), inPlay = tags.filter(t => shown.get(t).length);
-      const names = inPlay.map(t => tagIndex.get(t)?.title || ''), question = text => T.question(names, inPlay.map(t => shown.get(t)), text);
+      const names = inPlay.map(t => tagIndex.get(t)?.title || ''), late = `Nemotron gave no answer within ${Math.round(limits.answer / 60000)} minutes at bullet ${rows.length + 1}`;
+      // the tags and their examples read once for the round; in use, once
+      const read = await within(N.fix(T.head(names, inPlay.map(t => shown.get(t)))), limits.answer, late);
+      fixed.push(read);
       for (const n of asked) {
         say(`bullet ${rows.length + 1} of ${notes.length}… Nothing is written.`, 'info', true);
         const told = weights && TW.tell(weights, n.text), today = !told?.sureEnough ? 'none' : n.truth.has(told.tag) ? 'right' : 'wrong';
-        const answer = await within(N.ask(question(n.text), T.choices(names)), limits.answer, `Nemotron gave no answer within ${Math.round(limits.answer / 60000)} minutes at bullet ${rows.length + 1}`), at = T.reply(answer.said, names);
-        rows.push({ words: n.text.split(/\s+/).filter(Boolean).length, today, model: at < 0 ? 'none' : n.truth.has(inPlay[at]) ? 'right' : 'wrong', ms: answer.ms });
+        const answer = await within(N.ask(T.tail(n.text), T.choices(names)), limits.answer, `Nemotron gave no answer within ${Math.round(limits.answer / 60000)} minutes at bullet ${rows.length + 1}`), at = T.reply(answer.said, names);
+        rows.push({ words: n.text.split(/\s+/).filter(Boolean).length, today, model: at < 0 ? 'none' : n.truth.has(inPlay[at]) ? 'right' : 'wrong', sure: answer.sure, small: n.small, ms: answer.ms });
       }
     }
+    if (fixed.length) lines.push(`The tags and their examples (${Math.max(...fixed.map(f => f.pieces))} word-pieces at most) were read in ${(Math.max(...fixed.map(f => f.ms)) / 1000).toFixed(1)} s at most, once for each of the five rounds; in use they would be read once.`);
     say('counting…', 'info', true);
     N.stop();
     const short = await give(rows, lessons, tags, [...lines, `The whole run took ${Math.round((Date.now() - began) / 1000)} s.`]);

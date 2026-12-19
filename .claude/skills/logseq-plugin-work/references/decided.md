@@ -446,3 +446,6 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   than it is", and before it "I need something fast"). Asked what is awful: **wrong tags** and **misses obvious ones**; not tags
   on bullets that need none, not slowness. Do not propose making the learned way more eager again, and do not trust a test's
   counts over what they see; whatever replaces it must answer fast.
+- **Nemotron tried again, fast and only when sure** (19 December 2026: offered Nemotron reading the tags once and keeping them,
+  offering a tag only when very sure, and knowing small tags too, at the cost of the 5 GB staying on the Mac, first as one more
+  test run: "yes build the test"; in 0.106.0). Whether it goes into Auto-fill waits on those counts.
