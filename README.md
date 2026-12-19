@@ -35,8 +35,9 @@ nothing of Logseq and are checked without it (`node tools/check.js`, which runs 
 ("nov 20", "20 november", "2026-11-20") is read by `core/days.js` wherever it is typed, and the word for several of a kind
 ("People", "Categories") is made by `core/lists.js`.
 
-`ground/touch.js` is the only file that names Logseq's own markup or uses anything outside its plugin API. A Logseq update is
-checked against that one file.
+`ground/touch.js` and the look beside it, `ground/touch-look.js` (the plugin's stylesheets on Logseq's screen, set apart on 18
+December 2026), are the only files that name Logseq's own markup, and `ground/touch.js` alone uses anything outside its plugin API. A Logseq update is
+checked against those two files.
 
 A node opened in place (in every list), the plugin's own pages (Ontology, Todo, Plugin
 settings, the Recycle list) and its sections of the right sidebar (Search, Todo, Ontology) stand on Logseq's Experiments
@@ -168,7 +169,7 @@ reads, left to right: `All 3 · Doctor 2 · Clinician 1 ⟶ ƒ 11 ▸ · Ordered
 
 Nothing is written to the graph.
 
-### The marks, and what has just changed (`ground/look.js`, `ground/touch.js`, `node/undo.js`)
+### The marks, and what has just changed (`ground/look.js`, `ground/touch-look.js`, `ground/touch.js`, `node/undo.js`)
 
 - A node's bullet is Logseq's own, with Logseq's ring round it where the node holds lines that are folded away. A tick box
   is a small rounded square with a short check, in black on white in light and the reverse in dark; every box Logseq
@@ -219,7 +220,7 @@ Nothing is written to the graph.
 - Three corners (a small one, one for what floats, the round of a press), the sizes of text, and the box a mark stands in
   with the gap after it (16 and 4) are named once in `ground/look.js`.
 
-### Logseq's own screens, quieted (`beside/calm.js`, written in `ground/touch.js`)
+### Logseq's own screens, quieted (`beside/calm.js`, written in `ground/touch-look.js`)
 
 As the plugin drew them before the rebuild; each can be switched off on its own in the plugin's settings.
 

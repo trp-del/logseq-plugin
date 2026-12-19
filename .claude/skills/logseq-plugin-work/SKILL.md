@@ -191,7 +191,8 @@ keep it so.
 ## In the code
 
 - `plugin.js` and the header of `ground/touch.js` explain how the plugin is put together. Read them before a first change.
-- Only `ground/touch.js` may name Logseq's own markup; `node tools/check.js` enforces the layers.
+- Only `ground/touch.js` and the look beside it, `ground/touch-look.js`, may name Logseq's own markup; `node tools/check.js`
+  enforces the layers.
 - Comments say why, and who decided: "(the owner, 6 December 2026)". The next session reads them as decisions.
 - `HANDOFF.md` at the root, when present, says what the owner is after right now.
 

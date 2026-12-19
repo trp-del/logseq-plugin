@@ -4,15 +4,17 @@
    2. A file uses only what its own layer or a layer under it gives (G.<name>).
    3. The deciding pieces (core/) know nothing of Logseq or of a screen.
    4. Only the ground and the frame call Logseq's plugin API.
-   5. Only ground/touch.js names Logseq's own markup.
+   5. Only the fenced files (FENCED: ground/touch.js and the look beside it, ground/touch-look.js, set apart 18 December
+      2026) name Logseq's own markup. The fence is a list, not a pattern, so that no file comes into it by its name alone.
    6. A name of G is given by one file only: a second file giving the same name takes its place unseen (G.sheets stood in
       beside/sheets.js, and the frame's sheets were first given that name too, 27 November 2026).
    7. The one list of writes (G.write in ground/write.js) gives each name once: a name given twice is not an error to
       JavaScript, the second silently takes the place of the first (newPage stood there twice, 27 November 2026).
    8. A call past Logseq's plugin API (Logseq's own window's logseq, logseq.api) stands in ground/touch.js only, as the README
-      says: ground/write.js reached Logseq's own page object for the Recycle (27 November 2026), and rule 4 let it pass. */
+      says (the look beside it names Logseq's markup but needs nothing past the API, so the fence there stays one file): ground/write.js reached Logseq's own page object for the Recycle (27 November 2026), and rule 4 let it pass. */
 const fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '..');
+const FENCED = ['ground/touch.js', 'ground/touch-look.js'];
 const LAYERS = ['plugin.js', 'core/', 'ground/', 'node/', 'page/', 'arrive/', 'write/', 'tend/', 'beside/', 'main.js'];
 const layerOf = file => LAYERS.findIndex(l => l.endsWith('/') ? file.startsWith(l) : file === l);
 const listed = (() => { const window = {}; new Function('window', fs.readFileSync(path.join(root, 'files.js'), 'utf8'))(window); return window.PluginFiles; })();
@@ -39,7 +41,7 @@ for (const [file, text] of sources) {
   if (file.startsWith('core/') && /\blogseq\b|window\.parent|\bdocument\b|G\.host/.test(text)) faults.push(`${file} is a deciding piece and must not know Logseq or a screen`);
   if (!/^(ground\/|plugin\.js$|main\.js$)/.test(file) && /\blogseq\.\w/.test(text)) faults.push(`${file} calls Logseq's API; only the ground may`);
   if (file !== 'ground/touch.js' && /defaultView\s*\??\.\s*logseq\b|\blogseq\s*\??\.\s*api\b|\bparent\s*\??\.\s*logseq\b/.test(text)) faults.push(`${file} calls past Logseq's plugin API; only ground/touch.js may`);
-  if (file !== 'ground/touch.js' && /['"`.#\s](ls-[a-z]|cp__|ui__|blockid|block-content|block-control|right-sidebar|main-content-container|journal-item|breadcrumb)/.test(text)) faults.push(`${file} names Logseq's own markup; only ground/touch.js may`);
+  if (!FENCED.includes(file) && /['"`.#\s](ls-[a-z]|cp__|ui__|blockid|block-content|block-control|right-sidebar|main-content-container|journal-item|breadcrumb)/.test(text)) faults.push(`${file} names Logseq's own markup; only ${FENCED.join(' and ')} may`);
 }
 // Each write stands at the start of a line of the list, two spaces in: its name, then ( or :.
 { const lines = fs.readFileSync(path.join(root, 'ground/write.js'), 'utf8').split('\n'), from = lines.findIndex(line => /^G\.write = \{/.test(line)), to = lines.findIndex((line, i) => i > from && /^\};/.test(line)), at = new Map();
