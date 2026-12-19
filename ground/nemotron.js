@@ -44,8 +44,10 @@ const ENGINE = {
 const at = path => new URL(path, new URL('../', here)).href;
 
 // The worker's own code, run from a Blob: it holds the store, the checks and the model.
-function worker() {
-  let setup = null, tok = null, model = null, eos = [1, 106, 50];
+// `setup` is fixed when the worker is made (the files, the store, where the checksum code is), never taken from a message.
+function worker(setup) {
+  importScripts(setup.sha256);
+  let tok = null, model = null, eos = [1, 106, 50];
   const checked = f => `${f.url}?checked=${f.sha256}`;
   const all = () => [...Object.values(setup.engine), ...setup.files];
   async function kept() { const store = await caches.open(setup.store); for (const f of all()) if (!(await store.match(checked(f)))) return false; return true; }
@@ -117,7 +119,6 @@ function worker() {
   self.onmessage = async ({ data }) => {
     const { id, job } = data;
     try {
-      if (job === 'setup') { setup = data.setup; importScripts(setup.sha256); postMessage({ id, done: true }); return; }
       const result = job === 'kept' ? await kept() : job === 'download' ? await download(id) : job === 'load' ? await load() : job === 'ask' ? await ask(data) : job === 'remove' ? await caches.delete(setup.store) : null;
       postMessage({ id, done: true, result });
     } catch (error) { postMessage({ id, error: String(error?.message || error), cannot: error?.cannot || '' }); }
@@ -128,7 +129,8 @@ let w = null, next = 0;
 const waiting = new Map();
 function start() {
   if (w) return w;
-  w = new Worker(URL.createObjectURL(new Blob([`(${worker})()`], { type: 'text/javascript' })));
+  const setup = { files: FILES, store: STORE, repo: REPO, rev: REV, sha256: at('core/checksum.js'), engine: ENGINE };
+  w = new Worker(URL.createObjectURL(new Blob([`(${worker})(${JSON.stringify(setup)})`], { type: 'text/javascript' })));
   w.onmessage = ({ data }) => {
     const job = waiting.get(data.id); if (!job) return;
     if (data.progress) { job.progress?.(...data.progress); return; }
@@ -136,7 +138,6 @@ function start() {
     if (data.error != null) job.no(Object.assign(new Error(data.error), { cannot: data.cannot })); else job.ok(data.result);
   };
   w.onerror = event => { for (const job of waiting.values()) job.no(new Error(event.message || 'the worker stopped')); waiting.clear(); };
-  send('setup', { setup: { files: FILES, store: STORE, repo: REPO, rev: REV, sha256: at('core/checksum.js'), engine: ENGINE } });
   return w;
 }
 function send(job, data = {}, progress) {
