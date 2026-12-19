@@ -16,6 +16,25 @@ and the new plugin takes its place in one frame.
 Whole means four things: what the node is (its tags), what it says (its words and bullets), its facts (its properties), and
 what points at it (the other nodes that name it).
 
+## Explore connections
+
+Open **Analyze graph structure** from the Logseq command palette. Choose a starting tag, then choose what you want
+to find. Each example shows actual nodes joined by one or two property links in either direction. Expand the
+property explanation to check the links. **Show another route** explores other ways to reach the same tag.
+**How common is this?** shows how often the route works and which fields appear together on its results
+(up to three pairs among the ten most frequent properties).
+
+Suggestions favor routes that work for many starting nodes, return short lists, and reach results that are
+not already directly linked. They measure structure, not importance. Filters let you isolate indirect connections.
+The analysis runs locally on demand, reads the open DB graph, and makes no edits. Close to discard the results.
+The initial read covers the whole graph. Large searches stop at a work limit and label incomplete results.
+With **All tags** a node counts once per starting tag it carries.
+
+**Scan details** offers **Copy counts**. The twelve numbers are tags in use, named properties, node links,
+completed starts, total starts, direct patterns, two-step patterns, two-step start/result pairs summed across
+patterns, pairs also directly linked, read and indexing milliseconds, analysis milliseconds, and a partial flag
+(1 means incomplete). Filters do not affect the copied totals. Examples can contain private text.
+
 ## The stack
 
 Each layer uses only the layers under it. `node tools/layers.js` fails if a file reaches upward.
@@ -2646,3 +2665,7 @@ The owner, 19 December 2026: "yes make the Nemotron test command", then "Go the 
 - **A one-time test of Nemotron on your own tagged bullets.** In the command palette: **Tags: Test Nemotron on my tagged bullets and copy the counts**. It downloads the model and what runs it once (about 5 GB, each file checked as it comes in), runs it on your Mac's graphics chip inside Logseq, and for each tagged bullet asks both Nemotron and today's way which tag fits, without showing them the bullet's own tag. When it is done the counts are copied (right, wrong, nothing; nothing of your notes) and the model is taken off your Mac. Nothing leaves your computer but the download.
 - It needs Apple's graphics chip; on a Mac without one it says so and stops. It takes a while: let it run.
 - Checks: 6 new checks of the deciding pieces and one in the real Logseq (with a stand-in for the model).
+
+### Added in 0.104.0
+
+- **Analyze graph structure** lets you explore connections by tag with examples from the open graph.
