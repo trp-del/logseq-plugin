@@ -435,3 +435,5 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   through Ollama or another app; then "Why don't I just test it on my macbook"). In 0.103.0, a command run once: each tagged
   bullet asked of the model and of today's way, counts only copied, the 5 GB taken off the Mac after. The browser copy of the
   model chose right 16 of the 24 made-up bullets (the copy run otherwise, 20). When the counts come back, the command goes.
+  The model is taken off the Mac after the run (asked "Should I keep the model on your Mac after the test instead of
+  deleting it?": "no").
