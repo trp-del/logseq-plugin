@@ -2646,3 +2646,11 @@ The owner, 19 December 2026: "yes make the Nemotron test command", then "Go the 
 - **A one-time test of Nemotron on your own tagged bullets.** In the command palette: **Tags: Test Nemotron on my tagged bullets and copy the counts**. It downloads the model and what runs it once (about 5 GB, each file checked as it comes in), runs it on your Mac's graphics chip inside Logseq, and for each tagged bullet asks both Nemotron and today's way which tag fits, without showing them the bullet's own tag. When it is done the counts are copied (right, wrong, nothing; nothing of your notes) and the model is taken off your Mac. Nothing leaves your computer but the download.
 - It needs Apple's graphics chip; on a Mac without one it says so and stops. It takes a while: let it run.
 - Checks: 6 new checks of the deciding pieces and one in the real Logseq (with a stand-in for the model).
+
+### Fixed in 0.103.1
+
+The owner, 19 December 2026, of the Nemotron test on their Mac: "i am stuck here" (at "bullet 121 of 121").
+
+- **The Nemotron test no longer stands still at the end.** The counts are copied first, and the model is taken off the Mac after. If that takes more than a minute, the test lets it be and says so.
+- **An answer that never comes stops the test after 3 minutes**, and the counts of the bullets answered by then are still copied. The model stays on the Mac then, so running the test again does not download it again.
+- Checks: a new check in the real Logseq, where an answer never comes and the removal never ends (on 0.103.0 it stands still).
