@@ -422,3 +422,11 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   of PDF names I create"; in 0.102.2). A bullet whose words hold a file's name (ending .pdf, .docx, .jpg …) is left as typed, all
   of it, and so is a file's own name: the case they meant ("this is with assets attached which often don't carry the actual
   filename"). Mine, not theirs: the whole bullet rather than only the name, and the list of endings.
+- **Tags offered and properties filled are "not good"** (19 December 2026: "The current models and suggestions are not good",
+  then, of four parts, "Tags offered" and "Properties filled in"). Tried in the test Logseq with about 85 made-up tagged bullets:
+  the tag is offered only where a new bullet repeats a word of that tag's bullets ("Called…" gets Call, "rang the dentist"
+  nothing): of 16 new bullets 7 right, 1 wrong, 8 nothing.
+- **Not Qwen** (19 December 2026: "Qwen did not work well", of a proposal to have Qwen3.5 4B offer a tag where the words are
+  not enough; it chose right 21 of 24 made-up bullets there). Do not propose a Qwen model again for this unasked. On the same 24
+  bullets, given the tags with three bullets each: Nemotron 3.5 Bolt E4B (NVIDIA, on Gemma 4) 20, Gemma 4 E4B 18, LFM3 1.7B 16,
+  Ministral 3 3B 15, MiniCPM5 2B 8. Nothing built yet.
