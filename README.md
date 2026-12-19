@@ -36,7 +36,7 @@ nothing of Logseq and are checked without it (`node tools/check.js`, which runs 
 ("People", "Categories") is made by `core/lists.js`.
 
 `ground/touch.js` and the look beside it, `ground/touch-look.js` (the plugin's stylesheets on Logseq's screen, set apart on 18
-December 2026), are the only files that name Logseq's own markup or use anything outside its plugin API. A Logseq update is
+December 2026), are the only files that name Logseq's own markup, and `ground/touch.js` alone uses anything outside its plugin API. A Logseq update is
 checked against those two files.
 
 A node opened in place (in every list), the plugin's own pages (Ontology, Todo, Plugin
@@ -169,7 +169,7 @@ reads, left to right: `All 3 · Doctor 2 · Clinician 1 ⟶ ƒ 11 ▸ · Ordered
 
 Nothing is written to the graph.
 
-### The marks, and what has just changed (`ground/look.js`, `ground/touch.js`, `node/undo.js`)
+### The marks, and what has just changed (`ground/look.js`, `ground/touch-look.js`, `ground/touch.js`, `node/undo.js`)
 
 - A node's bullet is Logseq's own, with Logseq's ring round it where the node holds lines that are folded away. A tick box
   is a small rounded square with a short check, in black on white in light and the reverse in dark; every box Logseq

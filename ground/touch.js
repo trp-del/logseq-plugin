@@ -1,6 +1,6 @@
-/* GROUND: the fenced place where the plugin touches Logseq's own screen. Every name of Logseq's markup, every call that is
-   not in its plugin API, and every piece of Logseq lent to the plugin stands here or in the look beside it
-   (ground/touch-look.js) and nowhere else, so a Logseq update is checked against these two files. Seen in Logseq 2.0.2.
+/* GROUND: the fenced place where the plugin touches Logseq's own screen. Every call that is not in Logseq's plugin API and
+   every piece of Logseq lent to the plugin stands here and nowhere else; every name of Logseq's markup stands here or in the
+   look beside it (ground/touch-look.js). A Logseq update is checked against these two files. Seen in Logseq 2.0.2.
      touch.watch(fn, { at, words, changes })   fn runs once a frame after Logseq's page changed; gives back what stops it. at
                               (a selector): fn runs at once instead, before the page is painted, and only when the change lies
                               in, or brings in, such an element. words: fn also runs when only letters changed. changes:
@@ -2776,9 +2776,6 @@ function quotePages() {
     for (const wrap of doc.querySelectorAll('[data-lk-page]')) { wrap.removeAttribute('data-lk-page'); for (const el of wrap.querySelectorAll(':scope > .lk-quote-page')) el.remove(); }
   };
 }
-/* Logseq's own screens, quieted, as the plugin drew them before the rebuild (the owner, 25 November 2026, choosing each from a
-   picture of both). One sheet for each thing, so each can be switched off on its own. Nothing here is inside an opened node:
-   those rows are laid out by OPENED. */
 const AREA = ':is(#main-content-container, #right-sidebar)', OUT = ':not(.lk-editor *)';
 /* A bullet's properties in every state (the owner's recording, 4 December 2026: "how properties are shown in different view
    (pages, bullets, zoomed in bullets, etc) and the relationship between hidden ones"). Logseq draws those that hold a number,
@@ -2790,7 +2787,8 @@ const AREA = ':is(#main-content-container, #right-sidebar)', OUT = ':not(.lk-edi
                  it is drawn, also on its page, where it offers no mark to close it again: there the bullet stays at rest
      every one   "Toggle display hidden properties" (p a): Logseq lists every property as a row, so the line, which would say
                  some of them a second time, is left to those rows
-   The rows are written as the line is: the names' size and the values', the line's left edge, and a line's height each. */
+   The rows are written as the line is: the names' size and the values', the line's left edge, and a line's height each
+   (the sheet that writes them, ROWS, is ground/touch-look.js's). */
 const BULLET = `${AREA} .ls-block[blockid]${OUT}`, ROWS_OF = '> .ls-block-content-indent > .ls-block-properties';
 const PRESSED = ':has(> .block-main-container [data-lk-hidden-toggle="shown"])';
 const PILLS = `${AREA} .ls-block .positioned-properties.block-below`, PILLS_AREA = `:is(#main-content-container, #right-sidebar) .ls-block .positioned-properties.block-below`;

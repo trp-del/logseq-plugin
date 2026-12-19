@@ -404,6 +404,9 @@ body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all])${PRESSED} > .block-ma
 body:not([data-lk-all-props]) ${BULLET}:not([data-lk-all])${PRESSED} > .block-main-container .bottom-property-pill:has(.empty-value) { order: 2; height: 24px !important; }   /* after the mark that brought them, so the mark stays under the pointer that pressed it (the owner, 3 December 2026, of that mark: "it jumps") */
 ${AREA} ${EVERY}${OUT}:has(${ROWS_OF} .property-pair) > .block-main-container .positioned-properties.block-below { display: none !important; }`;
 const HELD_PROPERTIES = `\n:is(#lk-none, html) .ls-block[${WRITING_IN}] ${`[${COMING}]`.repeat(9)} { display: none !important; }`;   // over every other display of a pill or row (FILLING's included)
+/* Logseq's own screens, quieted, as the plugin drew them before the rebuild (the owner, 25 November 2026, choosing each from a
+   picture of both). One sheet for each thing, so each can be switched off on its own. Nothing here is inside an opened node:
+   those rows are laid out by OPENED. */
 const CALM = {
 
   /* Logseq's own search as a section of the right sidebar (the owner, 2 December 2026: "it needs to be calmer and use all the

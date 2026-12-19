@@ -10,8 +10,8 @@
       beside/sheets.js, and the frame's sheets were first given that name too, 27 November 2026).
    7. The one list of writes (G.write in ground/write.js) gives each name once: a name given twice is not an error to
       JavaScript, the second silently takes the place of the first (newPage stood there twice, 27 November 2026).
-   8. A call past Logseq's plugin API (Logseq's own window's logseq, logseq.api) stands in the fenced files only, as the README
-      says: ground/write.js reached Logseq's own page object for the Recycle (27 November 2026), and rule 4 let it pass. */
+   8. A call past Logseq's plugin API (Logseq's own window's logseq, logseq.api) stands in ground/touch.js only, as the README
+      says (the look beside it names Logseq's markup but needs nothing past the API, so the fence there stays one file): ground/write.js reached Logseq's own page object for the Recycle (27 November 2026), and rule 4 let it pass. */
 const fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const FENCED = ['ground/touch.js', 'ground/touch-look.js'];
@@ -40,7 +40,7 @@ for (const [file, text] of sources) {
   for (const m of text.matchAll(/\bG\.(\w+)/g)) { const from = gives.get(m[1]); if (from == null) faults.push(`${file} uses G.${m[1]}, which nothing gives`); else if (from > mine) faults.push(`${file} uses G.${m[1]}, which comes from a layer above it`); }
   if (file.startsWith('core/') && /\blogseq\b|window\.parent|\bdocument\b|G\.host/.test(text)) faults.push(`${file} is a deciding piece and must not know Logseq or a screen`);
   if (!/^(ground\/|plugin\.js$|main\.js$)/.test(file) && /\blogseq\.\w/.test(text)) faults.push(`${file} calls Logseq's API; only the ground may`);
-  if (!FENCED.includes(file) && /defaultView\s*\??\.\s*logseq\b|\blogseq\s*\??\.\s*api\b|\bparent\s*\??\.\s*logseq\b/.test(text)) faults.push(`${file} calls past Logseq's plugin API; only ${FENCED.join(' and ')} may`);
+  if (file !== 'ground/touch.js' && /defaultView\s*\??\.\s*logseq\b|\blogseq\s*\??\.\s*api\b|\bparent\s*\??\.\s*logseq\b/.test(text)) faults.push(`${file} calls past Logseq's plugin API; only ground/touch.js may`);
   if (!FENCED.includes(file) && /['"`.#\s](ls-[a-z]|cp__|ui__|blockid|block-content|block-control|right-sidebar|main-content-container|journal-item|breadcrumb)/.test(text)) faults.push(`${file} names Logseq's own markup; only ${FENCED.join(' and ')} may`);
 }
 // Each write stands at the start of a line of the list, two spaces in: its name, then ( or :.
