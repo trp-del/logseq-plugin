@@ -2743,3 +2743,10 @@ The owner, 19 December 2026, after the Nemotron counts: today's tag suggestions 
 ### Added in 0.107.0
 
 - **Derived relations** now follow two property links in all four directions without setup. Open ƒ on a list or under Via. Happenings root tag is optional and only affects ranking.
+
+### Changed in 0.107.1
+
+The owner, 19 December 2026, asked why a run downloaded the model again, then: "yes keep the model".
+
+- **The Nemotron test keeps the model on your Mac after a run**, so the next run does not download its 5 GB again. Its last notice says the model is still on the Mac and names **Tags: Delete the Nemotron model from this Mac**, which deletes it whenever you like.
+- Checks: the real-Logseq check of a full run now checks that the model is kept and the delete command named.

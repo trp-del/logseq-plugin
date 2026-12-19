@@ -5,9 +5,9 @@
    learned from the other four fifths (core/tagtrial.js). Today's way counts only where it is sure enough to offer a tag, as
    Auto-fill does; Nemotron may answer with a tag or None.
    Reads only: nothing is written to the graph and nothing is suggested. The report holds counts only (no words, no names of tags
-   or pages); it goes to the clipboard, or to a file where the clipboard cannot be reached. The model's files are taken off the
-   Mac again once a run is through and its counts are out; a run that stops half way keeps them, so the next does not download
-   them again. On the owner's Mac (0.103.0) a run of 121 bullets stood still after the last: an answer or the removal that never
+   or pages); it goes to the clipboard, or to a file where the clipboard cannot be reached. The model's files stay on the Mac
+   after a run, so the next does not download them again (the owner, 19 December 2026, asked why a run downloaded it again:
+   "yes keep the model"; until 0.107.1 a full run took them off). On the owner's Mac (0.103.0) a run of 121 bullets stood still after the last: an answer or the removal that never
    came back. So each answer has 3 minutes, and the removal one; a run that stops half way still gives the counts of the bullets
    answered by then. Whenever the model is left on the Mac, the last notice says so and names the command that deletes it,
    "Tags: Delete the Nemotron model from this Mac" (the owner, 19 December 2026: "make sure I get option to delete after").
@@ -71,11 +71,8 @@ async function run() {
     say('counting…', 'info', true);
     N.stop();
     const short = await give(rows, lessons, tags, [...lines, `The whole run took ${Math.round((Date.now() - began) / 1000)} s.`]);
-    // the counts are out; then the model off the Mac, given up on after a minute rather than left standing
-    say(`${short.words} Taking the model off this Mac…`, 'info', true);
-    const gone = await within(N.remove(), limits.remove, 'removal').then(() => true, () => false);
-    N.stop();
-    say(`${short.words} ${gone ? 'The model was taken off this Mac again.' : `The model could not be taken off this Mac: run "${DELETE}" from the command palette to try once more.`} ${short.where}`, short.status, true);
+    // the model stays, for the next run; the notice says how to delete it
+    say(`${short.words} ${short.where}${await left()}`, short.status, true);
   } catch (error) {
     console.error('Logseq Plugin: the Nemotron test could not be run', error?.message);
     N.stop();
@@ -119,7 +116,7 @@ async function give(rows, lessons, tags, lines) {
 }
 G.part({
   key: 'nemotron', title: 'Nemotron test',
-  about: 'Tests Nemotron, a language model, at telling your bullets’ tags, against the way Auto-fill tells them today: run once from the command palette. It downloads the model (about 5 GB) and takes it off again after; “Tags: Delete the Nemotron model from this Mac” deletes it whenever. Counts only, copied to paste back. Nothing is written.',
+  about: 'Tests Nemotron, a language model, at telling your bullets’ tags, against the way Auto-fill tells them today: run once from the command palette. It downloads the model once (about 5 GB) and keeps it for the next run; “Tags: Delete the Nemotron model from this Mac” deletes it whenever. Counts only, copied to paste back. Nothing is written.',
   start() { G.touch.command('lk-nemotron', 'Tags: Test Nemotron on my tagged bullets and copy the counts', run); G.touch.command('lk-nemotron-delete', DELETE, remove); },
 });
 })();

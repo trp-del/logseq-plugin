@@ -719,7 +719,7 @@ const CHECKS = [
         && !/Zline|zorbic|vantly/.test(got.copied)) || JSON.stringify({ ...got, copied: (got.copied || '').slice(0, 1400) });
     } finally { await taught.done(); }
   }],
-  ['the Nemotron test stands still no more (the owner, 19 December 2026, a run on their Mac stood at "bullet 121 of 121"): an answer that never comes stops the run with the counts of the bullets before it, and a removal that never ends does not hold back the counts; whenever the model stays, the notice names the command that deletes it ("make sure I get option to delete after"), and that command deletes it', async (page, frame) => {
+  ['the Nemotron test stands still no more (the owner, 19 December 2026, a run on their Mac stood at "bullet 121 of 121"): an answer that never comes stops the run with the counts of the bullets before it; a full run keeps the model ("yes keep the model"); whenever the model stays, the notice names the command that deletes it ("make sure I get option to delete after"), and that command deletes it', async (page, frame) => {
     const stamp = Date.now().toString(36), taught = await teachTags(page, frame, stamp, ['Zline ' + stamp, 'Zlinetwo ' + stamp], [['zorbic', 'flanner', 'quossel', 'mirtlow'], ['vantly', 'brisket', 'pomble', 'yarrish']]);
     try {
       const got = await frame().evaluate(async () => {
@@ -728,9 +728,9 @@ const CHECKS = [
         G.say = Object.assign((words, ...rest) => { if (runs.length) runs.at(-1).said.push(words); return say(words, ...rest); }, { count: say.count, kept: say.kept });
         const never = () => new Promise(() => {});
         try {
-          for (const stall of [5, null]) {   // first an answer that never comes at the 6th bullet, then a removal that never ends
-            const run = { copied: null, said: [], asked: 0 }; runs.push(run);
-            Object.assign(N, { kept: async () => true, load: async () => ({ ms: 5 }), fix: async () => ({ ms: 5, pieces: 100 }), ask: async (tail, choices) => (++run.asked > stall && stall != null ? never() : { said: choices[0], ms: 10 }), stop() {}, has: async () => true, remove: stall == null ? never : async () => {} });
+          for (const stall of [5, null]) {   // first an answer that never comes at the 6th bullet, then a full run
+            const run = { copied: null, said: [], asked: 0, removed: 0 }; runs.push(run);
+            Object.assign(N, { kept: async () => true, load: async () => ({ ms: 5 }), fix: async () => ({ ms: 5, pieces: 100 }), ask: async (tail, choices) => (++run.asked > stall && stall != null ? never() : { said: choices[0], ms: 10 }), stop() {}, has: async () => true, remove: async () => { run.removed++; } });
             G.touch.copy = async text => { run.copied = text; return true; };
             await G.touch.commands().find(c => c.name === 'lk-nemotron').run();
           }
@@ -745,7 +745,7 @@ const CHECKS = [
       });
       const [late, stuck, here, none] = got, named = /run "Tags: Delete the Nemotron model from this Mac"/;
       return (late.tested === 5 && late.stopped && /stopped after 5 of \d+ bullets/.test(late.last) && /on the clipboard/.test(late.last) && named.test(late.last)
-        && stuck.tested >= 24 && stuck.tested === stuck.asked && /could not be taken off/.test(stuck.last) && /on the clipboard/.test(stuck.last) && named.test(stuck.last)
+        && stuck.tested >= 24 && stuck.tested === stuck.asked && stuck.removed === 0 && /still on this Mac/.test(stuck.last) && /on the clipboard/.test(stuck.last) && named.test(stuck.last)
         && here.removed === 1 && /was deleted/.test(here.last) && none.removed === 0 && /nothing of the model/.test(none.last)) || JSON.stringify(got);
     } finally { await taught.done(); }
   }],
