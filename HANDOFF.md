@@ -655,3 +655,14 @@ made-up bullets (GGUF, llama.cpp); the owner asked for a test on their own notes
 - **0.104.2** (19 December 2026, a run on the owner's Mac stood at "counting…"): the clipboard refuses words while Logseq is not
   in front, and the folder window then opened unseen. The counts now wait for Logseq to be in front (`G.touch.front`, up to
   `limits.front`, ten minutes), saying "Click anywhere in Logseq to copy the counts"; only then the folder window, said first.
+- **The owner's counts** (19 December 2026, 0.104.2, 121 bullets under 10 tags): today's way right 54, wrong 7, nothing 60;
+  Nemotron right 70, wrong 34, nothing 17. Where today's way said nothing (60), Nemotron right 31, wrong 20. Middle answer
+  3.46 s, one of 969 s (likely the Mac asleep: the 3-minute limit runs on a timer that sleep stops); ready in 5 s; whole run 41 min.
+  Waiting on the owner's word whether Nemotron goes any further.
+- **0.106.0** (19 December 2026, after the counts above: "the one I have is awful. It grades better than it is", wrong tags and
+  obvious ones missed, "I need something fast", then "yes build the test"): the test again, Nemotron made fast (the tags and
+  examples read once per round and kept as the model's cache, `G.nemotron.fix(head)`, then `ask(tail, choices)`; the decoder
+  asked for the last piece's scores only, `num_logits_to_keep` 1; the answer walked through the choices by hand, no `generate`)
+  and sure (`sure`, the product of each step's share; counted by bands in `core/tagtrial.js`), tags of 2 to 4 bullets asked too.
+  In Node on the processor: the same answers and sureness as the whole question, 1.3 to 1.6 s against 8.4 to 9.4 s. Waiting
+  for the owner's counts: the speed on their chip, and how right it is when 80, 90 or 95 in 100 sure.

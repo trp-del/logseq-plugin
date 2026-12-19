@@ -438,6 +438,16 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   The model is taken off the Mac after the run (asked "Should I keep the model on your Mac after the test instead of
   deleting it?": "no"). And a way to delete it whenever (19 December 2026: "make sure I get option to delete after"):
   a command, named in every notice of a run that leaves the model behind (0.104.1).
-- **Changes reach main by a pull request the owner merges** (19 December 2026: "open the pull request so I can merge it"). GitHub
-  now holds every push to main until its code scan has run, which it runs on pull requests: open one, check its scan, and tell
-  the owner it is ready to merge; the release builds once it is merged.
+- **Changes reach main by a pull request I merge myself once its scan passes** (19 December 2026, first "open the pull request
+  so I can merge it", then: "After every PR, wait for scan, then merge it. if there is an isssue, fix it, then merge fixed PR").
+  GitHub holds every push to main until its code scan (CodeQL) has run, which it runs on pull requests: open one, wait for
+  the scan, and merge it (squash or merge, by `gh api`); where the scan finds a problem, fix it on the same branch, wait for
+  the scan again, then merge. The release builds once it is merged: tell the owner the version once it is out.
+- **Today's tag suggestions are awful in use, though the tests grade them well** (19 December 2026, after the Nemotron counts and
+  a proposal to have the learned way offer its best guess where it is not sure: "No, the one I have is awful. It grades better
+  than it is", and before it "I need something fast"). Asked what is awful: **wrong tags** and **misses obvious ones**; not tags
+  on bullets that need none, not slowness. Do not propose making the learned way more eager again, and do not trust a test's
+  counts over what they see; whatever replaces it must answer fast.
+- **Nemotron tried again, fast and only when sure** (19 December 2026: offered Nemotron reading the tags once and keeping them,
+  offering a tag only when very sure, and knowing small tags too, at the cost of the 5 GB staying on the Mac, first as one more
+  test run: "yes build the test"; in 0.106.0). Whether it goes into Auto-fill waits on those counts.
