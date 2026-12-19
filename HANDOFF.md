@@ -655,3 +655,7 @@ made-up bullets (GGUF, llama.cpp); the owner asked for a test on their own notes
 - **0.104.2** (19 December 2026, a run on the owner's Mac stood at "counting…"): the clipboard refuses words while Logseq is not
   in front, and the folder window then opened unseen. The counts now wait for Logseq to be in front (`G.touch.front`, up to
   `limits.front`, ten minutes), saying "Click anywhere in Logseq to copy the counts"; only then the folder window, said first.
+- **The owner's counts** (19 December 2026, 0.104.2, 121 bullets under 10 tags): today's way right 54, wrong 7, nothing 60;
+  Nemotron right 70, wrong 34, nothing 17. Where today's way said nothing (60), Nemotron right 31, wrong 20. Middle answer
+  3.46 s, one of 969 s (likely the Mac asleep: the 3-minute limit runs on a timer that sleep stops); ready in 5 s; whole run 41 min.
+  Waiting on the owner's word whether Nemotron goes any further.
