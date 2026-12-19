@@ -643,3 +643,8 @@ made-up bullets (GGUF, llama.cpp); the owner asked for a test on their own notes
 - Next: when the owner pastes the counts, write them in `references/decided.md`, then take out the command, `ground/nemotron.js`,
   `core/tagtrial.js`, `core/checksum.js` (unless kept for something), their tests, the real check and the
   Preferences sketch, as 0.84.0 took out the writing model.
+- **0.103.1** (19 December 2026, the owner, of a run on their Mac: "i am stuck here", at "bullet 121 of 121"): which of the last
+  answer or the removal never came back is not known (no console from their Mac). Now the counts go out before the removal,
+  each answer has 3 minutes and the removal one (`G.nemotronTest.limits`), and a run that stops still gives the counts so far.
+  Real check "the Nemotron test stands still no more…". Changes now reach `main` by a pull request the owner merges: GitHub
+  holds every push to `main` for its code scan.

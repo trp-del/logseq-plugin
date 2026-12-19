@@ -6,11 +6,19 @@
    Auto-fill does; Nemotron may answer with a tag or None.
    Reads only: nothing is written to the graph and nothing is suggested. The report holds counts only (no words, no names of tags
    or pages); it goes to the clipboard, or to a file where the clipboard cannot be reached. The model's files are taken off the
-   Mac again once a run is through; a run that stops half way keeps them, so the next does not download them again. */
+   Mac again once a run is through and its counts are out; a run that stops half way keeps them, so the next does not download
+   them again. On the owner's Mac (0.103.0) a run of 121 bullets stood still after the last: an answer or the removal that never
+   came back. So each answer has 3 minutes, and the removal one; a run that stops half way still gives the counts of the bullets
+   answered by then. */
 (function () {
 const G = window.PluginDoor, T = G.tagTrial, TW = G.tagWeights, N = G.nemotron;
 const KEY = 'nemotron', GB = bytes => (bytes / 1e9).toFixed(1);
 let running = false;
+// the longest an answer, and the model's removal, may take (G.nemotronTest.limits, for the real check to make them short)
+const limits = { answer: 180000, remove: 60000 };
+G.nemotronTest = { limits };
+// a promise given up on after `ms`: it throws an Error that says `late`
+const within = (promise, ms, what) => Promise.race([promise, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error(what), { late: what })), ms))]);
 const say = (words, status = 'info', stays = false) => G.say(`Nemotron test: ${words}`, status, stays, KEY);
 const CANNOT = {
   gpu: 'Logseq gives it no graphics chip on this Mac, and it runs only on one.',
@@ -19,11 +27,12 @@ const CANNOT = {
 async function run() {
   if (running) { say('it is running already.'); return; }
   running = true;
-  const began = Date.now(), lines = [];
+  const began = Date.now(), lines = [], rows = [];
+  let lessons = [], tags = [], notes = [];
   try {
     say('reading your tagged bullets… Nothing is written.', 'info', true);
-    const [{ notes: lessons }, tagIndex] = await Promise.all([G.read.tagLessons(3000), G.read.tags()]);
-    const { notes, tags } = T.prepare(lessons || []);
+    const [read, tagIndex] = await Promise.all([G.read.tagLessons(3000), G.read.tags()]);
+    lessons = read?.notes || []; ({ notes, tags } = T.prepare(lessons));
     if (!tags.length) { say(`it needs two tags with ${T.LEAST} bullets or more each, and found fewer. Nothing was written.`); return; }
     if (!(await N.kept())) {
       const t = Date.now();
@@ -34,7 +43,7 @@ async function run() {
     say('getting the model ready on the graphics chip…', 'info', true);
     const { ms } = await N.load();
     lines.push(`The model was ready on the graphics chip in ${Math.round(ms / 1000)} s.`);
-    const fold = T.folds(notes), rows = [], pause = () => new Promise(done => setTimeout(done, 0));
+    const fold = T.folds(notes), pause = () => new Promise(done => setTimeout(done, 0));
     for (let f = 0; f < 5; f++) {
       const learn = notes.filter((_, i) => fold[i] !== f), asked = notes.filter((_, i) => fold[i] === f);
       const weights = await TW.build(learn.map(n => ({ text: n.text, tags: [...n.truth] })), { pause });
@@ -43,26 +52,41 @@ async function run() {
       for (const n of asked) {
         say(`bullet ${rows.length + 1} of ${notes.length}… Nothing is written.`, 'info', true);
         const told = weights && TW.tell(weights, n.text), today = !told?.sureEnough ? 'none' : n.truth.has(told.tag) ? 'right' : 'wrong';
-        const answer = await N.ask(question(n.text), T.choices(names)), at = T.reply(answer.said, names);
+        const answer = await within(N.ask(question(n.text), T.choices(names)), limits.answer, `Nemotron gave no answer within ${Math.round(limits.answer / 60000)} minutes at bullet ${rows.length + 1}`), at = T.reply(answer.said, names);
         rows.push({ words: n.text.split(/\s+/).filter(Boolean).length, today, model: at < 0 ? 'none' : n.truth.has(inPlay[at]) ? 'right' : 'wrong', ms: answer.ms });
       }
     }
-    const counts = T.tally(rows), a = counts.all;
-    const text = T.report(counts, { version: G.touch.ownVersion() || '?', when: new Date().toISOString().slice(0, 10), read: (lessons || []).length, tags: tags.length,
-      lines: [...lines, `The whole run took ${Math.round((Date.now() - began) / 1000)} s.`] });
-    N.stop(); await N.remove().catch(() => {});
-    const short = `${a.notes} bullets. Nemotron right ${a.model.right}, wrong ${a.model.wrong}, nothing ${a.model.none}; today's way right ${a.today.right}, wrong ${a.today.wrong}, nothing ${a.today.none}. The model was taken off this Mac again.`;
-    if (await G.touch.copy(text)) { say(`${short} The counts are on the clipboard: paste them to me.`, 'success', true); return; }
-    const saved = await G.touch.save(`nodus-nemotron-test-${new Date().toISOString().slice(0, 10)}.md`, text, '');
-    say(saved ? `${short} The clipboard could not be reached; the counts are saved in ${saved.path}` : `${short} The clipboard could not be reached, and the counts were not saved.`, saved ? 'success' : 'warning', true);
+    say('counting…', 'info', true);
+    N.stop();
+    const short = await give(rows, lessons, tags, [...lines, `The whole run took ${Math.round((Date.now() - began) / 1000)} s.`]);
+    // the counts are out; then the model off the Mac, given up on after a minute rather than left standing
+    say(`${short.words} Taking the model off this Mac…`, 'info', true);
+    const gone = await within(N.remove(), limits.remove, 'removal').then(() => true, () => false);
+    N.stop();
+    say(`${short.words} ${gone ? 'The model was taken off this Mac again.' : 'The model could not be taken off this Mac: run the test again to try once more.'} ${short.where}`, short.status, true);
   } catch (error) {
     console.error('Logseq Plugin: the Nemotron test could not be run', error?.message);
     N.stop();
-    if (error?.cannot) say(`it cannot run here: ${CANNOT[error.cannot] || error.message}. Nothing was written.`, 'warning', true);
+    if (rows.length) {
+      // what was answered before it stopped still counts; the model stays, so a run again does not download it
+      const why = error?.late || String(error?.message || error).slice(0, 160);
+      const short = await give(rows, lessons, tags, [...lines, `The run stopped after ${rows.length} of ${notes.length} bullets: ${why}.`]);
+      say(`it stopped after ${rows.length} of ${notes.length} bullets (${why}). ${short.words} ${short.where}`, short.status === 'success' ? 'warning' : short.status, true);
+    } else if (error?.late) say(`${error.late}. Nothing was written; run the test again (the model stays on this Mac).`, 'error', true);
+    else if (error?.cannot) say(`it cannot run here: ${CANNOT[error.cannot] || error.message}. Nothing was written.`, 'warning', true);
     else if (/checksum/.test(error?.message)) say('a downloaded file did not match the one published, and was thrown away. Run the test again to download it again. Nothing was written.', 'error', true);
     else if (/download/i.test(error?.message) || error instanceof TypeError) say('the model could not be downloaded: check the connection, then run the test again; what came in already is kept. Nothing was written.', 'error', true);
     else say(`it stopped: ${String(error?.message || error).slice(0, 160)}. Nothing was written.`, 'error', true);
   } finally { running = false; }
+}
+// The counts, to the clipboard or else to a file: { words (the counts in short), where (where they went), status }.
+async function give(rows, lessons, tags, lines) {
+  const counts = T.tally(rows), a = counts.all;
+  const text = T.report(counts, { version: G.touch.ownVersion() || '?', when: new Date().toISOString().slice(0, 10), read: lessons.length, tags: tags.length, lines });
+  const words = `${a.notes} bullets. Nemotron right ${a.model.right}, wrong ${a.model.wrong}, nothing ${a.model.none}; today's way right ${a.today.right}, wrong ${a.today.wrong}, nothing ${a.today.none}.`;
+  if (await within(G.touch.copy(text), 10000, 'clipboard').catch(() => false)) return { words, where: 'The counts are on the clipboard: paste them to me.', status: 'success' };
+  const saved = await G.touch.save(`nodus-nemotron-test-${new Date().toISOString().slice(0, 10)}.md`, text, '').catch(() => null);
+  return saved ? { words, where: `The clipboard could not be reached; the counts are saved in ${saved.path}`, status: 'success' } : { words, where: 'The clipboard could not be reached, and the counts were not saved.', status: 'warning' };
 }
 G.part({
   key: 'nemotron', title: 'Nemotron test',
