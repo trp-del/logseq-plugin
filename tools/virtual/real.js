@@ -1973,7 +1973,7 @@ const CHECKS = [
     const ok = line.gaps.length >= 2 && line.gaps.every(g => g === 32) && line.buttons.length && line.buttons.every(b => b === 2) && line.mark && Math.abs(line.mark.mid - line.nameMid) <= 0.5 && line.mark.size === line.nameSize;
     return ok || JSON.stringify(line);
   }],
-  ['a list offers derived relations in its tab row: nothing with the setting empty, ƒ with a count where happenings contain its nodes, viewing one gives a dotted tab with a +, keeping drops the count, Remove takes it back', async (page, frame) => {
+  ['a list offers derived relations in its tab row: ƒ with or without a root, viewing one gives a dotted tab with a +, keeping drops the count, Remove takes it back', async (page, frame) => {
     const go = async name => { await page.evaluate(n => window.logseq.api.push_state('page', { name: n }), name); await sleep(4200); };
     const read = () => page.evaluate(() => { const w = document.querySelector('.lk-relwrap'); const fx = w?.querySelector('.lk-fx[data-fx] .lk-n'); return { has: !!w?.querySelector('.lk-fx'), n: fx ? Number(fx.textContent) : 0, dot: !!w?.querySelector('.lk-ddot'), plus: !!w?.querySelector('.lk-dkeep'), tabs: [...(w?.querySelectorAll('.lk-dtab') || [])].map(t => t.innerText.replace(/\s+/g, ' ')) }; });
     await frame().evaluate(() => { PluginDoor.followed.clear(); return logseq.updateSettings({ throughRoot: '' }); });
@@ -1991,7 +1991,7 @@ const CHECKS = [
     const removed = await read();
     await frame().evaluate(() => { PluginDoor.followed.clear(); return logseq.updateSettings({ throughRoot: '' }); });
     await go('Plugin test: folded'); await go('Everyday Checking'); const after = await read();
-    const ok = !unset.has && rest.has && rest.n > 0 && !rest.dot && viewing.dot && viewing.plus && kept.n === rest.n - 1 && !kept.dot && kept.tabs.length === 1 && removed.n === rest.n && !removed.tabs.length && !after.has;
+    const ok = unset.has && unset.n > 0 && rest.has && rest.n > 0 && !rest.dot && viewing.dot && viewing.plus && kept.n === rest.n - 1 && !kept.dot && kept.tabs.length === 1 && removed.n === rest.n && !removed.tabs.length && after.has && after.n === unset.n;
     return ok || JSON.stringify({ unset, rest, viewing, kept, removed, after });
   }],
   ['an address opens through Logseq; where Logseq refuses, only an app’s goes to the window’s own open, never a file’s or a script’s', (page, frame) => frame().evaluate(async () => {

@@ -24,7 +24,7 @@ const seen = G.touch.keptParts('lk.seen');
 const reads = store('lk.reads', {}), oneEnd = store('lk.one-end', []);   // how a property reads on the pages it points to, by the person; the properties not listed there at all
 const viewOf = key => views.get()[key] || {};
 const setView = (key, change) => { const next = { ...viewOf(key), ...change }; for (const name of Object.keys(next)) if (!next[name]) delete next[name]; const all = { ...views.get() }; if (Object.keys(next).length) all[key] = next; else delete all[key]; views.set(all); };
-const VIEWED = new Set(['property', 'mentions', 'due']);
+const VIEWED = new Set(['property', 'mentions', 'due', 'through']);
 // What a place keeps for its lists while it stands: the kind in force in each, the words being found, what is being picked.
 function state(uuid) {
   const last = Number(seen.get(uuid, 0)) || 0;
@@ -56,6 +56,7 @@ function shape(state, list, names, today) {
 const icon = (name, size = 14) => G.touch.icon(name, size);
 // The second line of a list's head: its kinds, what is new, the + and the ⋯, what is set, the days.
 function head(state, list, made, plus, today) {
+  if (list.kind === 'through') return `<span class="lk-tabs">${G.followed.tabs(made.derived).slice(1).join('')}</span>`;
   const tab = (kind, word, n, on, extra = '') => `<button type="button" class="lk-tab${on ? ' on' : ''}${extra}" data-kind="${G.esc(kind)}" aria-pressed="${on}">${G.esc(word)}${n == null ? '' : ` <span class="lk-n">${n}</span>`}</button>`;
   const kinds = [];   // the head's words, one piece each, in order
   if (made.tabs.length) {

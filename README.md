@@ -191,10 +191,19 @@ a node it points at is opened under it, is under "An opened node, and digging" b
 
 ### Derived relations in a list's tab row (`node/followed.js`, decided in `core/through.js`)
 
-Off until a tag is named in the setting **Happenings root tag** (Preferences; for example Occurent). Every tag under it is a
-happening. With none named nothing is read, offered or drawn, and every page is as it was.
+Open **ƒ** in Relations. No setup is needed. **Happenings root tag** is optional and moves
+routes with matching results higher in the menu. An unknown tag works like a blank setting.
 
-On a list of nodes (Employer of: the people who work at City of Hope), other nodes, the happenings, may contain one of those
+- **Via** followed by a property name starts from values on the current node. For example, choose
+  **Same Director** to see who else names that director, or **Employer via Director** to follow
+  the director’s own Employer property.
+- A regular list starts with nodes that link here. From a list of meetings, **Together in Attendees**
+  finds other attendees. A decision that links to a meeting via **Agreed At** is another available route.
+- Each route uses at most the first 300 intermediates in its list. The starting node and direct property
+  neighbours are excluded. A result reached several ways in a tab appears once, with the nodes it came through.
+  A route describes links in the graph and does not assert a new fact.
+
+On a list of nodes (Employer of: the people who work at City of Hope), other nodes may contain one of those
 nodes under a property (Ordered by, Consulted by). Each such property is a derived relation of the list, and the list's tab row
 reads, left to right: `All 3 · Doctor 2 · Clinician 1 ⟶ ƒ 11 ▸ · Ordered 11 · ● Performed 6 +`
 
@@ -206,9 +215,8 @@ reads, left to right: `All 3 · Doctor 2 · Clinician 1 ⟶ ƒ 11 ▸ · Ordered
   every page that list stands on.
 - A derived tab swaps the list's rows for the nodes that contain its nodes, each saying under it the node it came through
   ("Ordered by Pashtoon Kasi, Lynda Tran and 2 more"; a press goes there).
-- Offered wherever something is found, on a list of one node too. Where few are found, all stand: happenings first, then those
-  with a property that names its kinds, then the most nodes. Past twelve, what no happening contains goes, then properties that
-  take any node; past six, those finding a single node (a kept one always stays). One step, never more.
+- The searchable menu includes routes with a single result even on crowded lists. Only opening
+  a route reads the full descriptions of its results.
 
 Nothing is written to the graph.
 
@@ -2720,3 +2728,7 @@ The owner, 19 December 2026: a run on their Mac stood at "Nemotron test: countin
 ### Added in 0.105.0
 
 - **Compare suggestions** tests three ways to choose indirect connections in one scan, with optional local ratings and a numbers-only summary.
+
+### Added in 0.106.0
+
+- **Derived relations** now follow two property links in all four directions without setup. Open ƒ on a list or under Via. Happenings root tag is optional and only affects ranking.

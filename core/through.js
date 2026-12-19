@@ -35,10 +35,11 @@ function candidates({ holders = [], members = [], tagsOf = new Map(), happen = n
   const inPlay = new Set(members), by = new Map();
   for (const [holder, ident, member] of holders) {
     if (!inPlay.has(member) || skip.has(holder)) continue;
-    if (!by.has(ident)) by.set(ident, { ident, title: titles.get(ident) || ident, nodes: new Set(), inside: new Set(), pairs: [], happening: false, generic: !(ranges.get(ident) || []).length });
+    if (!by.has(ident)) by.set(ident, { ident, title: titles.get(ident) || ident, seen: new Set(), nodes: new Set(), inside: new Set(), pairs: [], happening: false, generic: !(ranges.get(ident) || []).length });
     const one = by.get(ident);
     if ((tagsOf.get(holder) || []).some(tag => happen.has(tag))) one.happening = true;
-    if (!one.pairs.some(([h, m]) => h === holder && m === member)) one.pairs.push([holder, member]);
+    const pair = holder + ',' + member;
+    if (!one.seen.has(pair)) { one.seen.add(pair); one.pairs.push([holder, member]); }
     one.nodes.add(holder); one.inside.add(member);
   }
   return settle([...by.values()].map(one => ({ ident: one.ident, title: one.title, n: one.nodes.size, inside: [...one.inside], pairs: one.pairs, happening: one.happening, generic: one.generic })), { first, keep, few, limit });
@@ -62,7 +63,28 @@ const clean = rules => (Array.isArray(rules) ? rules : []).filter(one => one && 
 const kept = (rules, key) => clean(rules).filter(one => one.key === key).map(one => one.ident);
 const drop = (rules, key, ident) => clean(rules).filter(one => !(one.key === key && one.ident === ident));
 const keep = (rules, key, ident) => [...drop(rules, key, ident), { key, ident }];
-const api = { candidates, restrict, settle, rowsFor, clean, kept, keep, drop };
+// Normalize either second step to [result, route, intermediate]. Preserve
+// existing incoming identifiers so kept tabs survive the upgrade.
+function routes({ first, outward, members, incoming, outgoing, titles, ranges, tagsOf, happen, skip }) {
+  const active = new Set(members), holders = [], labels = new Map(), constraints = new Map(), via = new Map();
+  function add(id, prop, mid, forward) {
+    if (!active.has(mid) || skip.has(id) || id === mid) return;
+    const name = titles.get(prop) || prop;
+    const ident = !outward && !forward ? prop : JSON.stringify([outward, first, forward, prop]);
+    const same = first === prop && outward !== forward;
+    const label = same ? (outward ? 'Same ' : 'Together in ') + name
+      : forward ? name + ' via ' + (titles.get(first) || first) : name;
+    labels.set(ident, label);
+    constraints.set(ident, ranges.get(prop));
+    via.set(ident, forward ? name + ' on' : name);
+    holders.push([id, ident, mid]);
+  }
+  for (const [id, prop, mid] of incoming) add(id, prop, mid, false);
+  for (const [mid, prop, id] of outgoing) add(id, prop, mid, true);
+  return candidates({ holders, members, tagsOf, happen, ranges: constraints, titles: labels, skip,
+    few: Infinity, limit: Infinity }).map(c => ({ ...c, via: via.get(c.ident), literal: outward || c.ident.startsWith('[') }));
+}
+const api = { routes, candidates, restrict, settle, rowsFor, clean, kept, keep, drop };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else (root.PluginDoor ||= {}).through = api;
 })(typeof window !== 'undefined' ? window : globalThis);
