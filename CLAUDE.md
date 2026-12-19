@@ -14,8 +14,10 @@ version in `package.json` and merge to `main`. If no tag `v<version>` exists yet
 the tag and publishes a release with `dist/logseq-plugin-v<version>.zip` attached (it can also be run by hand from the Actions
 tab). Logseq's **Install plugin from GitHub release** reads the latest release and takes the first `.zip` attached to it.
 
-Finished work goes straight to `main`: commit, run the checks, and push to `main` without opening a pull request (the owner,
-3 December 2026: nobody reviews the code, so a pull request adds nothing). Open one only when the owner asks for it.
+Finished work reaches `main` by a pull request merged without the owner: commit, run the checks, push the branch, open a pull
+request, wait for GitHub's code scan, then merge it yourself; where the scan finds a problem, fix it on the branch, wait again,
+then merge (the owner, 19 December 2026: "After every PR, wait for scan, then merge it. if there is an isssue, fix it, then
+merge fixed PR"). GitHub refuses a push straight to `main` until the scan has run, and it runs on pull requests only.
 
 When to release and what to number it is yours to decide, without asking (the owner, 4 December 2026: "You don't have to
 ask me when to release a new version or how to number it. I leave that up to you"; before, a bump was kept for a lot of
