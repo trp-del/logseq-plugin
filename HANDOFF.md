@@ -616,7 +616,7 @@ apart from the wrong ones going: ask with a picture of their own line if it stay
   release of its own, it rides with the next): the stylesheets on Logseq's screen (`OPENED`, `MARKS`, `MENDS`, `FILL`,
   `HELD_PROPERTIES`, `CALM` and the selectors only they use, about 108 KB) moved from `ground/touch.js` to
   `ground/touch-look.js`, loaded right after it. The selectors both use are written once in `ground/touch.js` and handed over as
-  `touch.at`; the sheets are added to `touch` under their old names, so nothing that uses them changed. The fence in
-  `tools/layers.js` is now a list of the two files. Every sheet was compared byte for byte before and after (the same);
+  `touch.at`; the sheets are added to `touch` under their old names, so nothing that uses them changed. The fence for
+  Logseq's markup in `tools/layers.js` is now a list of the two files; calls past Logseq's plugin API stay in `ground/touch.js` alone. Every sheet was compared byte for byte before and after (the same);
   `test/touch-look.test.js` loads both files apart from Logseq. Plan: `docs/superpowers/plans/2026-12-18-touch-look-split.md`.
   Left in `ground/touch.js` on purpose: gliding, which borrows 13 of its working helpers, and the other behaviours.
