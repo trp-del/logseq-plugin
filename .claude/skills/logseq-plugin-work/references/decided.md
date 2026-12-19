@@ -437,3 +437,6 @@ the README and the end of `HANDOFF.md`, and bring this file up to date if they s
   model chose right 16 of the 24 made-up bullets (the copy run otherwise, 20). When the counts come back, the command goes.
   The model is taken off the Mac after the run (asked "Should I keep the model on your Mac after the test instead of
   deleting it?": "no").
+- **Changes reach main by a pull request the owner merges** (19 December 2026: "open the pull request so I can merge it"). GitHub
+  now holds every push to main until its code scan has run, which it runs on pull requests: open one, check its scan, and tell
+  the owner it is ready to merge; the release builds once it is merged.
