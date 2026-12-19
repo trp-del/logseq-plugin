@@ -666,3 +666,5 @@ made-up bullets (GGUF, llama.cpp); the owner asked for a test on their own notes
   and sure (`sure`, the product of each step's share; counted by bands in `core/tagtrial.js`), tags of 2 to 4 bullets asked too.
   In Node on the processor: the same answers and sureness as the whole question, 1.3 to 1.6 s against 8.4 to 9.4 s. Waiting
   for the owner's counts: the speed on their chip, and how right it is when 80, 90 or 95 in 100 sure.
+- **0.107.1** (19 December 2026, "yes keep the model"): a full run no longer removes the model; its last notice names the
+  delete command. Take this out with the rest of the test.
